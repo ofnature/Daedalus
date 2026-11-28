@@ -3,6 +3,25 @@
 All notable changes to Daedalus will be documented in this file.
 
 <!-- LATEST-START -->
+## v0.1.135 — 2026-11-28
+
+### Healers
+- **A tank under Holmgang or Superbolide is healed before it ends.** Healers skip a tank who has an invulnerability
+  up, because a heal there is wasted while the hits keep coming. But Holmgang only holds health at 1, and Superbolide
+  sets it to 1: when either ran out the tank was one auto-attack from dead, and no heal had been cast. For those two
+  the skip now lifts in the last 6 seconds, so the tank is topped up while still protected. Hallowed Ground and
+  Living Dead are unchanged.
+
+### Tanks
+- **Cooldowns go up for a tankbuster the fight announces.** Rampart, the short cooldown and the big one (Vengeance or
+  Damnation, Sentinel or Guardian, Shadow Wall, Nebula) were pressed ahead of a tankbuster only when a fight
+  timeline knew it was coming. With Minerva as the boss engine, a tankbuster it forecasts for your character now
+  counts too, from 6 seconds before it lands. Each job's order of cooldowns is unchanged.
+- **The invulnerability is pressed 6 seconds ahead, not 3.** When the fight asks for it (added in v0.1.134), the press
+  waited for a free slot behind other cooldowns and could come a fraction of a second before the hit, or not at
+  all. They last 10 seconds, so 6 still covers the hit.
+<!-- LATEST-END -->
+
 ## v0.1.134 — 2026-11-28
 
 ### Tanks
@@ -18,7 +37,6 @@ All notable changes to Daedalus will be documented in this file.
   imminent" responses waited for a fight timeline or for a damage pattern learned during the fight, so in a fight
   with neither they came after the hit. With Minerva as the boss engine and mechanic awareness on, a raidwide it
   forecasts counts as imminent once it is inside your raidwide preparation window (5 seconds unless you changed it).
-<!-- LATEST-END -->
 
 ## v0.1.133 — 2026-11-26
 

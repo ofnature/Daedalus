@@ -42,7 +42,7 @@ namespace Daedalus;
 
 public sealed class Plugin : IDalamudPlugin
 {
-    public const string PluginVersion = "0.1.134";
+    public const string PluginVersion = "0.1.135";
     private const string CommandName = "/daedalus";
 
     /// <summary>LAN relay channel for Necromancer Deep Freeze "heal me to full" announcements.</summary>
@@ -1980,6 +1980,7 @@ public sealed class Plugin : IDalamudPlugin
 
     private Dalamud.Plugin.Ipc.ICallGateSubscriber<float>? minervaTankbusterIn;
     private Dalamud.Plugin.Ipc.ICallGateSubscriber<float>? minervaInvulnerabilityIn;
+    private Dalamud.Plugin.Ipc.ICallGateSubscriber<float>? minervaTankbusterOnMeIn;
 
     /// <summary>
     /// Seconds until a hit this character needs its invulnerability for, from Minerva's
@@ -2000,6 +2001,23 @@ public sealed class Plugin : IDalamudPlugin
         {
             minervaRaidwideIn ??= pluginInterface.GetIpcSubscriber<float>("Minerva.Hints.SecondsUntilRaidwide");
             return Daedalus.Services.Combat.FightRaidwideHint.FromEngine(minervaRaidwideIn.InvokeFunc());
+        }
+        catch
+        {
+            return float.MaxValue;
+        }
+    }
+
+    /// <summary>Minerva's forecast of the next tankbuster aimed at this character; MaxValue when none, when Minerva is
+    /// not the boss engine, or when its build has no such gate.</summary>
+    private float ReadSecondsUntilTankbusterOnMe()
+    {
+        if (configuration.BossHandling != Daedalus.Config.BossHandling.Minerva)
+            return float.MaxValue;
+        try
+        {
+            minervaTankbusterOnMeIn ??= pluginInterface.GetIpcSubscriber<float>("Minerva.Hints.SecondsUntilTankbusterOnMe");
+            return Daedalus.Services.Combat.FightTankbusterHint.FromEngine(minervaTankbusterOnMeIn.InvokeFunc());
         }
         catch
         {
@@ -2691,6 +2709,7 @@ public sealed class Plugin : IDalamudPlugin
                 Daedalus.Services.Beastmaster.CrucibleTracker.Current.Board, objectTable.LocalPlayer, objectTable);
             FlushCrucibleRanksSave();
             Daedalus.Services.Combat.FightInvulnerabilityHint.SecondsUntilWanted = ReadSecondsUntilInvulnerability();
+            Daedalus.Services.Combat.FightTankbusterHint.SecondsUntil = ReadSecondsUntilTankbusterOnMe();
             Daedalus.Services.Combat.FightRaidwideHint.SecondsUntil = ReadSecondsUntilRaidwide();
             Daedalus.Services.Beastmaster.CrucibleHints.SecondsUntilTankbuster =
                 Daedalus.Services.Beastmaster.CrucibleTracker.Current.OnBoard ? ReadSecondsUntilTankbuster() : float.MaxValue;

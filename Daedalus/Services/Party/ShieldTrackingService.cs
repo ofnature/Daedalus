@@ -406,8 +406,10 @@ public sealed class ShieldTrackingService : IShieldTrackingService
         if (!_mitigations.TryGetValue(targetId, out var mitigations))
             return false;
 
+        // Holmgang and Superbolide stop counting in their last seconds: they end with the tank at 1 HP, and a tank
+        // scored as "invulnerable, full health" until then is never picked as the one to heal
         foreach (var m in mitigations)
-            if (InvulnStatusIdSet.Contains(m.StatusId))
+            if (InvulnStatusIdSet.Contains(m.StatusId) && InvulnerabilityHealRule.StillSparesHealing(m.StatusId, m.RemainingDuration))
                 return true;
         return false;
     }

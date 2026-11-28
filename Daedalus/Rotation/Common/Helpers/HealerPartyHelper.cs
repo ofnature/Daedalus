@@ -412,7 +412,9 @@ public abstract class HealerPartyHelper : BasePartyHelper, ISpikeTargetSource
 
         foreach (var status in chara.StatusList)
         {
-            if (IsNoHealStatusId(status.StatusId))
+            // Holmgang and Superbolide stop counting in their last seconds: they end with the tank at 1 HP
+            if (IsNoHealStatusId(status.StatusId)
+                && Daedalus.Services.Party.InvulnerabilityHealRule.StillSparesHealing(status.StatusId, status.RemainingTime))
                 return true;
         }
         return false;

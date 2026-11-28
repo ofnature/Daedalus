@@ -241,10 +241,8 @@ public sealed class MitigationModule : IThemisModule
     private void TryPushTimelineAwareMitigation(IThemisContext context, RotationScheduler scheduler, float hpPercent)
     {
         var nextTB = context.TimelineService?.NextTankBuster;
-        if (nextTB?.IsSoon != true || !nextTB.Value.IsHighConfidence) return;
-
-        var secondsUntil = nextTB.Value.SecondsUntil;
-        if (secondsUntil < 1.5f || secondsUntil > 4.0f) return;
+        if (Daedalus.Services.Combat.FightTankbusterHint.Due(nextTB?.IsSoon == true && nextTB.Value.IsHighConfidence ? nextTB.Value.SecondsUntil : null) is not { } secondsUntil)
+            return;
 
         var player = context.Player;
         var level = player.Level;

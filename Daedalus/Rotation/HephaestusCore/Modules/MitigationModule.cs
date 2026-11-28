@@ -85,11 +85,7 @@ public sealed class MitigationModule : IHephaestusModule
     private static void TryPushTimelineAwareMitigation(IHephaestusContext context, RotationScheduler scheduler, float hpPercent)
     {
         var nextTB = context.TimelineService?.NextTankBuster;
-        if (nextTB?.IsSoon != true || !nextTB.Value.IsHighConfidence)
-            return;
-
-        var secondsUntil = nextTB.Value.SecondsUntil;
-        if (secondsUntil < 1.5f || secondsUntil > 4.0f)
+        if (Daedalus.Services.Combat.FightTankbusterHint.Due(nextTB?.IsSoon == true && nextTB.Value.IsHighConfidence ? nextTB.Value.SecondsUntil : null) is not { } secondsUntil)
             return;
 
         if (context.HasSuperbolide)
