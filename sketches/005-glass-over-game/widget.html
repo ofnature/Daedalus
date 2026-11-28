@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>005 — Glass over the game (interactive)</title>
+<style>
+  :root{
+    --gold:#d9a63a; --gold-hi:#f0c96a; --ink:#f4efe4; --mut:#a49c8c;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:transparent}
+  body{
+    font-family:"Inter","Segoe UI",system-ui,sans-serif; color:var(--ink);
+    -webkit-font-smoothing:antialiased; overflow:hidden;
+  }
+  .root{width:424px; display:block}
+
+  /* ---------------- fake game scene (the panel's ground) ---------------- */
+  .scene{
+    position:relative; width:424px; height:492px; overflow:hidden; border-radius:6px; touch-action:none;
+    background:
+      radial-gradient(ellipse 90% 55% at 72% 16%, rgba(120,180,190,.34), transparent 62%),
+      radial-gradient(ellipse 70% 45% at 20% 10%, rgba(190,150,90,.22), transparent 60%),
+      linear-gradient(178deg,#17272a 0%,#122024 42%,#0a1114 78%,#070a0b 100%);
+    box-shadow:0 18px 40px -22px #000;
+  }
+  .scene::after{
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:radial-gradient(120% 92% at 58% 28%, transparent 44%, rgba(4,7,8,.86) 100%);
+  }
+  .deck{
+    position:absolute; left:-12%; right:-12%; bottom:-8%; height:210px; border-radius:50%;
+    background:radial-gradient(ellipse at 50% 30%, rgba(150,176,170,.20), rgba(20,32,34,.9) 68%);
+    box-shadow:inset 0 8px 34px rgba(210,225,220,.12); transform:perspective(300px) rotateX(58deg);
+  }
+  .boss{
+    position:absolute; left:44%; top:12%; width:150px; height:150px; border-radius:46% 54% 52% 48%/50% 46% 54% 50%;
+    background:radial-gradient(circle at 38% 32%, rgba(226,204,168,.46), rgba(90,110,105,.22) 46%, transparent 70%);
+    filter:blur(7px); animation:breathe 6s ease-in-out infinite;
+  }
+  @keyframes breathe{50%{transform:scale(1.05) translateY(-4px); opacity:.85}}
+  .aurora{
+    position:absolute; inset:-30% -10%; pointer-events:none; opacity:.45;
+    background:radial-gradient(ellipse 40% 30% at 30% 40%, rgba(90,190,180,.32), transparent 65%),
+               radial-gradient(ellipse 35% 26% at 78% 62%, rgba(217,166,58,.26), transparent 65%);
+    animation:drift 16s ease-in-out infinite alternate;
+  }
+  @keyframes drift{from{transform:translate3d(-14px,5px,0) rotate(-2deg)} to{transform:translate3d(16px,-10px,0) rotate(2deg)}}
+  .mote{position:absolute; border-radius:50%; background:rgba(240,201,106,.6); animation:float linear infinite}
+  @keyframes float{
+    0%{transform:translate3d(0,16px,0) scale(.8); opacity:0}
+    20%{opacity:.9}
+    100%{transform:translate3d(12px,-300px,0) scale(1.1); opacity:0}
+  }
+  .hudname{position:absolute; right:12px; bottom:9px; font-size:9px; letter-spacing:.2em; text-transform:uppercase; color:rgba(226,220,205,.3)}
+
+  /* ---------------- the glass panel ---------------- */
+  .panel{
+    position:absolute; left:16px; top:16px; width:300px; border-radius:18px; padding:0 0 11px;
+    background:linear-gradient(160deg, rgba(38,44,46,.66), rgba(16,20,22,.72));
+    backdrop-filter:blur(18px) saturate(1.2); -webkit-backdrop-filter:blur(18px) saturate(1.2);
+    border:1px solid rgba(255,255,255,.14); z-index:3;
+    box-shadow:0 18px 36px -16px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.16);
+    transition:box-shadow .2s;
+  }
+  .panel.dragging{box-shadow:0 24px 48px -14px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.2)}
+  .grip{
+    display:flex; align-items:center; gap:7px; padding:11px 14px 0; cursor:grab; user-select:none;
+  }
+  .grip:active{cursor:grabbing}
+  .dots{display:flex; flex-direction:column; gap:2px; margin-right:2px; opacity:.42}
+  .dots i{width:9px;height:1.5px;background:#fff; border-radius:1px; display:block}
+  .pulse{position:relative; width:8px;height:8px;border-radius:50%; background:#4fd47a; flex:0 0 8px; transition:background .25s}
+  .pulse::after{content:""; position:absolute; inset:-4px; border-radius:50%; border:1px solid rgba(79,212,122,.55); animation:ping 2.4s ease-out infinite}
+  @keyframes ping{0%{transform:scale(.6);opacity:.9} 100%{transform:scale(1.8);opacity:0}}
+  .pulse.off{background:#8b8b86}
+  .pulse.off::after{border-color:rgba(160,160,155,.35); animation:none}
+  .st{font-size:11.5px; font-weight:600}
+  .st.off{color:var(--mut)}
+  .pill{font-size:8.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--gold-hi); border:1px solid rgba(217,166,58,.42); background:rgba(217,166,58,.12); border-radius:20px; padding:1px 7px}
+  .up{margin-left:auto; font-size:9.5px; color:var(--mut)}
+  .up b{color:#cfe8cf; font-variant-numeric:tabular-nums}
+
+  .body{padding:0 14px}
+  .job{display:flex; align-items:center; gap:9px; margin-top:9px}
+  .jicon{
+    width:30px;height:30px;border-radius:11px; display:grid; place-items:center; font-size:14px; color:#f0d79b;
+    background:linear-gradient(150deg, rgba(217,166,58,.30), rgba(217,166,58,.06));
+    border:1px solid rgba(240,201,106,.32);
+  }
+  .jtxt b{display:block; font-size:14px; font-weight:600; color:var(--gold-hi); line-height:1.1}
+  .jtxt span{font-size:9.5px; color:var(--mut)}
+  .jtxt i{display:block; font-style:normal; font-size:9px; color:#7f7a6d; margin-top:2px}
+  .jtxt i em{font-style:normal; color:var(--gold)}
+
+  .master{
+    width:100%; margin-top:11px; height:32px; border-radius:12px; cursor:pointer;
+    border:1px solid rgba(240,201,106,.55);
+    background:linear-gradient(180deg, rgba(240,201,106,.94), rgba(191,141,42,.94));
+    color:#241a06; font-family:inherit; font-size:10.5px; font-weight:700; letter-spacing:.18em; text-transform:uppercase;
+    box-shadow:0 6px 18px -8px rgba(240,201,106,.7), inset 0 1px 0 rgba(255,255,255,.45);
+    transition:filter .16s, transform .1s, background .22s, color .22s, border-color .22s, box-shadow .22s;
+  }
+  .master:hover{filter:brightness(1.08); transform:translateY(-1px)}
+  .master:active{transform:translateY(1px)}
+  .master.isoff{background:rgba(255,255,255,.07); color:#dcd6c8; border-color:rgba(255,255,255,.22); box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
+
+  .preset{display:flex; align-items:center; gap:7px; margin-top:10px}
+  .lab{font-size:8.5px; letter-spacing:.16em; text-transform:uppercase; color:#8d8778; flex:0 0 auto}
+  .seg{display:flex; align-items:center; gap:4px; flex:1; min-width:0}
+  .step{
+    width:17px;height:17px; flex:0 0 17px; border-radius:5px; cursor:pointer; border:1px solid rgba(255,255,255,.24);
+    background:rgba(255,255,255,.10); color:#e6e0d0; font-family:inherit; font-size:12px; line-height:1; padding:0;
+    transition:background .15s, color .15s, transform .1s;
+  }
+  .step:hover{background:rgba(217,166,58,.24); color:#fff; border-color:rgba(240,201,106,.5)}
+  .step:active{transform:scale(.94)}
+  .pv{
+    flex:1; text-align:center; font-size:10px; font-weight:600; color:#f0e9db; letter-spacing:.06em;
+    padding:3px 0; border-radius:6px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.07);
+    font-variant-numeric:tabular-nums;
+  }
+
+  .nav{display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:10px}
+  .nb{
+    display:flex; align-items:center; gap:7px; height:27px; padding:0 9px; border-radius:9px; cursor:pointer;
+    background:rgba(255,255,255,.055); border:1px solid rgba(255,255,255,.09); color:#ded8c9;
+    font-family:inherit; font-size:10px; text-align:left;
+    transition:background .16s, border-color .16s, transform .12s, color .16s;
+  }
+  .nb svg{width:11px;height:11px;color:#a29a88;flex:0 0 11px; transition:color .16s}
+  .nb:hover{background:rgba(217,166,58,.18); border-color:rgba(240,201,106,.5); color:#fff; transform:translateY(-1px)}
+  .nb:hover svg{color:var(--gold-hi)}
+  .nb.on{background:rgba(217,166,58,.26); border-color:rgba(240,201,106,.62); color:#fff}
+  .nb.on svg{color:var(--gold-hi)}
+  .nb .live{margin-left:auto; width:5px;height:5px;border-radius:50%; background:#4fd47a; box-shadow:0 0 6px #4fd47a}
+
+  .foot{display:flex; align-items:center; gap:9px; margin-top:11px; padding-top:9px; border-top:1px solid rgba(255,255,255,.1)}
+  .foot button{background:none; border:0; font-family:inherit; font-size:8.5px; letter-spacing:.1em; color:#8d8778; cursor:pointer; padding:0; text-transform:uppercase; transition:color .15s}
+  .foot button:hover{color:var(--gold-hi)}
+  .foot .rev{margin-left:auto; color:#6f6a5e; letter-spacing:.06em; text-transform:none}
+
+  /* ---------------- second sheet: settings, also glass ---------------- */
+  .sheet{
+    position:absolute; right:12px; top:44px; width:236px; z-index:4; border-radius:16px; padding:12px 13px 11px;
+    background:linear-gradient(160deg, rgba(40,46,48,.70), rgba(15,19,21,.78));
+    backdrop-filter:blur(18px) saturate(1.2); -webkit-backdrop-filter:blur(18px) saturate(1.2);
+    border:1px solid rgba(255,255,255,.15); box-shadow:0 18px 36px -16px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.14);
+    transform:translateX(20px) scale(.97); opacity:0; pointer-events:none;
+    transition:transform .26s cubic-bezier(.2,.8,.2,1), opacity .22s;
+  }
+  .sheet.open{transform:none; opacity:1; pointer-events:auto}
+  .sheet h4{font-size:9px; letter-spacing:.18em; text-transform:uppercase; color:#a8a08f; font-weight:600; margin-bottom:8px; display:flex; align-items:center; gap:6px}
+  .sheet h4 button{margin-left:auto; background:none; border:0; color:#8d8778; cursor:pointer; font-size:13px; line-height:1; padding:0}
+  .sheet h4 button:hover{color:#fff}
+  .row{display:flex; align-items:center; gap:8px; padding:5px 0; border-bottom:1px solid rgba(255,255,255,.06)}
+  .row:last-of-type{border-bottom:0}
+  .row span{font-size:10px; color:#ddd7c8}
+  .sw{
+    margin-left:auto; width:30px; height:16px; border-radius:9px; border:1px solid rgba(255,255,255,.18);
+    background:rgba(255,255,255,.08); cursor:pointer; position:relative; transition:background .2s, border-color .2s;
+    flex:0 0 30px; padding:0;
+  }
+  .sw i{position:absolute; top:2px; left:2px; width:10px;height:10px;border-radius:50%; background:#b9b3a4; transition:transform .2s, background .2s}
+  .sw.on{background:rgba(217,166,58,.4); border-color:rgba(240,201,106,.6)}
+  .sw.on i{transform:translateX(14px); background:#f6dda2}
+  .sheet .note{margin-top:8px; font-size:8.5px; color:#8d8778; line-height:1.4}
+
+  /* ---------------- ImGui mode (portable) ---------------- */
+  .ima .panel, .ima .sheet{
+    backdrop-filter:none !important; -webkit-backdrop-filter:none !important;
+    background:rgba(17,21,23,.92) !important;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.16), 0 6px 18px rgba(0,0,0,.55) !important;
+  }
+  .ima .master{background:#c9a13c !important; background-image:none !important; box-shadow:none !important}
+  .ima .master.isoff{background:rgba(255,255,255,.1) !important}
+  .ima .jicon{background:#3a3421 !important; background-image:none !important}
+  .ima .mote,.ima .aurora,.ima .boss{display:none}
+  .ima .nb{transform:none !important}
+
+  .chips{position:absolute; right:8px; top:8px; display:flex; gap:5px; z-index:6}
+  .chip{
+    border:1px solid rgba(255,255,255,.18); border-radius:6px; background:rgba(10,13,14,.72); cursor:pointer;
+    font-family:inherit; font-size:7px; letter-spacing:.16em; text-transform:uppercase; color:#9a948a; padding:3px 6px;
+    transition:color .15s, border-color .15s, background .15s;
+  }
+  .chip:hover{color:#fff; border-color:rgba(255,255,255,.4)}
+  .chip.on{color:#241a06; background:var(--gold); border-color:var(--gold)}
+
+  .toast{
+    position:absolute; left:16px; right:16px; bottom:12px; z-index:5; opacity:0; transform:translateY(6px);
+    background:rgba(12,16,17,.86); border:1px solid rgba(255,255,255,.12); border-radius:11px; padding:7px 10px;
+    font-size:9.5px; color:#cdc7b8; transition:opacity .2s, transform .2s; pointer-events:none;
+  }
+  .toast.show{opacity:1; transform:none}
+  .toast b{color:var(--gold-hi)}
+  .hint{width:424px; margin:7px 0 0; font-size:9.5px; color:var(--muted-foreground,#8b8578); letter-spacing:.02em}
+  .hint b{color:var(--foreground,#c9c2b2); font-weight:600}
+</style></head>
+<body>
+<div class="root">
+  <div class="scene" id="scene">
+    <div class="aurora"></div>
+    <div class="deck"></div>
+    <div class="boss"></div>
+    <div class="mote" style="left:300px; bottom:120px; width:3px;height:3px; animation-duration:14s; animation-delay:.3s"></div>
+    <div class="mote" style="left:180px; bottom:60px;  width:2px;height:2px; animation-duration:11s; animation-delay:1.7s"></div>
+    <div class="mote" style="left:352px; bottom:200px; width:4px;height:4px; animation-duration:17s; animation-delay:.9s"></div>
+    <div class="mote" style="left:96px;  bottom:26px;  width:2px;height:2px; animation-duration:13s; animation-delay:2.6s"></div>
+    <div class="hudname">player · target · party frame</div>
+
+    <div class="chips">
+      <button class="chip" id="chipIm">imgui</button>
+      <button class="chip" id="chipRe">reset</button>
+    </div>
+
+    <!-- main panel -->
+    <div class="panel" id="panel">
+      <div class="grip" id="grip">
+        <span class="dots"><i></i><i></i><i></i></span>
+        <span class="pulse" id="pulse"></span>
+        <span class="st" id="st">Enabled</span>
+        <span class="pill" id="pill">Raid</span>
+        <span class="up"><b>94%</b> uptime</span>
+      </div>
+      <div class="body">
+        <div class="job">
+          <div class="jicon">✦</div>
+          <div class="jtxt">
+            <b>Themis</b><span>Paladin</span>
+            <i>AAC Light-heavyweight M4 (Savage) · <em>Henchman</em></i>
+          </div>
+        </div>
+
+        <button class="master" id="master">Disable</button>
+
+        <div class="preset">
+          <span class="lab">Preset</span>
+          <div class="seg">
+            <button class="step" id="prev">‹</button>
+            <span class="pv" id="pv">Raid</span>
+            <button class="step" id="next">›</button>
+          </div>
+        </div>
+
+        <div class="nav">
+          <button class="nb" data-w="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Settings</button>
+          <button class="nb" data-w="Overlay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/></svg>Overlay</button>
+          <button class="nb" data-w="Analytics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V9M10 19V4M16 19v-7M22 19H2"/></svg>Analytics</button>
+          <button class="nb" data-w="Parser"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l2 5 3-13 2 8h7"/></svg>Parser<span class="live"></span></button>
+          <button class="nb" data-w="Training"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4l9 16H3z"/></svg>Training</button>
+          <button class="nb" data-w="Control"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/></svg>Control</button>
+          <button class="nb" data-w="Nav Control"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/></svg>Nav</button>
+          <button class="nb" data-w="Raid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 4v6c0 4-3.5 7-8 8-4.5-1-8-4-8-8V7z"/></svg>Raid</button>
+          <button class="nb" data-w="LAN Party"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/></svg>LAN Party<span class="live"></span></button>
+          <button class="nb" data-w="Farm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11"/></svg>Farm</button>
+        </div>
+
+        <div class="foot">
+          <button>Changelog</button><button>Debug</button><button>Missing</button><button>Occult</button>
+          <span class="rev">v0.1.109</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- second glass sheet -->
+    <div class="sheet" id="sheet">
+      <h4>Settings · rotation <button id="closeSheet">×</button></h4>
+      <div class="row"><span>Rotation enabled</span><button class="sw on" data-sw><i></i></button></div>
+      <div class="row"><span>Positionals</span><button class="sw on" data-sw><i></i></button></div>
+      <div class="row"><span>Auto movement (vNav)</span><button class="sw on" data-sw><i></i></button></div>
+      <div class="row"><span>Auto-pull with ranged</span><button class="sw" data-sw><i></i></button></div>
+      <div class="note">Presets change behaviour, never spell toggles — the switches above survive a preset change.</div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+  </div>
+  <div class="hint"><b>Drag</b> the panel by its handle · <b>Settings</b> opens a second sheet · <b>imgui</b> = the portable version</div>
+</div>
+
+<script>
+  // ---------- state ----------
+  let on = true;
+  const presets = ['Custom','Raid','Dungeon','Casual','Conservative','Balanced','Aggressive','Proactive'];
+  let pi = 1;
+
+  const scene  = document.getElementById('scene');
+  const panel  = document.getElementById('panel');
+  const sheet  = document.getElementById('sheet');
+  const master = document.getElementById('master');
+  const pv     = document.getElementById('pv');
+  const pill   = document.getElementById('pill');
+  const toastE = document.getElementById('toast');
+  let tid;
+  function say(html){
+    toastE.innerHTML = html; toastE.classList.add('show');
+    clearTimeout(tid); tid = setTimeout(() => toastE.classList.remove('show'), 2000);
+  }
+
+  // ---------- master switch ----------
+  master.onclick = () => {
+    on = !on;
+    master.textContent = on ? 'Disable' : 'Enable';
+    master.classList.toggle('isoff', !on);
+    document.getElementById('pulse').classList.toggle('off', !on);
+    const st = document.getElementById('st');
+    st.textContent = on ? 'Enabled' : 'Disabled';
+    st.classList.toggle('off', !on);
+    const sws = document.querySelectorAll('[data-sw]');
+    sws[0].classList.toggle('on', on);
+    say(on ? 'Rotation <b>enabled</b> — preset ' + presets[pi] : 'Rotation <b>halted</b> by hand');
+  };
+
+  // ---------- preset cycling ----------
+  function setPreset(d){
+    pi = (pi + d + presets.length) % presets.length;
+    pv.textContent = presets[pi];
+    pill.textContent = presets[pi].length > 10 ? presets[pi].slice(0,6) : presets[pi];
+    say('Preset <b>' + presets[pi] + '</b> applied · spell toggles kept');
+  }
+  document.getElementById('prev').onclick = () => setPreset(-1);
+  document.getElementById('next').onclick = () => setPreset(1);
+
+  // ---------- nav: Settings opens the sheet, others toast ----------
+  document.querySelectorAll('.nb').forEach(b => {
+    b.onclick = () => {
+      document.querySelectorAll('.nb').forEach(x => x.classList.remove('on'));
+      if (b.dataset.w === 'Settings') {
+        b.classList.add('on');
+        sheet.classList.add('open');
+        say('<b>Settings</b> sheet slid in — same feature, second surface');
+      } else {
+        say('<b>' + b.dataset.w + '</b> window opens over the game');
+      }
+    };
+  });
+  document.getElementById('closeSheet').onclick = () => {
+    sheet.classList.remove('open');
+    document.querySelectorAll('.nb').forEach(x => x.classList.remove('on'));
+  };
+  document.querySelectorAll('[data-sw]').forEach((sw, i) => {
+    sw.onclick = () => {
+      const now = sw.classList.toggle('on');
+      if (i === 0) {
+        // keep the master switch honest: it IS the same setting
+        if (now !== on) master.onclick();
+      } else {
+        say(['Positionals', 'Auto movement', 'Auto-pull'][i-1] + ' turned <b>' + (now ? 'on' : 'off') + '</b>');
+      }
+    };
+  });
+
+  // ---------- ImGui mode ----------
+  const chipIm = document.getElementById('chipIm');
+  function setIm(ima){
+    scene.classList.toggle('ima', ima);
+    chipIm.classList.toggle('on', ima);
+    say(ima
+      ? 'IMGUI MODE — blur <b>dropped</b> for a 92% alpha fill, motes and aura removed'
+      : 'Web mock — backdrop blur on, which ImGui cannot sample');
+  }
+  chipIm.onclick = () => setIm(!scene.classList.contains('ima'));
+
+  // ---------- drag ----------
+  const grip = document.getElementById('grip');
+  let drag = null;
+  grip.addEventListener('pointerdown', e => {
+    const pr = panel.getBoundingClientRect(), sr = scene.getBoundingClientRect();
+    drag = { dx: e.clientX - pr.left, dy: e.clientY - pr.top, w: pr.width, h: pr.height,
+             sw: sr.width, sh: sr.height, ox: pr.left - sr.left, oy: pr.top - sr.top };
+    panel.classList.add('dragging');
+    grip.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  grip.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const x = Math.max(-6, Math.min(drag.sw - drag.w + 6, e.clientX - scene.getBoundingClientRect().left - drag.dx));
+    const y = Math.max(-6, Math.min(drag.sh - 40, e.clientY - scene.getBoundingClientRect().top - drag.dy));
+    panel.style.left = x + 'px';
+    panel.style.top  = y + 'px';
+  });
+  const endDrag = () => { drag = null; panel.classList.remove('dragging'); };
+  grip.addEventListener('pointerup', endDrag);
+  grip.addEventListener('pointercancel', endDrag);
+
+  // ---------- reset ----------
+  document.getElementById('chipRe').onclick = () => {
+    panel.style.left = '16px'; panel.style.top = '16px';
+    sheet.classList.remove('open');
+    setIm(false);
+    say('Panel returned to its anchor');
+  };
+
+  // deep-link states for sharing / screenshotting (note: do NOT use '#sheet' —
+  // that is the element's id, and the browser would scroll to it)
+  if (location.hash === '#imgui') { setIm(true); window.scrollTo(0, 0); }
+  if (location.hash === '#open-settings') {
+    sheet.classList.add('open');
+    document.querySelector('.nb[data-w="Settings"]').classList.add('on');
+    window.scrollTo(0, 0);
+  }
+</script>
+</body></html>

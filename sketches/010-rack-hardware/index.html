@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>010 — Rack Hardware</title>
+<style>
+  :root{
+    --metal:#3a3d3b; --metal-hi:#4a4e4b; --metal-lo:#2a2d2b; --ink:#d9d6cc; --dim:#8d8f88;
+    --lcd:#0d1410; --lcd-ink:#7cf08a; --lcd-dim:#2f7a3c; --red:#e2453c; --amber:#f0a72c;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:#151715; padding:26px 0 26px 26px; display:block;
+    font-family:"Bahnschrift","DIN Condensed","Segoe UI",system-ui,sans-serif; color:var(--ink);
+  }
+  .rack{
+    position:relative; width:344px; padding:11px 13px 10px; border-radius:5px;
+    background:
+      repeating-linear-gradient(90deg, rgba(255,255,255,.028) 0 1px, transparent 1px 3px),
+      linear-gradient(172deg, var(--metal-hi), var(--metal) 34%, var(--metal-lo));
+    border-top:1px solid #5b605c; border-left:1px solid #4c514d;
+    border-bottom:1px solid #161917; border-right:1px solid #1d201e;
+    box-shadow:0 3px 0 #1a1d1b, 0 22px 44px -18px #000, inset 0 1px 0 rgba(255,255,255,.14);
+  }
+  .screw{
+    position:absolute; width:7px;height:7px;border-radius:50%;
+    background:radial-gradient(circle at 34% 30%, #6d726e, #2c302d 68%);
+    box-shadow:inset 0 0 0 1px #1f2321, 0 1px 0 rgba(255,255,255,.10);
+  }
+  .screw::after{content:""; position:absolute; left:1px; right:1px; top:3px; height:1px; background:#1a1d1b; transform:rotate(24deg)}
+  .s1{left:5px;top:5px} .s2{right:5px;top:5px} .s3{left:5px;bottom:5px} .s4{right:5px;bottom:5px}
+
+  .engrave{ text-shadow:0 -1px 0 rgba(0,0,0,.85), 0 1px 0 rgba(255,255,255,.16); }
+  .brand{display:flex; align-items:baseline; gap:7px; padding:2px 0 8px}
+  .brand .n{font-size:13px; letter-spacing:.42em; text-transform:uppercase; font-weight:700}
+  .brand .m{font-size:7.5px; letter-spacing:.2em; color:var(--dim); text-transform:uppercase}
+  .brand .r{margin-left:auto; font-size:7.5px; letter-spacing:.14em; color:#6f736e}
+
+  /* ---- LCD ---- */
+  .lcd{
+    position:relative; border-radius:3px; padding:8px 10px 7px;
+    background:linear-gradient(178deg,#101a12,#0a110c 70%);
+    box-shadow:inset 0 2px 6px rgba(0,0,0,.9), inset 0 0 0 1px #0b0f0c, 0 1px 0 rgba(255,255,255,.10);
+    overflow:hidden;
+  }
+  .lcd::after{ /* glass sheen + faint scan */
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:linear-gradient(105deg, rgba(255,255,255,.07), transparent 34%),
+               repeating-linear-gradient(to bottom, rgba(0,0,0,.24) 0 1px, transparent 1px 2px);
+    animation:scan 5.5s linear infinite;
+  }
+  @keyframes scan{ from{background-position:0 0, 0 0} to{background-position:0 0, 0 2px} }
+  .lcd .top{display:flex; align-items:baseline; gap:6px}
+  .seg{
+    font-family:ui-monospace,"Consolas","Courier New",monospace; color:var(--lcd-ink);
+    font-variant-numeric:tabular-nums; text-shadow:0 0 8px rgba(124,240,138,.55), 0 0 20px rgba(124,240,138,.22);
+    letter-spacing:.06em;
+  }
+  .seg.on{color:#7cf08a}
+  .seg.off{color:#3b4a3d; text-shadow:none}
+  .big{font-size:17px; line-height:1}
+  .mid{font-size:10px}
+  .sm{font-size:8px; letter-spacing:.1em; color:var(--lcd-dim); text-shadow:none}
+  .lcd .rt{margin-left:auto; text-align:right; padding-right:2px}
+  .lcd .pct{font-size:20px; line-height:1}
+  .lcd .pct small{font-size:9px}
+  .lcd2{display:flex; align-items:baseline; gap:8px; margin-top:5px}
+  .lcd3{display:flex; align-items:baseline; gap:6px; margin-top:3px}
+  .lcd .duty{font-size:7.5px; letter-spacing:.1em; color:#4d7f55; text-shadow:none; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .lcd .duty i{font-style:normal; color:#8fd68f}
+
+  /* ---- meters + controls ---- */
+  .deckrow{display:flex; align-items:center; gap:12px; margin-top:9px}
+  .vu{display:flex; align-items:flex-end; gap:2.5px; height:26px; flex:1}
+  .vu i{flex:1; background:linear-gradient(to top, #4de06a, #d8f04a 68%, var(--red)); height:20%; border-radius:1px;
+        box-shadow:0 0 5px rgba(124,240,138,.35); transition:height .12s linear}
+  .knobwrap{display:flex; align-items:center; gap:7px}
+  .knob{
+    position:relative; width:34px;height:34px;border-radius:50%; cursor:pointer; border:0;
+    background:radial-gradient(circle at 34% 28%, #6a6f6a, #2c302d 66%, #1b1e1c);
+    box-shadow:0 2px 4px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.22);
+    transition:transform .3s cubic-bezier(.34,1.4,.64,1);
+  }
+  .knob::before{ /* pointer */
+    content:""; position:absolute; left:50%; top:4px; width:2px; height:9px; margin-left:-1px; background:var(--amber);
+    box-shadow:0 0 5px var(--amber); border-radius:1px;
+  }
+  .knob::after{ /* knurl */
+    content:""; position:absolute; inset:4px; border-radius:50%;
+    background:repeating-conic-gradient(from 0deg, rgba(255,255,255,.10) 0 2deg, transparent 2deg 12deg);
+    opacity:.55;
+  }
+  .knob:active{transform:scale(.96)}
+  .knoblbl{font-size:7px; letter-spacing:.14em; text-transform:uppercase; color:var(--dim); line-height:1.4}
+  .knoblbl b{display:block; color:var(--ink); font-size:8.5px; letter-spacing:.08em; margin-top:1px}
+
+  .powerwrap{display:flex; flex-direction:column; align-items:center; gap:3px}
+  .power{
+    width:30px;height:30px;border-radius:50%; cursor:pointer; border:0; position:relative;
+    background:radial-gradient(circle at 36% 30%, #5e6360, #26292 70%, #1a1d1b);
+    box-shadow:0 2px 4px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.2);
+  }
+  .power .ring{
+    position:absolute; inset:5px; border-radius:50%; border:2px solid #4a4e4b; transition:border-color .2s, box-shadow .2s;
+  }
+  .power .led{position:absolute; inset:11px; border-radius:50%; background:#3c3f3c; transition:background .2s, box-shadow .2s}
+  .power.on .ring{border-color:var(--red); box-shadow:0 0 9px rgba(226,69,60,.7)}
+  .power.on .led{background:#ff5a51; box-shadow:0 0 10px #e2453c}
+  .powerlbl{font-size:6.5px; letter-spacing:.14em; color:var(--dim); text-transform:uppercase}
+
+  /* ---- nav push buttons ---- */
+  .pushgrid{display:grid; grid-template-columns:repeat(5,1fr); gap:4px; margin-top:10px}
+  .push{
+    position:relative; height:26px; cursor:pointer; border:0; border-radius:3px; padding:12px 1px 0;
+    background:linear-gradient(180deg,#4b504c,#333833 62%,#2a2e2b);
+    box-shadow:0 2px 0 #191c1a, 0 3px 5px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.16);
+    color:#cfccc2; font-family:inherit; font-size:6.5px; letter-spacing:.02em; text-transform:uppercase;
+    transition:transform .06s, box-shadow .06s, color .15s;
+  }
+  .push:hover{color:#fff}
+  .push:active{transform:translateY(2px); box-shadow:0 0 0 #191c1a, inset 0 1px 3px rgba(0,0,0,.7)}
+  .push .p-led{
+    position:absolute; left:50%; top:4px; width:4px;height:4px; margin-left:-2px; border-radius:50%;
+    background:#22261f; box-shadow:inset 0 0 2px #000; transition:background .2s, box-shadow .2s;
+  }
+  .push.lit .p-led{background:var(--lcd-ink); box-shadow:0 0 6px var(--lcd-ink)}
+  .push.act .p-led{background:var(--amber); box-shadow:0 0 7px var(--amber)}
+
+  .foot{display:flex; align-items:center; gap:9px; margin-top:9px; padding-top:6px; border-top:1px solid #232723;
+        box-shadow:0 -1px 0 rgba(255,255,255,.05)}
+  .foot button{
+    border:0; background:none; cursor:pointer; font-family:inherit; font-size:6.5px; letter-spacing:.16em;
+    text-transform:uppercase; color:var(--dim); text-shadow:0 -1px 0 rgba(0,0,0,.8); padding:0;
+  }
+  .foot button:hover{color:var(--ink)}
+  .foot .r{margin-left:auto; font-size:6.5px; letter-spacing:.1em; color:#6f736e}
+</style></head>
+<body>
+<div class="rack">
+  <span class="screw s1"></span><span class="screw s2"></span>
+  <span class="screw s3"></span><span class="screw s4"></span>
+
+  <div class="brand engrave">
+    <span class="n">Daedalus</span><span class="m">rot-1</span><span class="r">rev 0.1.109</span>
+  </div>
+
+  <div class="lcd">
+    <div class="top">
+      <span class="seg mid on" id="segState">ENABLED</span>
+      <span class="sm" style="margin-left:auto">GCD</span>
+      <span class="rt"><span class="seg pct" id="segPct">94<small>%</small></span></span>
+    </div>
+    <div class="lcd2">
+      <span class="seg big" id="segJob">THEMIS</span>
+      <span class="sm">PLD</span>
+    </div>
+    <div class="lcd3">
+      <span class="sm">PRESET</span><span class="seg mid" id="segPreset">RAID</span>
+      <span class="sm" style="margin-left:auto" id="segPeers">PEERS 2</span>
+    </div>
+    <div class="duty">AAC LIGHT-HEAVYWEIGHT M4 (SAVAGE) · <i>HENCHMAN</i></div>
+    <div class="lcd3" style="margin-top:2px">
+      <span class="sm" id="segMsg">IDLE · TARGET LOCKED · LATENCY 34MS</span>
+    </div>
+  </div>
+
+  <div class="deckrow">
+    <div class="vu" id="vu"></div>
+    <div class="knobwrap">
+      <button class="knob" id="knob" title="cycle preset"></button>
+      <div class="knoblbl">preset<b id="knobVal">RAID</b></div>
+    </div>
+    <div class="powerwrap">
+      <button class="power on" id="power"><span class="ring"></span><span class="led"></span></button>
+      <span class="powerlbl" id="powerLbl">on</span>
+    </div>
+  </div>
+
+  <div class="pushgrid" id="pushes"></div>
+
+  <div class="foot">
+    <button>Changelog</button><button>Debug</button><button>Missing</button><button>Occult</button>
+    <span class="r">v0.1.109</span>
+  </div>
+</div>
+<script>
+  // nav push buttons with LEDs (2 lit = live features)
+  const nav = [
+    ['Settings',0],['Overlay',0],['Analytics',0],['Parser',1],['Training',0],
+    ['Control',0],['Nav Ctrl',0],['Raid',0],['LAN',1],['Farm',0]
+  ];
+  const grid = document.getElementById('pushes');
+  nav.forEach(([label, lit]) => {
+    const b = document.createElement('button');
+    b.className = 'push' + (lit ? ' lit' : '');
+    b.innerHTML = '<span class="p-led"></span>' + label;
+    b.onclick = () => {
+      document.querySelectorAll('.push').forEach(x => x.classList.remove('act'));
+      b.classList.add('act');
+      document.getElementById('segMsg').textContent = 'OPEN · ' + label.toUpperCase();
+    };
+    grid.appendChild(b);
+  });
+
+  // VU meter — 16 bars breathing like a live parse
+  const vu = document.getElementById('vu');
+  const bars = [];
+  for (let i = 0; i < 16; i++) { const b = document.createElement('i'); vu.appendChild(b); bars.push(b); }
+  let quiet = false;
+  setInterval(() => {
+    bars.forEach((b, i) => {
+      const base = quiet ? 6 : 22 + 62 * Math.abs(Math.sin((Date.now() / 340) + i * 0.55));
+      b.style.height = Math.max(8, Math.min(100, base + (Math.random() * 22 - 11))) + '%';
+    });
+  }, 120);
+
+  const presets = ['CUSTOM','RAID','DUNGEON','CASUAL','CONSV','BALANCED','AGGR','PROACT'];
+  let pi = 1, rot = 45;
+  const knob = document.getElementById('knob');
+  knob.onclick = () => {
+    pi = (pi + 1) % presets.length;
+    rot += 45;
+    knob.style.transform = 'rotate(' + rot + 'deg)';
+    document.getElementById('knobVal').textContent = presets[pi];
+    document.getElementById('segPreset').textContent = presets[pi];
+    document.getElementById('segMsg').textContent = 'PRESET LOADED · ' + presets[pi];
+  };
+
+  let on = true;
+  const power = document.getElementById('power');
+  power.onclick = () => {
+    on = !on;
+    power.classList.toggle('on', on);
+    const s = document.getElementById('segState');
+    s.textContent = on ? 'ENABLED' : 'HALTED';
+    s.className = 'seg mid ' + (on ? 'on' : 'off');
+    document.getElementById('powerLbl').textContent = on ? 'on' : 'off';
+    document.getElementById('segPct').className = 'seg pct ' + (on ? '' : 'off');
+    document.getElementById('segMsg').textContent = on ? 'IDLE · TARGET LOCKED · LATENCY 34MS' : 'MANUAL HALT · NOTHING QUEUED';
+    quiet = !on;
+  };
+</script>
+</body></html>

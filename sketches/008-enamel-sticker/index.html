@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>008 — Enamel Sticker</title>
+<style>
+  :root{
+    --cream:#fff7e8; --ink:#2b2136; --pink:#ff5d8f; --mint:#5cd6b4; --gold:#ffc043;
+    --sky:#7cc6ff; --lilac:#b79bff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:linear-gradient(160deg,#ffe9f2,#e9f5ff 55%,#f2ffe9); padding:26px 0 26px 26px; display:block;
+    font-family:"Nunito","Trebuchet MS",Verdana,system-ui,sans-serif; color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+  }
+  .win{
+    position:relative; width:300px; background:var(--cream); border:3px solid var(--ink);
+    border-radius:26px; padding:14px 14px 0;
+    box-shadow:6px 7px 0 var(--ink), 0 26px 40px -22px rgba(43,33,54,.5);
+  }
+  /* floating sticker badge */
+  .badge{
+    position:absolute; right:-13px; top:-15px; width:54px; height:54px; display:grid; place-items:center;
+    border-radius:50%; background:var(--gold); border:3px solid var(--ink); color:var(--ink);
+    font-weight:900; font-size:9px; letter-spacing:.06em; text-align:center; line-height:1.05;
+    transform:rotate(11deg); animation:wiggle 5.5s ease-in-out infinite; z-index:4;
+  }
+  @keyframes wiggle{ 0%,88%{transform:rotate(11deg)} 92%{transform:rotate(-4deg) scale(1.06)} 96%{transform:rotate(14deg)} 100%{transform:rotate(11deg)} }
+  .badge span{display:block; font-size:15px; line-height:1}
+
+  .top{display:flex; align-items:center; gap:8px}
+  .logo{
+    width:30px;height:30px;border-radius:11px; display:grid; place-items:center; background:var(--lilac);
+    border:3px solid var(--ink); color:#fff; font-size:13px; box-shadow:2px 2px 0 var(--ink);
+  }
+  .name{font-size:16px; font-weight:900; letter-spacing:-.02em; line-height:1}
+  .name small{display:block; font-size:9px; font-weight:800; letter-spacing:.06em; color:#9a8aa8; margin-top:2px}
+  .ver{margin-left:auto; margin-right:52px; font-size:9px; font-weight:800; color:#b6a6c2}
+
+  .statusrow{
+    display:flex; align-items:center; gap:7px; margin-top:11px; padding:7px 10px; border-radius:14px;
+    background:#fff; border:2.5px solid var(--ink); box-shadow:2px 2px 0 var(--ink);
+  }
+  .face{font-size:14px; line-height:1}
+  .st{font-size:11.5px; font-weight:900; letter-spacing:.01em}
+  .pill{
+    font-size:8.5px; font-weight:900; letter-spacing:.05em; text-transform:uppercase;
+    background:var(--mint); border:2px solid var(--ink); border-radius:20px; padding:1px 7px; color:#114b3c;
+  }
+  .up{margin-left:auto; font-size:9px; font-weight:800; color:#9a8aa8}
+  .up b{color:var(--ink)}
+
+  .job{display:flex; align-items:center; gap:9px; margin-top:10px}
+  .jicon{
+    width:34px;height:34px;border-radius:12px; display:grid; place-items:center; background:var(--sky);
+    border:2.5px solid var(--ink); box-shadow:2px 2px 0 var(--ink); font-size:15px;
+  }
+  .jtxt b{display:block; font-size:14px; font-weight:900; line-height:1.1}
+  .jtxt span{font-size:9.5px; font-weight:800; color:#9a8aa8}
+  .jtxt i{display:block; font-style:normal; font-size:8.5px; font-weight:700; color:#b0a0bc; margin-top:2px}
+
+  .master{
+    width:100%; height:38px; margin-top:11px; cursor:pointer; border:3px solid var(--ink); border-radius:16px;
+    background:linear-gradient(180deg,#ff7da6,#ff4d84); color:#fff; font-family:inherit; font-size:13px;
+    font-weight:900; letter-spacing:.02em; box-shadow:0 4px 0 var(--ink);
+    transition:transform .1s cubic-bezier(.34,1.7,.64,1), box-shadow .1s, background .2s, color .2s;
+  }
+  .master:hover{transform:translateY(-1px); box-shadow:0 5px 0 var(--ink)}
+  .master:active{transform:translateY(3px) scale(.985); box-shadow:0 1px 0 var(--ink)}
+  .master.isoff{background:linear-gradient(180deg,#8ee3c6,#4ecfae); color:#0e4a3b}
+
+  .lab{font-size:8.5px; font-weight:900; letter-spacing:.16em; text-transform:uppercase; color:#b0a0bc; margin:11px 0 6px}
+  .presets{display:flex; flex-wrap:wrap; gap:5px}
+  .p{
+    border:2.5px solid var(--ink); border-radius:12px; background:#fff; cursor:pointer; font-family:inherit;
+    font-size:9.5px; font-weight:800; color:#6d5c7a; padding:3px 8px; box-shadow:1.5px 1.5px 0 var(--ink);
+    transition:transform .1s cubic-bezier(.34,1.7,.64,1), background .15s, color .15s, box-shadow .1s;
+  }
+  .p:hover{transform:translateY(-1px); color:var(--ink)}
+  .p:active{transform:translateY(2px); box-shadow:0 0 0 var(--ink)}
+  .p.on{background:var(--gold); color:var(--ink); box-shadow:1.5px 1.5px 0 var(--ink), 0 0 0 2px rgba(255,192,67,.3)}
+
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:6px}
+  .t{
+    display:flex; align-items:center; gap:7px; height:30px; padding:0 9px; cursor:pointer;
+    border:2.5px solid var(--ink); border-radius:12px; background:#fff; color:var(--ink);
+    font-family:inherit; font-size:10px; font-weight:800; text-align:left;
+    box-shadow:2px 2px 0 var(--ink); transition:transform .1s cubic-bezier(.34,1.7,.64,1), box-shadow .1s, background .15s;
+  }
+  .t:hover{transform:translateY(-1px); box-shadow:3px 3px 0 var(--ink); background:#fffdf6}
+  .t:active{transform:translateY(2px); box-shadow:0 0 0 var(--ink)}
+  .t .em{font-size:11px; line-height:1; flex:0 0 auto; color:var(--ink); opacity:.72}
+  .t .live{margin-left:auto; width:7px;height:7px;border-radius:50%; background:var(--pink); border:1.5px solid var(--ink)}
+
+  .foot{display:flex; align-items:center; gap:5px; margin:13px -14px 0; padding:9px 14px 11px; border-top:2.5px dashed #d9c9e4; flex-wrap:wrap}
+  .foot button{
+    border:2px solid var(--ink); border-radius:9px; background:#fff; cursor:pointer; font-family:inherit;
+    font-size:8.5px; font-weight:800; color:#7a6a88; padding:2px 7px; box-shadow:1px 1px 0 var(--ink);
+    transition:transform .1s cubic-bezier(.34,1.7,.64,1), color .15s;
+  }
+  .foot button:hover{color:var(--ink); transform:translateY(-1px)}
+  .foot button:active{transform:translateY(1px); box-shadow:none}
+  .foot .r{margin-left:auto; font-size:8.5px; font-weight:800; color:#b6a6c2}
+</style></head>
+<body>
+<div class="win">
+  <div class="badge"><span>✦</span>ROT</div>
+
+  <div class="top">
+    <div class="logo">✦</div>
+    <div class="name">Daedalus<small>rotation &amp; fleet</small></div>
+    <div class="ver">v0.1.109</div>
+  </div>
+
+  <div class="statusrow">
+    <span class="face" id="face">😺</span>
+    <span class="st" id="st">Enabled</span>
+    <span class="pill" id="pill">Raid</span>
+    <span class="up"><b id="pct">94%</b> uptime</span>
+  </div>
+
+  <div class="job">
+    <div class="jicon">✦</div>
+    <div class="jtxt">
+      <b>Themis</b><span>Paladin</span>
+      <i>AAC Light-heavyweight M4 (Savage) · Henchman</i>
+    </div>
+  </div>
+
+  <button class="master" id="master">Disable</button>
+
+  <div class="lab">Preset</div>
+  <div class="presets" id="presets">
+    <button class="p">Custom</button><button class="p on">Raid</button>
+    <button class="p">Dungeon</button><button class="p">Casual</button>
+    <button class="p">Consv.</button><button class="p">Balanced</button>
+    <button class="p">Aggressive</button><button class="p">Proactive</button>
+  </div>
+
+  <div class="lab">Windows</div>
+  <div class="grid">
+    <button class="t"><span class="em">⊕</span>Settings</button>
+    <button class="t"><span class="em">▣</span>Overlay</button>
+    <button class="t"><span class="em">▲</span>Analytics</button>
+    <button class="t"><span class="em">◆</span>Parser<span class="live"></span></button>
+    <button class="t"><span class="em">◉</span>Training</button>
+    <button class="t"><span class="em">○</span>Control</button>
+    <button class="t"><span class="em">≡</span>Nav</button>
+    <button class="t"><span class="em">■</span>Raid</button>
+    <button class="t"><span class="em">□</span>LAN<span class="live"></span></button>
+    <button class="t"><span class="em">△</span>Farm</button>
+  </div>
+
+  <div class="foot">
+    <button>Changelog</button><button>Debug</button><button>Missing</button><button>Occult</button>
+    <span class="r">v0.1.109</span>
+  </div>
+</div>
+<script>
+  let on = true;
+  const master = document.getElementById('master');
+  master.onclick = () => {
+    on = !on;
+    master.textContent = on ? 'Disable' : 'Enable';
+    master.classList.toggle('isoff', !on);
+    document.getElementById('st').textContent = on ? 'Enabled' : 'Sleeping';
+    document.getElementById('face').textContent = on ? '😺' : '😴';
+  };
+  document.querySelectorAll('.p').forEach(p => p.onclick = () => {
+    document.querySelectorAll('.p').forEach(x => x.classList.remove('on'));
+    p.classList.add('on');
+    document.getElementById('pill').textContent = p.textContent;
+  });
+</script>
+</body></html>

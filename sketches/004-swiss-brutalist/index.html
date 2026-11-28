@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>004 — Swiss Brutalist</title>
+<style>
+  :root{ --bg:#f2f0ea; --ink:#0d0d0d; --red:#e6332a; --grey:#8d8a82; --line:#0d0d0d; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:#141414; padding:28px 0 28px 28px; display:block;
+    font-family:"Helvetica Neue",Helvetica,Arial,sans-serif; color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+  }
+  .win{
+    width:340px; background:var(--bg); border:2px solid var(--line);
+    box-shadow:10px 10px 0 var(--red), 10px 10px 0 2px #141414;
+  }
+  .head{display:flex; align-items:stretch; border-bottom:2px solid var(--line)}
+  .mark{
+    padding:7px 9px 6px; font-size:26px; line-height:.92; font-weight:800; letter-spacing:-.035em;
+    text-transform:uppercase; flex:1;
+  }
+  .mark span{display:block; font-size:8px; font-weight:700; letter-spacing:.24em; margin-top:3px; color:#4a4843}
+  .ver{
+    background:var(--ink); color:var(--bg); font-size:9px; font-weight:700; letter-spacing:.1em;
+    display:grid; place-items:center; padding:0 7px; writing-mode:horizontal-tb;
+  }
+
+  .slab{display:flex; align-items:flex-end; border-bottom:2px solid var(--line)}
+  .state{padding:6px 9px 7px; flex:1; border-right:2px solid var(--line)}
+  .state .big{font-size:38px; line-height:.86; font-weight:800; letter-spacing:-.035em; text-transform:uppercase; display:flex; align-items:center; gap:8px}
+  .state .big .sq{width:12px;height:12px;background:var(--ink); flex:0 0 12px; transition:background .15s}
+  .state.off .big .sq{background:var(--red)}
+  .state.off .big{color:#6f6c65}
+  .state .sub{font-size:8.5px; font-weight:700; letter-spacing:.2em; text-transform:uppercase; color:var(--grey); margin-top:5px}
+  .metric{padding:6px 9px 7px; text-align:right; min-width:92px}
+  .metric b{font-size:25px; font-weight:800; letter-spacing:-.03em; font-variant-numeric:tabular-nums; display:block; line-height:1}
+  .metric span{font-size:8px; font-weight:700; letter-spacing:.18em; color:var(--grey); text-transform:uppercase}
+
+  .jobrow{display:flex; align-items:baseline; gap:8px; padding:8px 9px 7px; border-bottom:2px solid var(--line)}
+  .jobrow .n{font-size:19px; font-weight:800; letter-spacing:-.02em; text-transform:uppercase}
+  .jobrow .r{font-size:8.5px; font-weight:700; letter-spacing:.2em; text-transform:uppercase; background:var(--ink); color:var(--bg); padding:2px 4px}
+  .jobrow .d{margin-left:auto; font-size:8px; letter-spacing:.03em; color:#4a4843; text-align:right; line-height:1.35; max-width:172px}
+  .jobrow .d i{font-style:normal; color:var(--red); font-weight:700}
+
+  .master{
+    display:flex; align-items:center; justify-content:space-between; width:100%;
+    background:var(--ink); color:var(--bg); border:0; border-bottom:2px solid var(--line);
+    font-family:inherit; font-size:13px; font-weight:800; letter-spacing:.22em; text-transform:uppercase;
+    padding:7px 9px 6px; cursor:pointer; transition:background .12s, color .12s;
+  }
+  .master .arw{font-size:15px; transition:transform .18s}
+  .master:hover{background:var(--red); color:#fff}
+  .master:hover .arw{transform:translateX(4px)}
+  .master:active{background:#b7241c}
+  .master.isoff{background:var(--bg); color:var(--ink); box-shadow:inset 0 0 0 2px var(--ink)}
+  .master.isoff:hover{background:var(--ink); color:var(--bg)}
+
+  .pbar{display:flex; border-bottom:2px solid var(--line)}
+  .pbar .pl{font-size:8px; font-weight:700; letter-spacing:.2em; text-transform:uppercase; color:var(--grey); padding:5px 9px; display:grid; place-items:center; border-right:2px solid var(--line)}
+  .chips{display:grid; grid-template-columns:repeat(4,1fr); flex:1}
+  .chip{
+    border:0; border-right:1px solid #c9c6bd; border-bottom:1px solid #d5d2c9; background:none; cursor:pointer; font-family:inherit;
+    font-size:9px; font-weight:700; letter-spacing:.02em; color:#4a4843; padding:4px 4px; text-transform:uppercase;
+  }
+  .chip:nth-child(4n){border-right:0}
+  .chip:nth-child(n+5){border-bottom:0}
+  .chip:hover{background:#e4e1d8; color:var(--ink)}
+  .chip.on{background:var(--ink); color:var(--bg)}
+
+  .nav{display:grid; grid-template-columns:1fr 1fr}
+  .nav .col:first-child{border-right:2px solid var(--line)}
+  .nv{
+    display:flex; align-items:baseline; gap:6px; width:100%; background:none; border:0; cursor:pointer;
+    font-family:inherit; text-align:left; padding:5px 9px 5px 7px; border-bottom:1px solid #d5d2c9;
+    font-size:11px; font-weight:600; letter-spacing:-.01em; color:var(--ink); transition:background .1s, padding-left .1s;
+  }
+  .nv em{font-style:normal; font-size:7.5px; font-weight:700; color:var(--grey); font-variant-numeric:tabular-nums; flex:0 0 11px; letter-spacing:0}
+  .nv:hover{background:var(--ink); color:var(--bg); padding-left:11px}
+  .nv:hover em{color:#b9b6ad}
+  .nv .live{margin-left:auto; width:6px;height:6px;background:var(--red); flex:0 0 6px}
+  .nv:hover .live{background:#fff}
+  .nv.last{border-bottom:0}
+
+  .foot{display:flex; align-items:center; gap:0; border-top:2px solid var(--line); margin:0}
+  .foot button{
+    border:0; border-right:1px solid #c9c6bd; background:none; cursor:pointer; font-family:inherit;
+    font-size:8.5px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:#4a4843;
+    padding:5px 6px;
+  }
+  .foot button:hover{background:var(--red); color:#fff}
+  .foot .cur{margin-left:auto; padding:5px 9px; font-size:8px; font-weight:700; letter-spacing:.14em; color:#fff; background:var(--ink)}
+  .strip{background:var(--ink); color:var(--bg); font-size:8.5px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; padding:4px 9px; transition:background .15s}
+  .strip b{color:#ffd84d}
+  .strip.alert{background:var(--red); color:#fff}
+</style></head>
+<body>
+<div class="win">
+  <div class="head">
+    <div class="mark">Daedalus<span>rotation · fleet control</span></div>
+    <div class="ver">0.1.109</div>
+  </div>
+
+  <div class="slab">
+    <div class="state" id="state">
+      <div class="big"><span class="sq"></span><span id="stateBig">On</span></div>
+      <div class="sub" id="stateSub">Raid preset · driven locally</div>
+    </div>
+    <div class="metric"><b>94<small style="font-size:12px">%</small></b><span>gcd uptime</span></div>
+  </div>
+
+  <div class="jobrow">
+    <span class="n">Themis</span><span class="r">PLD</span>
+    <span class="d">AAC Light-heavyweight M4 (Savage)<br><i>Henchman</i></span>
+  </div>
+
+  <button class="master" id="master"><span>Disable</span><span class="arw">→</span></button>
+
+  <div class="pbar">
+    <div class="pl">Preset</div>
+    <div class="chips" id="chips">
+      <button class="chip">Custom</button><button class="chip on">Raid</button>
+      <button class="chip">Dungeon</button><button class="chip">Casual</button>
+      <button class="chip">Consv</button><button class="chip">Balanced</button>
+      <button class="chip">Aggr</button><button class="chip">Proact</button>
+    </div>
+  </div>
+
+  <div class="nav">
+    <div class="col">
+      <button class="nv"><em>01</em>Settings</button>
+      <button class="nv"><em>02</em>Overlay</button>
+      <button class="nv"><em>03</em>Analytics</button>
+      <button class="nv"><em>04</em>Parser<span class="live"></span></button>
+      <button class="nv last"><em>05</em>Training</button>
+    </div>
+    <div class="col">
+      <button class="nv"><em>06</em>Control</button>
+      <button class="nv"><em>07</em>Nav Control</button>
+      <button class="nv"><em>08</em>Raid</button>
+      <button class="nv"><em>09</em>LAN Party<span class="live"></span></button>
+      <button class="nv last"><em>10</em>Farm</button>
+    </div>
+  </div>
+
+  <div class="foot">
+    <button>Changelog</button><button>Debug</button><button>Missing</button><button>Occult</button>
+    <span class="cur">v0.1.109</span>
+  </div>
+  <div class="strip" id="strip">Ready · <b>2 peers</b> on LAN · parser idle</div>
+</div>
+<script>
+  let on = true;
+  const master = document.getElementById('master');
+  const state = document.getElementById('state');
+  const strip = document.getElementById('strip');
+  master.onclick = () => {
+    on = !on;
+    master.querySelector('span').textContent = on ? 'Disable' : 'Enable';
+    master.classList.toggle('isoff', !on);
+    state.classList.toggle('off', !on);
+    document.getElementById('stateBig').textContent = on ? 'On' : 'Off';
+    document.getElementById('stateSub').textContent = on ? 'Raid preset · driven locally' : 'Halted by hand';
+    strip.classList.toggle('alert', !on);
+    strip.innerHTML = on ? 'Ready · <b>2 peers</b> on LAN · parser idle' : 'Rotation halted — <b>manual</b>';
+  };
+  document.querySelectorAll('.chip').forEach(c => c.onclick = () => {
+    document.querySelectorAll('.chip').forEach(x => x.classList.remove('on'));
+    c.classList.add('on');
+    document.getElementById('stateSub').textContent = c.textContent + ' preset · driven locally';
+    strip.innerHTML = 'Preset <b>' + c.textContent + '</b> applied · spell toggles kept';
+  });
+  document.querySelectorAll('.nv').forEach(b => b.onclick = () =>
+    strip.innerHTML = 'Open <b>' + b.textContent.replace(/^\d+/, '').trim() + '</b>');
+</script>
+</body></html>
