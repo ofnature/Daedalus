@@ -7,9 +7,10 @@ burn-reference/
 # paths and per-plugin weak points, and this repo is public.
 docs/patch-day/
 # Heal parser working notes — local until the feature is settled (user call).
-# The other ui-mockups ARE tracked; only this one is excluded.
 docs/heal-parser-plan.md
-docs/ui-mockups/heal-parser.html
+# Mockups stay local, all of them (user call, 2026-11-28).
+docs/ui-mockups/
+sketches/
 *.user
 *.suo
 .vs/
