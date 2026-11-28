@@ -282,7 +282,7 @@ public sealed class MitigationModule : IHephaestusModule
         if (level < GNBActions.Superbolide.MinLevel)
             return;
 
-        if (hpPercent > 0.15f)
+        if (hpPercent > 0.15f && !Daedalus.Services.Combat.FightInvulnerabilityHint.Due)
             return;
 
         if (context.HasSuperbolide)

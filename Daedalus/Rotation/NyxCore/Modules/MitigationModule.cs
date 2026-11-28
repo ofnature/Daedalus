@@ -174,7 +174,7 @@ public sealed class MitigationModule : INyxModule
         if (!context.Configuration.Tank.EnableLivingDead) return;
         var player = context.Player;
         if (player.Level < DRKActions.LivingDead.MinLevel) return;
-        if (hpPercent > 0.15f) return;
+        if (hpPercent > 0.15f && !Daedalus.Services.Combat.FightInvulnerabilityHint.Due) return;
         if (context.HasLivingDead) return;
         if (context.HasWalkingDead) return;
         if (!context.ActionService.IsActionReady(DRKActions.LivingDead.ActionId)) return;

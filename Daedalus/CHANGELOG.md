@@ -3,6 +3,23 @@
 All notable changes to Daedalus will be documented in this file.
 
 <!-- LATEST-START -->
+## v0.1.134 — 2026-11-28
+
+### Tanks
+- **The invulnerability is pressed for a hit the fight says needs it.** Holmgang, Hallowed Ground, Living Dead and
+  Superbolide were pressed only at 15% HP, and a hit of several times a tank's HP kills before HP is ever low. With
+  Minerva as the boss engine, a fight can now say that a hit needs the invulnerability, and the tank it is aimed at
+  presses it in the last 3 seconds before it lands. First used for Spinelash in the Final Verse (Quantum), where the
+  character at the front of the line takes over two million. The settings that switch each invulnerability on or
+  off still apply, and the 15% rule is unchanged.
+
+### Healers
+- **Healers prepare for the raidwides Minerva announces.** Shields, Kerachole, Panhaima and the other "raidwide
+  imminent" responses waited for a fight timeline or for a damage pattern learned during the fight, so in a fight
+  with neither they came after the hit. With Minerva as the boss engine and mechanic awareness on, a raidwide it
+  forecasts counts as imminent once it is inside your raidwide preparation window (5 seconds unless you changed it).
+<!-- LATEST-END -->
+
 ## v0.1.133 — 2026-11-26
 
 ### After a raise
@@ -36,7 +53,6 @@ All notable changes to Daedalus will be documented in this file.
 - **Every run is written down.** Each board result goes into a ledger, and after every run the log says how often
   runs made that way (same board, degree and team size) have reached Legendary and where the others ended.
 
-<!-- LATEST-END -->
 
 ## v0.1.132 — 2026-11-24
 

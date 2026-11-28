@@ -18,7 +18,7 @@ public static class TimelineHelper
     /// <param name="timelineService">Timeline service (may be null).</param>
     /// <param name="bossMechanicDetector">Boss mechanic detector for fallback (may be null).</param>
     /// <param name="config">Full configuration; reads Timeline.* and Healing.* sub-sections.</param>
-    /// <param name="source">Output: source of the prediction ("Timeline" or "Pattern").</param>
+    /// <param name="source">Output: source of the prediction ("BossEngine", "Timeline" or "Pattern").</param>
     /// <param name="windowSeconds">Optional custom window (defaults to config.Healing.RaidwidePreparationWindow).</param>
     /// <returns>True if a raidwide is imminent.</returns>
     public static bool IsRaidwideImminent(
@@ -30,6 +30,15 @@ public static class TimelineHelper
     {
         source = "None";
         var window = windowSeconds ?? config.Healing.RaidwidePreparationWindow;
+
+        // Priority 0: the boss engine's own forecast (Minerva). It reads the fight as it happens, so it is there for
+        // fights with no timeline and before any pattern can have been learned.
+        if (config.Healing.EnableMechanicAwareness &&
+            Daedalus.Services.Combat.FightRaidwideHint.IsWithin(Daedalus.Services.Combat.FightRaidwideHint.SecondsUntil, window))
+        {
+            source = "BossEngine";
+            return true;
+        }
 
         // Priority 1: Timeline predictions (more accurate when synced)
         if (config.Timeline.EnableTimelinePredictions &&

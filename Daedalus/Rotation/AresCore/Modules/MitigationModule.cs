@@ -212,7 +212,8 @@ public sealed class MitigationModule : IAresModule
         if (!context.Configuration.Tank.EnableHolmgang) return;
         var player = context.Player;
         if (player.Level < WARActions.Holmgang.MinLevel) return;
-        if (hpPercent > 0.15f) return;
+        var fightAsks = Daedalus.Services.Combat.FightInvulnerabilityHint.Due;
+        if (hpPercent > 0.15f && !fightAsks) return;
         if (context.HasHolmgang) return;
 
         var target = context.TargetingService.FindEnemy(
@@ -237,7 +238,7 @@ public sealed class MitigationModule : IAresModule
             onDispatched: _ =>
             {
                 context.Debug.PlannedAction = WARActions.Holmgang.Name;
-                context.Debug.MitigationState = $"Emergency invuln ({hp:P0} HP)";
+                context.Debug.MitigationState = fightAsks ? "Invuln for the fight's hit" : $"Emergency invuln ({hp:P0} HP)";
                 partyCoord?.OnCooldownUsed(WARActions.Holmgang.ActionId, 240_000);
                 TrainingHelper.Decision(context.TrainingService)
                     .Action(WARActions.Holmgang.ActionId, WARActions.Holmgang.Name)

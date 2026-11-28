@@ -350,7 +350,7 @@ public sealed class MitigationModule : IThemisModule
         if (!context.Configuration.Tank.EnableHallowedGround) return;
         var player = context.Player;
         if (player.Level < PLDActions.HallowedGround.MinLevel) return;
-        if (hpPercent > 0.15f) return;
+        if (hpPercent > 0.15f && !Daedalus.Services.Combat.FightInvulnerabilityHint.Due) return;
         if (context.HasHallowedGround) return;
         if (!context.ActionService.IsActionReady(PLDActions.HallowedGround.ActionId)) return;
 

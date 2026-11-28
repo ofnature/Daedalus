@@ -42,7 +42,7 @@ namespace Daedalus;
 
 public sealed class Plugin : IDalamudPlugin
 {
-    public const string PluginVersion = "0.1.133";
+    public const string PluginVersion = "0.1.134";
     private const string CommandName = "/daedalus";
 
     /// <summary>LAN relay channel for Necromancer Deep Freeze "heal me to full" announcements.</summary>
@@ -1979,6 +1979,48 @@ public sealed class Plugin : IDalamudPlugin
     }
 
     private Dalamud.Plugin.Ipc.ICallGateSubscriber<float>? minervaTankbusterIn;
+    private Dalamud.Plugin.Ipc.ICallGateSubscriber<float>? minervaInvulnerabilityIn;
+
+    /// <summary>
+    /// Seconds until a hit this character needs its invulnerability for, from Minerva's
+    /// "Minerva.Hints.SecondsUntilInvulnerability" (NaN when none, or when it is aimed at someone else).
+    /// <see cref="float.MaxValue"/> when nothing is known, Minerva is not the boss engine, or it does not answer
+    /// (an older Minerva has no such gate).
+    /// </summary>
+    /// <summary>
+    /// Seconds until the next raidwide the boss engine forecasts, for the healers: Minerva's
+    /// "Minerva.Hints.SecondsUntilRaidwide" (NaN when none). <see cref="float.MaxValue"/> when nothing is known,
+    /// Minerva is not the boss engine, or it does not answer.
+    /// </summary>
+    private float ReadSecondsUntilRaidwide()
+    {
+        if (configuration.BossHandling != Daedalus.Config.BossHandling.Minerva)
+            return float.MaxValue;
+        try
+        {
+            minervaRaidwideIn ??= pluginInterface.GetIpcSubscriber<float>("Minerva.Hints.SecondsUntilRaidwide");
+            return Daedalus.Services.Combat.FightRaidwideHint.FromEngine(minervaRaidwideIn.InvokeFunc());
+        }
+        catch
+        {
+            return float.MaxValue;
+        }
+    }
+
+    private float ReadSecondsUntilInvulnerability()
+    {
+        if (configuration.BossHandling != Daedalus.Config.BossHandling.Minerva)
+            return float.MaxValue;
+        try
+        {
+            minervaInvulnerabilityIn ??= pluginInterface.GetIpcSubscriber<float>("Minerva.Hints.SecondsUntilInvulnerability");
+            return Daedalus.Services.Combat.FightInvulnerabilityHint.FromEngine(minervaInvulnerabilityIn.InvokeFunc());
+        }
+        catch
+        {
+            return float.MaxValue;
+        }
+    }
 
     /// <summary>
     /// Seconds until the next predicted tankbuster on the beastmaster, from the boss engine in charge: Minerva's
@@ -2648,6 +2690,8 @@ public sealed class Plugin : IDalamudPlugin
             crucibleBonusWatcher?.Update(
                 Daedalus.Services.Beastmaster.CrucibleTracker.Current.Board, objectTable.LocalPlayer, objectTable);
             FlushCrucibleRanksSave();
+            Daedalus.Services.Combat.FightInvulnerabilityHint.SecondsUntilWanted = ReadSecondsUntilInvulnerability();
+            Daedalus.Services.Combat.FightRaidwideHint.SecondsUntil = ReadSecondsUntilRaidwide();
             Daedalus.Services.Beastmaster.CrucibleHints.SecondsUntilTankbuster =
                 Daedalus.Services.Beastmaster.CrucibleTracker.Current.OnBoard ? ReadSecondsUntilTankbuster() : float.MaxValue;
             Daedalus.Services.Beastmaster.CrucibleHints.Degree = Daedalus.Services.Beastmaster.CrucibleTracker.Current.OnBoard
