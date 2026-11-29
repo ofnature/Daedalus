@@ -3,6 +3,15 @@
 All notable changes to Daedalus will be documented in this file.
 
 <!-- LATEST-START -->
+## v0.1.137 — 2026-11-28
+
+### Diagnostics
+- **A quick way to the debug log.** Type `/dae log` and the folder holding `daedalus-debug.log` opens in Explorer
+  with the file selected; the path is also printed in chat. The Debug Log tab has an "Open folder" button that does
+  the same. Use it when you are asked to send the log.
+
+<!-- LATEST-END -->
+
 ## v0.1.136 — 2026-11-28
 
 ### Diagnostics
@@ -10,8 +19,6 @@ All notable changes to Daedalus will be documented in this file.
   names the mob, the targeting rule that picked it and what let it through (its own combat flag, your hard target,
   who it was targeting). Nothing about targeting itself has changed; this is to track down reports of healers
   putting a DoT on mobs nobody had pulled.
-
-<!-- LATEST-END -->
 
 ## v0.1.135 — 2026-11-28
 

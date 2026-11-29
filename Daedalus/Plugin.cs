@@ -42,7 +42,7 @@ namespace Daedalus;
 
 public sealed class Plugin : IDalamudPlugin
 {
-    public const string PluginVersion = "0.1.136";
+    public const string PluginVersion = "0.1.137";
     private const string CommandName = "/daedalus";
 
     /// <summary>LAN relay channel for Necromancer Deep Freeze "heal me to full" announcements.</summary>
@@ -1491,7 +1491,7 @@ public sealed class Plugin : IDalamudPlugin
 
         this.commandManager.AddHandler(CommandName, new CommandInfo(OnCommand)
         {
-            HelpMessage = "Open Daedalus window (short alias: /dae). Subcommands: toggle | debug | occult | crucible | meld | dummy | dumpjob [id] | dumppet | hardcast [on|off|toggle]"
+            HelpMessage = "Open Daedalus window (short alias: /dae). Subcommands: toggle | debug | log | occult | crucible | meld | dummy | dumpjob [id] | dumppet | hardcast [on|off|toggle]"
         });
         this.commandManager.AddHandler(CommandAlias, new CommandInfo(OnCommand)
         {
@@ -2249,6 +2249,13 @@ public sealed class Plugin : IDalamudPlugin
             case "debug":
                 debugWindow.Toggle();
                 SaveConfiguration();
+                break;
+
+            // The way to the debug log for someone asked to send it: opens its folder with the file selected.
+            case "log":
+                chatGui.Print(debugLogService.RevealFile()
+                    ? $"Daedalus: debug log is {debugLogService.FilePath}"
+                    : "Daedalus: could not open the debug log folder.");
                 break;
 
             case "hardcast":

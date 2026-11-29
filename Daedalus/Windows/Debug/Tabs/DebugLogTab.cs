@@ -49,7 +49,12 @@ public static class DebugLogTab
         if (ImGui.IsItemHovered())
             ImGui.SetTooltip("Dump raw [ActorControl] and [ScreenLog] combat packets here and to the Dalamud log.\nDiagnostic firehose for re-deriving packet layouts after a game patch — noisy, keep off in normal play.");
 
-        ImGui.SameLine(ImGui.GetContentRegionAvail().X - 130);
+        ImGui.SameLine(ImGui.GetContentRegionAvail().X - 220);
+        if (ImGui.Button("Open folder"))
+            service.RevealFile();
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Open the folder that holds daedalus-debug.log, the full log on disk.\nAlso: /dae log");
+        ImGui.SameLine();
         if (ImGui.Button("Copy"))
         {
             var sb = new StringBuilder();

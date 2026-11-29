@@ -73,6 +73,35 @@ public sealed class DebugLogService
     /// <summary>Absolute path of the on-disk log, or null when no config directory is available.</summary>
     public string? FilePath => _filePath;
 
+    /// <summary>What Explorer is started with to open the log's folder with the file selected.</summary>
+    public static string RevealArguments(string filePath) => $"/select,\"{filePath}\"";
+
+    /// <summary>
+    /// Opens the log's folder in Explorer, the file selected when it exists. The way to the log for someone
+    /// asked to send it: the path is buried under the launcher's plugin config folder. False when there is no
+    /// config directory or Explorer could not be started.
+    /// </summary>
+    public bool RevealFile()
+    {
+        if (_filePath is null)
+            return false;
+
+        try
+        {
+            var start = File.Exists(_filePath)
+                ? new System.Diagnostics.ProcessStartInfo("explorer.exe", RevealArguments(_filePath))
+                : new System.Diagnostics.ProcessStartInfo(Path.GetDirectoryName(_filePath)!);
+            start.UseShellExecute = true;
+            System.Diagnostics.Process.Start(start);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _log?.Warning(ex, "Debug log: could not open the folder");
+            return false;
+        }
+    }
+
     /// <summary>Records a diagnostic event. Identical events are coalesced within a 5s window.</summary>
     public void Log(DebugLogCategory category, DebugLogSeverity severity, string message)
     {
