@@ -103,6 +103,13 @@ public sealed class DamageModule : BaseDamageModule<IAstraeaContext>, IAstraeaMo
         // A 20y burst around the Astrologian, not a targeted skill: it needs an enemy inside that ring.
         if (context.TargetingService.CountEnemiesInRange(ASTActions.LordOfCrowns.Radius, player) < 1) return;
 
+        // 20 yalms around the Astrologian herself: the widest stray hit there is.
+        if (context.TargetingService.SplashWouldPullIdleEnemy(ASTActions.LordOfCrowns.Radius, player))
+        {
+            SetDpsState(context, "Lord of Crowns: held (would hit an unpulled mob)");
+            return;
+        }
+
         scheduler.PushOgcd(AstraeaAbilities.LordOfCrowns, player.GameObjectId, priority: 290,
             onDispatched: _ =>
             {

@@ -3,14 +3,27 @@
 All notable changes to Daedalus will be documented in this file.
 
 <!-- LATEST-START -->
+## v0.1.138 — 2026-11-28
+
+### Targeting
+- **New option: keep area attacks off unpulled mobs** (General, Targeting; off by default). With it on, an area
+  attack is not used while it would also hit a mob that is in no fight at all, and the single-target attacks are
+  used until it is clear. Made for zones where mobs stand close together, such as Eureka, where a stray hit
+  brings another mob onto a healer or caster. Mobs someone else is already fighting do not count, so FATEs and
+  critical encounters keep their area attacks. Leave it off for mob farming.
+- It covers the area attacks every job picks by enemy count, circles aimed at a target, and the Astrologian's
+  Lord of Crowns (20 yalms around her). Cone and line attacks, and area heals that also do damage (Earthly Star,
+  Macrocosmos), are not held.
+- When an area attack is held this way the debug log names the mob it was protecting.
+
+<!-- LATEST-END -->
+
 ## v0.1.137 — 2026-11-28
 
 ### Diagnostics
 - **A quick way to the debug log.** Type `/dae log` and the folder holding `daedalus-debug.log` opens in Explorer
   with the file selected; the path is also printed in chat. The Debug Log tab has an "Open folder" button that does
   the same. Use it when you are asked to send the log.
-
-<!-- LATEST-END -->
 
 ## v0.1.136 — 2026-11-28
 

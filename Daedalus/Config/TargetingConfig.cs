@@ -135,6 +135,14 @@ public sealed class TargetingConfig
     public bool IncludeHostilesWithoutPersonalCombatFlag { get; set; } = false;
 
     /// <summary>
+    /// When true, an area attack is not used while it would hit a mob that is in no fight at all (no combat
+    /// flag, no target) — the single-target line is used instead. For zones where mobs stand close together
+    /// (Eureka, 2026-11-28). Off by default: pulling more is what mob farming wants. See
+    /// <see cref="Daedalus.Services.Targeting.IdleSplashPolicy"/>.
+    /// </summary>
+    public bool AvoidSplashOnIdleEnemies { get; set; } = false;
+
+    /// <summary>
     /// When true, if the followed target (strict Current/Focus Target, or Tank Assist without
     /// fallback) is a valid living enemy that is simply OUT OF REACH — e.g. a boss split into an
     /// elevated "upper" part melee cannot hit and a grounded "lower" part — and another attackable

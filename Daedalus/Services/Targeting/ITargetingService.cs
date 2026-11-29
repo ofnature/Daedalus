@@ -98,6 +98,14 @@ public interface ITargetingService
     int CountEnemiesInRange(float radius, IPlayerCharacter player);
 
     /// <summary>
+    /// Would an area attack of <paramref name="radius"/> around the player hit a mob that is in no fight at
+    /// all, and so pull it? For area attacks that fire without an enemy-count threshold (Lord of Crowns);
+    /// the counts already answer for the rest. Always false unless
+    /// <c>Targeting.AvoidSplashOnIdleEnemies</c> is on.
+    /// </summary>
+    bool SplashWouldPullIdleEnemy(float radius, IPlayerCharacter player) => false;
+
+    /// <summary>
     /// Total current HP of engaged/hostile enemies within radius — feeds pack time-to-kill
     /// estimates (e.g. holding the MCH Queen when the pack will die before she ramps).
     /// </summary>

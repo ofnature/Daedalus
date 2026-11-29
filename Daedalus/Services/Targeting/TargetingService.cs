@@ -35,6 +35,7 @@ public sealed class TargetingService : ITargetingService
     // Reusable work list for AoE target methods (all called from game thread)
     private readonly List<IBattleNpc> _aoeWorkList = new();
     private readonly List<AoEAnchorPolicy.Candidate> _aoeCandidates = new();
+    private readonly List<AoEAnchorPolicy.Bystander> _aoeBystanders = new();
 
     // User-selected target sticky — GameObjectId only, re-resolved via ObjectTable.
     // Set exclusively from <see cref="ITargetManager.Target"/> (never from FindEnemy strategy picks)
@@ -695,13 +696,63 @@ public sealed class TargetingService : ITargetingService
         // and the raycast flickers at pack edges — caught making SCH alternate Art of War with
         // single-target Broil mid-pack because the count dipped below the AoE threshold.
         var count = 0;
+        IBattleNpc? idle = null;
+        var guardIdle = _configuration.Targeting.AvoidSplashOnIdleEnemies;
+        var hardTargetId = guardIdle ? GetEngagedTargetIdForEnemyCount() : 0UL;
         foreach (var enemy in GetValidEnemies(radius, player, applyLineOfSightFilter: false))
         {
             if (IsEngagedOrHostile(enemy, player))
                 count++;
+            else if (guardIdle && idle == null && IsIdleBystander(enemy, hardTargetId))
+                idle = enemy;
         }
-        return count;
+        return CreditSplash(count, idle);
     }
+
+    /// <inheritdoc />
+    public bool SplashWouldPullIdleEnemy(float radius, IPlayerCharacter player)
+    {
+        if (!_configuration.Targeting.AvoidSplashOnIdleEnemies)
+            return false;
+
+        var hardTargetId = GetEngagedTargetIdForEnemyCount();
+        foreach (var enemy in GetValidEnemies(radius, player, applyLineOfSightFilter: false))
+        {
+            if (!IsIdleBystander(enemy, hardTargetId))
+                continue;
+            NoteSplashHeld(enemy);
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// A mob in no fight at all, which an area attack must not touch (<see cref="IdleSplashPolicy"/>). Only
+    /// asked of valid, attackable hostiles — the scans hand over nothing else.
+    /// </summary>
+    private static bool IsIdleBystander(IBattleNpc enemy, ulong hardTargetId)
+        => IdleSplashPolicy.IsIdle(
+            (enemy.StatusFlags & StatusFlags.InCombat) != 0,
+            enemy.TargetObjectId is not (0 or 0xE0000000),
+            hardTargetId != 0 && enemy.GameObjectId == hardTargetId,
+            Daedalus.Ipc.RsrCompatIpc.IsTrainingDummy(enemy.NameId));
+
+    private int CreditSplash(int hits, IBattleNpc? idle)
+    {
+        if (idle == null)
+            return hits;
+
+        if (hits > 1)
+            NoteSplashHeld(idle);
+        return IdleSplashPolicy.Credit(hits, wouldClipIdle: true);
+    }
+
+    private static void NoteSplashHeld(IBattleNpc idle)
+        => Daedalus.Rotation.Base.RotationServices.DebugLog?.Log(
+            Daedalus.Services.Debug.DebugLogCategory.Targeting,
+            Daedalus.Services.Debug.DebugLogSeverity.Info,
+            IdleSplashPolicy.Describe(idle.Name.TextValue, idle.GameObjectId));
 
     /// <inheritdoc />
     public long SumEnemyCurrentHpInRange(float radius, IPlayerCharacter player)
@@ -739,12 +790,17 @@ public sealed class TargetingService : ITargetingService
         var playerEffectivelyInCombat = IsPlayerEffectivelyInCombat(player);
         var count = 0;
         var engagedTargetId = GetEngagedTargetIdForEnemyCount();
+        IBattleNpc? idle = null;
+        var guardIdle = _configuration.Targeting.AvoidSplashOnIdleEnemies;
 
         // Pack counting: anchor is already acquired — skip LoS on scan and near-point filters.
         foreach (var enemy in GetValidEnemies(scanRange, player, applyLineOfSightFilter: false))
         {
             if (!PassesEnemyNearPointFilters(enemy, centerPos, anchor, radius, playerPos))
                 continue;
+
+            if (guardIdle && idle == null && IsIdleBystander(enemy, engagedTargetId))
+                idle = enemy;
 
             if (playerEffectivelyInCombat)
             {
@@ -760,7 +816,7 @@ public sealed class TargetingService : ITargetingService
             count++;
         }
 
-        return count;
+        return CreditSplash(count, idle);
     }
 
     /// <summary>
@@ -804,7 +860,19 @@ public sealed class TargetingService : ITargetingService
                 enemy.GameObjectId, enemy.Position, ShouldIncludeEnemyForTargeting(enemy, engagedId, player)));
         }
 
-        var (bestId, hits) = AoEAnchorPolicy.BestCircle(_aoeCandidates, aoeRadius);
+        // A circle may not reach a mob in no fight at all. Scanned past the cast range and without the
+        // line-of-sight filter: the splash reaches further than the aim, and through pillars.
+        _aoeBystanders.Clear();
+        if (_configuration.Targeting.AvoidSplashOnIdleEnemies)
+        {
+            foreach (var enemy in GetValidEnemies(maxRange + aoeRadius, player, applyLineOfSightFilter: false))
+            {
+                if (IsIdleBystander(enemy, engagedId))
+                    _aoeBystanders.Add(new AoEAnchorPolicy.Bystander(enemy.Position, enemy.HitboxRadius));
+            }
+        }
+
+        var (bestId, hits) = AoEAnchorPolicy.BestCircle(_aoeCandidates, aoeRadius, _aoeBystanders);
         foreach (var enemy in _aoeWorkList)
         {
             if (enemy.GameObjectId == bestId)

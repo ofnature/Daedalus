@@ -298,6 +298,8 @@ public static class LocalizedStrings
         public const string SafeGapCloserDesc = "config.targeting.safe_gap_closer_desc";
         public const string InvulnerabilityFiltering = "config.targeting.invulnerability_filtering";
         public const string InvulnerabilityFilteringDesc = "config.targeting.invulnerability_filtering_desc";
+        public const string AvoidSplashOnIdleEnemies = "config.targeting.avoid_splash_on_idle_enemies";
+        public const string AvoidSplashOnIdleEnemiesDesc = "config.targeting.avoid_splash_on_idle_enemies_desc";
         public const string IncludeHostilesWithoutPersonalCombatFlag = "config.targeting.include_hostiles_without_personal_combat_flag";
         public const string IncludeHostilesWithoutPersonalCombatFlagDesc = "config.targeting.include_hostiles_without_personal_combat_flag_desc";
         public const string RetargetUnreachableTarget = "config.targeting.retarget_unreachable_target";
