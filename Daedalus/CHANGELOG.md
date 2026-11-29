@@ -3,6 +3,16 @@
 All notable changes to Daedalus will be documented in this file.
 
 <!-- LATEST-START -->
+## v0.1.136 — 2026-11-28
+
+### Diagnostics
+- **The debug log says why a DoT went to a mob that was not attacking the party.** When that happens the log now
+  names the mob, the targeting rule that picked it and what let it through (its own combat flag, your hard target,
+  who it was targeting). Nothing about targeting itself has changed; this is to track down reports of healers
+  putting a DoT on mobs nobody had pulled.
+
+<!-- LATEST-END -->
+
 ## v0.1.135 — 2026-11-28
 
 ### Healers
@@ -20,8 +30,6 @@ All notable changes to Daedalus will be documented in this file.
 - **The invulnerability is pressed 6 seconds ahead, not 3.** When the fight asks for it (added in v0.1.134), the press
   waited for a free slot behind other cooldowns and could come a fraction of a second before the hit, or not at
   all. They last 10 seconds, so 6 still covers the hit.
-<!-- LATEST-END -->
-
 ## v0.1.134 — 2026-11-28
 
 ### Tanks

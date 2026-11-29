@@ -305,7 +305,9 @@ public sealed class TargetingService : ITargetingService
             if (DotTtkGate.ShouldSkip(_timeToKillService, _configuration.Targeting, explicitTarget.GameObjectId, minTimeToKillSeconds))
                 return null;
 
-            return GetDotDuration(explicitTarget, dotStatusId) < refreshThreshold ? explicitTarget : null;
+            return GetDotDuration(explicitTarget, dotStatusId) < refreshThreshold
+                ? NoteDotPick(explicitTarget, "explicit target", player)
+                : null;
         }
 
         // Aggregate strategies: pick the strategy's best enemy, but only DoT it if it
@@ -324,7 +326,7 @@ public sealed class TargetingService : ITargetingService
         if (strategyTarget != null
             && !DotTtkGate.ShouldSkip(_timeToKillService, _configuration.Targeting, strategyTarget.GameObjectId, minTimeToKillSeconds)
             && GetDotDuration(strategyTarget, dotStatusId) < refreshThreshold)
-            return strategyTarget;
+            return NoteDotPick(strategyTarget, strategy.ToString(), player);
 
         // The strategy's pick is dying or already dotted: put the DoT on another enemy in the fight that
         // still needs it and will live long enough (RSR parity — its DoTs go on any hostile that needs the
@@ -333,6 +335,36 @@ public sealed class TargetingService : ITargetingService
         // considered (Saar, Astrologian, Holminster Switch, 2026-10-05). Only enemies attacking our side —
         // never an unpulled mob, never a stranger's.
         return FindDotSpreadTarget(dotStatusId, refreshThreshold, maxRange, player, strategyTarget, minTimeToKillSeconds);
+    }
+
+    /// <summary>
+    /// Writes down a DoT pick that is not attacking our side — the only kind that can pull a mob — with the
+    /// rule that chose it and what let it through. Identical lines coalesce in the debug log.
+    /// </summary>
+    private IBattleNpc NoteDotPick(IBattleNpc pick, string via, IPlayerCharacter player)
+    {
+        if (Daedalus.Rotation.Base.RotationServices.DebugLog is not { } debugLog
+            || EnemyEngagementPolicy.IsFightingOurSide(pick, OurSide(player)))
+            return pick;
+
+        var itsTarget = pick.TargetObjectId is 0 or 0xE0000000
+            ? "nothing"
+            : _objectTable.SearchById(pick.TargetObjectId) switch
+            {
+                IPlayerCharacter => "a player outside the party",
+                IBattleNpc => "an NPC that is not ours",
+                null => "something not in the object table",
+                _ => "something else",
+            };
+        debugLog.Log(
+            Daedalus.Services.Debug.DebugLogCategory.Targeting,
+            Daedalus.Services.Debug.DebugLogSeverity.Info,
+            DotPickNote.Describe(
+                pick.Name.TextValue, pick.GameObjectId, via,
+                (pick.StatusFlags & StatusFlags.InCombat) != 0,
+                _targetManager.Target?.GameObjectId == pick.GameObjectId,
+                itsTarget));
+        return pick;
     }
 
     /// <summary>
