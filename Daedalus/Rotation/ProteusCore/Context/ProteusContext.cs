@@ -88,6 +88,13 @@ public sealed class ProteusContext : IProteusContext
     public bool HasHealerMimicry { get; }
     public bool HasCorrectMimicry { get; }
     public bool HasAnyMimicry { get; }
+    public bool HasPhantomFlurry { get; }
+    public bool HasChelonianGate { get; }
+    public bool HasAuspiciousTrance { get; }
+    public float PhantomFlurryRemaining { get; }
+    public bool HasHarmonized { get; }
+    public bool HasTingling { get; }
+    public bool HasWingedRedemption { get; }
     public IBluLoadoutService? LoadoutService { get; }
     public Daedalus.Services.Blu.IDeathImmunityLedger? DeathLedger { get; }
 
@@ -184,6 +191,13 @@ public sealed class ProteusContext : IProteusContext
         HasHealerMimicry = statusHelper.HasHealerMimicry(player);
         HasCorrectMimicry = statusHelper.HasMimicryForRole(player, Role);
         HasAnyMimicry = statusHelper.HasAnyMimicry(player);
+        HasPhantomFlurry = BaseStatusHelper.HasStatus(player, Daedalus.Data.BLUActions.StatusIds.PhantomFlurry);
+        HasChelonianGate = BaseStatusHelper.HasStatus(player, Daedalus.Data.BLUActions.StatusIds.ChelonianGate);
+        HasAuspiciousTrance = BaseStatusHelper.HasStatus(player, Daedalus.Data.BLUActions.StatusIds.AuspiciousTrance);
+        PhantomFlurryRemaining = BaseStatusHelper.GetStatusRemaining(player, Daedalus.Data.BLUActions.StatusIds.PhantomFlurry);
+        HasHarmonized = BaseStatusHelper.HasStatus(player, Daedalus.Data.BLUActions.StatusIds.Harmonized);
+        HasTingling = BaseStatusHelper.HasStatus(player, Daedalus.Data.BLUActions.StatusIds.Tingling);
+        HasWingedRedemption = BaseStatusHelper.HasStatus(player, Daedalus.Data.BLUActions.StatusIds.WingedRedemption);
         LoadoutService = loadoutService;
         DeathLedger = deathLedger;
 

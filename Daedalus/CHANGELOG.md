@@ -3,6 +3,42 @@
 All notable changes to Daedalus will be documented in this file.
 
 <!-- LATEST-START -->
+## v0.1.139 — (unreleased)
+
+### Blue Mage — the rest of the spellbook
+- **Most of the spellbook is now cast when you slot it.** Until now the rotation only knew the spells in its reference loadouts,
+  so a levelling or home-made spellbook mostly stood there casting Water Cannon. Nothing changes for a
+  spellbook that slots none of the new spells.
+- **1000 Needles** is cast when your target's share of the 1,000 damage kills it (the damage is split between
+  everything within 4y of you), and only on an enemy still above half health — the cast is 6 seconds.
+- **Other damage spells** (Flame Thrower, Drill Cannons, Choco Meteor, Mustard Bomb, Abyssal Transfixion and
+  about twenty-five more): the best one for the enemies in reach is cast when it clearly beats the usual filler, and
+  carries the rotation when Sonic Boom is not slotted.
+- **Whistle → Tingle → Triple Trident** is set up as one sequence, and every other physical spell waits while
+  either buff is up so it cannot eat them.
+- **New weaves:** Being Mortal, Sea Shanty, Shock Strike / Mountain Buster, J Kick / Quasar, Nightbloom,
+  Eruption and Veil of the Whorl. Moon Flute waits for the big ones you have slotted.
+- **Phantom Flurry** is channelled to the end with the finisher pressed in the last second; nothing else is
+  cast during it. With Moon Flute slotted it is saved for the last seconds of the window.
+- **Winged Reprobation** chains its four casts, then spends Winged Redemption on Conviction Marcato.
+- **Utility:** Flying Sardine interrupts, Off-guard / Peculiar Light in a party of four or more, Magic Hammer /
+  Candy Cane for MP, Blood Drain / Divination Rune when MP is low, Devour on cooldown, Hydro Pull to gather a
+  spread pack for the freeze, Aetherial Spark as the bleed when Song of Torment is not slotted.
+- **Tank / solo:** Dragon Force and Chelonian Gate (then Divine Cataract) into a forecast tankbuster, Dragon
+  Force and Force Field at low HP, Schiltron or Ice Spikes while a pack is on you.
+- **Healer:** Angel's Snack and Stotram when two or more are hurt; Rehydration below 40% HP for any role when
+  White Wind is not slotted.
+- **Deliberately never cast:** knockbacks, sleeps, instant-death and gravity spells other than Missile,
+  Self-destruct, Transfusion, and Wild Rage unless you turn it on. Jump attacks only fire from within 8y and
+  can be turned off. Each group has its own switch under Blue Mage ▸ Spellbook.
+
+### Parser
+- **Phantom jobs show in borderless mode too.** The parser's phantom job label ("Samurai 5", "Oracle 4") was only
+  drawn in the normal window, so anyone running the compact overlay in the Occult Crescent never saw it. It is
+  still left out on a row too narrow to fit it beside the numbers; widen the window to bring it back.
+
+<!-- LATEST-END -->
+
 ## v0.1.138 — 2026-11-28
 
 ### Targeting
@@ -15,8 +51,6 @@ All notable changes to Daedalus will be documented in this file.
   Lord of Crowns (20 yalms around her). Cone and line attacks, and area heals that also do damage (Earthly Star,
   Macrocosmos), are not held.
 - When an area attack is held this way the debug log names the mob it was protecting.
-
-<!-- LATEST-END -->
 
 ## v0.1.137 — 2026-11-28
 

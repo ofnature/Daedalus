@@ -39,6 +39,7 @@ public sealed class HealingModule : IProteusModule
         var (_, lowest, injured) = context.PartyHealthMetrics;
 
         TryPushWhiteWind(context, scheduler, cfg, player, lowest, injured);
+        TryPushRehydration(context, scheduler, cfg, player);
 
         if (context.Role != BluRole.Healer)
         {
@@ -47,6 +48,7 @@ public sealed class HealingModule : IProteusModule
             return;
         }
 
+        TryPushPartyHeals(context, scheduler, cfg, player);
         TryPushPomCure(context, scheduler, cfg, player);
         TryPushExuviation(context, scheduler, cfg, player);
         TryPushGobskin(context, scheduler, cfg, player, injured);
@@ -184,6 +186,80 @@ public sealed class HealingModule : IProteusModule
                 context.Debug.HealingState = healerCall
                     ? $"White Wind ({injured} injured)"
                     : $"White Wind (self {selfHpPercent:F0}%)";
+            });
+    }
+
+    /// <summary>Party average at/below which Angel's Snack (120s) is spent.</summary>
+    private const float AngelsSnackPartyAvg = 0.80f;
+
+    /// <summary>Party average at/below which Stotram (no cooldown) tops the party up.</summary>
+    private const float StotramPartyAvg = 0.85f;
+
+    /// <summary>Own HP% at/below which Rehydration's 5s self heal is worth the cast.</summary>
+    private const float RehydrationHpPercent = 40f;
+
+    /// <summary>
+    /// Spellbook wave (2026-12-06), healer role: Angel's Snack (400 potency, 20y, 120s — plus a
+    /// regen with the healer mimicry) and Stotram (300 potency, 15y, no cooldown — a heal ONLY
+    /// with the healer mimicry, an attack without it). Both need two or more injured.
+    /// </summary>
+    private void TryPushPartyHeals(
+        IProteusContext context, RotationScheduler scheduler, BlueMageConfig cfg,
+        Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)
+    {
+        var (avg, _, injured) = context.PartyHealthMetrics;
+        if (injured < 2) return;
+
+        if (cfg.EnableAngelsSnack
+            && avg <= AngelsSnackPartyAvg
+            && context.IsSpellUsable(BLUActions.AngelsSnack.ActionId)
+            && context.CurrentMp >= BLUActions.AngelsSnack.MpCost
+            && context.ActionService.GetCooldownRemaining(BLUActions.AngelsSnack.ActionId) <= 0f)
+        {
+            scheduler.PushGcd(ProteusAbilities.AngelsSnack, player.GameObjectId, priority: 2,
+                onDispatched: _ =>
+                {
+                    context.Debug.PlannedAction = BLUActions.AngelsSnack.Name;
+                    context.Debug.HealingState = $"Angel's Snack ({injured} injured)";
+                });
+        }
+
+        if (cfg.EnableStotram
+            && avg <= StotramPartyAvg
+            && context.HasHealerMimicry
+            && context.IsSpellUsable(BLUActions.Stotram.ActionId)
+            && context.CurrentMp >= BLUActions.Stotram.MpCost)
+        {
+            scheduler.PushGcd(ProteusAbilities.StotramHeal, player.GameObjectId, priority: 3,
+                onDispatched: _ =>
+                {
+                    context.Debug.PlannedAction = BLUActions.Stotram.Name;
+                    context.Debug.HealingState = $"Stotram ({injured} injured)";
+                });
+        }
+    }
+
+    /// <summary>
+    /// Rehydration — a 600-potency self heal behind a 5s cast. Any role, but only when White
+    /// Wind is not there to do the job.
+    /// </summary>
+    private void TryPushRehydration(
+        IProteusContext context, RotationScheduler scheduler, BlueMageConfig cfg,
+        Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)
+    {
+        if (!cfg.EnableRehydration) return;
+        if (!context.IsSpellUsable(BLUActions.Rehydration.ActionId)) return;
+        if (cfg.EnableWhiteWind && context.IsSpellUsable(BLUActions.WhiteWind.ActionId)) return;
+        if (context.CurrentMp < BLUActions.Rehydration.MpCost) return;
+
+        var selfHpPercent = player.MaxHp > 0 ? (float)player.CurrentHp / player.MaxHp * 100f : 100f;
+        if (selfHpPercent > RehydrationHpPercent) return;
+
+        scheduler.PushGcd(ProteusAbilities.Rehydration, player.GameObjectId, priority: 2,
+            onDispatched: _ =>
+            {
+                context.Debug.PlannedAction = BLUActions.Rehydration.Name;
+                context.Debug.HealingState = $"Rehydration (self {selfHpPercent:F0}%)";
             });
     }
 

@@ -512,6 +512,10 @@ public class ProteusLoadoutWave2Tests
                      BLUActions.MatraMagic.ActionId, BLUActions.TheRoseOfDestruction.ActionId,
                      BLUActions.BothEnds.ActionId, BLUActions.GlassDance.ActionId,
                      BLUActions.FeatherRain.ActionId, BLUActions.Surpanakha.ActionId,
+                     // spellbook wave (2026-12-06) pieces
+                     BLUActions.BeingMortal.ActionId, BLUActions.SeaShanty.ActionId,
+                     BLUActions.Nightbloom.ActionId, BLUActions.TripleTrident.ActionId,
+                     BLUActions.PhantomFlurry.ActionId,
                  })
         {
             Mock.Get(h.Context).Setup(x => x.IsSpellUsable(id)).Returns(false);

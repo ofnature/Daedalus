@@ -79,4 +79,55 @@ public static class ProteusAbilities
     public static readonly AbilityBehavior BluSwiftcast = new() { Action = RoleActions.Swiftcast };
     public static readonly AbilityBehavior Gobskin = new() { Action = BLUActions.Gobskin, Toggle = cfg => cfg.BlueMage.EnableGobskin };
     public static readonly AbilityBehavior Exuviation = new() { Action = BLUActions.Exuviation, Toggle = cfg => cfg.BlueMage.EnableExuviation };
+
+    // ── Spellbook wave (2026-12-06) ─────────────────────────────────────────
+
+    // oGCD weaves — the same toggle as Feather Rain / Glass Dance / Both Ends.
+    public static readonly AbilityBehavior BeingMortal = new() { Action = BLUActions.BeingMortal, Toggle = cfg => cfg.BlueMage.EnableOffensiveOgcds };
+    public static readonly AbilityBehavior SeaShanty = new() { Action = BLUActions.SeaShanty, Toggle = cfg => cfg.BlueMage.EnableOffensiveOgcds };
+    public static readonly AbilityBehavior ShockStrike = new() { Action = BLUActions.ShockStrike, Toggle = cfg => cfg.BlueMage.EnableOffensiveOgcds };
+    public static readonly AbilityBehavior MountainBuster = new() { Action = BLUActions.MountainBuster, Toggle = cfg => cfg.BlueMage.EnableOffensiveOgcds };
+    public static readonly AbilityBehavior Quasar = new() { Action = BLUActions.Quasar, Toggle = cfg => cfg.BlueMage.EnableOffensiveOgcds };
+    public static readonly AbilityBehavior Nightbloom = new() { Action = BLUActions.Nightbloom, Toggle = cfg => cfg.BlueMage.EnableOffensiveOgcds };
+    public static readonly AbilityBehavior Eruption = new() { Action = BLUActions.Eruption, Toggle = cfg => cfg.BlueMage.EnableOffensiveOgcds };
+    public static readonly AbilityBehavior JKick = new() { Action = BLUActions.JKick, Toggle = cfg => cfg.BlueMage.EnableOffensiveOgcds && cfg.BlueMage.EnableJumpAttacks };
+    public static readonly AbilityBehavior PhantomFlurry = new() { Action = BLUActions.PhantomFlurry, Toggle = cfg => cfg.BlueMage.EnablePhantomFlurry };
+    public static readonly AbilityBehavior PhantomFlurryFinisher = new() { Action = BLUActions.PhantomFlurryFinisher, Toggle = cfg => cfg.BlueMage.EnablePhantomFlurry, ProcBuff = BLUActions.StatusIds.PhantomFlurry };
+
+    // Physical burst.
+    public static readonly AbilityBehavior Whistle = new() { Action = BLUActions.Whistle, Toggle = cfg => cfg.BlueMage.EnablePhysicalBurst };
+    public static readonly AbilityBehavior Tingle = new() { Action = BLUActions.Tingle, Toggle = cfg => cfg.BlueMage.EnablePhysicalBurst };
+    public static readonly AbilityBehavior TripleTrident = new() { Action = BLUActions.TripleTrident, Toggle = cfg => cfg.BlueMage.EnablePhysicalBurst };
+    public static readonly AbilityBehavior WingedReprobation = new() { Action = BLUActions.WingedReprobation, Toggle = cfg => cfg.BlueMage.EnableWingedReprobation };
+    /// <summary>The 440-potency cast under Winged Redemption (the plain 220p one rides the filler ladder).</summary>
+    public static readonly AbilityBehavior ConvictionMarcatoRedeemed = new() { Action = BLUActions.ConvictionMarcato, Toggle = cfg => cfg.BlueMage.EnableWingedReprobation, ProcBuff = BLUActions.StatusIds.WingedRedemption };
+
+    // Debuffs / MP / utility.
+    public static readonly AbilityBehavior OffGuard = new() { Action = BLUActions.OffGuard, Toggle = cfg => cfg.BlueMage.EnableOffGuard };
+    public static readonly AbilityBehavior PeculiarLight = new() { Action = BLUActions.PeculiarLight, Toggle = cfg => cfg.BlueMage.EnableOffGuard };
+    public static readonly AbilityBehavior MagicHammer = new() { Action = BLUActions.MagicHammer, Toggle = cfg => cfg.BlueMage.EnableMpRecovery };
+    public static readonly AbilityBehavior CandyCane = new() { Action = BLUActions.CandyCane, Toggle = cfg => cfg.BlueMage.EnableMpRecovery };
+    public static readonly AbilityBehavior BloodDrain = new() { Action = BLUActions.BloodDrain, Toggle = cfg => cfg.BlueMage.EnableMpRecovery };
+    public static readonly AbilityBehavior DivinationRune = new() { Action = BLUActions.DivinationRune, Toggle = cfg => cfg.BlueMage.EnableMpRecovery };
+    public static readonly AbilityBehavior FlyingSardine = new() { Action = BLUActions.FlyingSardine, Toggle = cfg => cfg.BlueMage.EnableSardineInterrupt };
+    public static readonly AbilityBehavior ThousandNeedles = new() { Action = BLUActions.ThousandNeedles, Toggle = cfg => cfg.BlueMage.EnableThousandNeedles };
+    public static readonly AbilityBehavior RevengeBlast = new() { Action = BLUActions.RevengeBlast, Toggle = cfg => cfg.BlueMage.EnableSpellbookFillers };
+    public static readonly AbilityBehavior WildRage = new() { Action = BLUActions.WildRage, Toggle = cfg => cfg.BlueMage.EnableWildRage };
+    public static readonly AbilityBehavior HydroPull = new() { Action = BLUActions.HydroPull, Toggle = cfg => cfg.BlueMage.EnableFreezeShatter };
+    public static readonly AbilityBehavior AetherialSpark = new() { Action = BLUActions.AetherialSpark, Toggle = cfg => cfg.BlueMage.EnableSongOfTorment };
+
+    // Tank kit.
+    public static readonly AbilityBehavior Devour = new() { Action = BLUActions.Devour, Toggle = cfg => cfg.BlueMage.EnableDevour };
+    public static readonly AbilityBehavior DragonForce = new() { Action = BLUActions.DragonForce, Toggle = cfg => cfg.BlueMage.EnableDragonForce };
+    public static readonly AbilityBehavior ChelonianGate = new() { Action = BLUActions.ChelonianGate, Toggle = cfg => cfg.BlueMage.EnableChelonianGate };
+    public static readonly AbilityBehavior DivineCataract = new() { Action = BLUActions.DivineCataract, Toggle = cfg => cfg.BlueMage.EnableChelonianGate, ProcBuff = BLUActions.StatusIds.AuspiciousTrance };
+    public static readonly AbilityBehavior ForceField = new() { Action = BLUActions.ForceField, Toggle = cfg => cfg.BlueMage.EnableForceField };
+    public static readonly AbilityBehavior Schiltron = new() { Action = BLUActions.Schiltron, Toggle = cfg => cfg.BlueMage.EnableCounterSpells };
+    public static readonly AbilityBehavior IceSpikes = new() { Action = BLUActions.IceSpikes, Toggle = cfg => cfg.BlueMage.EnableCounterSpells };
+    public static readonly AbilityBehavior VeilOfTheWhorl = new() { Action = BLUActions.VeilOfTheWhorl, Toggle = cfg => cfg.BlueMage.EnableCounterSpells };
+
+    // Healer kit.
+    public static readonly AbilityBehavior StotramHeal = new() { Action = BLUActions.Stotram, Toggle = cfg => cfg.BlueMage.EnableStotram };
+    public static readonly AbilityBehavior AngelsSnack = new() { Action = BLUActions.AngelsSnack, Toggle = cfg => cfg.BlueMage.EnableAngelsSnack };
+    public static readonly AbilityBehavior Rehydration = new() { Action = BLUActions.Rehydration, Toggle = cfg => cfg.BlueMage.EnableRehydration };
 }

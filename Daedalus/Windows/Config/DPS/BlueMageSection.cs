@@ -96,6 +96,30 @@ public sealed class BlueMageSection
                 "HP% at or below which Diamondback fires.", save,
                 v => config.BlueMage.DiamondbackHpPercent = v);
 
+            ConfigUIHelpers.Toggle(
+                "Dragon Force",
+                () => config.BlueMage.EnableDragonForce,
+                v => config.BlueMage.EnableDragonForce = v,
+                "20% mitigation for 15s (40% with the tank mimicry) into a forecast tankbuster or at low HP. Tank and solo role. Shares its recast with Matra Magic and Angel's Snack, so a tank that slots it keeps the recast for it.", save);
+
+            ConfigUIHelpers.Toggle(
+                "Chelonian Gate",
+                () => config.BlueMage.EnableChelonianGate,
+                v => config.BlueMage.EnableChelonianGate = v,
+                "Tank role only, and only right before a forecast tankbuster: 20% mitigation that holds every other action for up to 10s, then Divine Cataract once enough damage has been taken.", save);
+
+            ConfigUIHelpers.Toggle(
+                "Force Field",
+                () => config.BlueMage.EnableForceField,
+                v => config.BlueMage.EnableForceField = v,
+                "Low-HP button: a random physical or magical damage shield for 10s. Tank and solo role.", save);
+
+            ConfigUIHelpers.Toggle(
+                "Counter spells",
+                () => config.BlueMage.EnableCounterSpells,
+                v => config.BlueMage.EnableCounterSpells = v,
+                "Schiltron (else Ice Spikes, else Veil of the Whorl) while three or more enemies are on you. Tank and solo role.", save);
+
             ConfigUIHelpers.EndIndent();
         }
 
@@ -157,6 +181,24 @@ public sealed class BlueMageSection
                 () => config.BlueMage.EnableExuviation,
                 v => config.BlueMage.EnableExuviation = v,
                 "The BLU esuna: heals and removes one debuff from party members within 6y of you (healer role).", save);
+
+            ConfigUIHelpers.Toggle(
+                "Angel's Snack",
+                () => config.BlueMage.EnableAngelsSnack,
+                v => config.BlueMage.EnableAngelsSnack = v,
+                "Party heal on a 120s recast (healer role, two or more injured). Shares its recast with Matra Magic and Dragon Force, so a healer that slots it keeps the recast for it.", save);
+
+            ConfigUIHelpers.Toggle(
+                "Stotram (heal)",
+                () => config.BlueMage.EnableStotram,
+                v => config.BlueMage.EnableStotram = v,
+                "With the healer mimicry Stotram is a no-cooldown party heal: used when two or more are injured. Without the mimicry it is an attack and is used as one.", save);
+
+            ConfigUIHelpers.Toggle(
+                "Rehydration",
+                () => config.BlueMage.EnableRehydration,
+                v => config.BlueMage.EnableRehydration = v,
+                "5s self heal below 40% HP, any role. Only when White Wind is not slotted.", save);
 
             ConfigUIHelpers.EndIndent();
         }
@@ -321,6 +363,85 @@ public sealed class BlueMageSection
                 config.BlueMage.AoEMinTargets, 2, 8,
                 "Enemies within 6y of you before AoE replaces the single-target filler.", save,
                 v => config.BlueMage.AoEMinTargets = v);
+
+            ConfigUIHelpers.EndIndent();
+        }
+
+        if (ConfigUIHelpers.SectionHeader("Spellbook", "BLU"))
+        {
+            ConfigUIHelpers.BeginIndent();
+
+            ConfigUIHelpers.Toggle(
+                "Other damage spells",
+                () => config.BlueMage.EnableSpellbookFillers,
+                v => config.BlueMage.EnableSpellbookFillers = v,
+                "Any other slotted damage spell is cast when it beats the usual filler for the enemies in reach (and carries the rotation when Sonic Boom and Water Cannon are not slotted). Knockbacks, sleeps and instant-death spells are never used.", save);
+
+            ConfigUIHelpers.Toggle(
+                "1000 Needles",
+                () => config.BlueMage.EnableThousandNeedles,
+                v => config.BlueMage.EnableThousandNeedles = v,
+                "Fixed 1,000 damage split between every enemy within 4y of you. Cast only when your target's share kills it, and only on an enemy still above half health — the cast is 6s.", save);
+
+            ConfigUIHelpers.Toggle(
+                "Whistle → Tingle → Triple Trident",
+                () => config.BlueMage.EnablePhysicalBurst,
+                v => config.BlueMage.EnablePhysicalBurst = v,
+                "Sets up Triple Trident with both buffs. Every other physical spell waits while either buff is up, because the next physical cast eats them.", save);
+
+            ConfigUIHelpers.Toggle(
+                "Winged Reprobation",
+                () => config.BlueMage.EnableWingedReprobation,
+                v => config.BlueMage.EnableWingedReprobation = v,
+                "Chains the four casts, then spends Winged Redemption on Conviction Marcato.", save);
+
+            ConfigUIHelpers.Toggle(
+                "Phantom Flurry",
+                () => config.BlueMage.EnablePhantomFlurry,
+                v => config.BlueMage.EnablePhantomFlurry = v,
+                "5s channel in front of you; nothing else is cast until it ends, and the finisher is pressed at the end. With Moon Flute slotted it is saved for the last seconds of the window.", save);
+
+            ConfigUIHelpers.Toggle(
+                "Jump attacks",
+                () => config.BlueMage.EnableJumpAttacks,
+                v => config.BlueMage.EnableJumpAttacks = v,
+                "J Kick and Flying Frenzy leap onto the target. Used only from within 8y; the landing spot is not checked for hazards. Off = never jump.", save);
+
+            ConfigUIHelpers.Toggle(
+                "Off-guard / Peculiar Light",
+                () => config.BlueMage.EnableOffGuard,
+                v => config.BlueMage.EnableOffGuard = v,
+                "+5% damage taken on the target. Cast in a party of four or more, or inside your own Moon Flute window, and never on something about to die.", save);
+
+            ConfigUIHelpers.Toggle(
+                "MP recovery",
+                () => config.BlueMage.EnableMpRecovery,
+                v => config.BlueMage.EnableMpRecovery = v,
+                "Magic Hammer / Candy Cane on cooldown once the refund fits, and Blood Drain / Divination Rune in place of the filler when MP is low.", save);
+
+            config.BlueMage.MpRecoveryPercent = ConfigUIHelpers.IntSlider(
+                "Low MP %",
+                config.BlueMage.MpRecoveryPercent, 5, 80,
+                "MP% at or below which Blood Drain / Divination Rune replace the filler.", save,
+                v => config.BlueMage.MpRecoveryPercent = v);
+
+            ConfigUIHelpers.Toggle(
+                "Flying Sardine (interrupt)",
+                () => config.BlueMage.EnableSardineInterrupt,
+                v => config.BlueMage.EnableSardineInterrupt = v,
+                "Interrupts your target's cast when the cast can be interrupted.", save);
+
+            ConfigUIHelpers.Toggle(
+                "Devour",
+                () => config.BlueMage.EnableDevour,
+                v => config.BlueMage.EnableDevour = v,
+                "On cooldown in melee reach: damage, a heal for the damage dealt, and +20% max HP.", save);
+
+            ConfigUIHelpers.Toggle(
+                "Wild Rage (costs half your HP)",
+                () => config.BlueMage.EnableWildRage,
+                v => config.BlueMage.EnableWildRage = v,
+                "Off by default. 500 potency around you for HALF your max HP: only in a party, above 80% HP, with two or more enemies in reach.", save);
 
             ConfigUIHelpers.EndIndent();
         }

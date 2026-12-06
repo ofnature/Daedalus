@@ -25,6 +25,8 @@ public sealed class BuffModule : IProteusModule
     {
         if (context.HasDiamondback) return; // locked in the shell — nothing is castable
         if (context.HasWaningNocturne) return; // Moon Flute hangover — nothing is castable
+        // Phantom Flurry / Chelonian Gate end on ANY other action — upkeep can wait.
+        if (context.HasPhantomFlurry || context.HasChelonianGate) return;
 
         // Mimicry applies out of combat OUTSIDE duties only — in an all-BLU party the tank/healer
         // archetype can only be sourced from a real player nearby (grabbed in town before queuing;

@@ -204,6 +204,76 @@ public sealed class BlueMageConfig
         set => _missileMinTargetMaxHp = Math.Clamp(value, 10_000, 1_000_000);
     }
 
+    // ── Spellbook wave (2026-12-06): the rest of the spellbook ─────────────
+
+    /// <summary>
+    /// Use any other slotted plain-damage spell (Flame Thrower, Electrogenesis, Mind Blast, the
+    /// line and cone spells…) when it out-damages the usual filler for the enemies in reach.
+    /// </summary>
+    public bool EnableSpellbookFillers { get; set; } = true;
+
+    /// <summary>1000 Needles when its fixed 1,000 damage kills what is standing on us.</summary>
+    public bool EnableThousandNeedles { get; set; } = true;
+
+    /// <summary>Whistle → Tingle → Triple Trident, with every other physical spell held in between.</summary>
+    public bool EnablePhysicalBurst { get; set; } = true;
+
+    /// <summary>Winged Reprobation chain, then Conviction Marcato while Winged Redemption is up.</summary>
+    public bool EnableWingedReprobation { get; set; } = true;
+
+    /// <summary>Phantom Flurry: a 5s channel that holds every other action, then the finisher.</summary>
+    public bool EnablePhantomFlurry { get; set; } = true;
+
+    /// <summary>J Kick / Flying Frenzy — they JUMP onto the target, so only from close range.</summary>
+    public bool EnableJumpAttacks { get; set; } = true;
+
+    /// <summary>Off-guard / Peculiar Light (+5% damage taken) in a party, on targets that will live.</summary>
+    public bool EnableOffGuard { get; set; } = true;
+
+    /// <summary>Magic Hammer / Candy Cane on cooldown; Blood Drain / Divination Rune when MP runs low.</summary>
+    public bool EnableMpRecovery { get; set; } = true;
+
+    private int _mpRecoveryPercent = 30;
+    /// <summary>MP% at/below which Blood Drain / Divination Rune replace the filler.</summary>
+    public int MpRecoveryPercent
+    {
+        get => _mpRecoveryPercent;
+        set => _mpRecoveryPercent = Math.Clamp(value, 5, 80);
+    }
+
+    /// <summary>Flying Sardine on an interruptible cast.</summary>
+    public bool EnableSardineInterrupt { get; set; } = true;
+
+    /// <summary>Devour in melee reach: tank/solo keep its max-HP buff up, everyone else uses it as a heal.</summary>
+    public bool EnableDevour { get; set; } = true;
+
+    /// <summary>Dragon Force on a forecast tankbuster or at low HP (tank/solo role).</summary>
+    public bool EnableDragonForce { get; set; } = true;
+
+    /// <summary>Chelonian Gate into a forecast tankbuster (tank role) — holds every action while it is up.</summary>
+    public bool EnableChelonianGate { get; set; } = true;
+
+    /// <summary>Force Field at low HP (tank/solo role).</summary>
+    public bool EnableForceField { get; set; } = true;
+
+    /// <summary>Schiltron / Ice Spikes / Veil of the Whorl while a pack is hitting us (tank/solo role).</summary>
+    public bool EnableCounterSpells { get; set; } = true;
+
+    /// <summary>Stotram as a party heal (healer role, needs the healer mimicry).</summary>
+    public bool EnableStotram { get; set; } = true;
+
+    /// <summary>Angel's Snack party heal (healer role).</summary>
+    public bool EnableAngelsSnack { get; set; } = true;
+
+    /// <summary>Rehydration self heal when nothing better is slotted.</summary>
+    public bool EnableRehydration { get; set; } = true;
+
+    /// <summary>
+    /// Wild Rage: 500 potency for HALF your max HP. Default OFF — only worth it with a healer
+    /// behind you, and only fires at high HP on two or more enemies.
+    /// </summary>
+    public bool EnableWildRage { get; set; } = false;
+
     // ── v3 multi-BLU coordination (only acts when ≥2 BLU toons share the LAN bus) ──
 
     /// <summary>

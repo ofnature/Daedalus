@@ -25,7 +25,7 @@ namespace Daedalus.Rotation.ProteusCore.Modules;
 /// instead of stalling. During a freeze→shatter window ALL other damage is suppressed —
 /// Deep Freeze breaks on damage (the NIN mudra-block pattern).
 /// </summary>
-public sealed class DamageModule : IProteusModule
+public sealed partial class DamageModule : IProteusModule
 {
     public int Priority => 30;
     public string Name => "Damage";
@@ -114,6 +114,10 @@ public sealed class DamageModule : IProteusModule
 
         if (context.HasDiamondback) { context.Debug.DamageState = "Diamondback (locked)"; return; }
         if (context.HasWaningNocturne) { context.Debug.DamageState = "Waning Nocturne (locked out)"; return; }
+        // Channels that end on ANY other action: Phantom Flurry (only its finisher is legal) and
+        // Chelonian Gate (the mitigation module owns its payoff).
+        if (TryHandlePhantomFlurryChannel(context, scheduler)) return;
+        if (context.HasChelonianGate) { context.Debug.DamageState = "Chelonian Gate (holding)"; return; }
         if (context.TargetingService.IsDamageTargetingPaused())
         {
             context.Debug.DamageState = "Paused (no target)";
@@ -204,6 +208,7 @@ public sealed class DamageModule : IProteusModule
             () => context.ActionService.GetCooldownRemaining(BLUActions.FeatherRain.ActionId) <= 0f);
         Piece(BLUActions.Surpanakha.ActionId, cfg.EnableSurpanakha,
             () => context.ActionService.GetCurrentCharges(BLUActions.Surpanakha.ActionId) >= 4);
+        AddSpellbookFlutePieces(context, cfg, Piece);
 
         if (pieces < 2 || !allReady) return;
 
@@ -327,6 +332,8 @@ public sealed class DamageModule : IProteusModule
         // immune — and in a co-op fleet, only the FreezeLead (simultaneous freezes waste GCDs
         // and Deep Freeze re-application builds resistance).
         var packCount = context.TargetingService.CountEnemiesInRange(BLUActions.TheRamsVoice.Radius, player);
+        if (mayFreeze && !_packFreezeImmune && ultraReady)
+            TryPushHydroPullGather(context, scheduler, cfg, packCount, isMoving);
         if (mayFreeze
             && !_packFreezeImmune
             && (ultraReady || (coopActive && mayFreeze != mayShatter))
@@ -376,6 +383,8 @@ public sealed class DamageModule : IProteusModule
         }
         if (midDump) return; // never weave anything else through a Surpanakha dump
 
+        PushSpellbookOgcds(context, scheduler, player, target, cfg, targetDistance);
+
         if (!cfg.EnableOffensiveOgcds) return;
 
         // Feather Rain — ground-placed AT the target (30y reach). Cooldown gated by the scheduler.
@@ -416,6 +425,7 @@ public sealed class DamageModule : IProteusModule
         var now = UtcNow();
         var targetDistance = System.Numerics.Vector3.Distance(player.Position, target.Position)
                              - target.HitboxRadius;
+        _holdPhysical = false; // re-armed below when a Triple Trident is being set up
 
         // Moon Flute trigger (opt-in, default OFF) — the window itself is just this chain buffed.
         TryPushMoonFlute(context, scheduler, cfg, player, isMoving);
@@ -698,6 +708,7 @@ public sealed class DamageModule : IProteusModule
             && context.IsSpellUsable(BLUActions.MatraMagic.ActionId)
             && context.ActionService.GetCooldownRemaining(BLUActions.MatraMagic.ActionId) <= 0f
             && targetDistance <= BLUActions.MatraMagic.Range
+            && !MatraRecastReserved(context, cfg)
             && !MechanicCastGate.ShouldBlock(context, BLUActions.MatraMagic.CastTime)
             && !isMoving)
         {
@@ -708,6 +719,10 @@ public sealed class DamageModule : IProteusModule
                     context.Debug.DamageState = "Matra Magic";
                 });
         }
+
+        // The rest of the spellbook (interrupt, debuffs, physical burst, 1000 Needles, Winged
+        // Reprobation, MP recovery, Devour…) — inert unless those spells are slotted.
+        PushSpellbookGcds(context, scheduler, player, target, cfg, isMoving, targetDistance, facingTarget);
 
         // Cold Fog — arm the White Death window when something aggroed is close enough to hit us
         // within the 5s conversion window. Wasted if nothing connects, so gate on real aggro AND
@@ -753,6 +768,10 @@ public sealed class DamageModule : IProteusModule
                 });
         }
 
+        // Filler ladder: the best other slotted damage spell for the enemies in reach.
+        PushSpellbookFiller(context, scheduler, player, target, cfg, isMoving, targetDistance, facingTarget,
+            UsualFillerScore(context, cfg, packCount, isMoving, targetDistance));
+
         // Plaincracker — point-blank SELF AoE: count MUST be player-anchored (the Dyskrasia rule).
         if (cfg.EnableAoERotation
             && packCount >= cfg.AoEMinTargets
@@ -773,6 +792,7 @@ public sealed class DamageModule : IProteusModule
         // solo BI+MG combo makes it the best melee filler). Also the movement filler for any
         // role in melee reach. Range-rejected at dispatch when far.
         if ((context.Role == BluRole.Tank || context.Role == BluRole.Solo || isMoving)
+            && !_holdPhysical // physical: it would eat the Whistle/Tingle meant for Triple Trident
             && context.IsSpellUsable(BLUActions.GoblinPunch.ActionId))
         {
             scheduler.PushGcd(ProteusAbilities.GoblinPunch, target.GameObjectId, priority: 17,

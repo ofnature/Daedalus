@@ -53,6 +53,27 @@ public interface IProteusContext : ICasterDpsRotationContext
     /// <summary>Any mimicry buff is active (wrong-role detection when Role changed).</summary>
     bool HasAnyMimicry { get; }
 
+    /// <summary>Phantom Flurry is channeling — any other action or a step ends it.</summary>
+    bool HasPhantomFlurry { get; }
+
+    /// <summary>Seconds left on the Phantom Flurry channel (0 when it is not up).</summary>
+    float PhantomFlurryRemaining { get; }
+
+    /// <summary>Chelonian Gate is up — any action or a step ends it.</summary>
+    bool HasChelonianGate { get; }
+
+    /// <summary>Chelonian Gate absorbed enough — Divine Cataract is castable.</summary>
+    bool HasAuspiciousTrance { get; }
+
+    /// <summary>Whistle's Harmonized is armed — the next PHYSICAL spell eats it.</summary>
+    bool HasHarmonized { get; }
+
+    /// <summary>Tingle's Tingling is armed — the next PHYSICAL spell eats it.</summary>
+    bool HasTingling { get; }
+
+    /// <summary>Winged Redemption — Conviction Marcato hits for 440.</summary>
+    bool HasWingedRedemption { get; }
+
     /// <summary>Active spell-set reader; null when unavailable (gating degrades to learned-only).</summary>
     Daedalus.Services.Action.IBluLoadoutService? LoadoutService { get; }
 

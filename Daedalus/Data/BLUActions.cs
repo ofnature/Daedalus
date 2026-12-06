@@ -10,7 +10,7 @@ namespace Daedalus.Data;
 /// the slotted check, modules gate pushes on <c>IsActionLearned</c>. The full 124-spell table with
 /// learn sources lives in <see cref="BLUSpellbook"/>.
 /// </summary>
-public static class BLUActions
+public static partial class BLUActions
 {
     // BLU GCD recast is a fixed 2.5s (no skill/spell speed scaling).
     private const float BluRecast = 2.5f;
@@ -610,5 +610,30 @@ public static class BLUActions
         public const uint MortalFlame = 3643;
         /// <summary>Final Sting / Self-destruct aftermath — 10min reuse lockout (verified 2127).</summary>
         public const uint BrushWithDeath = 2127;
+
+        // ── Spellbook wave (2026-12-06) — ids read from the installed client's Status sheet. ──
+        /// <summary>Whistle: next PHYSICAL spell +80% (30s). Cannot stack with Boost.</summary>
+        public const uint Harmonized = 2118;
+        /// <summary>Tingle: next PHYSICAL spell +100 potency per hit (15s).</summary>
+        public const uint Tingling = 2492;
+        /// <summary>Winged Reprobation stacks (the 4th cast converts them).</summary>
+        public const uint WingedReprobation = 3640;
+        /// <summary>Winged Redemption (10s) — Conviction Marcato hits for 440p.</summary>
+        public const uint WingedRedemption = 3641;
+        /// <summary>Phantom Flurry's 5s channel — any other action or movement ends it.</summary>
+        public const uint PhantomFlurry = 2502;
+        /// <summary>Chelonian Gate's 10s stance — any action or movement ends it.</summary>
+        public const uint ChelonianGate = 2496;
+        /// <summary>Chelonian Gate absorbed 30% max HP — Divine Cataract is castable.</summary>
+        public const uint AuspiciousTrance = 2497;
+        public const uint DragonForce = 2500;
+        /// <summary>Devour's +20% max HP (the row beside Cactguard 2119 / Harmonized 2118).</summary>
+        public const uint DevourHpBoost = 2120;
+        public const uint OffGuard = 1717;
+        public const uint PeculiarLight = 1721;
+        /// <summary>The Blue Mage Ice Spikes row (198 / 1307 / 2528 are other sources).</summary>
+        public const uint IceSpikes = 1720;
+        public const uint VeilOfTheWhorl = 1724;
+        public const uint Schiltron = 3631;
     }
 }
