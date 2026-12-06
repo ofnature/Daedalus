@@ -92,6 +92,23 @@ public class PhantomUtilityActionTests
             Daedalus.Data.PhantomJobData.ResolveActiveJob([(48u, (byte)0)])));
     }
 
+    /// <summary>
+    /// Field 2026-12-05: the roommate ran the parser borderless and saw no phantom jobs at all. The tag is
+    /// drawn in both modes; only its width against the numbers can leave it out.
+    /// </summary>
+    [Fact]
+    public void ThePhantomTagIsDrawnInBorderlessToo()
+    {
+        var dir = new System.IO.DirectoryInfo(System.AppContext.BaseDirectory);
+        while (dir != null && !System.IO.File.Exists(System.IO.Path.Combine(dir.FullName, "Daedalus.sln")))
+            dir = dir.Parent;
+        var source = System.IO.File.ReadAllText(
+            System.IO.Path.Combine(dir!.FullName, "Daedalus", "Windows", "DpsMeterWindow.cs"));
+
+        Assert.Contains("if (stats.PhantomTag.Length > 0 && x + ImGui.CalcTextSize(stats.PhantomTag).X <= tagLimit)", source);
+        Assert.DoesNotContain("!borderless && stats.PhantomTag", source);
+    }
+
     // ── Recuperation (Oracle): cleanses 20s after the cast ───────────────────────────────
 
     [Fact]

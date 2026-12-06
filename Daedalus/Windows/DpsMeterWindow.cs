@@ -330,8 +330,9 @@ public sealed class DpsMeterWindow : Window
             // Tags stop short of the numbers: a tag that would run into them is left out, not drawn over them.
             var tagLimit = rowMax.X - trailingWidth - 8f - rateWidth - 6f;
 
-            // The phantom job they are on (Occult Crescent), ahead of the HUMAN tag.
-            if (!borderless && stats.PhantomTag.Length > 0 && x + ImGui.CalcTextSize(stats.PhantomTag).X <= tagLimit)
+            // The phantom job they are on (Occult Crescent), ahead of the HUMAN tag. Borderless shows it too:
+            // it is the one tag that says something the bar does not.
+            if (stats.PhantomTag.Length > 0 && x + ImGui.CalcTextSize(stats.PhantomTag).X <= tagLimit)
             {
                 dl.AddText(new Vector2(x, textY), ImGui.ColorConvertFloat4ToU32(DaedalusTheme.TextSecondary), stats.PhantomTag);
                 x += ImGui.CalcTextSize(stats.PhantomTag).X + 6f;
