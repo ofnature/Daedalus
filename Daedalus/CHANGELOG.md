@@ -3,7 +3,7 @@
 All notable changes to Daedalus will be documented in this file.
 
 <!-- LATEST-START -->
-## v0.1.139 — (unreleased)
+## v0.1.139 — 2026-12-06
 
 ### Blue Mage — the rest of the spellbook
 - **Most of the spellbook is now cast when you slot it.** Until now the rotation only knew the spells in its reference loadouts,
