@@ -15,8 +15,8 @@ namespace Daedalus.Services.Targeting;
 /// <para>
 /// Only <i>idle</i> mobs are protected: no combat flag of their own and no target. A mob a stranger is
 /// fighting is already in a fight, so clipping it pulls nothing — FATEs and critical encounters keep their
-/// area attacks. Opt-in (<c>Targeting.AvoidSplashOnIdleEnemies</c>): pulling more is exactly what mob
-/// farming wants.
+/// area attacks. On by default (<c>Targeting.AvoidSplashOnIdleEnemies</c>); mob farming, where pulling
+/// more is the point, turns it off.
 /// </para>
 /// </summary>
 internal static class IdleSplashPolicy

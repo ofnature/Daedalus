@@ -137,10 +137,11 @@ public sealed class TargetingConfig
     /// <summary>
     /// When true, an area attack is not used while it would hit a mob that is in no fight at all (no combat
     /// flag, no target) — the single-target line is used instead. For zones where mobs stand close together
-    /// (Eureka, 2026-11-28). Off by default: pulling more is what mob farming wants. See
+    /// (Eureka, 2026-11-28). On by default since config v7 (2026-12-07): off, a stray hit kept bringing
+    /// mobs onto healers and casters; turn it off for mob farming, where pulling more is the point. See
     /// <see cref="Daedalus.Services.Targeting.IdleSplashPolicy"/>.
     /// </summary>
-    public bool AvoidSplashOnIdleEnemies { get; set; } = false;
+    public bool AvoidSplashOnIdleEnemies { get; set; } = true;
 
     /// <summary>
     /// When true, if the followed target (strict Current/Focus Target, or Tank Assist without

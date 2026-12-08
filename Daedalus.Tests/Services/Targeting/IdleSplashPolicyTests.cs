@@ -108,10 +108,10 @@ public sealed class IdleSplashPolicyTests
 
     // ── wiring ───────────────────────────────────────────────────────────────────────────────
 
-    /// <summary>Opt-in: pulling more is what mob farming wants.</summary>
+    /// <summary>On unless turned off: off, a stray hit kept bringing mobs onto healers and casters.</summary>
     [Fact]
-    public void ItIsOffUntilAsked()
-        => Assert.False(new TargetingConfig().AvoidSplashOnIdleEnemies);
+    public void ItIsOnByDefault()
+        => Assert.True(new TargetingConfig().AvoidSplashOnIdleEnemies);
 
     /// <summary>All three shared area decisions go through the guard, or a job's area attack slips past it.</summary>
     [Fact]

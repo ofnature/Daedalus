@@ -16,9 +16,23 @@ public sealed class ConfigMigrationTests
     /// pinned together here.
     /// </summary>
     [Fact]
-    public void CurrentConfigVersion_IsSix()
+    public void CurrentConfigVersion_IsSeven()
     {
-        Assert.Equal(6, new Daedalus.Configuration().Version);
+        Assert.Equal(7, new Daedalus.Configuration().Version);
+    }
+
+    /// <summary>The v7 migration block is there, and it is the one that turns the splash guard on.</summary>
+    [Fact]
+    public void TheV7Migration_TurnsTheSplashGuardOn_ForSavedConfigs()
+    {
+        var dir = System.AppContext.BaseDirectory;
+        while (!System.IO.File.Exists(System.IO.Path.Combine(dir, "Daedalus.sln")))
+            dir = System.IO.Path.GetDirectoryName(dir)!;
+        var source = System.IO.File.ReadAllText(System.IO.Path.Combine(dir, "Daedalus", "Plugin.cs")).Replace("\r\n", "\n");
+
+        Assert.Contains(
+            "if (configuration.Version < 7)\n        {\n            configuration.Targeting.AvoidSplashOnIdleEnemies = true;\n            configuration.Version = 7;",
+            source);
     }
 
     /// <summary>
@@ -38,7 +52,8 @@ public sealed class ConfigMigrationTests
     {
         var config = new Daedalus.Configuration();
 
-        Assert.False(config.Version < 6);
+        Assert.False(config.Version < 7);
         Assert.False(config.Occult.SaveDamageForBurst);
+        Assert.True(config.Targeting.AvoidSplashOnIdleEnemies);
     }
 }

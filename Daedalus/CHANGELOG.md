@@ -3,6 +3,18 @@
 All notable changes to Daedalus will be documented in this file.
 
 <!-- LATEST-START -->
+## v0.1.141 — 2026-12-07
+
+### Targeting — "Keep area attacks off unpulled mobs" is now on by default
+- **The option is on for everyone, existing characters included.** It is switched on once when this version
+  first loads, so nobody has to find it on every character. Off, a stray splash kept bringing the mob next to
+  the fight onto healers and casters.
+- **Turn it off where pulling more is the point** (Settings ▸ General ▸ Targeting): mob farming, where it now
+  takes one mob at a time, and FATEs, where area attacks wait until the untouched mobs nearby have joined the
+  fight. Once you turn it off it stays off.
+
+<!-- LATEST-END -->
+
 ## v0.1.140 — 2026-12-07
 
 ### Targeting — splash attacks no longer pull the mob next to your fight
@@ -18,8 +30,6 @@ All notable changes to Daedalus will be documented in this file.
   zones where mobs stand close together, such as Eureka; leave it off for mob farming.
 - Not covered: a mob that walks into a star after it is placed, self-centred bursts such as Assize and
   Macrocosmos, pet attacks, and mobs that notice you by themselves.
-
-<!-- LATEST-END -->
 
 ## v0.1.139 — 2026-12-06
 

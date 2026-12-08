@@ -103,7 +103,7 @@ public sealed class RotationSchedulerSplashGateTests
         Assert.Equal(SplashActionId, result.Winner!.Action.ActionId);
     }
 
-    /// <summary>Off by default: mob farming wants the extra pull, and nothing is even asked.</summary>
+    /// <summary>Turned off (mob farming wants the extra pull), nothing is even asked.</summary>
     [Fact]
     public void WithTheSettingOff_TheSplashFires_AndNothingIsScanned()
     {

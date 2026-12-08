@@ -531,7 +531,7 @@ public sealed class GeneralSection
             () => this.config.Targeting.AvoidSplashOnIdleEnemies,
             v => this.config.Targeting.AvoidSplashOnIdleEnemies = v,
             Loc.T(LocalizedStrings.Targeting.AvoidSplashOnIdleEnemiesDesc,
-                "An area attack is not used while it would also hit a mob that is in no fight at all; the single-target attacks are used until it is clear. For zones where mobs stand close together, such as Eureka, where a stray hit brings another mob onto your healer or caster. Mobs someone else is already fighting do not count, so FATEs and critical encounters keep their area attacks. Leave off for mob farming, where pulling more is the point."),
+                "An area attack is not used while it would also hit a mob that is in no fight at all; the single-target attacks are used until it is clear. For zones where mobs stand close together, such as Eureka, where a stray hit brings another mob onto your healer or caster. Mobs someone else is already fighting do not count, so FATEs and critical encounters keep their area attacks. On by default; turn it off for mob farming, where pulling more is the point."),
             this.save);
 
         ConfigUIHelpers.Toggle(

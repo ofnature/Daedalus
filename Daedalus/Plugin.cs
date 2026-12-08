@@ -339,6 +339,17 @@ public sealed class Plugin : IDalamudPlugin
             pluginInterface.SavePluginConfig(configuration);
         }
 
+        // Version 6 -> 7: "Keep area attacks off unpulled mobs" is on by default. Changing the default
+        // alone does nothing for a saved config, which already holds false - and off was only ever the
+        // shipped default (the option is nine days old). Eureka Pyros, 2026-12-07: the toons that had it
+        // off kept pulling the mob next to the fight. Anyone who turns it off afterwards keeps that.
+        if (configuration.Version < 7)
+        {
+            configuration.Targeting.AvoidSplashOnIdleEnemies = true;
+            configuration.Version = 7;
+            pluginInterface.SavePluginConfig(configuration);
+        }
+
         // Initialize localization (must be early, before UI construction)
         this.localization = new DaedalusLocalization(clientState, configuration, log);
         this.gameDataLocalizer = new GameDataLocalizer(dataManager);
