@@ -727,6 +727,34 @@ public sealed class TargetingService : ITargetingService
         return false;
     }
 
+    /// <inheritdoc />
+    public bool SplashWouldPullIdleEnemy(AreaSplash splash, Vector3 aim, ulong targetId, IPlayerCharacter player)
+    {
+        if (!_configuration.Targeting.AvoidSplashOnIdleEnemies || splash.Kind == AreaSplashKind.None)
+            return false;
+
+        var hardTargetId = GetEngagedTargetIdForEnemyCount();
+        var caster = player.Position;
+        var scanRange = Vector3.Distance(caster, aim) + splash.Range;
+
+        // The scan is run to its end: it fills the enemy cache as it goes, and stopping at the first
+        // hit would leave a short list behind for the next reader.
+        IBattleNpc? idle = null;
+        foreach (var enemy in GetValidEnemies(scanRange, player, applyLineOfSightFilter: false))
+        {
+            if (idle != null || enemy.GameObjectId == targetId || !IsIdleBystander(enemy, hardTargetId))
+                continue;
+            if (splash.Reaches(caster, aim, enemy.Position, enemy.HitboxRadius))
+                idle = enemy;
+        }
+
+        if (idle == null)
+            return false;
+
+        NoteSplashHeld(idle);
+        return true;
+    }
+
     /// <summary>
     /// A mob in no fight at all, which an area attack must not touch (<see cref="IdleSplashPolicy"/>). Only
     /// asked of valid, attackable hostiles — the scans hand over nothing else.

@@ -92,6 +92,15 @@ public sealed class EarthlyStarPlacementHandler : IHealingHandler
             return;
         }
 
+        // The star bursts over 20 yalms: the widest stray hit an Astrologian has. Eureka Pyros,
+        // 2026-12-07: one burst reached a mob behind the party, which killed both healers.
+        if (context.TargetingService.SplashWouldPullIdleEnemy(
+                Daedalus.Services.Targeting.AreaSplash.Circle(ASTActions.EarthlyStar.Radius), targetPosition, 0, player))
+        {
+            context.Debug.EarthlyStarState = "Held (would hit an unpulled mob)";
+            return;
+        }
+
         var capturedPosition = targetPosition;
         var capturedTargetName = targetName;
         var capturedRaidwideImminent = raidwideImminent;

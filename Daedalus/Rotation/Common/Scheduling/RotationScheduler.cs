@@ -212,6 +212,7 @@ public sealed class RotationScheduler
             }
 
             // Gate: target. Skipped when TargetId == 0 (self-targeted, ground-targeted, or intentional).
+            Vector3? targetPosition = null;
             if (candidate.TargetId != 0 && ctx.ObjectTable is { } objectTable)
             {
                 var target = objectTable.SearchById(candidate.TargetId);
@@ -245,6 +246,8 @@ public sealed class RotationScheduler
                         continue;
                     }
                 }
+
+                targetPosition = target.Position;
             }
 
             // Gate: cooldown / charges
@@ -303,6 +306,20 @@ public sealed class RotationScheduler
                 var remaining = _actionService.GetCooldownRemaining(effective.ActionId);
                 RecordFail(candidate, $"Cooldown {remaining:F1}s");
                 continue;
+            }
+
+            // Gate: an area attack that would also hit a mob in no fight at all (opt-in, IdleSplashPolicy).
+            // Here rather than in each job: the attacks that splash without counting enemies first
+            // (Hammer Stamp, Mog of the Ages, Phlegma, Ruin IV) are the ones the count checks never see.
+            if (targetPosition is { } aim && _configuration.Targeting.AvoidSplashOnIdleEnemies
+                && ctx.TargetingService is { } splashTargeting)
+            {
+                var splash = _actionService.GetSplashShape(_actionService.GetAdjustedActionId(effective.ActionId));
+                if (splashTargeting.SplashWouldPullIdleEnemy(splash, aim, candidate.TargetId, ctx.Player))
+                {
+                    RecordFail(candidate, "Splash would pull an idle mob");
+                    continue;
+                }
             }
 
             // Gate: mechanic

@@ -804,6 +804,26 @@ public sealed unsafe class ActionService : IActionService
         return actionManager->UseAction(ActionType.Item, resolvedId, targetId, 0xFFFF);
     }
 
+    private readonly System.Collections.Generic.Dictionary<uint, Daedalus.Services.Targeting.AreaSplash> _splashShapes = new();
+
+    /// <inheritdoc/>
+    public Daedalus.Services.Targeting.AreaSplash GetSplashShape(uint actionId)
+    {
+        if (_splashShapes.TryGetValue(actionId, out var known))
+            return known;
+
+        var shape = default(Daedalus.Services.Targeting.AreaSplash);
+        var row = _dataManager?.GetExcelSheet<Lumina.Excel.Sheets.Action>()?.GetRowOrDefault(actionId);
+        if (row is { } action && action.CanTargetHostile)
+        {
+            shape = Daedalus.Services.Targeting.AreaSplash.FromSheet(
+                action.CastType, action.EffectRange, action.XAxisModifier);
+        }
+
+        _splashShapes[actionId] = shape;
+        return shape;
+    }
+
     /// <inheritdoc/>
     public uint GetAdjustedActionId(uint baseActionId)
     {

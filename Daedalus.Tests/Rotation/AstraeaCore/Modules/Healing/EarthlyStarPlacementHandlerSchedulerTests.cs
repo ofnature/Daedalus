@@ -1,4 +1,5 @@
 using System.Numerics;
+using Moq;
 using Daedalus.Data;
 using Daedalus.Rotation.AstraeaCore.Modules.Healing;
 using Daedalus.Services.Action;
@@ -135,5 +136,113 @@ public class EarthlyStarPlacementHandlerSchedulerTests
 
         Assert.DoesNotContain(scheduler.InspectOgcdQueue(),
             c => c.Behavior.Action.ActionId == ASTActions.EarthlyStar.ActionId);
+    }
+
+    private static (Daedalus.Rotation.AstraeaCore.Context.AstraeaContext Context, Daedalus.Rotation.Common.Scheduling.RotationScheduler Scheduler)
+        HurtPartyWithStarReady(bool idleMobInTheBurst)
+    {
+        var config = AstraeaTestContext.CreateDefaultAstrologianConfiguration();
+        config.Astrologian.EnableEarthlyStar = true;
+        config.Astrologian.StarPlacement = Daedalus.Config.EarthlyStarPlacementStrategy.OnSelf;
+        config.Astrologian.EarthlyStarDetonateThreshold = 0.85f;
+
+        var actionService = MockBuilders.CreateMockActionService(canExecuteOgcd: true);
+        actionService.Setup(x => x.IsActionReady(ASTActions.EarthlyStar.ActionId)).Returns(true);
+
+        var targeting = MockBuilders.CreateMockTargetingService();
+        targeting.Setup(x => x.SplashWouldPullIdleEnemy(
+                It.IsAny<Daedalus.Services.Targeting.AreaSplash>(), It.IsAny<Vector3>(), It.IsAny<ulong>(),
+                It.IsAny<Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter>()))
+            .Returns(idleMobInTheBurst);
+
+        var context = AstraeaTestContext.Create(
+            config: config,
+            partyHelper: AstraeaTestContext.CreatePartyWithInjured(healthyCount: 0, injuredCount: 4),
+            actionService: actionService,
+            earthlyStarService: AstraeaTestContext.CreateMockEarthlyStarService(isStarPlaced: false),
+            targetingService: targeting,
+            level: 100,
+            canExecuteOgcd: true);
+
+        return (context, SchedulerFactory.CreateForTest(actionService));
+    }
+
+    /// <summary>
+    /// Eureka Pyros, 2026-12-07: the star burst over 20 yalms, reached a mob behind the party, and that mob
+    /// killed both healers. Even with the party hurt, the star is not put where it would do that.
+    /// </summary>
+    [Fact]
+    public void CollectCandidates_BurstWouldHitAnUnpulledMob_PushesNothing()
+    {
+        var (context, scheduler) = HurtPartyWithStarReady(idleMobInTheBurst: true);
+
+        _handler.CollectCandidates(context, scheduler, isMoving: false);
+
+        Assert.DoesNotContain(scheduler.InspectOgcdQueue(),
+            c => c.Behavior.Action.ActionId == ASTActions.EarthlyStar.ActionId);
+        Assert.Equal("Held (would hit an unpulled mob)", context.Debug.EarthlyStarState);
+    }
+
+    [Fact]
+    public void CollectCandidates_NoUnpulledMobInTheBurst_StillPlaces()
+    {
+        var (context, scheduler) = HurtPartyWithStarReady(idleMobInTheBurst: false);
+
+        _handler.CollectCandidates(context, scheduler, isMoving: false);
+
+        Assert.Single(scheduler.InspectOgcdQueue(), c => c.Behavior.Action.ActionId == ASTActions.EarthlyStar.ActionId);
+    }
+
+    /// <summary>The whole 20-yalm burst is asked about, centred where the star will stand.</summary>
+    [Fact]
+    public void CollectCandidates_AsksAboutTheWholeBurstAtThePlacementPoint()
+    {
+        var config = AstraeaTestContext.CreateDefaultAstrologianConfiguration();
+        config.Astrologian.EnableEarthlyStar = true;
+        config.Astrologian.StarPlacement = Daedalus.Config.EarthlyStarPlacementStrategy.OnSelf;
+        config.Astrologian.EarthlyStarDetonateThreshold = 0.85f;
+
+        var actionService = MockBuilders.CreateMockActionService(canExecuteOgcd: true);
+        actionService.Setup(x => x.IsActionReady(ASTActions.EarthlyStar.ActionId)).Returns(true);
+        var targeting = MockBuilders.CreateMockTargetingService();
+
+        var context = AstraeaTestContext.Create(
+            config: config,
+            partyHelper: AstraeaTestContext.CreatePartyWithInjured(healthyCount: 0, injuredCount: 4),
+            actionService: actionService,
+            earthlyStarService: AstraeaTestContext.CreateMockEarthlyStarService(isStarPlaced: false),
+            targetingService: targeting,
+            level: 100,
+            canExecuteOgcd: true);
+
+        _handler.CollectCandidates(context, SchedulerFactory.CreateForTest(actionService), isMoving: false);
+
+        targeting.Verify(x => x.SplashWouldPullIdleEnemy(
+            Daedalus.Services.Targeting.AreaSplash.Circle(20f), context.Player.Position, 0UL,
+            It.IsAny<Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter>()), Times.Once);
+    }
+
+    /// <summary>A star already on the ground is left alone: only the placement is held.</summary>
+    [Fact]
+    public void CollectCandidates_StarAlreadyPlaced_NeverAsks()
+    {
+        var config = AstraeaTestContext.CreateDefaultAstrologianConfiguration();
+        config.Astrologian.EnableEarthlyStar = true;
+        var actionService = MockBuilders.CreateMockActionService(canExecuteOgcd: true);
+        var targeting = MockBuilders.CreateMockTargetingService();
+
+        var context = AstraeaTestContext.Create(
+            config: config,
+            actionService: actionService,
+            earthlyStarService: AstraeaTestContext.CreateMockEarthlyStarService(isStarPlaced: true),
+            targetingService: targeting,
+            level: 100,
+            canExecuteOgcd: true);
+
+        _handler.CollectCandidates(context, SchedulerFactory.CreateForTest(actionService), isMoving: false);
+
+        targeting.Verify(x => x.SplashWouldPullIdleEnemy(
+            It.IsAny<Daedalus.Services.Targeting.AreaSplash>(), It.IsAny<Vector3>(), It.IsAny<ulong>(),
+            It.IsAny<Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter>()), Times.Never);
     }
 }

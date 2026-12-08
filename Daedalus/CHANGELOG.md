@@ -3,6 +3,24 @@
 All notable changes to Daedalus will be documented in this file.
 
 <!-- LATEST-START -->
+## v0.1.140 — 2026-12-07
+
+### Targeting — splash attacks no longer pull the mob next to your fight
+- **"Keep area attacks off unpulled mobs" now covers every attack that splashes.** The option only held the
+  attacks that are chosen by counting enemies (Gravity, Outburst). Attacks that splash every time were never
+  checked: Hammer Stamp, Mog of the Ages, Phlegma, Ruin IV and the like each brought a fresh mob onto the
+  healer or caster who cast them. Now any attack aimed at an enemy that also hits a circle around it, a line
+  through it or a cone towards it is skipped while a mob in no fight at all stands in that area, and the next
+  single-target attack is used instead. This applies to every job.
+- **Earthly Star** is not placed while an unpulled mob stands inside its 20-yalm burst. In Eureka Pyros one
+  burst reached a mob behind the party, which then killed both healers.
+- The option is still off by default and set per character: Settings ▸ General ▸ Targeting. Turn it on for
+  zones where mobs stand close together, such as Eureka; leave it off for mob farming.
+- Not covered: a mob that walks into a star after it is placed, self-centred bursts such as Assize and
+  Macrocosmos, pet attacks, and mobs that notice you by themselves.
+
+<!-- LATEST-END -->
+
 ## v0.1.139 — 2026-12-06
 
 ### Blue Mage — the rest of the spellbook
@@ -36,8 +54,6 @@ All notable changes to Daedalus will be documented in this file.
 - **Phantom jobs show in borderless mode too.** The parser's phantom job label ("Samurai 5", "Oracle 4") was only
   drawn in the normal window, so anyone running the compact overlay in the Occult Crescent never saw it. It is
   still left out on a row too narrow to fit it beside the numbers; widen the window to bring it back.
-
-<!-- LATEST-END -->
 
 ## v0.1.138 — 2026-11-28
 

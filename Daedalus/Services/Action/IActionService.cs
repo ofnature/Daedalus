@@ -238,6 +238,12 @@ public interface IActionService
     uint GetAdjustedActionId(uint baseActionId);
 
     /// <summary>
+    /// The area an enemy-targeted action hits besides its target, from the game's Action sheet. None for
+    /// a single-target action and for anything not aimed at an enemy (heals, buffs, ground effects).
+    /// </summary>
+    Daedalus.Services.Targeting.AreaSplash GetSplashShape(uint actionId) => default;
+
+    /// <summary>
     /// Returns true if the local player currently has the given status effect.
     /// Provided as an action-service-level check so the scheduler's proc gate
     /// is mockable without touching native <c>StatusList</c>.

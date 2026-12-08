@@ -106,6 +106,14 @@ public interface ITargetingService
     bool SplashWouldPullIdleEnemy(float radius, IPlayerCharacter player) => false;
 
     /// <summary>
+    /// The same question for an attack aimed somewhere: would <paramref name="splash"/>, aimed at
+    /// <paramref name="aim"/>, also hit a mob that is in no fight at all? <paramref name="targetId"/> is the
+    /// enemy being attacked (0 for a ground point) and never counts. Always false unless
+    /// <c>Targeting.AvoidSplashOnIdleEnemies</c> is on.
+    /// </summary>
+    bool SplashWouldPullIdleEnemy(AreaSplash splash, System.Numerics.Vector3 aim, ulong targetId, IPlayerCharacter player) => false;
+
+    /// <summary>
     /// Total current HP of engaged/hostile enemies within radius — feeds pack time-to-kill
     /// estimates (e.g. holding the MCH Queen when the pack will die before she ramps).
     /// </summary>
