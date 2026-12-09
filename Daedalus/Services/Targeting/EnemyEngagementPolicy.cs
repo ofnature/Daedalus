@@ -119,6 +119,24 @@ internal static class EnemyEngagementPolicy
         => enemy.TargetObjectId is not (0 or NoTarget) && isOurSide(enemy.TargetObjectId);
 
     /// <summary>
+    /// A loose mob: it is hitting someone on our side who is neither us nor a tank. That is a mob the
+    /// tank should be holding. One on a co-tank is being tanked already, and one with no target or on a
+    /// stranger is not our fight.
+    /// </summary>
+    internal static bool IsLooseOnAlly(
+        IBattleNpc enemy,
+        ulong localPlayerId,
+        Func<ulong, bool> isOurSide,
+        Func<ulong, bool> isTank)
+    {
+        var victim = enemy.TargetObjectId;
+        if (victim is 0 or NoTarget || victim == localPlayerId)
+            return false;
+
+        return isOurSide(victim) && !isTank(victim);
+    }
+
+    /// <summary>
     /// Is this enemy part of the fight we are already in? Drives AoE counts, pack time-to-kill, and
     /// the nearest-enemy pick, so a "yes" here for a mob that isn't ours both inflates the AoE
     /// thresholds and offers that mob up as a target — an AoE fired on the strength of it clips the

@@ -283,6 +283,14 @@ public sealed class TankConfig
     public bool TagAddsWhileMovingWithRangedAttack { get; set; } = true;
 
     /// <summary>
+    /// When a mob is hitting a party member who is not a tank and is out of melee reach, throw the job's
+    /// ranged GCD at it ahead of everything else — moving or standing, with or without a hard target, and
+    /// without waiting for a combo to end (see <c>LooseEnemyPickup</c>). The same mob is not thrown at
+    /// again for 5 seconds. Skipped while <see cref="IgnoreAddsWithCoTank"/> applies. Default true.
+    /// </summary>
+    public bool PickUpLooseEnemies { get; set; } = true;
+
+    /// <summary>
     /// Use Hallowed Ground (invulnerability).
     /// </summary>
     public bool EnableHallowedGround { get; set; } = true;

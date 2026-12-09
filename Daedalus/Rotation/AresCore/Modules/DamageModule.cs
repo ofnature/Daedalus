@@ -17,6 +17,8 @@ public sealed class DamageModule : IAresModule
     public int Priority => 30;
     public string Name => "Damage";
 
+    private readonly LooseEnemyPickup _loosePickup = new();
+
     public bool TryExecute(IAresContext context, bool isMoving) => false;
 
     public void UpdateDebugState(IAresContext context) { }
@@ -34,6 +36,15 @@ public sealed class DamageModule : IAresModule
             context.Debug.DamageState = "Not in combat";
             return;
         }
+
+        // A mob on a healer or DPS comes first: before the no-target pause, and ahead of every other GCD.
+        _loosePickup.TryPush(context, scheduler, AresAbilities.Tomahawk,
+            context.PartyHelper?.FindCoTank(context.Player) != null,
+            () =>
+            {
+                context.Debug.PlannedAction = WARActions.Tomahawk.Name;
+                context.Debug.DamageState = "Tomahawk (picking up a loose mob)";
+            });
 
         if (context.TargetingService.IsDamageTargetingPaused())
         {

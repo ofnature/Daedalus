@@ -19,10 +19,21 @@ public sealed class DamageModule : INyxModule
     public bool TryExecute(INyxContext context, bool isMoving) => false;
     public void UpdateDebugState(INyxContext context) { }
 
+    private readonly LooseEnemyPickup _loosePickup = new();
+
     public void CollectCandidates(INyxContext context, RotationScheduler scheduler, bool isMoving)
     {
         if (!context.Configuration.Tank.EnableDamage) { context.Debug.DamageState = "Disabled"; return; }
         if (!context.InCombat) { context.Debug.DamageState = "Not in combat"; return; }
+        // A mob on a healer or DPS comes first: before the no-target pause, and ahead of every other GCD.
+        _loosePickup.TryPush(context, scheduler, NyxAbilities.Unmend,
+            context.PartyHelper?.FindCoTank(context.Player) != null,
+            () =>
+            {
+                context.Debug.PlannedAction = DRKActions.Unmend.Name;
+                context.Debug.DamageState = "Unmend (picking up a loose mob)";
+            });
+
         if (context.TargetingService.IsDamageTargetingPaused())
         {
             // W2W transit: mobs still chasing us get the ranged filler (see TryPushTransitRangedFiller).

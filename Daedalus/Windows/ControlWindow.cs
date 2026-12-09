@@ -171,6 +171,18 @@ public sealed class ControlWindow : Window
             configuration.Tank.TagAddsWhileMovingWithRangedAttack = tagAdds;
         }
 
+        var pickUpLoose = configuration.Tank.PickUpLooseEnemies;
+        if (ConfigUIHelpers.ToggleCheckbox(
+                "Pick Up Loose Mobs",
+                ref pickUpLoose,
+                "When a mob is hitting a healer or DPS out of your melee reach, throw the ranged GCD at it "
+                + "before anything else, moving or not. This can break a combo. The same mob is not thrown "
+                + "at again for 5 seconds.",
+                saveConfiguration))
+        {
+            configuration.Tank.PickUpLooseEnemies = pickUpLoose;
+        }
+
         ImGui.Separator();
     }
 

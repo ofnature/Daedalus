@@ -64,6 +64,15 @@ public interface ITargetingService
     IBattleNpc? FindNearestTaggableEnemy(float maxRange, IPlayerCharacter player);
 
     /// <summary>
+    /// Finds the nearest enemy in range that is hitting someone on our side who is not a tank, and that
+    /// stands outside the player's melee reach: a loose mob for a tank to pick up with its ranged GCD.
+    /// Mobs within melee reach are left to the tank's own area attacks. <paramref name="skip"/> leaves
+    /// mobs out by object id.
+    /// </summary>
+    IBattleNpc? FindLooseEnemyOnAlly(float maxRange, IPlayerCharacter player, System.Func<ulong, bool>? skip = null)
+        => null;
+
+    /// <summary>
     /// Finds the nearest valid enemy the game has flagged with a nameplate icon — quest kill targets,
     /// levequest mobs, treasure-hunt marks. The authoritative "this mob counts for my objective"
     /// signal; ambient mobs are never flagged. Used by the Questionable kill-step bridge so quest

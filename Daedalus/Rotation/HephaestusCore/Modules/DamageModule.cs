@@ -26,6 +26,8 @@ public sealed class DamageModule : IHephaestusModule
 
     #region CollectCandidates (scheduler path)
 
+    private readonly LooseEnemyPickup _loosePickup = new();
+
     public void CollectCandidates(IHephaestusContext context, RotationScheduler scheduler, bool isMoving)
     {
         if (!context.Configuration.Tank.EnableDamage)
@@ -39,6 +41,15 @@ public sealed class DamageModule : IHephaestusModule
             context.Debug.DamageState = "Not in combat";
             return;
         }
+
+        // A mob on a healer or DPS comes first: before the no-target pause, and ahead of every other GCD.
+        _loosePickup.TryPush(context, scheduler, GnbAbilities.LightningShot,
+            context.PartyHelper?.FindCoTank(context.Player) != null,
+            () =>
+            {
+                context.Debug.PlannedAction = GNBActions.LightningShot.Name;
+                context.Debug.DamageState = "Lightning Shot (picking up a loose mob)";
+            });
 
         if (context.TargetingService.IsDamageTargetingPaused())
         {

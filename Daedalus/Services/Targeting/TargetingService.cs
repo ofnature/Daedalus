@@ -648,6 +648,35 @@ public sealed class TargetingService : ITargetingService
         return nearest;
     }
 
+    /// <inheritdoc />
+    public IBattleNpc? FindLooseEnemyOnAlly(float maxRange, IPlayerCharacter player, Func<ulong, bool>? skip = null)
+    {
+        var isOurSide = OurSide(player);
+        IBattleNpc? nearest = null;
+        var nearestDist = float.MaxValue;
+        // Runs to the end: a scan that stops early leaves the enemy cache short.
+        foreach (var enemy in GetValidEnemies(maxRange, player))
+        {
+            if (!EnemyEngagementPolicy.IsLooseOnAlly(enemy, player.GameObjectId, isOurSide, IsTankObject))
+                continue;
+            if (Daedalus.Rotation.Common.Helpers.TankTargetingHelper.IsWithinMeleeReach(player, enemy))
+                continue;
+            if (skip?.Invoke(enemy.GameObjectId) == true)
+                continue;
+
+            var dist = Vector3.DistanceSquared(player.Position, enemy.Position);
+            if (dist < nearestDist)
+            {
+                nearest = enemy;
+                nearestDist = dist;
+            }
+        }
+        return nearest;
+    }
+
+    private bool IsTankObject(ulong objectId)
+        => _objectTable.SearchById(objectId) is IBattleChara chara && TankJobIds.Contains(chara.ClassJob.RowId);
+
     public IBattleNpc? FindEnemyNotTargetingPlayer(float maxRange, IPlayerCharacter player)
     {
         IBattleNpc? nearest = null;

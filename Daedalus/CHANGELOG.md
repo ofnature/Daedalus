@@ -3,6 +3,24 @@
 All notable changes to Daedalus will be documented in this file.
 
 <!-- LATEST-START -->
+## v0.1.142 — 2026-12-08
+
+### Tanks — a mob on a healer or DPS gets picked up
+- **The tank now throws its ranged attack at any mob that is hitting a healer or DPS.** Tomahawk, Shield Lob,
+  Unmend or Lightning Shot goes out ahead of everything else when a mob within 20 yalms is on a party member
+  who is not a tank and stands outside the tank's melee reach. It fires standing still, in the middle of a
+  combo (the combo is lost) and with no target selected. Before, the ranged tag only fired while the tank was
+  moving inside a duty, so a tank standing on its own target left a second mob on the healers; in Eureka Pyros
+  that mob killed the astrologian four seconds after its first hit.
+- **The same mob is not thrown at again for 5 seconds**, so a mob that cannot be turned does not take every
+  attack.
+- **"Pick Up Loose Mobs"** in the Control window's Tank section, on by default. It stands down while
+  "Ignore Adds With Co-Tank" is on and another tank is in the party.
+- Not covered: a mob inside the tank's melee reach is left to its area attacks, a mob further than 20 yalms or
+  out of sight is not reached, and Provoke is still only used on the tank's own target.
+
+<!-- LATEST-END -->
+
 ## v0.1.141 — 2026-12-07
 
 ### Targeting — "Keep area attacks off unpulled mobs" is now on by default
@@ -12,8 +30,6 @@ All notable changes to Daedalus will be documented in this file.
 - **Turn it off where pulling more is the point** (Settings ▸ General ▸ Targeting): mob farming, where it now
   takes one mob at a time, and FATEs, where area attacks wait until the untouched mobs nearby have joined the
   fight. Once you turn it off it stays off.
-
-<!-- LATEST-END -->
 
 ## v0.1.140 — 2026-12-07
 

@@ -31,6 +31,8 @@ public sealed class DamageModule : IThemisModule
 
     #region CollectCandidates (scheduler path)
 
+    private readonly LooseEnemyPickup _loosePickup = new();
+
     public void CollectCandidates(IThemisContext context, RotationScheduler scheduler, bool isMoving)
     {
         if (!context.Configuration.Tank.EnableDamage)
@@ -44,6 +46,15 @@ public sealed class DamageModule : IThemisModule
             context.Debug.DamageState = "Not in combat";
             return;
         }
+
+        // A mob on a healer or DPS comes first: before the no-target pause, and ahead of every other GCD.
+        _loosePickup.TryPush(context, scheduler, ThemisAbilities.ShieldLob,
+            context.PartyHelper?.FindCoTank(context.Player) != null,
+            () =>
+            {
+                context.Debug.PlannedAction = PLDActions.ShieldLob.Name;
+                context.Debug.DamageState = "Shield Lob (picking up a loose mob)";
+            });
 
         if (context.TargetingService.IsDamageTargetingPaused())
         {

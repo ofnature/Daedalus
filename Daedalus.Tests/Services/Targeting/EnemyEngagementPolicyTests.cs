@@ -194,6 +194,44 @@ public sealed class EnemyEngagementPolicyTests
 
     // ── helpers ────────────────────────────────────────────────────────────────────────
 
+    // ── loose mobs: on an ally who is not a tank ───────────────────────────────────────
+
+    private const ulong CoTank = 700UL;
+
+    private bool Loose(ulong target)
+        => EnemyEngagementPolicy.IsLooseOnAlly(Enemy(target: target).Object, Me, OurSide(), id => id == CoTank);
+
+    /// <summary>Field 2026-12-07, Eureka Pyros: the mob on the healers behind the tank.</summary>
+    [Fact]
+    public void AMobOnAPartyMember_IsLoose()
+        => Assert.True(Loose(PartyMate));
+
+    [Fact]
+    public void AMobOnAPartyMembersPet_IsLoose()
+        => Assert.True(Loose(PartyPet));
+
+    [Fact]
+    public void AMobOnUs_IsNotLoose()
+        => Assert.False(Loose(Me));
+
+    /// <summary>A co-tank holding it is the mob being tanked, not a mob to take.</summary>
+    [Fact]
+    public void AMobOnACoTank_IsNotLoose()
+    {
+        Add(Player(CoTank, 1700, StatusFlags.PartyMember));
+        Assert.False(Loose(CoTank));
+    }
+
+    [Fact]
+    public void AMobOnAStranger_IsNotLoose()
+        => Assert.False(Loose(Stranger));
+
+    [Theory]
+    [InlineData(0UL)]
+    [InlineData(0xE0000000UL)]
+    public void AMobWithNoTarget_IsNotLoose(ulong target)
+        => Assert.False(Loose(target));
+
     private bool Include(Mock<IBattleNpc> enemy, ulong currentTargetId = 0, bool playerInCombat = true,
         bool includeAlliance = false)
         => EnemyEngagementPolicy.ShouldIncludeEnemyForTargeting(
