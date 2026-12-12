@@ -15,6 +15,16 @@ All notable changes to Daedalus will be documented in this file.
   brought the mob in. A mob that is on a player outside your party is now left alone unless you target it
   yourself.
 
+### Astrologian — Earthly Star is set off before an unpulled mob walks into it
+- **A placed star now detonates early when a mob that is in no fight comes within 8 yalms of its edge.** The
+  star sits for up to 20 seconds and then bursts by itself over 20 yalms, and the check made when it is placed
+  cannot see a mob that wanders up afterwards. In one Eureka Hydatos afternoon three of 65 stars burst on a
+  mob nobody was fighting, one of them a pack of three.
+- **The star is not placed while an unpulled mob is within 28 yalms of the spot** (was 20).
+- Both follow "Keep area attacks off unpulled mobs" (Settings ▸ General ▸ Targeting); with that off nothing
+  changes.
+- Not covered: a mob that appears inside the star, or gets inside before the detonation can be woven in.
+
 <!-- LATEST-END -->
 
 ## v0.1.142 — 2026-12-08

@@ -93,9 +93,13 @@ public sealed class EarthlyStarPlacementHandler : IHealingHandler
         }
 
         // The star bursts over 20 yalms: the widest stray hit an Astrologian has. Eureka Pyros,
-        // 2026-12-07: one burst reached a mob behind the party, which killed both healers.
+        // 2026-12-07: one burst reached a mob behind the party, which killed both healers. The margin
+        // is the detonation handler's tripwire: a star placed with a mob already inside it would be
+        // set off again at once, at half strength.
         if (context.TargetingService.SplashWouldPullIdleEnemy(
-                Daedalus.Services.Targeting.AreaSplash.Circle(ASTActions.EarthlyStar.Radius), targetPosition, 0, player))
+                Daedalus.Services.Targeting.AreaSplash.Circle(
+                    ASTActions.EarthlyStar.Radius + EarthlyStarDetonationHandler.TripwireMargin),
+                targetPosition, 0, player))
         {
             context.Debug.EarthlyStarState = "Held (would hit an unpulled mob)";
             return;

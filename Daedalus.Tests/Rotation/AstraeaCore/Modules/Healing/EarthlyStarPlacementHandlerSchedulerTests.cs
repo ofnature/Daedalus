@@ -193,7 +193,10 @@ public class EarthlyStarPlacementHandlerSchedulerTests
         Assert.Single(scheduler.InspectOgcdQueue(), c => c.Behavior.Action.ActionId == ASTActions.EarthlyStar.ActionId);
     }
 
-    /// <summary>The whole 20-yalm burst is asked about, centred where the star will stand.</summary>
+    /// <summary>
+    /// The whole 20-yalm burst plus the detonation tripwire is asked about, centred where the star will
+    /// stand: a star placed with a mob already inside the tripwire would be set off again at once.
+    /// </summary>
     [Fact]
     public void CollectCandidates_AsksAboutTheWholeBurstAtThePlacementPoint()
     {
@@ -218,7 +221,7 @@ public class EarthlyStarPlacementHandlerSchedulerTests
         _handler.CollectCandidates(context, SchedulerFactory.CreateForTest(actionService), isMoving: false);
 
         targeting.Verify(x => x.SplashWouldPullIdleEnemy(
-            Daedalus.Services.Targeting.AreaSplash.Circle(20f), context.Player.Position, 0UL,
+            Daedalus.Services.Targeting.AreaSplash.Circle(28f), context.Player.Position, 0UL,
             It.IsAny<Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter>()), Times.Once);
     }
 

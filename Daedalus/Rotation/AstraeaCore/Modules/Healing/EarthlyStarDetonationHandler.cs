@@ -24,6 +24,28 @@ public sealed class EarthlyStarDetonationHandler : IHealingHandler
     /// </summary>
     internal static int MinInjuredToDetonate(int configured, int partyRule) => Math.Min(configured, partyRule);
 
+    /// <summary>
+    /// How far outside the star's reach an unpulled mob sets it off early. Wide enough that a walking mob
+    /// is seen before it is inside, with the time it takes to weave the detonation between two casts.
+    /// </summary>
+    public const float TripwireMargin = 8f;
+
+    /// <summary>
+    /// Set the star off now, before a mob that is in no fight walks into it?
+    /// <para>
+    /// A placed star sits for up to 20 seconds and then bursts by itself over 20 yalms, and the check made
+    /// when it was placed says nothing about what has wandered up since. Eureka Hydatos, 2026-12-12: of 65
+    /// stars in one afternoon, three burst on a mob nobody was fighting, one of them on a pack of three
+    /// that went for the Astrologian. All three were the star's own burst at 20 seconds.
+    /// </para>
+    /// <para>
+    /// A mob already inside cannot be saved by detonating — that is the pull, only sooner — so the star is
+    /// left alone then, in case the mob walks out again first.
+    /// </para>
+    /// </summary>
+    internal static bool ShouldBurstBeforeIdleMobArrives(bool idleInsideReach, bool idleInsideTripwire)
+        => idleInsideTripwire && !idleInsideReach;
+
     public void CollectCandidates(IAstraeaContext context, RotationScheduler scheduler, bool isMoving)
     {
         var config = context.Configuration.Astrologian;
@@ -64,9 +86,23 @@ public sealed class EarthlyStarDetonationHandler : IHealingHandler
                 shouldDetonate = true;
         }
 
-        if (!shouldDetonate) return;
+        // Always false while the idle-splash guard is off.
+        var burstEarly = false;
+        if (!shouldDetonate && context.EarthlyStarService.StarPosition is { } star)
+        {
+            var reach = ASTActions.EarthlyStar.Radius;
+            var targeting = context.TargetingService;
+            burstEarly = ShouldBurstBeforeIdleMobArrives(
+                targeting.SplashWouldPullIdleEnemy(
+                    Daedalus.Services.Targeting.AreaSplash.Circle(reach), star, 0, player),
+                targeting.SplashWouldPullIdleEnemy(
+                    Daedalus.Services.Targeting.AreaSplash.Circle(reach + TripwireMargin), star, 0, player));
+        }
+
+        if (!shouldDetonate && !burstEarly) return;
 
         var action = ASTActions.StellarDetonation;
+        var capturedBurstEarly = burstEarly;
         var capturedAvgHp = avgHp;
         var capturedInjured = injured;
         var capturedIsMature = isMature;
@@ -79,7 +115,16 @@ public sealed class EarthlyStarDetonationHandler : IHealingHandler
 
                 context.Debug.PlannedAction = action.Name;
                 context.Debug.EarthlyStarState = capturedIsMature ? "Detonated (Mature)" : "Detonated (Immature)";
-                context.LogEarthlyStarDecision("Detonated", capturedIsMature ? "Mature star, party needs healing" : "Emergency detonate");
+                context.LogEarthlyStarDecision("Detonated",
+                    capturedBurstEarly ? "An unpulled mob was about to walk into it"
+                    : capturedIsMature ? "Mature star, party needs healing" : "Emergency detonate");
+                if (capturedBurstEarly)
+                {
+                    Daedalus.Rotation.Base.RotationServices.DebugLog?.Log(
+                        Daedalus.Services.Debug.DebugLogCategory.Targeting,
+                        Daedalus.Services.Debug.DebugLogSeverity.Info,
+                        "Earthly Star set off early: an unpulled mob was about to walk into it");
+                }
 
                 if (context.TrainingService?.IsTrainingEnabled == true)
                 {
