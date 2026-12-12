@@ -194,6 +194,56 @@ public sealed class EnemyEngagementPolicyTests
 
     // ── helpers ────────────────────────────────────────────────────────────────────────
 
+    // ── strangers' mobs: the tank's ranged tags leave them alone ────────────────────────
+
+    private bool OnAStranger(ulong target)
+        => EnemyEngagementPolicy.IsFightingStranger(
+            Enemy(target: target, inCombat: true).Object, OurSide(), id => _byId.GetValueOrDefault(id));
+
+    /// <summary>
+    /// Field 2026-12-09, Eureka: a stranger ran past the group with a mob behind them and the tank
+    /// threw its ranged GCD at it. The mob has a combat flag like ours do; only its target tells them apart.
+    /// </summary>
+    [Fact]
+    public void AMobOnAStrangerPlayer_IsAStrangersMob()
+        => Assert.True(OnAStranger(Stranger));
+
+    [Theory]
+    [InlineData(PartyMate)]
+    [InlineData(PartyPet)]
+    [InlineData(TrustAlly)]
+    [InlineData(Me)]
+    public void AMobOnOurSide_IsNotAStrangersMob(ulong target)
+        => Assert.False(OnAStranger(target));
+
+    /// <summary>An idle pack ahead of a wall-to-wall pull has no target, and stays taggable.</summary>
+    [Theory]
+    [InlineData(0UL)]
+    [InlineData(0xE0000000UL)]
+    public void AMobWithNoTarget_IsNotAStrangersMob(ulong target)
+        => Assert.False(OnAStranger(target));
+
+    /// <summary>
+    /// Only players count: a mob on a friendly NPC in a quest battle is still ours to hit, and an
+    /// object we cannot resolve is not assumed to be a stranger.
+    /// </summary>
+    [Theory]
+    [InlineData(StrangerPet)]
+    [InlineData(999UL)]
+    public void AMobOnSomethingThatIsNotAPlayer_IsNotAStrangersMob(ulong target)
+        => Assert.False(OnAStranger(target));
+
+    /// <summary>With the alliance setting on, an alliance member is on our side, so their mob is too.</summary>
+    [Fact]
+    public void AMobOnAnAllianceMember_IsAStrangersMobOnlyWithoutTheAllianceSetting()
+    {
+        var enemy = Enemy(target: AllianceMate, inCombat: true).Object;
+        Assert.True(EnemyEngagementPolicy.IsFightingStranger(
+            enemy, OurSide(includeAlliance: false), id => _byId.GetValueOrDefault(id)));
+        Assert.False(EnemyEngagementPolicy.IsFightingStranger(
+            enemy, OurSide(includeAlliance: true), id => _byId.GetValueOrDefault(id)));
+    }
+
     // ── loose mobs: on an ally who is not a tank ───────────────────────────────────────
 
     private const ulong CoTank = 700UL;

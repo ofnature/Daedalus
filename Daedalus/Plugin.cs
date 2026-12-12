@@ -534,6 +534,8 @@ public sealed class Plugin : IDalamudPlugin
             this.coordinationBus = new Daedalus.Services.Network.CoordinationBus(
                 log, lanCoordinator, partyCoordinationService, machineId);
             this.coordinationBus.HeartbeatProvider = BuildLanHeartbeat;
+            // The tank's loose-mob pickup acts for roster toons and nobody else.
+            this.targetingService.FleetToonResolver = this.coordinationBus.IsFleetToon;
             // BLU v3 bridges: the burst signal is the synced Moon Flute start, and readiness
             // announcements ride the existing BurstReady channel (static-backed — rotations
             // can't see the bus).

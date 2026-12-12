@@ -119,6 +119,27 @@ internal static class EnemyEngagementPolicy
         => enemy.TargetObjectId is not (0 or NoTarget) && isOurSide(enemy.TargetObjectId);
 
     /// <summary>
+    /// The enemy is on a player who is not on our side: somebody else's fight. Such a mob carries a
+    /// combat flag exactly like ours do, so the flag cannot tell the two apart.
+    /// <para>
+    /// Field 2026-12-09, Eureka: a stranger ran past the group with a mob behind them, and the tank threw
+    /// its ranged GCD at it and brought it in. Only players count. A mob on a friendly NPC in a quest
+    /// battle is still ours to hit, and a stranger's pet is not looked through to its owner.
+    /// </para>
+    /// </summary>
+    internal static bool IsFightingStranger(
+        IBattleNpc enemy,
+        Func<ulong, bool> isOurSide,
+        Func<ulong, IGameObject?> byId)
+    {
+        var victim = enemy.TargetObjectId;
+        if (victim is 0 or NoTarget || isOurSide(victim))
+            return false;
+
+        return byId(victim) is IPlayerCharacter;
+    }
+
+    /// <summary>
     /// A loose mob: it is hitting someone on our side who is neither us nor a tank. That is a mob the
     /// tank should be holding. One on a co-tank is being tanked already, and one with no target or on a
     /// stranger is not our fight.

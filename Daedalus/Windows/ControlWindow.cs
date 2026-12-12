@@ -175,9 +175,10 @@ public sealed class ControlWindow : Window
         if (ConfigUIHelpers.ToggleCheckbox(
                 "Pick Up Loose Mobs",
                 ref pickUpLoose,
-                "When a mob is hitting a healer or DPS out of your melee reach, throw the ranged GCD at it "
-                + "before anything else, moving or not. This can break a combo. The same mob is not thrown "
-                + "at again for 5 seconds.",
+                "When a mob is hitting one of your other toons (on the LAN roster, not a tank) out of your "
+                + "melee reach, throw the ranged GCD at it before anything else, moving or not. This can "
+                + "break a combo. The same mob is not thrown at again for 5 seconds. Needs the LAN "
+                + "coordinator on; it does nothing for strangers, Trust allies or duty-finder members.",
                 saveConfiguration))
         {
             configuration.Tank.PickUpLooseEnemies = pickUpLoose;

@@ -493,11 +493,14 @@ public sealed class TargetingService : ITargetingService
     /// <inheritdoc />
     public IBattleNpc? FindNearbyEnemy(float maxRange, IPlayerCharacter player)
     {
+        var isOurSide = OurSide(player);
         IBattleNpc? nearest = null;
         var nearestDist = float.MaxValue;
         foreach (var enemy in GetValidEnemies(maxRange, player))
         {
             if (!IsEngagedOrHostile(enemy, player))
+                continue;
+            if (IsStrangersMob(enemy, isOurSide))
                 continue;
             var dist = Vector3.DistanceSquared(player.Position, enemy.Position);
             if (dist < nearestDist)
@@ -632,11 +635,14 @@ public sealed class TargetingService : ITargetingService
         // Nearest valid hostile in range that is NOT already focused on us — a pull/gather candidate.
         // Unlike FindEnemyNotTargetingPlayer this does NOT require the mob to be engaged yet, so it also
         // grabs idle packs the tank is moving toward (wall-to-wall gathering).
+        var isOurSide = OurSide(player);
         IBattleNpc? nearest = null;
         var nearestDist = float.MaxValue;
         foreach (var enemy in GetValidEnemies(maxRange, player))
         {
             if (enemy.TargetObjectId == player.GameObjectId)
+                continue;
+            if (IsStrangersMob(enemy, isOurSide))
                 continue;
             var dist = Vector3.DistanceSquared(player.Position, enemy.Position);
             if (dist < nearestDist)
@@ -648,16 +654,35 @@ public sealed class TargetingService : ITargetingService
         return nearest;
     }
 
+    /// <summary>
+    /// A mob on a player outside our side that we have not targeted ourselves: somebody else's fight.
+    /// Our own hard target is always deliberate.
+    /// </summary>
+    private bool IsStrangersMob(IBattleNpc enemy, Func<ulong, bool> isOurSide)
+        => enemy.GameObjectId != _targetManager.Target?.GameObjectId
+           && EnemyEngagementPolicy.IsFightingStranger(enemy, isOurSide, id => _objectTable.SearchById(id));
+
+    /// <summary>
+    /// "Is this object one of the fleet's toons?", answered by the LAN roster. Null while the LAN
+    /// coordinator is off, and then no mob counts as loose.
+    /// </summary>
+    public Func<ulong, bool>? FleetToonResolver { get; set; }
+
     /// <inheritdoc />
     public IBattleNpc? FindLooseEnemyOnAlly(float maxRange, IPlayerCharacter player, Func<ulong, bool>? skip = null)
     {
-        var isOurSide = OurSide(player);
+        // Only for the fleet's own toons. A duty-finder party member, a Trust ally or a stranger is
+        // not picked up for, so the pickup stays out of ordinary duty runs.
+        var isFleetToon = FleetToonResolver;
+        if (isFleetToon == null)
+            return null;
+
         IBattleNpc? nearest = null;
         var nearestDist = float.MaxValue;
         // Runs to the end: a scan that stops early leaves the enemy cache short.
         foreach (var enemy in GetValidEnemies(maxRange, player))
         {
-            if (!EnemyEngagementPolicy.IsLooseOnAlly(enemy, player.GameObjectId, isOurSide, IsTankObject))
+            if (!EnemyEngagementPolicy.IsLooseOnAlly(enemy, player.GameObjectId, isFleetToon, IsTankObject))
                 continue;
             if (Daedalus.Rotation.Common.Helpers.TankTargetingHelper.IsWithinMeleeReach(player, enemy))
                 continue;

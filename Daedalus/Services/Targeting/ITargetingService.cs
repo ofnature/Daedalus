@@ -64,8 +64,9 @@ public interface ITargetingService
     IBattleNpc? FindNearestTaggableEnemy(float maxRange, IPlayerCharacter player);
 
     /// <summary>
-    /// Finds the nearest enemy in range that is hitting someone on our side who is not a tank, and that
-    /// stands outside the player's melee reach: a loose mob for a tank to pick up with its ranged GCD.
+    /// Finds the nearest enemy in range that is hitting one of the fleet's toons (a LAN roster toon, not
+    /// a tank), and that stands outside the player's melee reach: a loose mob for a tank to pick up with
+    /// its ranged GCD. Nothing is found while the LAN coordinator is off.
     /// Mobs within melee reach are left to the tank's own area attacks. <paramref name="skip"/> leaves
     /// mobs out by object id.
     /// </summary>

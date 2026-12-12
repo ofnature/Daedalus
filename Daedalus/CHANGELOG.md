@@ -3,6 +3,20 @@
 All notable changes to Daedalus will be documented in this file.
 
 <!-- LATEST-START -->
+## v0.1.143 — 2026-12-12
+
+### Tanks — the loose-mob pickup is for your own toons only
+- **"Pick Up Loose Mobs" now only acts when the mob is on one of your other toons**: a character on the LAN
+  Party roster that is not a tank. Party members who are not on the roster, Trust allies and strangers are no
+  longer picked up for, so the pickup stays out of ordinary duty runs. It needs the LAN coordinator on; with
+  it off the option does nothing.
+- **Tanks no longer throw at a stranger's mob.** "Tag Adds While Moving" and the ranged filler between packs
+  took any mob in range, including one chasing a player outside your party past the group; in Eureka that
+  brought the mob in. A mob that is on a player outside your party is now left alone unless you target it
+  yourself.
+
+<!-- LATEST-END -->
+
 ## v0.1.142 — 2026-12-08
 
 ### Tanks — a mob on a healer or DPS gets picked up
@@ -18,8 +32,6 @@ All notable changes to Daedalus will be documented in this file.
   "Ignore Adds With Co-Tank" is on and another tank is in the party.
 - Not covered: a mob inside the tank's melee reach is left to its area attacks, a mob further than 20 yalms or
   out of sight is not reached, and Provoke is still only used on the tank's own target.
-
-<!-- LATEST-END -->
 
 ## v0.1.141 — 2026-12-07
 

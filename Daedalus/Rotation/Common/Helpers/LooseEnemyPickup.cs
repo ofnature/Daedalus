@@ -6,8 +6,9 @@ using Daedalus.Rotation.Common.Scheduling;
 namespace Daedalus.Rotation.Common.Helpers;
 
 /// <summary>
-/// Loose-mob pickup for tanks: a mob that is hitting someone in the party who is not a tank gets the
-/// tank's ranged GCD (Shield Lob / Tomahawk / Unmend / Lightning Shot) ahead of everything else.
+/// Loose-mob pickup for tanks: a mob that is hitting one of the fleet's toons (on the LAN roster, not a
+/// tank) gets the tank's ranged GCD (Shield Lob / Tomahawk / Unmend / Lightning Shot) ahead of
+/// everything else. Nobody else is picked up for, so it stays out of ordinary duty runs.
 /// <para>
 /// Field 2026-12-07, Eureka Pyros: a second mob came onto the healers standing behind the tank. The
 /// tank was stationary, in melee on its own target, and did nothing about it — the only ranged tag

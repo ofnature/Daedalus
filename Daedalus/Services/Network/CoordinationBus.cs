@@ -231,6 +231,32 @@ public sealed class CoordinationBus : IDisposable
         }
     }
 
+    /// <summary>
+    /// Is this object one of the fleet's toons: a roster entry with a fresh heartbeat carrying that
+    /// entity id, and not in a different party from the local toon. A party id of 0 on either side
+    /// matches, as it does for the group-scoped signals. The tank's loose-mob pickup acts for these
+    /// toons and for nobody else.
+    /// </summary>
+    public bool IsFleetToon(ulong objectId) => IsFleetToon(objectId, DateTime.UtcNow);
+
+    internal bool IsFleetToon(ulong objectId, DateTime now)
+    {
+        if (objectId == 0) return false;
+
+        lock (_roster)
+        {
+            var localGroup = _roster.TryGetValue(_lan.SenderId, out var self) ? self.PartyGroupId : 0;
+            foreach (var peer in _roster.Values)
+            {
+                if (peer.PlayerEntityId != objectId) continue;
+                if (peer.IsStale(now)) return false;
+                return peer.PartyGroupId == 0 || localGroup == 0 || peer.PartyGroupId == localGroup;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>The active party targeting mode (auto-clears to None if the setter goes silent).</summary>
     public PartyTargetMode CurrentTargetMode => _targetMode;
 
