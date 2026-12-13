@@ -209,6 +209,57 @@ public class EdgeDockTests
         Assert.True(config.EdgeDockParserTab);
     }
 
+    // ── the Control tab ────────────────────────────────────────────────────────────────
+
+    /// <summary>On by default: it still only shows once the edge dock itself is switched on.</summary>
+    [Fact]
+    public void TheControlTabIsOnByDefault_AndTheDockIsNot()
+    {
+        var config = new Configuration();
+
+        Assert.True(config.EdgeDockControlTab);
+        Assert.False(config.EdgeDockEnabled);
+    }
+
+    [Fact]
+    public void ResettingTabPositionsMovesTheControlTabBack()
+    {
+        var config = new Configuration { EdgeDockControlEdge = DockEdge.Right, EdgeDockControlAlong = 0.1f };
+
+        config.ResetEdgeDockPlacement();
+
+        Assert.Equal(DockEdge.Left, config.EdgeDockControlEdge);
+        Assert.Equal(0.5f, config.EdgeDockControlAlong);
+    }
+
+    /// <summary>A tab the user switched off stays off through a position reset.</summary>
+    [Fact]
+    public void ResettingTabPositionsKeepsTheControlTabOff()
+    {
+        var config = new Configuration { EdgeDockControlTab = false };
+
+        config.ResetEdgeDockPlacement();
+
+        Assert.False(config.EdgeDockControlTab);
+    }
+
+    [Fact]
+    public void ResetToDefaultsKeepsTheControlTabAndWhereItSits()
+    {
+        var config = new Configuration
+        {
+            EdgeDockControlTab = false,
+            EdgeDockControlEdge = DockEdge.Right,
+            EdgeDockControlAlong = 0.25f,
+        };
+
+        config.ResetToDefaults();
+
+        Assert.False(config.EdgeDockControlTab);
+        Assert.Equal(DockEdge.Right, config.EdgeDockControlEdge);
+        Assert.Equal(0.25f, config.EdgeDockControlAlong);
+    }
+
     /// <summary>"Reset all settings" is about the rotation; where the dock's tabs sit is the user's screen layout.</summary>
     [Fact]
     public void ResetToDefaultsKeepsTheParserTabAndWhereItSits()

@@ -83,9 +83,35 @@ public sealed class ControlWindow : Window
 
         ImGui.Separator();
 
+        DrawTargetingToggles();
+
         DrawTankToggles();
 
         DrawJobMovementToggles();
+    }
+
+    private void DrawTargetingToggles()
+    {
+        Common.DaedalusTheme.GoldHeader("Targeting");
+
+        var manual = configuration.Targeting.EnemyStrategy
+                     == Daedalus.Services.Targeting.EnemyTargetingStrategy.CurrentTarget;
+        if (ImGui.Checkbox("Manual Targeting", ref manual))
+        {
+            configuration.Targeting.SetManualTargeting(manual);
+            saveConfiguration();
+        }
+
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip(
+                "Attack only the enemy you have targeted, pulled or not, and switch when you switch.\n"
+                + "A tank throws its ranged attack at a target outside melee, so clicking through\n"
+                + "several mobs pulls them together. When your target dies in a fight the next mob\n"
+                + "is selected for you. Off returns to the strategy you had.");
+
+        ImGui.TextDisabled("Attack only what you have targeted (the Current Target strategy).");
+
+        ImGui.Separator();
     }
 
     private void DrawTankToggles()

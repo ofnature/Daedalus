@@ -89,6 +89,36 @@ public sealed class TargetingConfig
     public bool StrictCurrentTargetStrategy { get; set; } = true;
 
     /// <summary>
+    /// The strategy "Manual Targeting" (the Control window's quick toggle) goes back to when it is
+    /// switched off.
+    /// </summary>
+    public EnemyTargetingStrategy StrategyBeforeManual { get; set; } = EnemyTargetingStrategy.LowestHp;
+
+    /// <summary>
+    /// Switches manual targeting on or off. On remembers the strategy in use and selects
+    /// <see cref="EnemyTargetingStrategy.CurrentTarget"/>; off returns to the remembered one. A strategy
+    /// picked in Settings in the meantime is left alone.
+    /// </summary>
+    public void SetManualTargeting(bool manual)
+    {
+        // Manual targeting is the CurrentTarget strategy under a plainer name.
+        if (manual == (EnemyStrategy == EnemyTargetingStrategy.CurrentTarget))
+            return;
+
+        if (manual)
+        {
+            StrategyBeforeManual = EnemyStrategy;
+            EnemyStrategy = EnemyTargetingStrategy.CurrentTarget;
+        }
+        else
+        {
+            EnemyStrategy = StrategyBeforeManual == EnemyTargetingStrategy.CurrentTarget
+                ? EnemyTargetingStrategy.LowestHp
+                : StrategyBeforeManual;
+        }
+    }
+
+    /// <summary>
     /// Master toggle for gap closer safety heuristics. When ON:
     ///  - Gap closers will only fire on the enemy the player has explicitly targeted.
     ///  - Gap closers are blocked if the player has been moving away from the target recently.

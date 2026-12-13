@@ -149,6 +149,18 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Where along its edge the Parser tab sits: its centre as a fraction of the edge (0.5 = the middle).</summary>
     public float EdgeDockParserAlong { get; set; } = 0.5f;
 
+    /// <summary>
+    /// Add a "Control" tab to the edge dock that pops out the Control window's quick toggles (auto movement,
+    /// manual targeting, the tank options). On by default: it only shows once the edge dock itself is on.
+    /// </summary>
+    public bool EdgeDockControlTab { get; set; } = true;
+
+    /// <summary>Which screen edge the edge dock's Control tab is pinned to. Dragging the tab changes it.</summary>
+    public Daedalus.Windows.Dock.DockEdge EdgeDockControlEdge { get; set; } = Daedalus.Windows.Dock.DockEdge.Left;
+
+    /// <summary>Where along its edge the Control tab sits: its centre as a fraction of the edge (0.5 = the middle).</summary>
+    public float EdgeDockControlAlong { get; set; } = 0.5f;
+
     /// <summary>Every tab back to the left edge, in the middle.</summary>
     public void ResetEdgeDockPlacement()
     {
@@ -158,12 +170,14 @@ public sealed class Configuration : IPluginConfiguration
         EdgeDockCrucibleEdge = Daedalus.Windows.Dock.DockEdge.Left;
         EdgeDockEurekaEdge = Daedalus.Windows.Dock.DockEdge.Left;
         EdgeDockParserEdge = Daedalus.Windows.Dock.DockEdge.Left;
+        EdgeDockControlEdge = Daedalus.Windows.Dock.DockEdge.Left;
         EdgeDockMainAlong = 0.5f;
         EdgeDockOccultAlong = 0.5f;
         EdgeDockPartyAlong = 0.5f;
         EdgeDockCrucibleAlong = 0.5f;
         EdgeDockEurekaAlong = 0.5f;
         EdgeDockParserAlong = 0.5f;
+        EdgeDockControlAlong = 0.5f;
     }
 
     /// <summary>Carries the old Right edge setting over to <see cref="EdgeDockMainEdge"/>. True if it changed anything.</summary>
@@ -424,6 +438,9 @@ public sealed class Configuration : IPluginConfiguration
         var edgeDockParserTab = EdgeDockParserTab;
         var edgeDockParserEdge = EdgeDockParserEdge;
         var edgeDockParserAlong = EdgeDockParserAlong;
+        var edgeDockControlTab = EdgeDockControlTab;
+        var edgeDockControlEdge = EdgeDockControlEdge;
+        var edgeDockControlAlong = EdgeDockControlAlong;
 
         // Reset general behavior
         EnableOnAutoAttack = false;
@@ -511,6 +528,9 @@ public sealed class Configuration : IPluginConfiguration
         EdgeDockParserTab = edgeDockParserTab;
         EdgeDockParserEdge = edgeDockParserEdge;
         EdgeDockParserAlong = edgeDockParserAlong;
+        EdgeDockControlTab = edgeDockControlTab;
+        EdgeDockControlEdge = edgeDockControlEdge;
+        EdgeDockControlAlong = edgeDockControlAlong;
     }
 }
 

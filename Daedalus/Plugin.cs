@@ -1282,6 +1282,10 @@ public sealed class Plugin : IDalamudPlugin
             new Daedalus.Windows.Dock.EdgeDockWindow.Tab("parser", "Parser",
                 () => configuration.EdgeDockParserTab,
                 () => dpsMeterWindow.Draw(), 360f),
+            // The Control window's quick toggles. Fixed width: its option descriptions are single long lines.
+            new Daedalus.Windows.Dock.EdgeDockWindow.Tab("control", "Control",
+                () => configuration.EdgeDockControlTab,
+                () => controlWindow.Draw(), 380f),
         ],
         id => id switch
         {
@@ -1290,6 +1294,7 @@ public sealed class Plugin : IDalamudPlugin
             "crucible" => (configuration.EdgeDockCrucibleEdge, configuration.EdgeDockCrucibleAlong),
             "eureka" => (configuration.EdgeDockEurekaEdge, configuration.EdgeDockEurekaAlong),
             "parser" => (configuration.EdgeDockParserEdge, configuration.EdgeDockParserAlong),
+            "control" => (configuration.EdgeDockControlEdge, configuration.EdgeDockControlAlong),
             _ => (configuration.EdgeDockMainEdge, configuration.EdgeDockMainAlong),
         },
         (id, edge, along) =>
@@ -1301,6 +1306,7 @@ public sealed class Plugin : IDalamudPlugin
                 case "crucible": (configuration.EdgeDockCrucibleEdge, configuration.EdgeDockCrucibleAlong) = (edge, along); break;
                 case "eureka": (configuration.EdgeDockEurekaEdge, configuration.EdgeDockEurekaAlong) = (edge, along); break;
                 case "parser": (configuration.EdgeDockParserEdge, configuration.EdgeDockParserAlong) = (edge, along); break;
+                case "control": (configuration.EdgeDockControlEdge, configuration.EdgeDockControlAlong) = (edge, along); break;
                 default: (configuration.EdgeDockMainEdge, configuration.EdgeDockMainAlong) = (edge, along); break;
             }
 

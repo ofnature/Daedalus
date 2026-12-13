@@ -759,6 +759,23 @@ public sealed class GeneralSection
                     ConfigUIHelpers.EndIndent();
                 }
 
+                ConfigUIHelpers.Toggle("Control tab", () => this.config.EdgeDockControlTab, v => this.config.EdgeDockControlTab = v,
+                    "Adds a \"Control\" tab that pops out the Control window's quick toggles: auto movement, manual "
+                    + "targeting and the tank options. The ordinary window still opens from the main window.", this.save);
+
+                if (this.config.EdgeDockControlTab)
+                {
+                    ConfigUIHelpers.BeginIndent();
+                    var controlEdge = this.config.EdgeDockControlEdge;
+                    if (ConfigUIHelpers.EnumCombo("Control tab edge", ref controlEdge, null, () => { }))
+                    {
+                        this.config.EdgeDockControlEdge = controlEdge;
+                        this.save();
+                    }
+
+                    ConfigUIHelpers.EndIndent();
+                }
+
                 if (ImGui.Button("Reset tab positions##edgedock"))
                 {
                     this.config.ResetEdgeDockPlacement();

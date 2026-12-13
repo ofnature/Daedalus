@@ -3,6 +3,24 @@
 All notable changes to Daedalus will be documented in this file.
 
 <!-- LATEST-START -->
+## v0.1.144 — 2026-12-12
+
+### Targeting — a Manual Targeting switch
+- **New "Manual Targeting" checkbox** in the Control window and on the FATE sync row of the Party
+  Coordination window. On, the toon attacks only the enemy you have targeted, pulled or not, and switches
+  when you switch; a tank throws its ranged attack at a target outside melee, so clicking through several
+  mobs pulls them together. When your target dies in a fight the next mob is selected for you.
+- It is the "Current Target" enemy strategy under a plainer name. Unticking it returns to the strategy you
+  had before; the first hit of a pull is still yours, since tanks do not attack out of combat.
+- It changes only the toon whose window it is. Nothing is sent to the other toons.
+
+### Edge dock — a Control tab
+- **New "Control" tab** that pops out the Control window: auto movement, manual targeting and the tank
+  options. It shows wherever the edge dock is on; turn it off or pick its edge in Settings ▸ General, and
+  drag it like the other tabs.
+
+<!-- LATEST-END -->
+
 ## v0.1.143 — 2026-12-12
 
 ### Tanks — the loose-mob pickup is for your own toons only
@@ -24,8 +42,6 @@ All notable changes to Daedalus will be documented in this file.
 - Both follow "Keep area attacks off unpulled mobs" (Settings ▸ General ▸ Targeting); with that off nothing
   changes.
 - Not covered: a mob that appears inside the star, or gets inside before the detonation can be woven in.
-
-<!-- LATEST-END -->
 
 ## v0.1.142 — 2026-12-08
 

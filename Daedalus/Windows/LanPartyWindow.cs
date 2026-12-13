@@ -676,6 +676,8 @@ public sealed class LanPartyWindow : Window, IDisposable
             ImGui.SameLine();
         DrawOffTankPicker();
 
+        DrawManualTargetingToggle();
+        ImGui.SameLine();
         DrawFateSyncButton();
         ImGui.SameLine();
         DrawSwapTanksButton();
@@ -755,6 +757,27 @@ public sealed class LanPartyWindow : Window, IDisposable
                 "Level-sync the whole group to the FATE each toon is in (the game's /levelsync on).\n"
                 + "Works for Eureka notorious monsters too. A toon outside the FATE's area is refused\n"
                 + "by the game — press again once it has arrived. Already-synced toons stay synced.");
+    }
+
+    /// <summary>
+    /// This toon's own manual targeting: the Current Target strategy under a plainer name. Local to the
+    /// toon whose window this is — it is a setting, not a signal, and nothing is sent to the fleet.
+    /// </summary>
+    private void DrawManualTargetingToggle()
+    {
+        var manual = _config.Targeting.EnemyStrategy == EnemyTargetingStrategy.CurrentTarget;
+        if (ImGui.Checkbox("Manual targeting", ref manual))
+        {
+            _config.Targeting.SetManualTargeting(manual);
+            _save();
+        }
+
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip(
+                "This toon only. Attack only the enemy you have targeted, pulled or not, and switch\n"
+                + "when you switch. A tank throws its ranged attack at a target outside melee, so\n"
+                + "clicking through several mobs pulls them together. When your target dies in a\n"
+                + "fight the next mob is selected for you. Off returns to the strategy you had.");
     }
 
     /// <summary>
