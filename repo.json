@@ -199,7 +199,7 @@
       "multibox"
     ],
     "RepoUrl": "https://github.com/ofnature/Ariadne",
-    "AssemblyVersion": "0.1.15.0",
+    "AssemblyVersion": "0.1.16.0",
     "DalamudApiLevel": 15,
     "IconUrl": "https://raw.githubusercontent.com/ofnature/Ariadne/main/images/icon.png",
     "ImageUrls": [],
@@ -225,7 +225,7 @@
       "island sanctuary"
     ],
     "RepoUrl": "https://github.com/ofnature/Calypso",
-    "AssemblyVersion": "0.0.1.0",
+    "AssemblyVersion": "0.0.2.0",
     "DalamudApiLevel": 15,
     "IconUrl": "https://raw.githubusercontent.com/ofnature/Calypso/main/images/icon.png",
     "ImageUrls": [],
@@ -283,15 +283,15 @@
       "multibox"
     ],
     "RepoUrl": "https://github.com/ofnature/Demeter",
-    "AssemblyVersion": "0.1.23.0",
+    "AssemblyVersion": "0.1.24.0",
     "DalamudApiLevel": 15,
     "IconUrl": "https://raw.githubusercontent.com/ofnature/Demeter/main/images/icon.png",
     "ImageUrls": [],
     "IsHide": false,
     "IsTestingExclusive": false,
-    "DownloadLinkInstall": "https://github.com/ofnature/Demeter/releases/download/v0.1.23/Demeter.zip",
-    "DownloadLinkTesting": "https://github.com/ofnature/Demeter/releases/download/v0.1.23/Demeter.zip",
-    "DownloadLinkUpdate": "https://github.com/ofnature/Demeter/releases/download/v0.1.23/Demeter.zip"
+    "DownloadLinkInstall": "https://github.com/ofnature/Demeter/releases/download/v0.1.24/Demeter.zip",
+    "DownloadLinkTesting": "https://github.com/ofnature/Demeter/releases/download/v0.1.24/Demeter.zip",
+    "DownloadLinkUpdate": "https://github.com/ofnature/Demeter/releases/download/v0.1.24/Demeter.zip"
   },
   {
     "Author": "ofnature",
@@ -362,14 +362,14 @@
       "multibox"
     ],
     "RepoUrl": "https://github.com/ofnature/Orion",
-    "AssemblyVersion": "0.1.10.0",
+    "AssemblyVersion": "0.1.11.0",
     "DalamudApiLevel": 15,
     "IconUrl": "https://raw.githubusercontent.com/ofnature/Orion/main/images/icon.png",
     "ImageUrls": [],
     "IsHide": false,
     "IsTestingExclusive": false,
-    "DownloadLinkInstall": "https://github.com/ofnature/Orion/releases/download/v0.1.10/Orion.zip",
-    "DownloadLinkTesting": "https://github.com/ofnature/Orion/releases/download/v0.1.10/Orion.zip",
-    "DownloadLinkUpdate": "https://github.com/ofnature/Orion/releases/download/v0.1.10/Orion.zip"
+    "DownloadLinkInstall": "https://github.com/ofnature/Orion/releases/download/v0.1.11/Orion.zip",
+    "DownloadLinkTesting": "https://github.com/ofnature/Orion/releases/download/v0.1.11/Orion.zip",
+    "DownloadLinkUpdate": "https://github.com/ofnature/Orion/releases/download/v0.1.11/Orion.zip"
   }
 ]
