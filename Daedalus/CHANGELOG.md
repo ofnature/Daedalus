@@ -3,6 +3,13 @@
 All notable changes to Daedalus will be documented in this file.
 
 <!-- LATEST-START -->
+## v0.1.145 — 2026-12-18
+
+### Edge dock — the Control tab's text fits
+- **The option descriptions in the Control tab now wrap** instead of running off the edge of the pop-out.
+
+<!-- LATEST-END -->
+
 ## v0.1.144 — 2026-12-12
 
 ### Targeting — a Manual Targeting switch
@@ -18,8 +25,6 @@ All notable changes to Daedalus will be documented in this file.
 - **New "Control" tab** that pops out the Control window: auto movement, manual targeting and the tank
   options. It shows wherever the edge dock is on; turn it off or pick its edge in Settings ▸ General, and
   drag it like the other tabs.
-
-<!-- LATEST-END -->
 
 ## v0.1.143 — 2026-12-12
 

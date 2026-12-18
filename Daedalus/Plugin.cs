@@ -1282,10 +1282,16 @@ public sealed class Plugin : IDalamudPlugin
             new Daedalus.Windows.Dock.EdgeDockWindow.Tab("parser", "Parser",
                 () => configuration.EdgeDockParserTab,
                 () => dpsMeterWindow.Draw(), 360f),
-            // The Control window's quick toggles. Fixed width: its option descriptions are single long lines.
+            // The Control window's quick toggles. Fixed width with wrapping: its option descriptions are single
+            // long lines, which the fixed width alone cut off.
             new Daedalus.Windows.Dock.EdgeDockWindow.Tab("control", "Control",
                 () => configuration.EdgeDockControlTab,
-                () => controlWindow.Draw(), 380f),
+                () =>
+                {
+                    Dalamud.Bindings.ImGui.ImGui.PushTextWrapPos(0f);
+                    controlWindow.Draw();
+                    Dalamud.Bindings.ImGui.ImGui.PopTextWrapPos();
+                }, 380f),
         ],
         id => id switch
         {
