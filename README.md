@@ -46,7 +46,6 @@ This repository URL also serves two companion plugins through the same installer
 | **Fight Awareness** | Bundled savage/ultimate timelines plus live BossMod integration predict raidwides and tankbusters before they happen |
 | **Healer & Tank Coordination** | Multi-toon heal triage, mitigation stacking, tank swaps, and raise assignment — over same-machine IPC *and* cross-machine LAN |
 | **Duty Actions** | Occult Crescent phantom jobs and Variant dungeon actions played automatically alongside your main rotation |
-| **Meld Optimizer** | Balance-priority materia sweeps with a live paperdoll, GCD breakpoints, and per-socket meld plans (Analytics → Melding) |
 | **Training Mode** | Learn *why* abilities are chosen with real-time explanations and skill tracking |
 
 ## Built-in DPS Parser
@@ -102,12 +101,9 @@ Special-content action layers that run **on top of whatever job you bring** — 
 - **Variant Raise with party smarts** — dead healers are always raised, even mid-combat; dead DPS are left to a living healer instead of burning the 8s cast; corpse reservations over party coordination (LAN included) prevent double-raises
 - Settings → **Variant**: per-action options plus which roles can select each action in the Finder
 
-## Meld Optimizer
+## Meld Optimizer — moved to Charon
 
-A full gear and melding assistant (Analytics → **Melding**, or `/daedalus meld`):
-
-- Your job's **Balance meld priority** as a banner, a **paperdoll** of your equipped set with per-piece tooltips (stats, melds, overcap waste, per-piece caps), **GCD breakpoint tiers** with an honest "is the next tier worth it" verdict, and an **aggregate stat table** matching the Character window digit-for-digit
-- **Optimize Melds** sweeps every socket against your job's priorities — respecting per-piece stat caps, materia grade ilvl requirements, and pentameld overmeld rules — and overlays the best plan on the paperdoll with exact socket-by-socket changes
+The meld optimizer now lives in **Charon** (FLEET → **Melds**), where it also plans crafter and gatherer melds. Daedalus no longer has the Analytics → Melding tab or `/daedalus meld`.
 
 ## Supported Jobs (22/22)
 
@@ -225,7 +221,6 @@ Each rotation is named after a Greek deity:
 | Training mode + coaching | ✅ Complete |
 | Built-in DPS parser (+ LAN reports, DoT attribution) | ✅ Complete |
 | Blue Mage v1 (role kit, mimicry, loadouts) | ✅ Complete |
-| Meld Optimizer (Balance priorities, sweep, paperdoll) | ✅ Complete |
 | Occult Crescent phantom job automation + zone HUD | ✅ Complete |
 | Variant dungeon actions (incl. coordinated raise) | ✅ Complete |
 | Cross-machine LAN coordination | 🚧 In progress |

@@ -124,11 +124,6 @@ public sealed class Plugin : IDalamudPlugin
     private readonly MinervaSafetyService minervaSafetyService;
     private readonly CastMovementHoldService castMovementHoldService;
     private readonly Daedalus.Services.Debug.JobActionDumpService jobActionDumpService;
-    private readonly Services.Gear.StatCapService statCapService;
-    private readonly Services.Gear.GearSnapshotService gearSnapshotService;
-    private readonly MeldOptimizerPanel meldOptimizerPanel;
-    private readonly MeldOptimizerWindow meldOptimizerWindow;
-    private DateTime lastGearRefreshUtc = DateTime.MinValue;
     private readonly BossModForecastService bossModForecastService;
     private readonly PositionalMovementService positionalMovementService;
     private readonly BmrAiConfigService bmrAiConfigService;
@@ -418,10 +413,6 @@ public sealed class Plugin : IDalamudPlugin
             return s;
         };
         this.playerStatsService = new PlayerStatsService(log, dataManager);
-
-        // Meld optimizer phase 1: gear/materia/caps snapshot pipeline (window comes in phase 2).
-        this.statCapService = new Services.Gear.StatCapService(dataManager, log);
-        this.gearSnapshotService = new Services.Gear.GearSnapshotService(dataManager, objectTable, statCapService, log);
 
         // Healing spell selector (evaluates all heals and picks the best)
         this.healingSpellSelector = new HealingSpellSelector(
@@ -1048,10 +1039,6 @@ public sealed class Plugin : IDalamudPlugin
             new Daedalus.Services.Plugins.PluginStatusService(pluginInterface), phantomJobService);
         this.controlWindow = new ControlWindow(configuration, SaveConfiguration, rotationManager, textureProvider);
         this.navControlWindow = new NavControlWindow(configuration, SaveConfiguration, bmrAiConfigService, movementArbiter, castMovementHoldService);
-        this.meldOptimizerPanel = new MeldOptimizerPanel(gearSnapshotService, jobId =>
-            dataManager.GetExcelSheet<Lumina.Excel.Sheets.ClassJob>()?.GetRowOrDefault(jobId)?.Name.ExtractText() ?? $"Job {jobId}",
-            textureProvider);
-        this.meldOptimizerWindow = new MeldOptimizerWindow(meldOptimizerPanel);
         this.raidWindow = new RaidWindow(configuration, SaveConfiguration, dutyContentService, deathImmunityLedger);
         this.missingWindow = new MissingWindow(debugService, bluLoadoutService);
         this.bluMimicryWindow = new BluMimicryWindow(
@@ -1102,7 +1089,7 @@ public sealed class Plugin : IDalamudPlugin
             partyList,
             this.partyCoordinationService);
         this.welcomeWindow = new WelcomeWindow(configuration, SaveConfiguration, OpenConfigUI);
-        this.analyticsWindow = new AnalyticsWindow(performanceTracker, configuration, SaveConfiguration, fflogsService, fightSummaryService, meldOptimizerPanel);
+        this.analyticsWindow = new AnalyticsWindow(performanceTracker, configuration, SaveConfiguration, fflogsService, fightSummaryService);
         this.trainingWindow = new TrainingWindow(trainingService, configuration, decisionValidationService, spacedRepetitionService);
         this.changelogWindow = new ChangelogWindow();
         this.hintOverlay = new HintOverlay(realTimeCoachingService, configuration.Training);
@@ -1322,7 +1309,6 @@ public sealed class Plugin : IDalamudPlugin
         windowSystem.AddWindow(edgeDockWindow);
         windowSystem.AddWindow(controlWindow);
         windowSystem.AddWindow(navControlWindow);
-        windowSystem.AddWindow(meldOptimizerWindow);
         windowSystem.AddWindow(raidWindow);
         windowSystem.AddWindow(missingWindow);
         windowSystem.AddWindow(bluMimicryWindow);
@@ -1516,7 +1502,7 @@ public sealed class Plugin : IDalamudPlugin
 
         this.commandManager.AddHandler(CommandName, new CommandInfo(OnCommand)
         {
-            HelpMessage = "Open Daedalus window (short alias: /dae). Subcommands: toggle | debug | log | occult | crucible | meld | dummy | dumpjob [id] | dumppet | hardcast [on|off|toggle]"
+            HelpMessage = "Open Daedalus window (short alias: /dae). Subcommands: toggle | debug | log | occult | crucible | dummy | dumpjob [id] | dumppet | hardcast [on|off|toggle]"
         });
         this.commandManager.AddHandler(CommandAlias, new CommandInfo(OnCommand)
         {
@@ -2287,10 +2273,6 @@ public sealed class Plugin : IDalamudPlugin
                 HandleHardcastCommand(subArg);
                 break;
 
-            case "meld":
-                meldOptimizerWindow.Toggle();
-                break;
-
             // The Crucible window — enemy weaknesses and moves, the familiars that hit them.
             // "/dae crucible record" writes down a run for the farming mode (docs/crucible-farm-plan.md, P0).
             case "crucible":
@@ -2365,19 +2347,6 @@ public sealed class Plugin : IDalamudPlugin
                     : $"Daedalus: dumped {petRows.Count} pet action(s) to /xllog.");
                 break;
             }
-
-            case "dumpgear":
-                // Phase-1 field validation for the meld optimizer: full gear/meld/cap dump.
-                // Command handlers run on the framework thread, so the unsafe read is safe here.
-                var snapshot = gearSnapshotService.Refresh();
-                if (snapshot.Pieces.Count == 0)
-                {
-                    chatGui.Print("Daedalus: no equipped gear read (loading screen? try again in-world).");
-                    break;
-                }
-                log.Info("[dumpgear]\n" + gearSnapshotService.Describe(snapshot));
-                chatGui.Print($"Daedalus: dumped {snapshot.Pieces.Count} pieces to /xllog (job {snapshot.JobId}).");
-                break;
 
             default:
                 mainWindow.Toggle();
@@ -2673,15 +2642,6 @@ public sealed class Plugin : IDalamudPlugin
                 bridge.Update();
             questionableIpc.Update();
             castMovementHoldService.Update();
-
-            // Meld optimizer: keep the gear snapshot fresh (2s cadence) only while the panel is
-            // actually being drawn somewhere (standalone window OR the Analytics Melding tab).
-            var panelVisible = (DateTime.UtcNow - meldOptimizerPanel.LastDrawUtc).TotalSeconds < 1.0;
-            if (panelVisible && (DateTime.UtcNow - lastGearRefreshUtc).TotalSeconds >= 2)
-            {
-                gearSnapshotService.Refresh();
-                lastGearRefreshUtc = DateTime.UtcNow;
-            }
 
             // Farm mode driver (throttled internally): targets profile mobs, roams spots, holds
             // the override while running. MASTER-SWITCH gated (2026-07-30, same class as the
