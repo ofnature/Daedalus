@@ -148,12 +148,22 @@ public sealed class MitigationModule : IAresModule
     private void TryPushTimelineAwareMitigation(IAresContext context, RotationScheduler scheduler, float hpPercent)
     {
         var nextTB = context.TimelineService?.NextTankBuster;
-        if (Daedalus.Services.Combat.FightTankbusterHint.Due(nextTB?.IsSoon == true && nextTB.Value.IsHighConfidence ? nextTB.Value.SecondsUntil : null) is not { } secondsUntil)
+        float? timelineTB = nextTB?.IsSoon == true && nextTB.Value.IsHighConfidence ? nextTB.Value.SecondsUntil : null;
+        // Holmgang answers a hit the fight wants the invulnerability for; with it on cooldown the cooldowns do
+        var holmgangUsable = context.Configuration.Tank.EnableHolmgang && context.Player.Level >= WARActions.Holmgang.MinLevel
+            && context.ActionService.IsActionReady(WARActions.Holmgang.ActionId);
+        if (Daedalus.Services.Combat.FightTankbusterHint.Due(timelineTB, holmgangUsable) is not { } secondsUntil)
             return;
 
         var player = context.Player;
         var level = player.Level;
         if (context.HasHolmgang) return;
+        // A buster the fight announces gets Bloodwhetting and ONE long cooldown, Rampart before Vengeance, so that the
+        // next one, seconds later, still has the other. Two sets of lashes 25s apart in the Final Verse (Quantum):
+        // with both on the first set the second met neither.
+        // (Not for a hit that wanted the invulnerability and cannot have it: that one gets everything.)
+        var enginesCall = Daedalus.Services.Combat.FightTankbusterHint.EnginesCall(timelineTB, holmgangUsable)
+            && !Daedalus.Services.Combat.FightInvulnerabilityHint.Due;
 
         // Priority 1: Bloodwhetting
         if (context.Configuration.Tank.EnableBloodWhetting &&
@@ -174,7 +184,7 @@ public sealed class MitigationModule : IAresModule
         }
 
         // Priority 2: Rampart
-        if (level >= RoleActions.Rampart.MinLevel && !context.HasActiveMitigation && !context.StatusHelper.HasRampart(player))
+        if (level >= RoleActions.Rampart.MinLevel && (enginesCall ? !context.HasVengeance : !context.HasActiveMitigation) && !context.StatusHelper.HasRampart(player))
         {
             if (context.ActionService.IsActionReady(RoleActions.Rampart.ActionId))
             {
@@ -190,7 +200,8 @@ public sealed class MitigationModule : IAresModule
         }
 
         // Priority 3: Vengeance
-        if (context.Configuration.Tank.EnableVengeance && level >= WARActions.Vengeance.MinLevel && !context.HasVengeance)
+        if (context.Configuration.Tank.EnableVengeance && level >= WARActions.Vengeance.MinLevel && !context.HasVengeance
+            && !(enginesCall && context.StatusHelper.HasRampart(player)))
         {
             var action = WARActions.GetVengeanceAction(level, context.ActionService);
             if (context.ActionService.IsActionReady(action.ActionId))
@@ -272,7 +283,8 @@ public sealed class MitigationModule : IAresModule
         EnemyPackDebugHelper.Apply(debug, pack);
         var packCount = System.Math.Max(pack.Engaged, pack.AoeRange);
         var minTargets = context.Configuration.Tank.VengeanceMinTargets;
-        var useByPack = packCount >= minTargets;
+        // not when the fight calls the cooldowns: two bosses are not a pack to hold
+        var useByPack = packCount >= minTargets && !Daedalus.Services.Combat.FightTankbusterHint.CooldownsOnCall;
 
         if (!useByDamage && !useByPack)
         {
@@ -368,6 +380,8 @@ public sealed class MitigationModule : IAresModule
         // Dedicated HP gate, decoupled from the shared MitigationThreshold (major-cooldown gate) so the
         // short-cooldown self-heal can be tuned on its own slider.
         if (hpPercent > context.Configuration.Tank.BloodwhettingThreshold) return;
+        // when the fight calls the cooldowns, the 25s one is kept for its busters unless health is really low
+        if (Daedalus.Services.Combat.FightTankbusterHint.CooldownsOnCall && hpPercent > 0.5f) return;
         if (context.HasBloodwhetting) return;
         if (context.HasHolmgang) return;
 

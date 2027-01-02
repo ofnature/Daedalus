@@ -48,6 +48,21 @@ public class FightTankbusterHintTests
         Assert.Equal(3f, FightTankbusterHint.Pick(3f, 3f, true));
     }
 
+    [Fact]
+    public void The_call_is_the_engines_when_only_the_engine_has_one()
+    {
+        Assert.True(FightTankbusterHint.IsEnginesCall(null, 4f, false));
+        Assert.True(FightTankbusterHint.IsEnginesCall(9f, 4f, false));
+    }
+
+    [Fact]
+    public void The_call_is_not_the_engines_when_the_timeline_answers_or_nothing_is_due()
+    {
+        Assert.False(FightTankbusterHint.IsEnginesCall(2f, 4f, false));
+        Assert.False(FightTankbusterHint.IsEnginesCall(null, float.MaxValue, false));
+        Assert.False(FightTankbusterHint.IsEnginesCall(null, 4f, true));
+    }
+
     [Theory]
     [InlineData(float.NaN)]
     [InlineData(-1f)]

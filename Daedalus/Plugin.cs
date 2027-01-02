@@ -1992,6 +1992,7 @@ public sealed class Plugin : IDalamudPlugin
     private Dalamud.Plugin.Ipc.ICallGateSubscriber<float>? minervaTankbusterIn;
     private Dalamud.Plugin.Ipc.ICallGateSubscriber<float>? minervaInvulnerabilityIn;
     private Dalamud.Plugin.Ipc.ICallGateSubscriber<float>? minervaTankbusterOnMeIn;
+    private Dalamud.Plugin.Ipc.ICallGateSubscriber<bool>? minervaTankCooldownsOnCallIn;
 
     /// <summary>
     /// Seconds until a hit this character needs its invulnerability for, from Minerva's
@@ -2033,6 +2034,23 @@ public sealed class Plugin : IDalamudPlugin
         catch
         {
             return float.MaxValue;
+        }
+    }
+
+    /// <summary>Minerva's word that the fight in progress calls the tank's long cooldowns; false when it does not,
+    /// when Minerva is not the boss engine, or when its build has no such gate.</summary>
+    private bool ReadTankCooldownsOnCall()
+    {
+        if (configuration.BossHandling != Daedalus.Config.BossHandling.Minerva)
+            return false;
+        try
+        {
+            minervaTankCooldownsOnCallIn ??= pluginInterface.GetIpcSubscriber<bool>("Minerva.Hints.TankCooldownsOnCall");
+            return minervaTankCooldownsOnCallIn.InvokeFunc();
+        }
+        catch
+        {
+            return false;
         }
     }
 
@@ -2702,6 +2720,7 @@ public sealed class Plugin : IDalamudPlugin
             FlushCrucibleRanksSave();
             Daedalus.Services.Combat.FightInvulnerabilityHint.SecondsUntilWanted = ReadSecondsUntilInvulnerability();
             Daedalus.Services.Combat.FightTankbusterHint.SecondsUntil = ReadSecondsUntilTankbusterOnMe();
+            Daedalus.Services.Combat.FightTankbusterHint.CooldownsOnCall = ReadTankCooldownsOnCall();
             Daedalus.Services.Combat.FightRaidwideHint.SecondsUntil = ReadSecondsUntilRaidwide();
             Daedalus.Services.Beastmaster.CrucibleHints.SecondsUntilTankbuster =
                 Daedalus.Services.Beastmaster.CrucibleTracker.Current.OnBoard ? ReadSecondsUntilTankbuster() : float.MaxValue;

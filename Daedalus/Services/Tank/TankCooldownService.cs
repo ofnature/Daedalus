@@ -63,6 +63,10 @@ public sealed class TankCooldownService : ITankCooldownService
         if (ShouldUseSwapMitigation())
             return true;
 
+        // The fight calls the long cooldowns itself: none is spent on damage already taken
+        if (Daedalus.Services.Combat.FightTankbusterHint.CooldownsOnCall)
+            return false;
+
         // Don't stack mitigation if we already have one active (unless critically low HP)
         if (hasActiveMitigation && hpPercent > 0.30f)
             return false;
@@ -82,6 +86,10 @@ public sealed class TankCooldownService : ITankCooldownService
     public bool ShouldUseMajorCooldown(float hpPercent, float incomingDamageRate)
     {
         if (!_config.EnableMitigation)
+            return false;
+
+        // The fight calls the long cooldowns itself: none is spent on damage already taken
+        if (Daedalus.Services.Combat.FightTankbusterHint.CooldownsOnCall)
             return false;
 
         // Major cooldowns for tank busters (high damage spikes)

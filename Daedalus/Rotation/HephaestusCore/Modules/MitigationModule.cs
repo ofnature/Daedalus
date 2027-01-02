@@ -62,7 +62,9 @@ public sealed class MitigationModule : IHephaestusModule
         var pack = EnemyPackDebugHelper.Count(context.TargetingService, JobAoERadiusYalms.Tank, player);
         EnemyPackDebugHelper.Apply(context.Debug, pack);
         var packCount = Math.Max(pack.Engaged, pack.AoeRange);
-        var proactiveBigPull = packCount >= context.Configuration.Tank.ProactiveMitMinTargets;
+        // not when the fight calls the cooldowns: two bosses are not a pack to hold
+        var proactiveBigPull = packCount >= context.Configuration.Tank.ProactiveMitMinTargets
+            && !Daedalus.Services.Combat.FightTankbusterHint.CooldownsOnCall;
 
         // Timeline-aware proactive pushes before normal ladder
         TryPushTimelineAwareMitigation(context, scheduler, hpPercent);

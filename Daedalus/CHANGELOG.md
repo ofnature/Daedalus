@@ -11,6 +11,14 @@ All notable changes to Daedalus will be documented in this file.
   it, so it went out late, and turned you toward the target for no reason. The Debug Log also showed those GCDs as
   "submitted but not cast".
 
+### Tanks — long cooldowns kept for the hits a fight calls (with Minerva)
+- **When Minerva is the boss engine and the fight announces every hit that needs a long cooldown** (the Final Verse,
+  Quantum, is the first), tanks no longer spend those cooldowns on damage already taken or on a pack, and two bosses
+  are no longer treated as a pack to hold.
+- **Warrior meets each announced hit with Bloodwhetting and one long cooldown**, Rampart before Vengeance, so the next
+  hit seconds later still has the other. With Holmgang on cooldown, a hit that wanted it gets everything.
+- Needs Minerva v0.1.5 or later; with another boss engine nothing changes.
+
 <!-- LATEST-END -->
 
 ## v0.1.146 — 2027-01-02
