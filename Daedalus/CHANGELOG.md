@@ -3,12 +3,18 @@
 All notable changes to Daedalus will be documented in this file.
 
 <!-- LATEST-START -->
+## v0.1.146 — 2027-01-02
+
+### Gear — the meld optimizer has moved to Charon
+- **Melding now lives in Charon** (its Melds tab, from Charon v0.1.82), where it also plans crafter and gatherer melds. The Analytics ▸
+  Melding tab and the `/daedalus meld` and `/daedalus dumpgear` commands are gone from Daedalus.
+
+<!-- LATEST-END -->
+
 ## v0.1.145 — 2026-12-18
 
 ### Edge dock — the Control tab's text fits
 - **The option descriptions in the Control tab now wrap** instead of running off the edge of the pop-out.
-
-<!-- LATEST-END -->
 
 ## v0.1.144 — 2026-12-12
 
