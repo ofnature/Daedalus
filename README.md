@@ -241,8 +241,22 @@ rotation cores, scheduler, party coordination and Occult Crescent layers are new
 as a reference for rotation behaviour, and Daedalus exposes an RSR-compatible IPC surface so
 tools built to drive RSR can drive it too.
 
+It also builds on:
+
+- **[BossMod Reborn](https://github.com/FFXIV-CombatReborn/BossmodReborn)** (BSD-3-Clause): mechanic, safety and
+  positional hints through its IPC; its source is the reference for the movement and safety work.
+- **[vnavmesh](https://github.com/awgil/ffxiv_navmesh)**: pathfinding and movement through its IPC.
+- **[Pictomancy](https://github.com/sourpuh/ffxiv_pictomancy)** (AGPL-3.0-or-later): the in-world drawing, shipped
+  with Daedalus.
+- **[BOCCHI](https://github.com/OhKannaDuh/BOCCHI)** (AGPL-3.0): Occult Crescent object, status and message ids,
+  chest tiers and ring colours.
+- **[ECommons](https://github.com/NightmareXIV/ECommons)** (MIT): addon layouts for the Crucible HUD readers.
+- **The Balance**: job rotation guides.
+- **XIVAPI**, **Garland Tools** and the **FFXIV Console Games Wiki**: game data.
+- **FFLogs**: fight analysis, through its API with your own client.
+- **AutoDuty**, **Questionable** and **Henchman**: Daedalus fights for them through their IPC.
+
 ## License
 
-**GNU Lesser General Public License v3.0** — see [COPYING](COPYING) (GPL-3.0 text) and
-[COPYING.LESSER](COPYING.LESSER) (the additional LGPL permissions); LGPL-3.0 is the GPL plus
-those permissions, so both files are required.
+**GNU Affero General Public License v3.0 or later**: see [LICENSE](LICENSE). Daedalus ships Pictomancy,
+which is AGPL-3.0-or-later, so the whole plugin is under the AGPL.
