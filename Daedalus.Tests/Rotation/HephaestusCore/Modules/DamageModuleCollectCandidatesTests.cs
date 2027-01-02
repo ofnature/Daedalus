@@ -343,6 +343,52 @@ public class DamageModuleCollectCandidatesTests
         Assert.Equal("No target", context.Debug.DamageState);
     }
 
+    [Fact]
+    public void CollectCandidates_AfterDemonSlice_BelowDemonSlaughter_SingleEnemy_ReturnsToSingleTarget()
+    {
+        var targeting = BuildTargetingWithMeleeEnemy(CreateMockEnemy(12345UL), enemyCount: 1);
+        var actionService = MockBuilders.CreateMockActionService();
+        var scheduler = SchedulerFactory.CreateForTest(actionService: actionService);
+        var context = CreateContext(targeting: targeting, actionService: actionService, level: 30,
+            comboStep: 1, lastComboAction: GNBActions.DemonSlice.ActionId);
+
+        _module.CollectCandidates(context, scheduler, isMoving: false);
+
+        var gcd = scheduler.InspectGcdQueue();
+        Assert.Contains(gcd, c => c.Behavior == GnbAbilities.KeenEdge);
+        Assert.DoesNotContain(gcd, c => c.Behavior == GnbAbilities.DemonSlice);
+    }
+
+    [Fact]
+    public void CollectCandidates_AfterDemonSlice_PackDropsToOne_FinishesWithDemonSlaughter()
+    {
+        var targeting = BuildTargetingWithMeleeEnemy(CreateMockEnemy(12345UL), enemyCount: 1);
+        var actionService = MockBuilders.CreateMockActionService();
+        var scheduler = SchedulerFactory.CreateForTest(actionService: actionService);
+        var context = CreateContext(targeting: targeting, actionService: actionService, level: 100,
+            comboStep: 1, lastComboAction: GNBActions.DemonSlice.ActionId);
+
+        _module.CollectCandidates(context, scheduler, isMoving: false);
+
+        var gcd = scheduler.InspectGcdQueue();
+        Assert.Contains(gcd, c => c.Behavior == GnbAbilities.DemonSlaughter);
+        Assert.DoesNotContain(gcd, c => c.Behavior == GnbAbilities.BrutalShell);
+    }
+
+    [Fact]
+    public void CollectCandidates_AfterKeenEdge_SingleTarget_ContinuesWithBrutalShell()
+    {
+        var targeting = BuildTargetingWithMeleeEnemy(CreateMockEnemy(12345UL), enemyCount: 1);
+        var actionService = MockBuilders.CreateMockActionService();
+        var scheduler = SchedulerFactory.CreateForTest(actionService: actionService);
+        var context = CreateContext(targeting: targeting, actionService: actionService, level: 100,
+            comboStep: 1, lastComboAction: GNBActions.KeenEdge.ActionId);
+
+        _module.CollectCandidates(context, scheduler, isMoving: false);
+
+        Assert.Contains(scheduler.InspectGcdQueue(), c => c.Behavior == GnbAbilities.BrutalShell);
+    }
+
     private static Mock<IBattleNpc> CreateMockEnemy(ulong objectId = 99999UL)
     {
         var mock = new Mock<IBattleNpc>();

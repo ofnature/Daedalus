@@ -151,6 +151,7 @@ public static class JobRegistry
         RedMage => "Red Mage",
         Pictomancer => "Pictomancer",
         BlueMage => "Blue Mage",
+        Beastmaster => "Beastmaster",
 
         _ => "Unknown"
     };

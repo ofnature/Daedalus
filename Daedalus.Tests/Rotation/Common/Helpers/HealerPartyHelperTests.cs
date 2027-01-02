@@ -23,7 +23,7 @@ public class HealerPartyHelperTests
     [Theory]
     [InlineData(0u)]                  // no status
     [InlineData(148u)]                 // Raise — raise target, not invuln
-    [InlineData(2656u)]                // Transcendent — handled separately (HasTranscendent)
+    [InlineData(2656u)]                // Stun (boss-applied)
     [InlineData(1174u)]                // Divine Veil — PLD shield, still allow heals
     [InlineData(1191u)]                // Stoneskin — old shield, still allow heals
     [InlineData(86u)]                  // Dia (WHM DoT — wrong direction entirely)

@@ -702,9 +702,12 @@ public sealed class DamageModule : IHephaestusModule
     private void TryPushBasicCombo(IHephaestusContext context, RotationScheduler scheduler, ulong targetId, int enemyCount)
     {
         var level = context.Player.Level;
+        // Once Demon Slice has fired, Demon Slaughter (if learned) follows whatever the count.
+        var inAoeCombo = context.ComboStep == 1 && context.LastComboAction == GNBActions.DemonSlice.ActionId
+                         && Daedalus.Services.Action.ActionAvailability.MeetsLevelAndLearned(level, context.ActionService, GNBActions.DemonSlaughter);
 
         if (context.Configuration.Tank.EnableAoEDamage &&
-            enemyCount >= context.Configuration.Tank.GetEffectiveAoEMinTargets(JobRegistry.Gunbreaker) &&
+            (inAoeCombo || enemyCount >= context.Configuration.Tank.GetEffectiveAoEMinTargets(JobRegistry.Gunbreaker)) &&
             level >= GNBActions.DemonSlice.MinLevel)
         {
             TryPushAoECombo(context, scheduler, targetId);

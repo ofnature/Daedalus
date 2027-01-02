@@ -50,7 +50,7 @@ public static class ShieldStatusIds
     public const uint Sheltron = 1856;       // PLD - blocks incoming damage
     public const uint HolySheltron = 2674;   // PLD - enhanced version
     public const uint Bloodwhetting = 2678;  // WAR - HP shield on damage
-    public const uint StemTheFlow = 2677;    // WAR - from Raw Intuition at 82
+    public const uint StemTheTide = 2680;    // WAR - barrier from Bloodwhetting
     public const uint TheBlackestNight = 1178; // DRK - 25% HP shield
     public const uint HeartOfCorundum = 2683;  // GNB - damage reduction + heal
     public const uint Camouflage = 1832;       // GNB - parry rate up

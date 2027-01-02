@@ -240,7 +240,7 @@ public sealed class SpacedRepetitionService
             // Quizzes 1 to 7, basic first.
             for (var i = 1; i <= 7 && suggestedQuizzes.Count < maxQuizzes; i++)
             {
-                var quizId = $"{job}.quiz.{i}";
+                var quizId = $"{job}.lesson_{i}.quiz";
 
                 if (!config.CompletedQuizzes.Contains(quizId) ||
                     ShouldRetakeQuiz(quizId))

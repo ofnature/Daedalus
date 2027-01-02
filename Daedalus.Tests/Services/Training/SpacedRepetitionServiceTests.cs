@@ -149,4 +149,34 @@ public sealed class SpacedRepetitionServiceTests
         Assert.NotNull(dataAfter);
         Assert.True(dataAfter.LastPracticed > capturedLastPracticed);
     }
+
+    [Fact]
+    public void SuggestReviewQuizzes_UsesTheQuizDataIdFormat()
+    {
+        config.ConceptRetention["whm.healing_priority"] = new ConceptRetentionData
+        {
+            ConceptId = "whm.healing_priority",
+            LastPracticed = DateTime.Now.AddDays(-31),
+        };
+
+        var quizzes = service.SuggestReviewQuizzes(maxQuizzes: 2).ToList();
+
+        Assert.Equal(new[] { "whm.lesson_1.quiz", "whm.lesson_2.quiz" }, quizzes);
+    }
+
+    [Fact]
+    public void SuggestReviewQuizzes_SkipsACompletedQuiz()
+    {
+        config.ConceptRetention["whm.healing_priority"] = new ConceptRetentionData
+        {
+            ConceptId = "whm.healing_priority",
+            LastPracticed = DateTime.Now.AddDays(-31),
+        };
+        config.CompletedQuizzes.Add("whm.lesson_1.quiz");
+        config.BestQuizAttempts["whm.lesson_1.quiz"] = new QuizAttemptData { AttemptedAt = DateTime.Now, Passed = true };
+
+        var quizzes = service.SuggestReviewQuizzes(maxQuizzes: 1).ToList();
+
+        Assert.Equal(new[] { "whm.lesson_2.quiz" }, quizzes);
+    }
 }

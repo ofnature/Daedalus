@@ -101,9 +101,28 @@ public sealed class DamageModule : IEchidnaModule
         TryPushVicewinder(context, scheduler, target, useAoe, forceUse: false);
         if (ShouldRefreshNoxiousGnash(context))
             TryPushVicewinder(context, scheduler, target, useAoe, forceUse: true);
-        if (useAoe) TryPushAoeDualWieldCombo(context, scheduler, target, enemyCount);
+        if (useAoe || (aoeEnabled && InAoeDualWieldCombo(context))) TryPushAoeDualWieldCombo(context, scheduler, target, enemyCount);
         else TryPushSingleTargetDualWieldCombo(context, scheduler, target);
         TryPushWrithingSnap(context, scheduler, target, isMoving: false);
+    }
+
+    // Once an AoE starter has fired, the AoE chain is finished whatever the count, if the next step is learned.
+    private static bool InAoeDualWieldCombo(IEchidnaContext context)
+    {
+        ActionDefinition? next = null;
+        if (context.ComboStep == 1)
+        {
+            if (context.LastComboAction == VPRActions.SteelMaw.ActionId) next = VPRActions.HuntersBite;
+            else if (context.LastComboAction == VPRActions.ReavingMaw.ActionId) next = VPRActions.SwiftskinsBite;
+        }
+        else if (context.ComboStep == 2)
+        {
+            if (context.LastComboAction == VPRActions.HuntersBite.ActionId) next = VPRActions.JaggedMaw;
+            else if (context.LastComboAction == VPRActions.SwiftskinsBite.ActionId) next = VPRActions.BloodiedMaw;
+        }
+
+        return next != null
+               && Daedalus.Services.Action.ActionAvailability.MeetsLevelAndLearned(context.Player.Level, context.ActionService, next);
     }
 
     #region oGCDs

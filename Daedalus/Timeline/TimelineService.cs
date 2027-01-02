@@ -74,7 +74,8 @@ public sealed class TimelineService : ITimelineService, IDisposable
             // Check combat first: GetCombatDurationSeconds takes a lock.
             if (!combatEventService.IsInCombat)
             {
-                if (state.HasSynced)
+                // Predictions run on combat time without a sync, so the cache is reset either way.
+                if (state.HasSynced || lastPredictionUpdateTime != 0f)
                 {
                     state.Reset();
                     ClearPredictionCache();

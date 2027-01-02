@@ -11,8 +11,8 @@ public static class CoordinatedCooldowns
         ActionIds.DivineVeil,
         ActionIds.PassageOfArms,
         ActionIds.ShakeItOff,
-        36927,                              // Dark Missionary
-        36934,                              // Heart of Light
+        ActionIds.DarkMissionary,
+        ActionIds.HeartOfLight,
         ActionIds.Temperance,
         ActionIds.LiturgyOfTheBell,
         ActionIds.SacredSoil,
@@ -70,8 +70,8 @@ public static class CoordinatedCooldowns
         { ActionIds.DivineVeil, 90_000 },
         { ActionIds.PassageOfArms, 120_000 },
         { ActionIds.ShakeItOff, 90_000 },
-        { 36927, 90_000 },                  // Dark Missionary
-        { 36934, 90_000 },                  // Heart of Light
+        { ActionIds.DarkMissionary, 90_000 },
+        { ActionIds.HeartOfLight, 90_000 },
 
         // Healer cooldowns
         { ActionIds.Temperance, 120_000 },

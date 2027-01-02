@@ -545,8 +545,11 @@ public sealed class DamageModule : IAresModule
     private void TryPushCombo(IAresContext context, RotationScheduler scheduler, ulong targetId, int enemyCount)
     {
         var level = context.Player.Level;
+        // Once Overpower has fired, Mythril Tempest (if learned) follows whatever the count.
+        var inAoeCombo = context.ComboStep == 1 && context.LastComboAction == WARActions.Overpower.ActionId
+                         && Daedalus.Services.Action.ActionAvailability.MeetsLevelAndLearned(level, context.ActionService, WARActions.MythrilTempest);
         var useAoE = context.Configuration.Tank.EnableAoEDamage &&
-                     enemyCount >= context.Configuration.Tank.GetEffectiveAoEMinTargets(JobRegistry.Warrior);
+                     (inAoeCombo || enemyCount >= context.Configuration.Tank.GetEffectiveAoEMinTargets(JobRegistry.Warrior));
 
         if (useAoE)
         {

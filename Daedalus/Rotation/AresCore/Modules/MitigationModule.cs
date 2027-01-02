@@ -55,7 +55,7 @@ public sealed class MitigationModule : IAresModule
     private void TryPushInterrupt(IAresContext context, RotationScheduler scheduler)
     {
         var player = context.Player;
-        if (player.Level < 18) return;
+        if (player.Level < RoleActions.LowBlow.MinLevel) return;
 
         var target = context.CurrentTarget;
         if (target == null) return;
@@ -79,7 +79,7 @@ public sealed class MitigationModule : IAresModule
         var castTimeMs = (int)remainingCastTime;
         var targetName = target.Name?.TextValue;
 
-        if (context.ActionService.IsActionReady(RoleActions.Interject.ActionId))
+        if (player.Level >= RoleActions.Interject.MinLevel && context.ActionService.IsActionReady(RoleActions.Interject.ActionId))
         {
             if (coordConfig.EnableInterruptCoordination)
             {

@@ -353,6 +353,8 @@ public static class FFlogsTab
     private static async Task LookupCharacterAsync(IFFlogsService fflogsService, FFlogsConfig config)
     {
         isLoading = true;
+        // A failed lookup waits for the auto-refresh interval like any other request.
+        lastRefresh = DateTime.Now;
         statusMessage = Loc.T(LocalizedStrings.Analytics.LookingUpCharacter, "Looking up character...");
 
         try

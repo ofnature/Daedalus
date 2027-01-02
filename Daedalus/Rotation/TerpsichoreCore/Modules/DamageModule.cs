@@ -452,9 +452,9 @@ public sealed class DamageModule : ITerpsichoreModule
     {
         var player = context.Player;
         var level = player.Level;
-        var aoeThreshold = context.Configuration.Dancer.AoEMinTargets;
 
-        if (enemyCount >= aoeThreshold && level >= DNCActions.Bladeshower.MinLevel
+        // Gated on combo state only: once Windmill has fired, Bladeshower follows whatever the count.
+        if (level >= DNCActions.Bladeshower.MinLevel
             && context.ComboTimeRemaining > 0 && context.LastComboAction == DNCActions.Windmill.ActionId
             && context.ActionService.IsActionReady(DNCActions.Bladeshower.ActionId))
         {

@@ -360,10 +360,10 @@ public sealed class OccultSection
 
             case PhantomJob.PhantomRedMage:
                 config.Occult.RedMageCureHpPct = ConfigUIHelpers.ThresholdSlider(
-                    "Occult Cure II below HP%", config.Occult.RedMageCureHpPct, 0.10f, 1f,
+                    "Occult Cure II below HP%", config.Occult.RedMageCureHpPct, 10f, 100f,
                     "40,000 cure potency for 1,500 MP. It is a 1.5s spell so it costs a GCD — set this at a real deficit rather than a top-off. " +
                     "Occult Libra fires automatically at enemies whose weakness isn't known yet; the Fire/Blizzard/Thunder II trio share one 30s recast and pick by weakness.",
-                    save);
+                    save, setter: v => config.Occult.RedMageCureHpPct = v);
                 ConfigUIHelpers.Toggle("Lead the matched nuke with Occult Cure II",
                     () => config.Occult.RedMagePrimeDualcastWithCure,
                     v => config.Occult.RedMagePrimeDualcastWithCure = v,
@@ -414,9 +414,9 @@ public sealed class OccultSection
                         save);
                     config.Occult.NecromancerDeepFreezeMinHpPercent = ConfigUIHelpers.ThresholdSlider(
                         "Minimum HP to cast Deep Freeze",
-                        config.Occult.NecromancerDeepFreezeMinHpPercent, 0.5f, 1f,
+                        config.Occult.NecromancerDeepFreezeMinHpPercent, 50f, 100f,
                         "Below this, Deep Freeze is held — the 10% cost plus incoming damage must leave a hole a healer can climb you out of.",
-                        save);
+                        save, setter: v => config.Occult.NecromancerDeepFreezeMinHpPercent = v);
                 }
 
                 break;

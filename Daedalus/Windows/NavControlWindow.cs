@@ -48,7 +48,7 @@ public sealed class NavControlWindow : Window
             "%.1f",
             "Grace dead-band around max melee before vNav is called to reposition. Larger = fewer, lazier "
             + "moves (less twitching); smaller = tighter range-keeping.",
-            saveConfiguration);
+            saveConfiguration, setter: v => nav.VNavFlex = v);
 
         var camping = nav.EnableBoundaryCamping;
         if (ConfigUIHelpers.ToggleCheckbox(
@@ -74,7 +74,7 @@ public sealed class NavControlWindow : Window
                 "%.0f",
                 "How many degrees inside the required arc to stand from the flank/rear boundary. "
                 + "0 = stand at arc centers (old behavior).",
-                saveConfiguration);
+                saveConfiguration, setter: v => nav.PositionalBoundaryBiasDegrees = v);
             DrawAnchorDiagnostics();
             ImGui.Unindent();
         }

@@ -67,7 +67,7 @@ public sealed class PaladinSection
                         config.Tank.SheltronOvercapThreshold,
                         50, 100,
                         "100 = only at hard cap; lower spends sooner for more buff uptime.",
-                        save);
+                        save, setter: v => config.Tank.SheltronOvercapThreshold = v);
                 }
 
                 ConfigUIHelpers.EndIndent();

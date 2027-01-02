@@ -266,7 +266,7 @@ public static class FightSummaryTab
     {
         var percent = total > 0 ? seconds / total : 0f;
 
-        ImGui.TextColored(color, $"{label}:");
+        ImGui.TextColored(color, label.TrimEnd(':') + ":");
         ImGui.SameLine(100);
         ImGui.Text($"{seconds:F1}s ({percent * 100f:F0}%)");
 

@@ -33,7 +33,7 @@ public sealed class ShieldTrackingService : IShieldTrackingService
         ShieldStatusIds.Sheltron,
         ShieldStatusIds.HolySheltron,
         ShieldStatusIds.Bloodwhetting,
-        ShieldStatusIds.StemTheFlow,
+        ShieldStatusIds.StemTheTide,
         ShieldStatusIds.TheBlackestNight,
         ShieldStatusIds.HeartOfCorundum,
     };
@@ -239,7 +239,7 @@ public sealed class ShieldTrackingService : IShieldTrackingService
 
             ShieldStatusIds.TheBlackestNight => (int)(maxHp * 0.25f),
             ShieldStatusIds.Bloodwhetting => (int)(maxHp * 0.04f),
-            ShieldStatusIds.StemTheFlow => (int)(maxHp * 0.04f),
+            ShieldStatusIds.StemTheTide => (int)(maxHp * 0.04f),
             ShieldStatusIds.Sheltron => (int)(maxHp * 0.10f),
             ShieldStatusIds.HolySheltron => (int)(maxHp * 0.15f),
             ShieldStatusIds.HeartOfCorundum => (int)(maxHp * 0.10f),

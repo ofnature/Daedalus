@@ -211,7 +211,7 @@ public sealed class MitigationModule : IHephaestusModule
         var castTimeMs = (int)remainingCastTime;
         var targetId = target.EntityId;
 
-        if (level >= RoleActions.Interject.MinLevel)
+        if (level >= RoleActions.Interject.MinLevel && context.ActionService.IsActionReady(RoleActions.Interject.ActionId))
         {
             if (coordConfig.EnableInterruptCoordination)
             {
@@ -231,8 +231,10 @@ public sealed class MitigationModule : IHephaestusModule
                     context.Debug.PlannedAction = RoleActions.Interject.Name;
                     context.Debug.MitigationState = "Interrupted cast";
                 });
+            return;
         }
-        else if (level >= RoleActions.LowBlow.MinLevel)
+
+        if (level >= RoleActions.LowBlow.MinLevel && context.ActionService.IsActionReady(RoleActions.LowBlow.ActionId))
         {
             if (coordConfig.EnableInterruptCoordination)
             {

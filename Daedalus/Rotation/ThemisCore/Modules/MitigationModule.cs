@@ -127,7 +127,7 @@ public sealed class MitigationModule : IThemisModule
     private void TryPushInterrupt(IThemisContext context, RotationScheduler scheduler)
     {
         var player = context.Player;
-        if (player.Level < 18) return;
+        if (player.Level < RoleActions.LowBlow.MinLevel) return;
 
         var target = context.CurrentTarget;
         if (target == null) return;
@@ -154,6 +154,7 @@ public sealed class MitigationModule : IThemisModule
         var targetName = target.Name?.TextValue;
 
         if (context.Configuration.Tank.EnableInterject &&
+            player.Level >= RoleActions.Interject.MinLevel &&
             context.ActionService.IsActionReady(RoleActions.Interject.ActionId))
         {
             if (coordConfig.EnableInterruptCoordination)

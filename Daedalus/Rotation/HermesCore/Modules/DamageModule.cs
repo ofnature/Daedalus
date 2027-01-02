@@ -333,7 +333,12 @@ public sealed class DamageModule : IHermesModule
 
         var aoeThreshold = context.Configuration.Ninja.AoEMinTargets;
         var suppressAoE = HermesBurstPrepHelper.ShouldSuppressAoE(context, enemyCount, aoeThreshold);
-        var useAoe = !suppressAoE && enemyCount >= aoeThreshold && level >= NINActions.DeathBlossom.MinLevel;
+        // Once Death Blossom has fired, Hakke Mujinsatsu (if learned) follows whatever the count.
+        var inAoeCombo = context.Configuration.Ninja.EnableAoERotation
+                         && context.ComboStep == 1 && context.LastComboAction == NINActions.DeathBlossom.ActionId
+                         && Daedalus.Services.Action.ActionAvailability.MeetsLevelAndLearned(level, context.ActionService, NINActions.HakkeMujinsatsu);
+        var useAoe = level >= NINActions.DeathBlossom.MinLevel
+                     && (inAoeCombo || (!suppressAoE && enemyCount >= aoeThreshold));
         if (useAoe) TryPushAoeCombo(context, scheduler, target, enemyCount);
         else TryPushSingleTargetCombo(context, scheduler, target);
     }

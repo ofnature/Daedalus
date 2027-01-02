@@ -197,14 +197,14 @@ public sealed class GeneralSection
                 config.Nav.BmrRangedStandDistance = ConfigUIHelpers.FloatSlider(
                     "Ranged Stand Distance (yalms)", config.Nav.BmrRangedStandDistance, 8f, 24f, "%.0f",
                     "How far healers, ranged and casters stand from the target. 15y is inside cast range but out "
-                    + "of most melee and AoE. Melee always hug (2.6y).", save);
+                    + "of most melee and AoE. Melee always hug (2.6y).", save, setter: v => config.Nav.BmrRangedStandDistance = v);
 
                 config.Nav.BmrRangedMinDistance = ConfigUIHelpers.FloatSlider(
                     "Ranged Min Distance (yalms)", config.Nav.BmrRangedMinDistance, 0f,
                     Daedalus.Services.Positional.Navigation.BmrAiConfigPolicy.MaxRangedMinDistance, "%.0f",
                     "How far healers, ranged and casters keep OFF the target's hitbox. Without a floor BMR's band "
                     + "starts at the hitbox, so a caster pushed under the boss stays there and micro-adjusts "
-                    + "instead of casting. Melee always keep none. Default 1y.", save);
+                    + "instead of casting. Melee always keep none. Default 1y.", save, setter: v => config.Nav.BmrRangedMinDistance = v);
             }
         }
 

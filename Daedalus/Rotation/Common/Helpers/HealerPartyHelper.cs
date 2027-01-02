@@ -33,7 +33,7 @@ public abstract class HealerPartyHelper : BasePartyHelper, ISpikeTargetSource
     protected const ushort RaiseStatusId = 148;
 
     /// <summary>Post-raise invulnerability status; healing its wearer is wasted.</summary>
-    protected const ushort TranscendentStatusId = 2656;
+    protected const ushort TranscendentStatusId = 418;
 
     /// <summary>
     /// Statuses that make a single-target oGCD heal (Benediction, Tetragrammaton, Lustrate,

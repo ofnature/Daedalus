@@ -561,9 +561,13 @@ public sealed unsafe class CombatEventService : ICombatEventService, IDisposable
                 OnLocalActionOnTarget?.Invoke(header->ActionId, targetId, outcome);
             }
 
-            if (totalDelta != 0 && shadowHp.TryGetValue(targetId, out var current))
+            // Overheal is measured against the HP before this effect.
+            uint? hpBeforeEffect = shadowHp.TryGetValue(targetId, out var current) ? current.Hp : null;
+            if (totalDelta != 0 && hpBeforeEffect is { } before)
             {
-                var newHp = (uint)Math.Max(0, (int)current.Hp + totalDelta);
+                var newHp = (uint)Math.Max(0, (int)before + totalDelta);
+                if (objectTable.SearchById(targetId) is Dalamud.Game.ClientState.Objects.Types.ICharacter { MaxHp: > 0 } hit)
+                    newHp = Math.Min(newHp, hit.MaxHp);
                 shadowHp[targetId] = (newHp, DateTime.UtcNow);
             }
 
@@ -587,7 +591,7 @@ public sealed unsafe class CombatEventService : ICombatEventService, IDisposable
                     is Dalamud.Game.ClientState.Objects.Types.ICharacter healTarget
                     && healTarget.MaxHp > 0)
                 {
-                    var shadow = GetShadowHp(targetId, healTarget.CurrentHp);
+                    var shadow = hpBeforeEffect ?? healTarget.CurrentHp;
                     parserOverheal = Math.Max(0, totalHeal - (int)(healTarget.MaxHp - shadow));
                 }
 
@@ -620,7 +624,7 @@ public sealed unsafe class CombatEventService : ICombatEventService, IDisposable
                 var overhealAmount = 0;
                 if (targetMaxHp > 0)
                 {
-                    var shadowHpValue = GetShadowHp(targetId, targetCurrentHp);
+                    var shadowHpValue = hpBeforeEffect ?? targetCurrentHp;
                     var missingHp = (int)(targetMaxHp - shadowHpValue);
                     overhealAmount = Math.Max(0, totalHeal - missingHp);
                 }

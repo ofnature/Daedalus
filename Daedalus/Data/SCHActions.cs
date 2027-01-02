@@ -673,7 +673,7 @@ public static class SCHActions
         Radius = 30f,
         MpCost = 0,
         HealPotency = 100, // Party-wide regen
-        AppliedStatusId = 3963, // Seraphism buff
+        AppliedStatusId = SeraphismStatusId,
         AppliedStatusDuration = 20f
     };
 

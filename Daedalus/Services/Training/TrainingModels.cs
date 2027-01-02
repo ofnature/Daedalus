@@ -531,6 +531,7 @@ public static class NinConcepts
         NinkiGauge, Kazematoi, MudraSystem, Huton, Suiton, NinjutsuWeaving,
         KunaisBane, TenChiJin, Kassatsu, MugDokumori, Bunshin,
         ComboBasics, Positionals, TrueNorthUsage, KazematoiManagement,
+        DreamWithinADream,
         RaijuProcs, PhantomKamaitachi, TenriJindo,
         Bhavacakra, Meisui, NinkiPooling,
         AoeCombo, AoeNinjutsu,

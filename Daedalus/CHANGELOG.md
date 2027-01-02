@@ -3,6 +3,37 @@
 All notable changes to Daedalus will be documented in this file.
 
 <!-- LATEST-START -->
+## v0.1.148 — 2027-01-02
+
+### Tanks — interrupts
+- **Dark Knight now interrupts with party coordination off.** That is the default setting, and with it Interject and
+  Low Blow never went out.
+- **Warrior, Dark Knight and Paladin use Low Blow from level 12** instead of waiting for Interject at 18.
+- **Gunbreaker falls back to Low Blow** when Interject is on cooldown.
+
+### All jobs — AoE combos finish when the pack thins out
+- **Warrior, Gunbreaker, Viper, Ninja, Dancer and Dragoon now finish an AoE combo they have started**, even if enemies
+  die in the middle of it. Before, the finisher was dropped.
+
+### Healers — raised and stunned party members
+- **Healers no longer skip a stunned party member**, and no longer spend heals on someone who was just raised and is
+  still immune.
+
+### Party coordination
+- **Dark Missionary and Heart of Light are now coordinated** like the other party mitigations.
+- **Warriors are no longer counted as shielded** just for having Surging Tempest up.
+
+### Settings and windows
+- **Nine sliders now save the value you set**, including vNav Flex, the ranged stand distances, the ether and potion
+  thresholds and the Sheltron overcap. They used to save the previous value.
+- **The Occult Cure II and Deep Freeze HP sliders work again** instead of snapping to their minimum.
+- **Overheal is no longer overstated** in the parser and analytics.
+- **Training quiz suggestions open the right lesson**, and Dream Within a Dream counts toward Ninja progress.
+- **Boss timeline predictions reset between pulls.**
+- **A failed FFLogs character lookup waits a minute before trying again** instead of retrying nonstop.
+
+<!-- LATEST-END -->
+
 ## v0.1.147 — 2027-01-02
 
 ### All jobs — GCD timing
@@ -23,8 +54,6 @@ All notable changes to Daedalus will be documented in this file.
 - **The pot coffer hunt readout and its map are gone from the Debug window (Duty tab).** The coffer finder is being
   rebuilt in Mercury, where it narrows the FATE's known coffer spots with each Magical Elixir hint, as it already does
   for the Eureka bunnies. The pot FATE timers in the Occult window stay.
-
-<!-- LATEST-END -->
 
 ## v0.1.146 — 2027-01-02
 

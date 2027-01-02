@@ -145,6 +145,76 @@ public sealed class HermesComboFallbackTests
         Assert.DoesNotContain(gcd, c => c.Behavior == HermesAbilities.DeathBlossom);
     }
 
+    [Fact]
+    public void CollectCandidates_AfterDeathBlossom_SingleEnemy_FinishesWithHakkeMujinsatsu()
+    {
+        var actionService = MockBuilders.CreateMockActionService();
+        var scheduler = SchedulerFactory.CreateForTest(actionService: actionService);
+        var context = HermesTestContext.Create(
+            actionService: actionService, targetingService: BuildTargeting(), level: 100, ninki: 0, kazematoi: 2,
+            comboStep: 1, lastComboAction: NINActions.DeathBlossom.ActionId, comboTimeRemaining: 30f,
+            hasRaijuReady: false, hasPhantomKamaitachiReady: false);
+
+        _module.CollectCandidates(context, scheduler, isMoving: false);
+
+        var gcd = scheduler.InspectGcdQueue();
+        Assert.Contains(gcd, c => c.Behavior == HermesAbilities.HakkeMujinsatsu);
+        Assert.DoesNotContain(gcd, c => c.Behavior == HermesAbilities.GustSlash);
+    }
+
+    [Fact]
+    public void CollectCandidates_AfterDeathBlossom_BelowHakkeMujinsatsu_SingleEnemy_ReturnsToSingleTarget()
+    {
+        var actionService = MockBuilders.CreateMockActionService();
+        var scheduler = SchedulerFactory.CreateForTest(actionService: actionService);
+        var context = HermesTestContext.Create(
+            actionService: actionService, targetingService: BuildTargeting(), level: 45, ninki: 0, kazematoi: 2,
+            comboStep: 1, lastComboAction: NINActions.DeathBlossom.ActionId, comboTimeRemaining: 30f,
+            hasRaijuReady: false, hasPhantomKamaitachiReady: false);
+
+        _module.CollectCandidates(context, scheduler, isMoving: false);
+
+        var gcd = scheduler.InspectGcdQueue();
+        Assert.Contains(gcd, c => c.Behavior == HermesAbilities.SpinningEdge);
+        Assert.DoesNotContain(gcd, c => c.Behavior == HermesAbilities.DeathBlossom);
+        Assert.DoesNotContain(gcd, c => c.Behavior == HermesAbilities.HakkeMujinsatsu);
+    }
+
+    [Fact]
+    public void CollectCandidates_AfterDeathBlossom_AoEDisabled_ReturnsToSingleTarget()
+    {
+        var actionService = MockBuilders.CreateMockActionService();
+        var scheduler = SchedulerFactory.CreateForTest(actionService: actionService);
+        var config = HermesTestContext.CreateDefaultNinjaConfiguration();
+        config.Ninja.EnableAoERotation = false;
+        var context = HermesTestContext.Create(
+            config: config, actionService: actionService, targetingService: BuildTargeting(), level: 100, ninki: 0, kazematoi: 2,
+            comboStep: 1, lastComboAction: NINActions.DeathBlossom.ActionId, comboTimeRemaining: 30f,
+            hasRaijuReady: false, hasPhantomKamaitachiReady: false);
+
+        _module.CollectCandidates(context, scheduler, isMoving: false);
+
+        var gcd = scheduler.InspectGcdQueue();
+        Assert.Contains(gcd, c => c.Behavior == HermesAbilities.SpinningEdge);
+        Assert.DoesNotContain(gcd, c => c.Behavior == HermesAbilities.DeathBlossom);
+        Assert.DoesNotContain(gcd, c => c.Behavior == HermesAbilities.HakkeMujinsatsu);
+    }
+
+    [Fact]
+    public void CollectCandidates_AfterSpinningEdge_SingleEnemy_ContinuesWithGustSlash()
+    {
+        var actionService = MockBuilders.CreateMockActionService();
+        var scheduler = SchedulerFactory.CreateForTest(actionService: actionService);
+        var context = HermesTestContext.Create(
+            actionService: actionService, targetingService: BuildTargeting(), level: 100, ninki: 0, kazematoi: 2,
+            comboStep: 1, lastComboAction: NINActions.SpinningEdge.ActionId, comboTimeRemaining: 30f,
+            hasRaijuReady: false, hasPhantomKamaitachiReady: false);
+
+        _module.CollectCandidates(context, scheduler, isMoving: false);
+
+        Assert.Contains(scheduler.InspectGcdQueue(), c => c.Behavior == HermesAbilities.GustSlash);
+    }
+
     private static (RotationScheduler Scheduler, IHermesContext Context) CreateComboStep2Context(int kazematoi)
     {
         var targeting = BuildTargeting();

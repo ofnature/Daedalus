@@ -66,7 +66,7 @@ public sealed class ConsumablesSection
                 config.Consumables.EtherMpThreshold,
                 5f, 60f,
                 "Drink when MP falls below this. Kept under the Lucid Dreaming threshold (70%) so the free cooldown is always tried first and an item is only spent when MP keeps sliding.",
-                save);
+                save, setter: v => config.Consumables.EtherMpThreshold = v);
 
             ConfigUIHelpers.Toggle(
                 "Warn when ethers run low",
@@ -96,7 +96,7 @@ public sealed class ConsumablesSection
                 config.Consumables.DeepDungeonPotionHpThreshold,
                 10f, 90f,
                 "Drink when HP falls below this. The potion is a 30-second regen, not a burst heal, so it helps most when drunk early.",
-                save);
+                save, setter: v => config.Consumables.DeepDungeonPotionHpThreshold = v);
 
             ConfigUIHelpers.EndIndent();
         }

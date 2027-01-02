@@ -90,7 +90,14 @@ public sealed class DamageModule : IZeusModule
         var pack = EnemyPackDebugHelper.Count(context.TargetingService, 5f, player);
         EnemyPackDebugHelper.Apply(context.Debug, pack);
         var enemyCount = aoeEnabled ? pack.AoeRange : 0;
-        var useAoE = aoeEnabled && pack.AoeRange >= aoeThreshold;
+        // Once Doom Spike (or Draconian Fury) has fired, the AoE chain is finished whatever the count, if the next step is learned.
+        var last = context.LastComboAction;
+        var nextAoeStep = last == DRGActions.SonicThrust.ActionId ? DRGActions.CoerthanTorment
+            : last == DRGActions.DoomSpike.ActionId || last == DRGActions.DraconianFury.ActionId ? DRGActions.SonicThrust
+            : null;
+        var inAoeCombo = context.ComboTimeRemaining > 0 && nextAoeStep != null
+                         && Daedalus.Services.Action.ActionAvailability.MeetsLevelAndLearned(player.Level, context.ActionService, nextAoeStep);
+        var useAoE = aoeEnabled && (inAoeCombo || pack.AoeRange >= aoeThreshold);
 
         TryPushFeint(context, scheduler, target);
         TryPushSecondWind(context, scheduler);
