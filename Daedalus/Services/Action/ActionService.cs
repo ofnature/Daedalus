@@ -85,11 +85,9 @@ public sealed unsafe class ActionService : IActionService
     // Guard so modules can't spam UseAction every frame while GcdRemaining stays at 0
     // after a successful submit but before recast group 57 activates.
     private bool _gcdSubmittedThisCycle;
-    // Latches the one-time queue-window release of the submit guard per GCD cycle. Without it the
-    // still-active (near-complete) outgoing recast keeps re-satisfying HasCompletedSubmittedRecast
-    // every frame, re-clearing the guard and letting ExecuteGcd re-submit the same GCD every frame
-    // for the whole ~0.5s queue window (observed as melee skill spam, e.g. 17x Spinning Edge).
-    private bool _queueWindowReleasedThisCycle;
+    // Recast-cycle bookkeeping: whether the submitted GCD's recast was seen, its peaks, and the
+    // once-per-cycle queue-window release latch (see GcdRecastCycleTracker).
+    private readonly GcdRecastCycleTracker _recastCycle = new();
     // Last adjusted GCD dispatch id accepted this recast-group-57 cycle. Cleared on rollover so the
     // next cycle can fire the same action again, but blocks duplicate UseAction for the same GCD
     // (e.g. Phlegma III / Eukrasian Dosis III double-feed) if the submit guard flaps mid queue window.
@@ -101,10 +99,6 @@ public sealed unsafe class ActionService : IActionService
     // Floor for charge-based GCDs (Phlegma, etc.): block a second submit until one full GCD
     // window has elapsed. Covers sub-second double-feed when burst/queue latches flap.
     private DateTime _lastChargeBasedGcdSubmitUtc = DateTime.MinValue;
-    private bool _recastGroupWasActive;
-    private bool _gcdRecastSeenSinceSubmit;
-    private float _peakRecastElapsedSinceSubmit;
-    private float _peakRecastTotalSinceSubmit;
     private DateTime _nextGcdAttemptAllowed = DateTime.MinValue;
     // Last GCD submitted via UseAction this cycle (adjusted id + target). Used to query the real
     // GetActionStatus(id, target) reason and trigger a face-the-target recovery when a submit is
@@ -114,7 +108,6 @@ public sealed unsafe class ActionService : IActionService
     // FFXIV GetActionStatus LogMessage code: target not within the facing cone.
     private const uint StatusNotFacing = 566;
 
-    private const float MinRecastCompletionRatio = 0.85f;
     private const double UncommittedSubmitStaleSeconds = 0.5;
     private const double PartialRecastStaleSeconds = 1.5;
     private const double FailedSubmitBackoffSeconds = 0.1;
@@ -311,43 +304,33 @@ public sealed unsafe class ActionService : IActionService
         var recastDetail = actionManager->GetRecastGroupDetail(57);
         var recastActive = recastDetail is not null && recastDetail->IsActive;
 
-        if (recastActive && _gcdSubmittedThisCycle && recastDetail is not null)
-        {
-            _gcdRecastSeenSinceSubmit = true;
+        // Recast group 57 started a new cycle, either by going idle or by restarting on the same frame the
+        // queued GCD fired. Either way: re-arm the per-cycle release latch and reset the peak trackers. The
+        // submit guard intentionally carries the "next GCD already queued" state into the new cycle; it is
+        // released again at ~85%, or recovered by the stale-guard timeouts below if the queued action never
+        // committed. Then, once the current GCD is far enough along, release the guard ONCE so the queue
+        // window can submit the next GCD.
+        var transition = _recastCycle.Observe(
+            recastActive,
+            recastActive ? recastDetail->Elapsed : 0f,
+            recastActive ? recastDetail->Total : 0f,
+            _gcdSubmittedThisCycle,
+            out var releaseGuard);
+
+        if (recastActive && _gcdSubmittedThisCycle)
             _readyUncommittedSinceUtc = DateTime.MinValue;
-            if (recastDetail->Elapsed > _peakRecastElapsedSinceSubmit)
-                _peakRecastElapsedSinceSubmit = recastDetail->Elapsed;
-            if (recastDetail->Total > _peakRecastTotalSinceSubmit)
-                _peakRecastTotalSinceSubmit = recastDetail->Total;
-        }
 
-        // Current GCD far enough along — release the guard ONCE so the queue window can submit the
-        // next GCD. The per-cycle latch is critical: after a release+submit resets the peak trackers,
-        // the next frame repopulates them from the still-active (~99% complete) outgoing recast, which
-        // would otherwise re-satisfy the 85% threshold and re-clear the guard every frame.
-        if (_gcdSubmittedThisCycle && recastActive && !_queueWindowReleasedThisCycle
-            && HasCompletedSubmittedRecast())
-        {
+        if (releaseGuard)
             _gcdSubmittedThisCycle = false;
-            _queueWindowReleasedThisCycle = true;
-        }
 
-        // Recast group 57 rolled over: the queued GCD has begun its own recast (or the queue emptied).
-        // Re-arm the per-cycle release latch and reset the peak trackers. The submit guard intentionally
-        // carries the "next GCD already queued" state into the new cycle; it is released again at ~85%,
-        // or recovered by the stale-guard timeouts below if the queued action never committed.
-        if (_recastGroupWasActive && !recastActive)
+        if (transition != GcdRecastTransition.None)
         {
-            _queueWindowReleasedThisCycle = false;
             if (!_gcdSubmittedThisCycle
                 && (DateTime.UtcNow - _lastExecuteTime).TotalSeconds > 0.5)
             {
                 _blockedRepeatGcdDispatchId = 0;
             }
             _lastChargeBasedGcdSubmitUtc = DateTime.MinValue;
-            _peakRecastElapsedSinceSubmit = 0;
-            _peakRecastTotalSinceSubmit = 0;
-            _gcdRecastSeenSinceSubmit = false;
         }
 
         var secondsSinceSubmit = (DateTime.UtcNow - _lastExecuteTime).TotalSeconds;
@@ -362,7 +345,7 @@ public sealed unsafe class ActionService : IActionService
         // (the next GCD's recast activates within a frame, so secondsSinceSubmit stays tiny there).
         // Cast submits get the longer commit grace on top — the queue submit happens ~0.4s before
         // rollover and the cast start needs a server round-trip, so 0.5s-from-submit false-tripped.
-        if (_gcdSubmittedThisCycle && (!_gcdRecastSeenSinceSubmit || !recastActive)
+        if (_gcdSubmittedThisCycle && (!_recastCycle.RecastSeenSinceSubmit || !recastActive)
             && secondsSinceSubmit > UncommittedSubmitStaleSeconds
                                     + (_lastSubmittedIsCast ? CastCommitGraceSeconds : 0d))
         {
@@ -372,14 +355,12 @@ public sealed unsafe class ActionService : IActionService
         }
 
         // Stale guard: recast blip without a full roll (guard would otherwise stay latched indefinitely).
-        if (_gcdSubmittedThisCycle && _gcdRecastSeenSinceSubmit && !HasCompletedSubmittedRecast()
+        if (_gcdSubmittedThisCycle && _recastCycle.RecastSeenSinceSubmit && !_recastCycle.HasCompletedSubmittedRecast
             && secondsSinceSubmit > PartialRecastStaleSeconds)
         {
             _gcdSubmittedThisCycle = false;
             _nextGcdAttemptAllowed = DateTime.UtcNow.AddSeconds(FailedSubmitBackoffSeconds);
         }
-
-        _recastGroupWasActive = recastActive;
 
         _lastAnimationLock = actionManager->AnimationLock;
 
@@ -438,7 +419,7 @@ public sealed unsafe class ActionService : IActionService
             // recast within 1-2 frames of rollover, so Ready+uncommitted past the grace means the game
             // dropped the queued action at fire time. The old path waited for the 0.5s-from-submit stale
             // guard, costing up to 0.6s of dead GCD per drop on knockback-heavy bosses.
-            var submitUncommitted = _gcdSubmittedThisCycle && !_gcdRecastSeenSinceSubmit;
+            var submitUncommitted = _gcdSubmittedThisCycle && !_recastCycle.RecastSeenSinceSubmit;
             if (submitUncommitted)
             {
                 if (_readyUncommittedSinceUtc == DateTime.MinValue)
@@ -578,10 +559,8 @@ public sealed unsafe class ActionService : IActionService
             _lastSubmittedIsCast = action.CastTime > 0f;
             _blockedRepeatGcdDispatchId = dispatchId;
             RecordChargeBasedGcdSubmit(dispatchId);
-            _gcdRecastSeenSinceSubmit = false;
+            _recastCycle.OnSubmit();
             _readyUncommittedSinceUtc = DateTime.MinValue;
-            _peakRecastElapsedSinceSubmit = 0;
-            _peakRecastTotalSinceSubmit = 0;
 
             _lastExecutedAction = action;
             _lastExecuteTime = DateTime.UtcNow;
@@ -592,7 +571,7 @@ public sealed unsafe class ActionService : IActionService
             // BUT if the pending cast's recast already started rolling, that cast REALLY fired —
             // flush it before arming the next, or it logs under the next submit's name (field:
             // Toad Oil showed as "Bristle" because Bristle's queue submit overwrote the slot).
-            if (_hasPendingGcdLog && _gcdRecastSeenSinceSubmit)
+            if (_hasPendingGcdLog && _recastCycle.RecastSeenSinceSubmit)
                 FlushPendingGcdLog();
             _pendingGcdLogActionId = action.ActionId;
             _pendingGcdLogTargetId = targetId;
@@ -739,10 +718,8 @@ public sealed unsafe class ActionService : IActionService
             _lastSubmittedIsCast = action.CastTime > 0f;
             _blockedRepeatGcdDispatchId = actionManager->GetAdjustedActionId(rawDispatchId);
             RecordChargeBasedGcdSubmit(rawDispatchId);
-            _gcdRecastSeenSinceSubmit = false;
+            _recastCycle.OnSubmit();
             _readyUncommittedSinceUtc = DateTime.MinValue;
-            _peakRecastElapsedSinceSubmit = 0;
-            _peakRecastTotalSinceSubmit = 0;
 
             _lastExecutedAction = action;
             _lastExecuteTime = DateTime.UtcNow;
@@ -1128,7 +1105,7 @@ public sealed unsafe class ActionService : IActionService
             // lines survived the cast-grace fix, so the false-report mechanism (if that's what
             // they are) needs the engine state AT REPORT TIME to pin down.
             var sinceSubmit = (DateTime.UtcNow - _lastExecuteTime).TotalSeconds;
-            return $" [state: {DebugStateProbe()}, gcd {GcdRemaining:F2}, seen {(_gcdRecastSeenSinceSubmit ? "y" : "n")}, " +
+            return $" [state: {DebugStateProbe()}, gcd {GcdRemaining:F2}, seen {(_recastCycle.RecastSeenSinceSubmit ? "y" : "n")}, " +
                    $"cast {(_lastSubmittedIsCast ? "y" : "n")}, sinceSubmit {sinceSubmit:F2}s]";
         }
         catch { return string.Empty; }
@@ -1452,11 +1429,6 @@ public sealed unsafe class ActionService : IActionService
     {
         return ActionManager.GetMaxCharges(actionId, level);
     }
-
-    private bool HasCompletedSubmittedRecast()
-        => _gcdRecastSeenSinceSubmit
-           && _peakRecastTotalSinceSubmit > 0f
-           && _peakRecastElapsedSinceSubmit >= _peakRecastTotalSinceSubmit * MinRecastCompletionRatio;
 
     private bool IsChargeBasedGcdSubmitBlocked()
         => ChargeGcdSubmitGuard.ShouldBlock(_lastChargeBasedGcdSubmitUtc, _lastKnownGcdTotal, DateTime.UtcNow);
