@@ -6,7 +6,6 @@ using Dalamud.Plugin.Services;
 using Moq;
 using Daedalus.Rotation.Common.Helpers;
 using Daedalus.Tests.Mocks;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.Common.Helpers;
 

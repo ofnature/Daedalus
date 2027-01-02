@@ -4,7 +4,6 @@ using Daedalus.Models.Action;
 using Daedalus.Rotation.AsclepiusCore.Modules;
 using Daedalus.Tests.Mocks;
 using Daedalus.Tests.Rotation.Common.Scheduling;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.AsclepiusCore.Modules;
 

@@ -4,11 +4,9 @@ using Daedalus.Data;
 using Daedalus.Models.Action;
 using Daedalus.Rotation.AstraeaCore.Modules;
 using Daedalus.Rotation.AstraeaCore.Modules.Healing;
-using Daedalus.Services.Targeting;
 using Daedalus.Tests.Mocks;
 using Daedalus.Tests.Rotation.Common.Scheduling;
 using Moq;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.AstraeaCore;
 

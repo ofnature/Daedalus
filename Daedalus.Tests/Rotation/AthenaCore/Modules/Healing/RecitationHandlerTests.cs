@@ -1,10 +1,8 @@
-using Moq;
 using Daedalus.Config;
 using Daedalus.Data;
 using Daedalus.Rotation.AthenaCore.Modules.Healing;
 using Daedalus.Tests.Mocks;
 using Daedalus.Tests.Rotation.Common.Scheduling;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.AthenaCore.Modules.Healing;
 

@@ -1,5 +1,4 @@
 using Daedalus.Models;
-using Xunit;
 
 namespace Daedalus.Tests.Models;
 

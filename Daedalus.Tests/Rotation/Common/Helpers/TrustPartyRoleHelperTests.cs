@@ -1,5 +1,4 @@
 using Moq;
-using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Game.ClientState.Objects.Types;
 using Dalamud.Game.Text.SeStringHandling;
 using Dalamud.Game.Text.SeStringHandling.Payloads;
@@ -7,7 +6,6 @@ using Dalamud.Plugin.Services;
 using Daedalus.Data;
 using Daedalus.Rotation.Common.Helpers;
 using Daedalus.Tests.Mocks;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.Common.Helpers;
 

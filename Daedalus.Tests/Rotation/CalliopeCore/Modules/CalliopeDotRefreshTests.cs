@@ -1,11 +1,9 @@
 using Dalamud.Game.ClientState.Objects.Types;
 using Moq;
-using Daedalus.Data;
 using Daedalus.Rotation.CalliopeCore.Abilities;
 using Daedalus.Rotation.CalliopeCore.Modules;
 using Daedalus.Tests.Mocks;
 using Daedalus.Tests.Rotation.Common.Scheduling;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.CalliopeCore.Modules;
 

@@ -1,10 +1,7 @@
-using System.Linq;
 using Daedalus.Rotation.AresCore.Abilities;
 using Daedalus.Rotation.AresCore.Modules;
 using Daedalus.Rotation.Common.Scheduling;
-using Daedalus.Tests.Rotation.AresCore;
 using Daedalus.Tests.Rotation.Common.Scheduling;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.AresCore.Modules;
 

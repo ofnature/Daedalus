@@ -1,6 +1,5 @@
 using Daedalus.Config;
 using Daedalus.Services.Healing;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Healing;
 

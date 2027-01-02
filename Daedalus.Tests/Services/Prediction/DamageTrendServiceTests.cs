@@ -1,7 +1,5 @@
-using System.Collections.Generic;
 using Moq;
 using Daedalus.Services.Prediction;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Prediction;
 

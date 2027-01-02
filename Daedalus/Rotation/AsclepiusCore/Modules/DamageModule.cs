@@ -1,5 +1,4 @@
 using System;
-using Dalamud.Game.ClientState.Objects.Types;
 using Daedalus.Config;
 using Daedalus.Data;
 using Daedalus.Models.Action;

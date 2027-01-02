@@ -1,6 +1,5 @@
 using System.Numerics;
 using Daedalus.Rotation.Roleplay;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.Roleplay;
 

@@ -5,8 +5,6 @@ using Daedalus.Rotation.ThanatosCore.Modules;
 using Daedalus.Services.Action;
 using Daedalus.Tests.Mocks;
 using Daedalus.Tests.Rotation.Common.Scheduling;
-using Daedalus.Tests.Rotation.ThanatosCore;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.ThanatosCore.Modules;
 

@@ -1,8 +1,6 @@
-using System.IO;
 using System.Numerics;
 using Daedalus.Config;
 using Daedalus.Services.Targeting;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Targeting;
 

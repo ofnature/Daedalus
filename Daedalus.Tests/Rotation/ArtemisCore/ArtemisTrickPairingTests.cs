@@ -1,9 +1,6 @@
-using System;
-using System.Linq;
 using Daedalus.Data;
 using Daedalus.Rotation.ArtemisCore.Helpers;
 using Daedalus.Rotation.ArtemisCore.Modules;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.ArtemisCore;
 

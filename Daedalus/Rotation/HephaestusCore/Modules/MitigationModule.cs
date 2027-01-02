@@ -6,9 +6,7 @@ using Daedalus.Rotation.Common.RoleActionHelpers;
 using Daedalus.Rotation.Common.Scheduling;
 using Daedalus.Rotation.HephaestusCore.Abilities;
 using Daedalus.Rotation.HephaestusCore.Context;
-using Daedalus.Services.Party;
 using Daedalus.Services.Training;
-using Daedalus.Timeline;
 
 namespace Daedalus.Rotation.HephaestusCore.Modules;
 

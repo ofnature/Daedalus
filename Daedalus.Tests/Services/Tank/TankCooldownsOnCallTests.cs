@@ -1,7 +1,6 @@
 using Daedalus.Config;
 using Daedalus.Services.Combat;
 using Daedalus.Services.Tank;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Tank;
 

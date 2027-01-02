@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Daedalus.Config.DPS;
 
 namespace Daedalus.Config;
 

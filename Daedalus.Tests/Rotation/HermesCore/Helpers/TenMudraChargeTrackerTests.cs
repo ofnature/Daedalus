@@ -2,7 +2,6 @@ using Moq;
 using Daedalus.Data;
 using Daedalus.Rotation.HermesCore.Helpers;
 using Daedalus.Services.Action;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.HermesCore.Helpers;
 

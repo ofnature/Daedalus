@@ -1,6 +1,5 @@
 using System;
 using Dalamud.Bindings.ImGui;
-using Daedalus.Config;
 using Daedalus.Data;
 using Daedalus.Localization;
 

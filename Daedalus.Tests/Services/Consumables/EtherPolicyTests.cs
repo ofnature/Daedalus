@@ -1,8 +1,5 @@
-using System.Collections.Generic;
-using System.Linq;
 using Daedalus.Data;
 using Daedalus.Services.Consumables;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Consumables;
 

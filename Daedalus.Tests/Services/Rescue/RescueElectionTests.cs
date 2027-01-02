@@ -1,5 +1,4 @@
 using Daedalus.Services.Rescue;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Rescue;
 

@@ -1,6 +1,5 @@
 using Daedalus.Data;
 using Daedalus.Rotation.HermesCore.Helpers;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.HermesCore.Helpers;
 

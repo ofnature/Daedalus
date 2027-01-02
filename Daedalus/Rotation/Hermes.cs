@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Generic;
-using Dalamud.Game.ClientState.JobGauge;
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Game.ClientState.Objects.Types;
-using Dalamud.Game.ClientState.Party;
 using Dalamud.Plugin.Services;
 using Daedalus.Data;
 using Daedalus.Rotation.Base;
@@ -11,7 +9,6 @@ using Daedalus.Rotation.Common;
 using Daedalus.Rotation.Common.Helpers;
 using Daedalus.Rotation.Common.Scheduling;
 using Daedalus.Rotation.HermesCore.Context;
-using Daedalus.Rotation.ApolloCore.Helpers;
 using Daedalus.Rotation.HermesCore.Helpers;
 using Daedalus.Rotation.HermesCore.Modules;
 using Daedalus.Services;

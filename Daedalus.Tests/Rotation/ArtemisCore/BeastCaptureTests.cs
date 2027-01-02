@@ -1,11 +1,7 @@
-using System;
-using System.IO;
-using System.Linq;
 using System.Numerics;
 using Daedalus.Data;
 using Daedalus.Rotation.ArtemisCore.Modules;
 using Daedalus.Services.Beastmaster;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.ArtemisCore;
 

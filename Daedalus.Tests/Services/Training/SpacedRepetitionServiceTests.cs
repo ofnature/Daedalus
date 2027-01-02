@@ -1,10 +1,7 @@
-using System;
-using System.Linq;
 using Dalamud.Plugin.Services;
 using Moq;
 using Daedalus.Config;
 using Daedalus.Services.Training;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Training;
 

@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Daedalus.Rotation.AthenaCore.Modules;
 
 namespace Daedalus.Tests.Rotation.AthenaCore.Modules;

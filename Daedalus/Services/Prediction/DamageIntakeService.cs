@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Daedalus.Timeline;
-using Daedalus.Timeline.Models;
 
 namespace Daedalus.Services.Prediction;
 

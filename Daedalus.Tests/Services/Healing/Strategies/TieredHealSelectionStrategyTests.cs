@@ -2,12 +2,10 @@ using Dalamud.Game.ClientState.Objects.Types;
 using Moq;
 using Daedalus.Config;
 using Daedalus.Data;
-using Daedalus.Services.Action;
 using Daedalus.Services.Healing;
 using Daedalus.Services.Healing.Models;
 using Daedalus.Services.Healing.Strategies;
 using Daedalus.Tests.Mocks;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Healing.Strategies;
 

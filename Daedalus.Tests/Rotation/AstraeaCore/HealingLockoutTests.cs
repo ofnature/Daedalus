@@ -1,10 +1,8 @@
-using Daedalus.Config;
 using Daedalus.Rotation.AstraeaCore.Context;
 using Daedalus.Rotation.AstraeaCore.Helpers;
 using Daedalus.Rotation.AstraeaCore.Modules;
 using Daedalus.Rotation.AstraeaCore.Modules.Healing;
 using Moq;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.AstraeaCore;
 

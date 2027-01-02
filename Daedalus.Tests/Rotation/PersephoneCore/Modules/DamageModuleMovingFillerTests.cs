@@ -8,7 +8,6 @@ using Daedalus.Rotation.PersephoneCore.Modules;
 using Daedalus.Services.Targeting;
 using Daedalus.Tests.Mocks;
 using Daedalus.Tests.Rotation.Common.Scheduling;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.PersephoneCore.Modules;
 

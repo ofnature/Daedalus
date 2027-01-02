@@ -1,8 +1,6 @@
 ﻿using System;
-using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Daedalus.Localization;
-using Daedalus.Windows;
 
 namespace Daedalus.Windows.Config.Shared;
 

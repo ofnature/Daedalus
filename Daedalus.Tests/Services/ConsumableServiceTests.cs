@@ -1,4 +1,3 @@
-using Dalamud.Game.Text;
 using Moq;
 using Daedalus.Config;
 using Daedalus.Data;
@@ -6,7 +5,6 @@ using Daedalus.Services;
 using Daedalus.Services.Consumables;
 using Daedalus.Services.Content;
 using Daedalus.Services.Pull;
-using Xunit;
 
 namespace Daedalus.Tests.Services;
 

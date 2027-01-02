@@ -4,7 +4,6 @@ using Daedalus.Rotation.PrometheusCore.Helpers;
 using Daedalus.Rotation.PrometheusCore.Modules;
 using Daedalus.Tests.Mocks;
 using Daedalus.Tests.Rotation.Common.Scheduling;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.PrometheusCore.Modules;
 

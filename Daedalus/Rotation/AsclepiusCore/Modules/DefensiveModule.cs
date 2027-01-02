@@ -1,4 +1,3 @@
-using Daedalus.Config;
 using Daedalus.Data;
 using Daedalus.Rotation.ApolloCore.Helpers;
 using Daedalus.Rotation.AsclepiusCore.Abilities;

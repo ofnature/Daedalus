@@ -1,7 +1,6 @@
 using System.Text.Json;
 using Daedalus.Config;
 using Daedalus.Data;
-using Xunit;
 
 namespace Daedalus.Tests.Config;
 

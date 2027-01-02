@@ -4,7 +4,6 @@ using Daedalus.Rotation.IrisCore.Abilities;
 using Daedalus.Rotation.IrisCore.Helpers;
 using Daedalus.Services.Action;
 using Daedalus.Tests.Mocks;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.IrisCore.Helpers;
 

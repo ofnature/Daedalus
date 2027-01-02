@@ -1,7 +1,6 @@
 using Daedalus.Models;
 using Daedalus.Services;
 using Daedalus.Tests.Mocks;
-using Xunit;
 
 namespace Daedalus.Tests.Services;
 

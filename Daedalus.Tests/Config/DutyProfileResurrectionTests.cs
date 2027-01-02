@@ -1,7 +1,5 @@
-using Daedalus;
 using Daedalus.Config;
 using Daedalus.Services.Content;
-using Xunit;
 
 namespace Daedalus.Tests.Config;
 

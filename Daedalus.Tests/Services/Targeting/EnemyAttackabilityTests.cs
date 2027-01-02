@@ -3,7 +3,6 @@ using Dalamud.Game.ClientState.Objects.Types;
 using Moq;
 using Daedalus.Compat;
 using Daedalus.Services.Targeting;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Targeting;
 

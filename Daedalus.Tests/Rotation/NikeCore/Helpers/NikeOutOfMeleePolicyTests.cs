@@ -1,6 +1,4 @@
-using System;
 using Daedalus.Rotation.NikeCore.Helpers;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.NikeCore.Helpers;
 

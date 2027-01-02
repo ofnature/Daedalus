@@ -2,18 +2,15 @@ using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Game.ClientState.Objects.Types;
 using Moq;
 using Daedalus.Config;
-using Daedalus.Data;
 using Daedalus.Rotation.ThanatosCore.Abilities;
 using Daedalus.Rotation.ThanatosCore.Context;
 using Daedalus.Rotation.ThanatosCore.Helpers;
 using Daedalus.Rotation.ThanatosCore.Modules;
-using Daedalus.Services;
 using Daedalus.Services.Party;
 using Daedalus.Services.Targeting;
 using Daedalus.Services.Training;
 using Daedalus.Tests.Mocks;
 using Daedalus.Tests.Rotation.Common.Scheduling;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.ThanatosCore.Modules;
 

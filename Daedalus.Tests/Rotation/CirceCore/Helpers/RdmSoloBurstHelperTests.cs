@@ -1,13 +1,11 @@
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using Moq;
-using Daedalus.Config;
 using Daedalus.Config.DPS;
 using Daedalus.Data;
 using Daedalus.Rotation.CirceCore.Context;
 using Daedalus.Rotation.CirceCore.Helpers;
 using Daedalus.Services;
 using Daedalus.Services.Action;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.CirceCore.Helpers;
 

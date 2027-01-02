@@ -2,7 +2,6 @@ using Daedalus.Config.DPS;
 using Daedalus.Data;
 using Daedalus.Models.Action;
 using Daedalus.Rotation.ArtemisCore.Helpers;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.ArtemisCore;
 

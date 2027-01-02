@@ -1,7 +1,6 @@
 using Daedalus.Rotation.ArtemisCore.Helpers;
 using Daedalus.Services.Targeting;
 using Moq;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.ArtemisCore;
 

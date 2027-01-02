@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using System.Numerics;
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Game.ClientState.Objects.Types;
@@ -7,7 +5,6 @@ using Dalamud.Game.ClientState.Party;
 using Dalamud.Plugin.Services;
 using Moq;
 using Daedalus.Models.Action;
-using Daedalus.Rotation.ApolloCore.Context;
 using Daedalus.Rotation.ApolloCore.Helpers;
 using Daedalus.Services;
 using Daedalus.Services.Action;

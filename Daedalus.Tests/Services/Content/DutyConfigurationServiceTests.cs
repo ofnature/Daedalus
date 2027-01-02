@@ -2,7 +2,6 @@ using Moq;
 using Daedalus.Config;
 using Daedalus.Services.Content;
 using Daedalus.Services.Targeting;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Content;
 

@@ -1,8 +1,6 @@
-using System.IO;
 using System.Text.RegularExpressions;
 using Daedalus.Config;
 using Daedalus.Rotation.Phantom;
-using Xunit;
 using C = Daedalus.Rotation.Phantom.PhantomBandRules.EtherCandidate;
 using P = Daedalus.Rotation.Phantom.PhantomBandRules.PotionCandidate;
 

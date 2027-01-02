@@ -3,7 +3,6 @@ using Daedalus.Data;
 using Daedalus.Rotation.AsclepiusCore.Modules.Healing;
 using Daedalus.Tests.Mocks;
 using Daedalus.Tests.Rotation.Common.Scheduling;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.AsclepiusCore.Modules.Healing;
 

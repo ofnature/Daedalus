@@ -1,5 +1,4 @@
 using Daedalus.Ipc;
-using Xunit;
 
 namespace Daedalus.Tests.Ipc;
 

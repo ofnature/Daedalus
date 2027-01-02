@@ -1,5 +1,4 @@
 using Daedalus.Services.Occult;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Occult;
 

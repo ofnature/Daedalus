@@ -1,5 +1,4 @@
 using Daedalus.Services.Action;
-using Daedalus.Config;
 using Daedalus.Data;
 using Daedalus.Models.Action;
 using Daedalus.Rotation.AstraeaCore.Abilities;

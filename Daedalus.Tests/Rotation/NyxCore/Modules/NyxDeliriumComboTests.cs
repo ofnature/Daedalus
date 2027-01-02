@@ -1,6 +1,5 @@
 using Daedalus.Data;
 using Daedalus.Rotation.NyxCore.Abilities;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.NyxCore.Modules;
 

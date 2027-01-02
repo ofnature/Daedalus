@@ -1,6 +1,4 @@
-using System.Threading;
 using Daedalus.Services.Diagnostics;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Diagnostics;
 

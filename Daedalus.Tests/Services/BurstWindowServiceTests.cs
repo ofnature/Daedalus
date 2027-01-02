@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using System.Reflection;
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Plugin.Services;
@@ -8,7 +6,6 @@ using Daedalus.Data;
 using Daedalus.Services;
 using Daedalus.Services.Party;
 using Daedalus.Ipc;
-using Xunit;
 
 namespace Daedalus.Tests.Services;
 

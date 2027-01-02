@@ -6,7 +6,6 @@ using Daedalus.Rotation.ZeusCore.Context;
 using Daedalus.Services;
 using Daedalus.Services.Action;
 using Daedalus.Services.Training;
-using Daedalus.Services.Party;
 
 namespace Daedalus.Rotation.ZeusCore.Modules;
 

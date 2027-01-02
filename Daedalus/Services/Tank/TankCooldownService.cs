@@ -1,7 +1,6 @@
 using System;
 using Daedalus.Config;
 using Daedalus.Timeline;
-using Daedalus.Timeline.Models;
 
 namespace Daedalus.Services.Tank;
 

@@ -6,7 +6,6 @@ using Daedalus.Rotation.ZeusCore.Abilities;
 using Daedalus.Rotation.ZeusCore.Modules;
 using Daedalus.Tests.Mocks;
 using Daedalus.Tests.Rotation.Common.Scheduling;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.ZeusCore.Modules;
 

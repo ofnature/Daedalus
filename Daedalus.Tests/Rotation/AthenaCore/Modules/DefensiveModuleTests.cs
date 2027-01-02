@@ -1,10 +1,8 @@
-using System.Collections.Generic;
 using Moq;
 using Daedalus.Data;
 using Daedalus.Models.Action;
 using Daedalus.Rotation.AthenaCore.Modules;
 using Daedalus.Tests.Mocks;
-using Daedalus.Tests.Rotation.AthenaCore;
 
 namespace Daedalus.Tests.Rotation.AthenaCore.Modules;
 

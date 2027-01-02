@@ -2,7 +2,6 @@ using Moq;
 using Daedalus.Rotation.Common;
 using Daedalus.Rotation.Common.Modules;
 using Daedalus.Services.Pull;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.Common;
 

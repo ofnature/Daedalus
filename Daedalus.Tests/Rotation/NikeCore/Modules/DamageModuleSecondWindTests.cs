@@ -7,13 +7,11 @@ using Daedalus.Rotation.NikeCore.Abilities;
 using Daedalus.Rotation.NikeCore.Context;
 using Daedalus.Rotation.NikeCore.Helpers;
 using Daedalus.Rotation.NikeCore.Modules;
-using Daedalus.Services;
 using Daedalus.Services.Party;
 using Daedalus.Services.Targeting;
 using Daedalus.Services.Training;
 using Daedalus.Tests.Mocks;
 using Daedalus.Tests.Rotation.Common.Scheduling;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.NikeCore.Modules;
 

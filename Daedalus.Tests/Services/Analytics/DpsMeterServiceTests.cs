@@ -1,4 +1,3 @@
-using System;
 using Dalamud.Game.ClientState.Objects.Enums;
 using Dalamud.Game.ClientState.Objects.Types;
 using Dalamud.Game.Text.SeStringHandling;
@@ -8,7 +7,6 @@ using Daedalus.Config;
 using Daedalus.Services;
 using Daedalus.Services.Analytics;
 using Daedalus.Windows;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Analytics;
 

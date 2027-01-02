@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
 using Daedalus.Rotation.AstraeaCore.Modules;
 
 namespace Daedalus.Tests.Rotation.AstraeaCore.Modules;

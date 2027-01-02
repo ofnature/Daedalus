@@ -9,7 +9,6 @@ using Daedalus.Rotation.Common.Scheduling;
 using Daedalus.Services.Action;
 using Daedalus.Services.Targeting;
 using Daedalus.Tests.Mocks;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.Common.Scheduling;
 

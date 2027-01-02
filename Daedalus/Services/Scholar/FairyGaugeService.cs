@@ -1,6 +1,3 @@
-using System;
-using FFXIVClientStructs.FFXIV.Client.Game;
-
 namespace Daedalus.Services.Scholar;
 
 /// <summary>Scholar Fairy Gauge, filled by Aetherflow abilities and spent by Fey Union.</summary>

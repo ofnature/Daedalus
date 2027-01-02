@@ -1,4 +1,3 @@
-using Daedalus.Rotation.Common;
 using Daedalus.Services.Consumables;
 
 namespace Daedalus.Rotation.Common.Modules;

@@ -2,7 +2,6 @@ using Daedalus.Rotation.ThemisCore.Abilities;
 using Daedalus.Rotation.ThemisCore.Modules;
 using Daedalus.Tests.Mocks;
 using Daedalus.Tests.Rotation.Common.Scheduling;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.ThemisCore;
 

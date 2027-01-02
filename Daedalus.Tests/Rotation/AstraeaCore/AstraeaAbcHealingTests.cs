@@ -1,6 +1,5 @@
 using Daedalus.Config;
 using Daedalus.Rotation.AstraeaCore.Modules.Healing;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.AstraeaCore;
 

@@ -1,6 +1,5 @@
 using System.Text;
 using Daedalus.Data;
-using Xunit;
 using Xunit.Abstractions;
 
 namespace Daedalus.Tests.Sim.Artemis;

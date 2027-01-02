@@ -3,7 +3,6 @@ using Daedalus.Rotation.NyxCore.Abilities;
 using Daedalus.Rotation.NyxCore.Modules;
 using Daedalus.Tests.Mocks;
 using Daedalus.Tests.Rotation.Common.Scheduling;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.NyxCore.Modules;
 

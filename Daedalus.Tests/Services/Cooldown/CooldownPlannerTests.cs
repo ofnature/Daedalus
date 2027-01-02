@@ -1,7 +1,6 @@
 using Moq;
 using Daedalus.Services.Cooldown;
 using Daedalus.Services.Prediction;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Cooldown;
 

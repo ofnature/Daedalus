@@ -1,13 +1,10 @@
 using Dalamud.Game.ClientState.Objects.Types;
-using Dalamud.Plugin.Services;
 using Moq;
 using Daedalus.Rotation.TerpsichoreCore.Abilities;
 using Daedalus.Rotation.TerpsichoreCore.Context;
 using Daedalus.Rotation.TerpsichoreCore.Modules;
-using Daedalus.Services.Targeting;
 using Daedalus.Tests.Mocks;
 using Daedalus.Tests.Rotation.Common.Scheduling;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.TerpsichoreCore.Modules;
 

@@ -1,8 +1,6 @@
-using System.Collections.Generic;
 using Dalamud.Plugin.Services;
 using Daedalus.Services.Network;
 using Moq;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Network;
 

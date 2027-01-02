@@ -6,7 +6,6 @@ using Daedalus.Rotation.HecateCore.Modules;
 using Daedalus.Services.Targeting;
 using Daedalus.Tests.Mocks;
 using Daedalus.Tests.Rotation.HecateCore;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation;
 

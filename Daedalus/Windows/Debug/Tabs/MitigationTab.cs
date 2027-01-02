@@ -1,6 +1,5 @@
 using Dalamud.Bindings.ImGui;
 using Daedalus.Services.Debug;
-using Daedalus.Windows.Debug;
 
 namespace Daedalus.Windows.Debug.Tabs;
 

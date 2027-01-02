@@ -1,8 +1,5 @@
-using System.Collections.Generic;
-using System.Linq;
 using System.Numerics;
 using Daedalus.Services.Targeting;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Targeting;
 

@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Globalization;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Ipc;
 using Dalamud.Plugin.Services;
@@ -104,7 +103,7 @@ public sealed class BmrAiConfigService
         float RangedMinDistance,
         bool BoundaryCampingActive = false,
         bool ForbiddenZonesLive = false,
-        /// <summary>Slot writes happen only in combat: BMR re-evaluates the idle preset and reclaiming flickers it.</summary>
+        // Slot writes happen only in combat: BMR re-evaluates the idle preset and reclaiming flickers it.
         bool InCombat = false);
 
     public bool BmrAvailable => _bmr.IsAvailable;

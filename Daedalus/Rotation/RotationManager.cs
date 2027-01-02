@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Dalamud.Game.ClientState.Objects.SubKinds;
-using Daedalus.Data;
 
 namespace Daedalus.Rotation;
 

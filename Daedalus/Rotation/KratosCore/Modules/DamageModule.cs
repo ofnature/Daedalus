@@ -1,5 +1,4 @@
 using Dalamud.Game.ClientState.Objects.Types;
-using Daedalus.Config.DPS;
 using Daedalus.Data;
 using Daedalus.Models.Action;
 using Daedalus.Rotation.ApolloCore.Helpers;
@@ -11,7 +10,6 @@ using Daedalus.Rotation.KratosCore.Context;
 using Daedalus.Rotation.KratosCore.Helpers;
 using Daedalus.Services;
 using Daedalus.Services.Action;
-using Daedalus.Services.Positional;
 using Daedalus.Services.Targeting;
 using Daedalus.Services.Training;
 

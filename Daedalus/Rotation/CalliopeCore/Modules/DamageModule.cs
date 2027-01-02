@@ -1,6 +1,5 @@
 using Dalamud.Game.ClientState.Objects.Types;
 using Daedalus.Data;
-using Daedalus.Models.Action;
 using Daedalus.Rotation.CalliopeCore.Abilities;
 using Daedalus.Rotation.CalliopeCore.Context;
 using Daedalus.Rotation.Common.Helpers;

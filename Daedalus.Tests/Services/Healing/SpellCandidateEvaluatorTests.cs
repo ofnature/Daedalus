@@ -3,7 +3,6 @@ using Daedalus.Data;
 using Daedalus.Models.Action;
 using Daedalus.Services.Action;
 using Daedalus.Services.Healing;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Healing;
 

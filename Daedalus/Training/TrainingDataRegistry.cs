@@ -6,7 +6,6 @@ using System.IO;
 using System.Reflection;
 using System.Text.Json;
 using Dalamud.Plugin.Services;
-using Daedalus.Localization;
 using Daedalus.Services.Training;
 
 public sealed class TrainingDataRegistry

@@ -2,7 +2,6 @@ using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Daedalus.Localization;
 using Daedalus.Rotation.AsclepiusCore.Context;
-using Daedalus.Windows.Debug;
 
 namespace Daedalus.Windows.Debug.Tabs;
 

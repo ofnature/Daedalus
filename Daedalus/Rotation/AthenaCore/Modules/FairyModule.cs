@@ -1,4 +1,3 @@
-using System;
 using Daedalus.Config;
 using Daedalus.Data;
 using Daedalus.Rotation.ApolloCore.Helpers;
@@ -6,7 +5,6 @@ using Daedalus.Rotation.AthenaCore.Abilities;
 using Daedalus.Rotation.AthenaCore.Context;
 using Daedalus.Rotation.Common.Helpers;
 using Daedalus.Rotation.Common.Scheduling;
-using Daedalus.Services.Scholar;
 using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.AthenaCore.Modules;

@@ -1,11 +1,9 @@
-using System;
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Game.ClientState.Objects.Types;
 using Moq;
 using Daedalus.Config.DPS;
 using Daedalus.Rotation.Common.Scheduling;
 using Daedalus.Rotation.HecateCore.Modules;
-using Daedalus.Services.Action;
 using Daedalus.Services.Targeting;
 using Daedalus.Tests.Mocks;
 using Daedalus.Tests.Rotation.Common.Scheduling;

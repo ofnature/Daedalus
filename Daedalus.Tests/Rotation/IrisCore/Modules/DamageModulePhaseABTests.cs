@@ -5,12 +5,9 @@ using Daedalus.Config.DPS;
 using Daedalus.Data;
 using Daedalus.Rotation.IrisCore.Abilities;
 using Daedalus.Rotation.IrisCore.Modules;
-using Daedalus.Services;
 using Daedalus.Services.Targeting;
 using Daedalus.Tests.Mocks;
 using Daedalus.Tests.Rotation.Common.Scheduling;
-using Daedalus.Tests.Rotation.IrisCore;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.IrisCore.Modules;
 

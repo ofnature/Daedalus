@@ -4,7 +4,6 @@ using Daedalus.Data;
 using Daedalus.Rotation.CirceCore.Abilities;
 using Daedalus.Rotation.CirceCore.Context;
 using Daedalus.Rotation.Common.Scheduling;
-using Daedalus.Services.Party;
 
 namespace Daedalus.Rotation.CirceCore.Modules;
 

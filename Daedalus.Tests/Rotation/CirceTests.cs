@@ -6,7 +6,6 @@ using Daedalus.Rotation.CirceCore.Modules;
 using Daedalus.Services.Targeting;
 using Daedalus.Tests.Mocks;
 using Daedalus.Tests.Rotation.CirceCore;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation;
 

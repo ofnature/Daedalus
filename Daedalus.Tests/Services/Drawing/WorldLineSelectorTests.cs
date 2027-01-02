@@ -3,7 +3,6 @@ using Dalamud.Game.ClientState.Objects.Enums;
 using Dalamud.Game.ClientState.Objects.Types;
 using Moq;
 using Daedalus.Services.Drawing;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Drawing;
 

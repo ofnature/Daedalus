@@ -1,5 +1,4 @@
 using Daedalus.Services.Resource;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Resource;
 

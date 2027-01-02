@@ -9,7 +9,7 @@ namespace Daedalus.Services.Positional;
 /// </summary>
 public sealed class SamuraiPositionalAnticipationProvider : IPositionalAnticipationProvider
 {
-    /// <summary>Must match the Fugetsu/Fuka refresh threshold in <see cref="NikeCore.Modules.DamageModule"/>.</summary>
+    /// <summary>Must match the Fugetsu/Fuka refresh threshold in Nike's DamageModule.</summary>
     private const float BuffRefreshThresholdSeconds = 10f;
 
     public PositionalAnticipation? GetAnticipatedPositional(in PositionalAnticipationContext context)

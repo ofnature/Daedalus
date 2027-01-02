@@ -1,4 +1,3 @@
-using System.Linq;
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Game.ClientState.Objects.Types;
 using Moq;
@@ -10,7 +9,6 @@ using Daedalus.Rotation.Common.Scheduling;
 using Daedalus.Services.Action;
 using Daedalus.Tests.Mocks;
 using Daedalus.Tests.Rotation.Common.Scheduling;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.ApolloCore.Modules;
 

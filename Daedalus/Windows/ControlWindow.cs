@@ -4,7 +4,6 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Textures;
 using Dalamud.Interface.Windowing;
 using Dalamud.Plugin.Services;
-using Daedalus.Config;
 using Daedalus.Data;
 using Daedalus.Localization;
 using Daedalus.Rotation;

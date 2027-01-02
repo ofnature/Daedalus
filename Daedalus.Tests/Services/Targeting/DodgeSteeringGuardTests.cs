@@ -1,13 +1,9 @@
-using System;
-using Dalamud.Game.ClientState.Objects.Enums;
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Game.ClientState.Objects.Types;
 using Dalamud.Plugin.Services;
 using Moq;
-using Daedalus;
 using Daedalus.Rotation.Phantom;
 using Daedalus.Services.Targeting;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Targeting;
 

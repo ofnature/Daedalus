@@ -1,10 +1,8 @@
 using Daedalus.Data;
 using Daedalus.Rotation.AthenaCore.Modules;
-using Daedalus.Services.Action;
 using Daedalus.Services.Scholar;
 using Daedalus.Tests.Mocks;
 using Daedalus.Tests.Rotation.Common.Scheduling;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.AthenaCore.Modules;
 

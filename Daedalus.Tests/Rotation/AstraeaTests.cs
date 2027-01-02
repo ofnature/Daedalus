@@ -4,7 +4,6 @@ using Daedalus.Rotation.AstraeaCore.Modules;
 using Daedalus.Services.Targeting;
 using Daedalus.Tests.Mocks;
 using Daedalus.Tests.Rotation.AstraeaCore;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation;
 

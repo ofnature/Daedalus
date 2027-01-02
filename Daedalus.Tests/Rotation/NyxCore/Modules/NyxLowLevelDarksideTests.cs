@@ -1,6 +1,5 @@
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Game.ClientState.Objects.Types;
-using Dalamud.Plugin.Services;
 using Moq;
 using Daedalus.Data;
 using Daedalus.Models.Action;
@@ -8,12 +7,10 @@ using Daedalus.Rotation.Common.Scheduling;
 using Daedalus.Rotation.NyxCore.Abilities;
 using Daedalus.Rotation.NyxCore.Context;
 using Daedalus.Rotation.NyxCore.Modules;
-using Daedalus.Services;
 using Daedalus.Services.Action;
 using Daedalus.Services.Targeting;
 using Daedalus.Tests.Mocks;
 using Daedalus.Tests.Rotation.Common.Scheduling;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.NyxCore.Modules;
 

@@ -1,15 +1,12 @@
-using System.Collections.Generic;
 using System.Numerics;
 using Dalamud.Game.ClientState.Objects.Enums;
 using Dalamud.Game.ClientState.Objects.Types;
 using Dalamud.Plugin.Services;
 using Moq;
-using Daedalus.Data;
 using Daedalus.Rotation.ApolloCore.Helpers;
 using Daedalus.Services;
 using Daedalus.Services.Prediction;
 using Daedalus.Tests.Mocks;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.ApolloCore;
 

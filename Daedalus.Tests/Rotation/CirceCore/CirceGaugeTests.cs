@@ -1,7 +1,6 @@
 using Daedalus.Data;
 using Daedalus.Rotation;
 using Daedalus.Rotation.CirceCore.Context;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.CirceCore;
 

@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Game.ClientState.Objects.Types;
-using Dalamud.Game.ClientState.Party;
 using Dalamud.Plugin.Services;
 using Daedalus.Rotation.Common;
 using Daedalus.Rotation.Common.Helpers;

@@ -1,7 +1,6 @@
 using Daedalus.Rotation.KratosCore.Context;
 using Daedalus.Rotation.KratosCore.Modules;
 using Daedalus.Tests.Rotation.KratosCore;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation;
 

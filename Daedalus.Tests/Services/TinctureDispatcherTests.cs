@@ -4,7 +4,6 @@ using Daedalus.Data;
 using Daedalus.Services;
 using Daedalus.Services.Action;
 using Daedalus.Services.Consumables;
-using Xunit;
 
 namespace Daedalus.Tests.Services;
 

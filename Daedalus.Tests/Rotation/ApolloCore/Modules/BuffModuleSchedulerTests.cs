@@ -1,10 +1,8 @@
 using Moq;
 using Daedalus.Data;
 using Daedalus.Rotation.ApolloCore.Modules;
-using Daedalus.Services.Action;
 using Daedalus.Tests.Mocks;
 using Daedalus.Tests.Rotation.Common.Scheduling;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.ApolloCore.Modules;
 

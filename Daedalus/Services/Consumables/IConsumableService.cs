@@ -1,5 +1,3 @@
-using Daedalus.Services;
-
 namespace Daedalus.Services.Consumables;
 
 public interface IConsumableService

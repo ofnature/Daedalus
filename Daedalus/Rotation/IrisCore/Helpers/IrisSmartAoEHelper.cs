@@ -2,7 +2,6 @@ using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Game.ClientState.Objects.Types;
 using Daedalus.Data;
 using Daedalus.Rotation.IrisCore.Context;
-using Daedalus.Services;
 using Daedalus.Services.Targeting;
 namespace Daedalus.Rotation.IrisCore.Helpers;
 

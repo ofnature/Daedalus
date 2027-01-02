@@ -3,7 +3,6 @@ using Daedalus.Data;
 using Daedalus.Rotation.NikeCore.Abilities;
 using Daedalus.Services.Action;
 using Daedalus.Tests.Mocks;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.NikeCore;
 

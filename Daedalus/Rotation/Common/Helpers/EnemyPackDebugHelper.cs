@@ -1,6 +1,5 @@
 using Dalamud.Bindings.ImGui;
 using Dalamud.Game.ClientState.Objects.SubKinds;
-using Daedalus.Rotation.Common;
 using Daedalus.Services.Targeting;
 using System.Numerics;
 

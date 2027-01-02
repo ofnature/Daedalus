@@ -4,7 +4,6 @@ using Daedalus.Rotation.Common;
 using Daedalus.Rotation.Common.RoleActionHelpers;
 using Daedalus.Services.Action;
 using Daedalus.Tests.Mocks;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.Common.RoleActionHelpers;
 

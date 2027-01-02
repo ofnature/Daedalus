@@ -2,8 +2,6 @@ using Moq;
 using Daedalus.Data;
 using Daedalus.Rotation.IrisCore.Helpers;
 using Daedalus.Services.Targeting;
-using Daedalus.Tests.Rotation.IrisCore;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.IrisCore.Helpers;
 

@@ -1,7 +1,5 @@
-using Dalamud.Game.ClientState.Objects.Types;
 using Daedalus.Models.Action;
 using Daedalus.Rotation.Common.Helpers;
-using Daedalus.Services.Targeting;
 
 namespace Daedalus.Rotation.Common.Modules;
 

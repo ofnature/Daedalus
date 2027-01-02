@@ -1,6 +1,5 @@
 using System;
 using System.Linq;
-using System.Numerics;
 using Daedalus.Data;
 using Daedalus.Services.Beastmaster;
 using Daedalus.Windows.Common;

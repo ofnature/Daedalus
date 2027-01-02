@@ -1,12 +1,10 @@
 using Dalamud.Plugin.Services;
 using Moq;
-using Daedalus.Data;
 using Daedalus.Models.Action;
 using Daedalus.Rotation.Common;
 using Daedalus.Rotation.Common.Scheduling;
 using Daedalus.Services.Action;
 using Daedalus.Tests.Mocks;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.Common.Scheduling;
 

@@ -1,6 +1,5 @@
 using Moq;
 using Daedalus.Data;
-using Daedalus.Rotation.Common.Scheduling;
 using Daedalus.Rotation.HephaestusCore.Abilities;
 using Daedalus.Rotation.HephaestusCore.Context;
 using Daedalus.Rotation.HephaestusCore.Modules;

@@ -2,7 +2,6 @@ using System.Numerics;
 using Daedalus.Config;
 using Daedalus.Services.Positional.Navigation;
 using Moq;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Positional.Navigation;
 

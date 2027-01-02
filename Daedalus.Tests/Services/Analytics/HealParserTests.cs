@@ -1,5 +1,4 @@
 using Daedalus.Services.Analytics;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Analytics;
 

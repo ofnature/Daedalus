@@ -1,5 +1,4 @@
 using Moq;
-using Daedalus.Config;
 using Daedalus.Data;
 using Daedalus.Rotation.Common;
 using Daedalus.Rotation.Common.RoleActionHelpers;
@@ -8,7 +7,6 @@ using Daedalus.Services.Action;
 using Daedalus.Services.Party;
 using Daedalus.Tests.Mocks;
 using Daedalus.Tests.Rotation.Common.Scheduling;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.Common.RoleActionHelpers;
 

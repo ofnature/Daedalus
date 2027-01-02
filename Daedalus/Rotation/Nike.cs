@@ -1,8 +1,5 @@
-using System;
 using System.Collections.Generic;
-using Dalamud.Game.ClientState.JobGauge;
 using Dalamud.Game.ClientState.Objects.SubKinds;
-using Dalamud.Game.ClientState.Party;
 using Dalamud.Plugin.Services;
 using Daedalus.Data;
 using Daedalus.Rotation.Base;

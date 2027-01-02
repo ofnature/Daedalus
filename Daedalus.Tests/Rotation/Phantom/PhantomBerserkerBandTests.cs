@@ -1,9 +1,6 @@
-using System.IO;
-using System.Linq;
 using System.Text.RegularExpressions;
 using Daedalus.Data;
 using Daedalus.Rotation.Phantom;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.Phantom;
 

@@ -2,7 +2,6 @@ using Dalamud.Game.ClientState.Objects.Types;
 using Moq;
 using Daedalus.Rotation.Common.Helpers;
 using Daedalus.Services.Tank;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.Common.Helpers;
 

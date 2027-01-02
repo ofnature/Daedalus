@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Dalamud.Game.ClientState.Objects.Types;
 using Dalamud.Game.ClientState.Party;
 using Dalamud.Plugin.Services;
@@ -8,7 +7,6 @@ using Daedalus.Models.Action;
 using Daedalus.Rotation.AsclepiusCore.Modules;
 using Daedalus.Tests.Mocks;
 using Daedalus.Tests.Rotation.Common.Scheduling;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.AsclepiusCore.Modules;
 

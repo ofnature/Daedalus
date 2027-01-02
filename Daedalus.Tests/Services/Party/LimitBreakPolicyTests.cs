@@ -1,7 +1,6 @@
 using Daedalus.Data;
 using Daedalus.Services.Network;
 using Daedalus.Services.Party;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Party;
 

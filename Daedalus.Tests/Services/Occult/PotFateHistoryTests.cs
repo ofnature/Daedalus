@@ -1,10 +1,8 @@
-using System;
 using Daedalus.Config;
 using Daedalus.Data;
 using Daedalus.Services.Occult;
 using Dalamud.Plugin.Services;
 using Moq;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Occult;
 

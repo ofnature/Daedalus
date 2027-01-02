@@ -1,14 +1,11 @@
-using System.Collections.Generic;
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Game.ClientState.Objects.Types;
 using Moq;
 using Daedalus.Data;
-using Daedalus.Models.Action;
 using Daedalus.Rotation.ApolloCore.Modules.Healing;
 using Daedalus.Services.Healing;
 using Daedalus.Tests.Mocks;
 using Daedalus.Tests.Rotation.Common.Scheduling;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.ApolloCore.Modules.Healing;
 

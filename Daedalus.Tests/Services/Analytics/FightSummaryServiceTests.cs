@@ -1,11 +1,7 @@
-using System;
-using System.Collections.Generic;
 using Moq;
-using Daedalus.Config;
 using Daedalus.Models;
 using Daedalus.Services;
 using Daedalus.Services.Analytics;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Analytics;
 

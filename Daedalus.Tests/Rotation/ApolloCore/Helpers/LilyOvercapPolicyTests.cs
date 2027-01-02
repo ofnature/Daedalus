@@ -1,5 +1,4 @@
 using Daedalus.Rotation.ApolloCore.Helpers;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.ApolloCore.Helpers;
 

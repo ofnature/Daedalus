@@ -1,7 +1,6 @@
 using Daedalus.Rotation.NikeCore.Context;
 using Daedalus.Rotation.NikeCore.Modules;
 using Daedalus.Tests.Rotation.NikeCore;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation;
 

@@ -1,11 +1,9 @@
-﻿using System;
-using System.Numerics;
+﻿using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Windowing;
 using Daedalus.Data;
 using Daedalus.Localization;
 using Daedalus.Services.Debug;
-using Daedalus.Services.Targeting;
 using Daedalus.Timeline;
 using Daedalus.Windows.Debug.Tabs;
 

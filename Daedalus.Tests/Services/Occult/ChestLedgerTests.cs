@@ -1,10 +1,7 @@
-using System;
-using System.Collections.Generic;
 using System.Numerics;
 using Daedalus.Config;
 using Daedalus.Services.Drawing;
 using Daedalus.Services.Occult;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Occult;
 

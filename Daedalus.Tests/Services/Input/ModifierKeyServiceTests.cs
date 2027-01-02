@@ -1,10 +1,8 @@
 using Dalamud.Game.ClientState.Keys;
 using Dalamud.Plugin.Services;
 using Moq;
-using Daedalus;
 using Daedalus.Config;
 using Daedalus.Services.Input;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Input;
 

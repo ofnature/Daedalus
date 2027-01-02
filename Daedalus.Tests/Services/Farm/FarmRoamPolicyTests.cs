@@ -1,5 +1,4 @@
 using Daedalus.Services.Farm;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Farm;
 

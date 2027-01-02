@@ -1,7 +1,6 @@
 using Daedalus.Rotation.EchidnaCore.Context;
 using Daedalus.Rotation.EchidnaCore.Modules;
 using Daedalus.Tests.Rotation.EchidnaCore;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation;
 

@@ -2,7 +2,6 @@ using System;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Windowing;
-using Daedalus.Config;
 using Daedalus.Localization;
 using Daedalus.Services.Analytics;
 using Daedalus.Services.FFLogs;

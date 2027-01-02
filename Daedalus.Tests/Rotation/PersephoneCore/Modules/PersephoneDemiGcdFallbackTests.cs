@@ -3,11 +3,9 @@ using Dalamud.Game.ClientState.Objects.Types;
 using Moq;
 using Daedalus.Rotation.PersephoneCore.Abilities;
 using Daedalus.Rotation.PersephoneCore.Modules;
-using Daedalus.Services;
 using Daedalus.Services.Targeting;
 using Daedalus.Tests.Mocks;
 using Daedalus.Tests.Rotation.Common.Scheduling;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.PersephoneCore.Modules;
 

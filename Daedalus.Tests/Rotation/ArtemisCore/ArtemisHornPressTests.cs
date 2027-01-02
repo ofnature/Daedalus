@@ -1,5 +1,4 @@
 using Daedalus.Rotation.ArtemisCore.Helpers;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.ArtemisCore;
 

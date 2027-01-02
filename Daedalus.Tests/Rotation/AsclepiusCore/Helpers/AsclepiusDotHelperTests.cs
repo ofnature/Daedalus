@@ -4,7 +4,6 @@ using Moq;
 using Daedalus.Data;
 using Daedalus.Rotation.AsclepiusCore.Helpers;
 using Daedalus.Tests.Mocks;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.AsclepiusCore.Helpers;
 

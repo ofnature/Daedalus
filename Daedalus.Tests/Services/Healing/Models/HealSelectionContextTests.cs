@@ -1,6 +1,4 @@
-using Daedalus.Config;
 using Daedalus.Services.Healing.Models;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Healing.Models;
 

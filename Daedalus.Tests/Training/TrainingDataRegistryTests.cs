@@ -1,8 +1,6 @@
-using System.Linq;
 using Dalamud.Plugin.Services;
 using Moq;
 using Daedalus.Training;
-using Xunit;
 
 namespace Daedalus.Tests.Training;
 

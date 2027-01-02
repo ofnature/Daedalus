@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Game.ClientState.Objects.Types;
 using Dalamud.Plugin.Services;
@@ -8,7 +6,6 @@ using Daedalus.Rotation.AstraeaCore.Helpers;
 using Daedalus.Services;
 using Daedalus.Services.Prediction;
 using Daedalus.Tests.Mocks;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.AstraeaCore.Helpers;
 

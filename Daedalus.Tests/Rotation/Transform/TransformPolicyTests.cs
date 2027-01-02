@@ -1,5 +1,4 @@
 using Daedalus.Rotation.Transform;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.Transform;
 

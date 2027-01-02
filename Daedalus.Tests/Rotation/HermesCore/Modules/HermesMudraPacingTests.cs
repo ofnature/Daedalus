@@ -5,7 +5,6 @@ using Daedalus.Rotation.HermesCore.Helpers;
 using Daedalus.Rotation.HermesCore.Modules;
 using Daedalus.Tests.Mocks;
 using Daedalus.Tests.Rotation.Common.Scheduling;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.HermesCore.Modules;
 

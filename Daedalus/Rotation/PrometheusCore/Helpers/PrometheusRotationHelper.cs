@@ -1,12 +1,10 @@
 using Dalamud.Game.ClientState.Objects.Types;
-using Daedalus;
 using Daedalus.Data;
 using Daedalus.Rotation.Common.Helpers;
 using Daedalus.Rotation.PrometheusCore.Context;
 using Daedalus.Services.Action;
 using Daedalus.Services.Content;
 using Daedalus.Services.Targeting;
-using Daedalus.Timeline;
 
 namespace Daedalus.Rotation.PrometheusCore.Helpers;
 

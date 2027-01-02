@@ -1,7 +1,6 @@
 using Daedalus.Config;
 using Daedalus.Rotation.Common.Helpers;
 using Daedalus.Services.Targeting;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.Common.Helpers;
 

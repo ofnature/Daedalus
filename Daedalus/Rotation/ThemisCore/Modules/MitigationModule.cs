@@ -1,16 +1,12 @@
 using Dalamud.Game.ClientState.Objects.Types;
 using Daedalus.Data;
-using Daedalus.Models.Action;
-using Daedalus.Rotation.ApolloCore.Helpers;
 using Daedalus.Rotation.Common;
 using Daedalus.Rotation.Common.Helpers;
 using Daedalus.Rotation.Common.RoleActionHelpers;
 using Daedalus.Rotation.Common.Scheduling;
 using Daedalus.Rotation.ThemisCore.Abilities;
 using Daedalus.Rotation.ThemisCore.Context;
-using Daedalus.Services.Party;
 using Daedalus.Services.Training;
-using Daedalus.Timeline;
 
 namespace Daedalus.Rotation.ThemisCore.Modules;
 

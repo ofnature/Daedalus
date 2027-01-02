@@ -1,5 +1,4 @@
 using Daedalus.Services.Targeting;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Targeting;
 

@@ -1,5 +1,4 @@
 using Newtonsoft.Json;
-using Xunit;
 
 namespace Daedalus.Tests.Config;
 

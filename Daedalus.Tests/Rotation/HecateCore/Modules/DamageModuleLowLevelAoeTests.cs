@@ -1,5 +1,4 @@
 using Daedalus.Rotation.HecateCore.Abilities;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.HecateCore.Modules;
 

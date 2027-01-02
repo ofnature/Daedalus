@@ -1,7 +1,6 @@
 using Daedalus.Data;
 using Daedalus.Rotation.ArtemisCore.Helpers;
 using Daedalus.Services.Beastmaster;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.ArtemisCore;
 

@@ -1,5 +1,4 @@
 using Daedalus.Services.Debug;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Debug;
 

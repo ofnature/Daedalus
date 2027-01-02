@@ -1,13 +1,10 @@
-using System.Collections.Generic;
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Game.ClientState.Objects.Types;
 using Moq;
 using Daedalus.Config;
 using Daedalus.Rotation.AthenaCore.Context;
 using Daedalus.Rotation.AthenaCore.Helpers;
-using Daedalus.Services;
 using Daedalus.Services.Action;
-using Daedalus.Services.Cooldown;
 using Daedalus.Services.Debuff;
 using Daedalus.Services.Healing;
 using Daedalus.Services.Scholar;

@@ -3,7 +3,6 @@ using Daedalus.Services;
 using Daedalus.Services.Prediction;
 using Daedalus.Timeline;
 using Daedalus.Timeline.Models;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Prediction;
 

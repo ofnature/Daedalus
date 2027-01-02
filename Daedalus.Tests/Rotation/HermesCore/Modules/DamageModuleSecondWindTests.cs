@@ -7,13 +7,11 @@ using Daedalus.Rotation.HermesCore.Abilities;
 using Daedalus.Rotation.HermesCore.Context;
 using Daedalus.Rotation.HermesCore.Helpers;
 using Daedalus.Rotation.HermesCore.Modules;
-using Daedalus.Services;
 using Daedalus.Services.Party;
 using Daedalus.Services.Targeting;
 using Daedalus.Services.Training;
 using Daedalus.Tests.Mocks;
 using Daedalus.Tests.Rotation.Common.Scheduling;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.HermesCore.Modules;
 

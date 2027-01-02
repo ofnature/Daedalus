@@ -1,5 +1,4 @@
 using Daedalus.Services.Combat;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Combat;
 

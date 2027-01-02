@@ -5,7 +5,6 @@ using Daedalus.Rotation.HermesCore.Context;
 using Daedalus.Rotation.HermesCore.Helpers;
 using Daedalus.Rotation.Common;
 using Daedalus.Rotation.Common.Helpers;
-using Daedalus.Windows.Debug;
 
 namespace Daedalus.Windows.Debug.Tabs;
 

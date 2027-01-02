@@ -1,6 +1,5 @@
 using Daedalus.Services.Prediction;
 using Daedalus.Timeline.Models;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Prediction;
 

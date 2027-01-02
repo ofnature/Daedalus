@@ -2,7 +2,6 @@ using Daedalus.Services.Action;
 using System;
 using Daedalus.Config;
 using Daedalus.Data;
-using Daedalus.Models.Action;
 using Daedalus.Rotation.ApolloCore.Helpers;
 using Daedalus.Rotation.AstraeaCore.Abilities;
 using Daedalus.Rotation.AstraeaCore.Context;

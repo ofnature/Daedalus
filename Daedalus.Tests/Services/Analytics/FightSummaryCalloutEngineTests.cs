@@ -1,10 +1,6 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using Daedalus.Data;
 using Daedalus.Models;
 using Daedalus.Services.Analytics;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Analytics;
 

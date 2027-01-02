@@ -1,9 +1,6 @@
-using System;
-using System.Linq;
 using Daedalus.Config;
 using Daedalus.Data;
 using Daedalus.Services.Eureka;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Eureka;
 

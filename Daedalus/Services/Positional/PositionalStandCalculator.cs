@@ -22,7 +22,7 @@ public readonly record struct PositionalStandRequest(
     float GcdRemainingSeconds = float.NaN,
     float StandRadiusOffset = PositionalMovementConstants.DefaultStandRadiusOffset,
     float FloorY = float.NaN,
-    /// <summary>When above 0, aims this far inside the flank/rear boundary instead of the arc centre.</summary>
+    // When above 0, aims this far inside the flank/rear boundary instead of the arc centre.
     float BoundaryBiasRadians = 0f);
 
 /// <summary>

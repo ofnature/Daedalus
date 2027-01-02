@@ -3,7 +3,6 @@ using Daedalus.Rotation.Common.Helpers;
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Game.ClientState.Objects.Types;
 using Moq;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.Common;
 

@@ -1,10 +1,8 @@
-using System.Linq;
 using Daedalus.Config.DPS;
 using Daedalus.Data;
 using Daedalus.Models.Action;
 using Daedalus.Rotation.ArtemisCore.Abilities;
 using Daedalus.Rotation.ArtemisCore.Modules;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.ArtemisCore;
 

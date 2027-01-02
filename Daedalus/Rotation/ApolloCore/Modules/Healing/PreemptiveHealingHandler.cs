@@ -1,8 +1,6 @@
 using System;
 using Daedalus.Config;
 using Daedalus.Data;
-using Daedalus.Models;
-using Daedalus.Models.Action;
 using Daedalus.Rotation.ApolloCore.Abilities;
 using Daedalus.Rotation.ApolloCore.Context;
 using Daedalus.Rotation.ApolloCore.Helpers;

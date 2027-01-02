@@ -1,8 +1,6 @@
 using Dalamud.Bindings.ImGui;
-using Daedalus.Rotation.Common;
 using Daedalus.Rotation.Common.Helpers;
 using Daedalus.Services.Debug;
-using Daedalus.Windows.Debug;
 
 namespace Daedalus.Windows.Debug.Tabs;
 

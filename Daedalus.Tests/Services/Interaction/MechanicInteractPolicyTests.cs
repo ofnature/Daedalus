@@ -1,5 +1,4 @@
 using Daedalus.Services.Interaction;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Interaction;
 

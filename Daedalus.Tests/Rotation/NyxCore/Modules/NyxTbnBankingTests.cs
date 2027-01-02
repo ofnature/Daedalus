@@ -1,5 +1,4 @@
 using Daedalus.Rotation.NyxCore.Modules;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.NyxCore.Modules;
 

@@ -2,7 +2,6 @@ using System;
 using System.Diagnostics;
 using System.Numerics;
 using Dalamud.Plugin.Services;
-using Dalamud.Game.ClientState.Objects;
 using Daedalus.Config;
 using Daedalus.Services.Consumables;
 using Daedalus.Services.Positional.Navigation;

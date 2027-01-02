@@ -1,8 +1,6 @@
-using Daedalus.Config;
 using Daedalus.Data;
 using Daedalus.Services.Healing.Strategies;
 using Daedalus.Tests.Mocks;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Healing.Strategies;
 

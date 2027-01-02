@@ -3,7 +3,6 @@ using Moq;
 using Daedalus.Services.Network;
 using Daedalus.Services.Targeting;
 using Daedalus.Tests.Mocks;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Targeting;
 

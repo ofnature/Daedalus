@@ -1,7 +1,6 @@
 using Dalamud.Game.ClientState.Objects.Types;
 using Daedalus.Data;
 using Daedalus.Models.Action;
-using Daedalus.Rotation.ApolloCore.Helpers;
 using Daedalus.Rotation.Common.Helpers;
 using Daedalus.Rotation.Common.RoleActionHelpers;
 using Daedalus.Rotation.Common.Scheduling;

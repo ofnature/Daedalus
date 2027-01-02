@@ -1,9 +1,6 @@
 using Daedalus.Config;
 using Daedalus.Rotation.Phantom;
-using System;
-using System.IO;
 using Daedalus.Data;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.Phantom;
 

@@ -1,4 +1,3 @@
-using FFXIVClientStructs.FFXIV.Client.Game;
 using Daedalus.Data;
 
 namespace Daedalus.Services.Consumables;

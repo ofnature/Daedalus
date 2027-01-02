@@ -1,11 +1,9 @@
 using Moq;
 using Daedalus.Rotation.AresCore.Context;
 using Daedalus.Rotation.AresCore.Modules;
-using Daedalus.Services.Action;
 using Daedalus.Services.Targeting;
 using Daedalus.Tests.Mocks;
 using Daedalus.Tests.Rotation.AresCore;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation;
 

@@ -17,18 +17,18 @@ public readonly record struct PositionalMovementUpdateRequest(
     PositionalMovementTarget? Target,
     IActionService ActionService,
     bool InCombat,
-    /// <summary>Gates the positional flank and rear arcs only.</summary>
+    // Gates the positional flank and rear arcs only.
     bool EnableMovement = true,
-    /// <summary>For instant-GCD jobs (NIN): do not defer movement for animation lock.</summary>
+    // For instant-GCD jobs (NIN): do not defer movement for animation lock.
     bool AllowMovementDuringActionLock = false,
-    /// <summary>Walk back in to max melee; independent of <see cref="EnableMovement"/>, so it works solo.</summary>
+    // Walk back in to max melee; independent of EnableMovement, so it works solo.
     bool MaintainMaxMelee = false,
-    /// <summary>The player's hard target for range-keeping; null falls back to <see cref="Target"/>.</summary>
+    // The player's hard target for range-keeping; null falls back to Target.
     PositionalMovementTarget? MaxMeleeTarget = null,
     bool MaxMeleeTargetFollowsPlayer = false,
-    /// <summary>Dead-band in yalms around the max-melee stand distance.</summary>
+    // Dead-band in yalms around the max-melee stand distance.
     float VNavFlex = PositionalMovementConstants.DefaultVNavFlexYalms,
-    /// <summary>When above 0, stand points sit this far inside the flank/rear boundary instead of the arc centre.</summary>
+    // When above 0, stand points sit this far inside the flank/rear boundary instead of the arc centre.
     float PositionalBoundaryBiasRadians = 0f,
-    /// <summary>Ground-targeted dash used instead of walking for a long return; null always walks.</summary>
+    // Ground-targeted dash used instead of walking for a long return; null always walks.
     Daedalus.Models.Action.ActionDefinition? ReturnGapCloser = null);

@@ -4,7 +4,6 @@ using Daedalus.Rotation.AthenaCore.Modules;
 using Daedalus.Services.Targeting;
 using Daedalus.Tests.Mocks;
 using Daedalus.Tests.Rotation.AthenaCore;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation;
 

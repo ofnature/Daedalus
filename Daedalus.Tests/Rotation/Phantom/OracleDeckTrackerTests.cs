@@ -1,7 +1,5 @@
-using System.Collections.Generic;
 using Daedalus.Data;
 using Daedalus.Rotation.Phantom;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.Phantom;
 

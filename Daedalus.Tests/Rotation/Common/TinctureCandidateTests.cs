@@ -3,7 +3,6 @@ using Daedalus.Data;
 using Daedalus.Rotation.Common;
 using Daedalus.Rotation.Common.Modules;
 using Daedalus.Services.Consumables;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.Common;
 

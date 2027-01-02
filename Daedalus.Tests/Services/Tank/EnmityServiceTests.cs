@@ -2,7 +2,6 @@ using Dalamud.Game.ClientState.Objects.Types;
 using Dalamud.Plugin.Services;
 using Moq;
 using Daedalus.Services.Tank;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Tank;
 

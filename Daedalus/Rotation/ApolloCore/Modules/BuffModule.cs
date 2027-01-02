@@ -9,7 +9,6 @@ using Daedalus.Rotation.Common.Helpers;
 using Daedalus.Rotation.Common.RoleActionHelpers;
 using Daedalus.Rotation.Common.Scheduling;
 using Daedalus.Services.Training;
-using Daedalus.Timeline.Models;
 
 namespace Daedalus.Rotation.ApolloCore.Modules;
 

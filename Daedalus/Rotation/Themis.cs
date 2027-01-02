@@ -1,7 +1,5 @@
 ﻿using System.Collections.Generic;
-using Dalamud.Game.ClientState.JobGauge;
 using Dalamud.Game.ClientState.Objects.SubKinds;
-using Dalamud.Game.ClientState.Party;
 using Dalamud.Plugin.Services;
 using Daedalus.Data;
 using Daedalus.Rotation.Base;
@@ -14,7 +12,6 @@ using Daedalus.Rotation.ThemisCore.Modules;
 using Daedalus.Services;
 using Daedalus.Services.Action;
 using Daedalus.Services.Combat;
-using Daedalus.Services.Cooldown;
 using Daedalus.Services.Debuff;
 using Daedalus.Services.Prediction;
 using Daedalus.Services.Stats;

@@ -1,14 +1,11 @@
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Game.ClientState.Objects.Types;
 using Moq;
-using Daedalus.Data;
 using Daedalus.Rotation.ZeusCore.Abilities;
 using Daedalus.Rotation.ZeusCore.Modules;
-using Daedalus.Services;
 using Daedalus.Services.Targeting;
 using Daedalus.Tests.Mocks;
 using Daedalus.Tests.Rotation.Common.Scheduling;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.ZeusCore.Modules;
 

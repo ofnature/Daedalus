@@ -3,8 +3,6 @@ using Daedalus.Data;
 using Daedalus.Rotation.PrometheusCore.Helpers;
 using Daedalus.Services.Action;
 using Daedalus.Tests.Mocks;
-using Daedalus.Tests.Rotation.PrometheusCore;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.PrometheusCore.Helpers;
 

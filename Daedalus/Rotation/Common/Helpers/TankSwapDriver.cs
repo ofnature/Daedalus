@@ -1,6 +1,5 @@
 using System;
 using Dalamud.Game.ClientState.Objects.Types;
-using Daedalus.Models.Action;
 using Daedalus.Rotation.Common.Scheduling;
 using Daedalus.Services.Party;
 

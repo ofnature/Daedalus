@@ -1,5 +1,4 @@
 using Daedalus.Services.Action;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Action;
 

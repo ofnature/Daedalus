@@ -1,7 +1,4 @@
-using System;
-using System.Linq;
 using Daedalus.Services.Blu;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Blu;
 

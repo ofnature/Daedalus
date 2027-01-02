@@ -1,10 +1,6 @@
 using System.Reflection;
-using Dalamud.Game.ClientState.Objects.SubKinds;
-using Dalamud.Game.ClientState.Objects.Types;
-using Moq;
 using Daedalus.Services.Sage;
 using Daedalus.Tests.Mocks;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Sage;
 

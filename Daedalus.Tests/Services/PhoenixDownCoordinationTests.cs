@@ -1,6 +1,4 @@
-using System;
 using Daedalus.Services.Consumables;
-using Xunit;
 
 namespace Daedalus.Tests.Services;
 

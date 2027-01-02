@@ -8,7 +8,6 @@ using Daedalus.Rotation.HermesCore.Context;
 using Daedalus.Rotation.HermesCore.Helpers;
 using Daedalus.Services;
 using Daedalus.Services.Training;
-using Daedalus.Services.Party;
 
 namespace Daedalus.Rotation.HermesCore.Modules;
 

@@ -1,6 +1,5 @@
 using Daedalus.Rotation.ApolloCore.Helpers;
 using Daedalus.Services.Combat;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Combat;
 

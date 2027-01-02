@@ -1,5 +1,4 @@
 using Daedalus.Rotation.EchidnaCore.Helpers;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.EchidnaCore.Helpers;
 

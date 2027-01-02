@@ -1,10 +1,8 @@
-using System;
 using Dalamud.Plugin.Services;
 using Moq;
 using Daedalus.Config;
 using Daedalus.Ipc;
 using Daedalus.Services.Party;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Party;
 

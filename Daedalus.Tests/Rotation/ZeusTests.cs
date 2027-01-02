@@ -1,7 +1,6 @@
 using Daedalus.Rotation.ZeusCore.Context;
 using Daedalus.Rotation.ZeusCore.Modules;
 using Daedalus.Tests.Rotation.ZeusCore;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation;
 

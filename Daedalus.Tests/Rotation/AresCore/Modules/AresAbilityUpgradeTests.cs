@@ -1,7 +1,5 @@
-using System.Linq;
 using Daedalus.Data;
 using Daedalus.Rotation.AresCore.Abilities;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.AresCore.Modules;
 

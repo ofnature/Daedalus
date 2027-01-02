@@ -7,7 +7,6 @@ using Daedalus.Rotation.Common.Scheduling;
 using Daedalus.Rotation.PersephoneCore.Abilities;
 using Daedalus.Rotation.PersephoneCore.Context;
 using Daedalus.Services;
-using Daedalus.Services.Party;
 using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.PersephoneCore.Modules;

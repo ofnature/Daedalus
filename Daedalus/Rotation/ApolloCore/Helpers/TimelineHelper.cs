@@ -1,6 +1,5 @@
 using Daedalus.Services.Prediction;
 using Daedalus.Timeline;
-using Daedalus.Timeline.Models;
 
 namespace Daedalus.Rotation.ApolloCore.Helpers;
 

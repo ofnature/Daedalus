@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
 using System.Numerics;
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Game.ClientState.Objects.Types;
@@ -14,7 +12,6 @@ using Daedalus.Tests.Rotation.AsclepiusCore;
 using Daedalus.Tests.Rotation.AstraeaCore;
 using Daedalus.Tests.Rotation.AthenaCore;
 using Daedalus.Tests.Rotation.Common.Scheduling;
-using Xunit;
 using ApolloDoom = Daedalus.Rotation.ApolloCore.Modules.Healing.DoomTopOffHandler;
 using AsclepiusDoom = Daedalus.Rotation.AsclepiusCore.Modules.Healing.DoomTopOffHandler;
 using AstraeaDoom = Daedalus.Rotation.AstraeaCore.Modules.Healing.DoomTopOffHandler;

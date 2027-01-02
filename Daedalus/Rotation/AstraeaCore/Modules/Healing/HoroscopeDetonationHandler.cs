@@ -1,7 +1,6 @@
 using System;
 using Daedalus.Config;
 using Daedalus.Data;
-using Daedalus.Models.Action;
 using Daedalus.Rotation.AstraeaCore.Abilities;
 using Daedalus.Rotation.AstraeaCore.Context;
 using Daedalus.Rotation.Common.Scheduling;

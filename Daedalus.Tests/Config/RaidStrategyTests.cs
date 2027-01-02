@@ -1,6 +1,5 @@
 using Daedalus.Config;
 using Daedalus.Services.Targeting;
-using Xunit;
 
 namespace Daedalus.Tests.Config;
 

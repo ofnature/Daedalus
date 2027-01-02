@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Game.ClientState.Objects.Types;
 using Moq;
@@ -8,7 +7,6 @@ using Daedalus.Rotation.AsclepiusCore.Helpers;
 using Daedalus.Rotation.AsclepiusCore.Modules.Healing;
 using Daedalus.Tests.Mocks;
 using Daedalus.Tests.Rotation.Common.Scheduling;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.AsclepiusCore.Modules.Healing;
 

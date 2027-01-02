@@ -2,7 +2,6 @@
 using Dalamud.Configuration;
 using Daedalus.Config;
 using Daedalus.Config.DPS;
-using Daedalus.Services.Targeting;
 
 namespace Daedalus;
 

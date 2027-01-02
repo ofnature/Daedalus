@@ -2,9 +2,7 @@
 using System.Numerics;
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Game.ClientState.Objects.Types;
-using Dalamud.Game.ClientState.Party;
 using Dalamud.Plugin.Services;
-using Daedalus.Config;
 using Daedalus.Data;
 using Daedalus.Services.Party;
 using Daedalus.Services.Prediction;

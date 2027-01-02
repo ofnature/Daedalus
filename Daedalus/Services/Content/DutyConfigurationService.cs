@@ -1,5 +1,4 @@
 using System;
-using Daedalus;
 using Daedalus.Config;
 
 namespace Daedalus.Services.Content;

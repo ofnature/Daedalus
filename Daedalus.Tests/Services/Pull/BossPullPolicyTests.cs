@@ -1,5 +1,4 @@
 using Daedalus.Services.Pull;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Pull;
 

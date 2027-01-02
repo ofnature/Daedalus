@@ -5,7 +5,6 @@ using System.Numerics;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Ipc;
 using Dalamud.Plugin.Services;
-using Dalamud.Game.ClientState.Objects;
 using Daedalus.Services.Targeting;
 
 namespace Daedalus.Ipc;

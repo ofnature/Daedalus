@@ -2,8 +2,6 @@ using System;
 using System.Collections.Generic;
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Game.ClientState.Objects.Types;
-using Daedalus.Config;
-using Daedalus.Data;
 using Daedalus.Models.Action;
 using Daedalus.Services.Action;
 using Daedalus.Services.Healing.Models;

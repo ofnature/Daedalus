@@ -1,6 +1,5 @@
 using Daedalus.Config;
 using Daedalus.Rotation.Common.Modules;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.Common;
 

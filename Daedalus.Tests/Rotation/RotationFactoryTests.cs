@@ -2,7 +2,6 @@ using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Plugin.Services;
 using Moq;
 using Daedalus.Rotation;
-using Daedalus.Rotation.ApolloCore.Context;
 using Daedalus.Rotation.Common;
 using Daedalus.Services;
 

@@ -1,10 +1,7 @@
-using System;
-using System.Collections.Generic;
 using Moq;
 using Daedalus.Services;
 using Daedalus.Services.Prediction;
 using Daedalus.Tests.Mocks;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Prediction;
 

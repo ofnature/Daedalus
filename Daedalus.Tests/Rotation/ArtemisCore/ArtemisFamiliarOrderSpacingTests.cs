@@ -1,8 +1,6 @@
-using System.Linq;
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Game.ClientState.Objects.Types;
 using Moq;
-using Daedalus.Config;
 using Daedalus.Data;
 using Daedalus.Rotation.ArtemisCore.Abilities;
 using Daedalus.Rotation.ArtemisCore.Context;
@@ -12,7 +10,6 @@ using Daedalus.Rotation.Common.Scheduling;
 using Daedalus.Services.Targeting;
 using Daedalus.Tests.Mocks;
 using Daedalus.Tests.Rotation.Common.Scheduling;
-using Xunit;
 
 namespace Daedalus.Tests.Rotation.ArtemisCore;
 

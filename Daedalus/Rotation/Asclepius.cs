@@ -1,11 +1,7 @@
-﻿using System;
-using System.Collections.Generic;
-using Dalamud.Game.ClientState.JobGauge;
+﻿using System.Collections.Generic;
 using Dalamud.Game.ClientState.Objects.SubKinds;
-using Dalamud.Game.ClientState.Party;
 using Dalamud.Plugin.Services;
 using Daedalus.Data;
-using Daedalus.Rotation.ApolloCore.Helpers;
 using Daedalus.Rotation.AsclepiusCore.Helpers;
 using Daedalus.Rotation.Common;
 using Daedalus.Rotation.Common.Helpers;

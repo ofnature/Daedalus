@@ -1,5 +1,4 @@
 using Daedalus.Services.Party;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Party;
 

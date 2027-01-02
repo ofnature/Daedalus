@@ -1,6 +1,3 @@
-using Daedalus;
-using Xunit;
-
 namespace Daedalus.Tests.Config;
 
 /// <summary>

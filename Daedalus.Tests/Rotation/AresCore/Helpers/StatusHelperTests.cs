@@ -1,5 +1,3 @@
-using Dalamud.Game.ClientState.Objects.Types;
-using Moq;
 using Daedalus.Data;
 using Daedalus.Rotation.AresCore.Helpers;
 using Daedalus.Tests.Mocks;

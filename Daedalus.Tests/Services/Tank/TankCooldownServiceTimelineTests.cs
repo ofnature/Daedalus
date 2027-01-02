@@ -3,7 +3,6 @@ using Daedalus.Config;
 using Daedalus.Services.Tank;
 using Daedalus.Timeline;
 using Daedalus.Timeline.Models;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Tank;
 

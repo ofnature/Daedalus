@@ -1,10 +1,7 @@
 using System;
-using System.Numerics;
 using Dalamud.Game.ClientState.Objects.SubKinds;
-using Dalamud.Game.ClientState.Objects.Types;
 using Dalamud.Plugin.Services;
 using Daedalus.Models;
-using Daedalus.Models.Action;
 
 namespace Daedalus.Services.Targeting;
 

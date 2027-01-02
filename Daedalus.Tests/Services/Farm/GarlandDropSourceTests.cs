@@ -1,7 +1,5 @@
-using System.Collections.Generic;
 using System.Text.Json;
 using Daedalus.Services.Farm;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Farm;
 

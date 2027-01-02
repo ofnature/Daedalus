@@ -1,8 +1,6 @@
-using System;
 using Moq;
 using Daedalus.Services;
 using Daedalus.Services.Prediction;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Prediction;
 

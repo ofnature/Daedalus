@@ -21,8 +21,6 @@ using Daedalus.Services.Party;
 using Daedalus.Services.Prediction;
 using Daedalus.Services.Stats;
 using Daedalus.Services.Targeting;
-using Daedalus.Services.Scholar;
-using Daedalus.Services.Cache;
 using Daedalus.Services.Tank;
 using Daedalus.Services.Positional;
 using Daedalus.Services.Positional.Navigation;

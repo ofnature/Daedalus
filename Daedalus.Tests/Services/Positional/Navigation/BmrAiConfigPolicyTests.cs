@@ -1,7 +1,6 @@
 using Daedalus.Data;
 using Daedalus.Services.Positional;
 using Daedalus.Services.Positional.Navigation;
-using Xunit;
 
 namespace Daedalus.Tests.Services.Positional.Navigation;
 

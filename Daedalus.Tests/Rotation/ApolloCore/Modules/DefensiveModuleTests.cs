@@ -1,22 +1,12 @@
 using System.Numerics;
 using Dalamud.Game.ClientState.Objects.SubKinds;
-using Dalamud.Game.ClientState.Objects.Types;
-using Dalamud.Game.ClientState.Party;
-using Dalamud.Plugin.Services;
 using Moq;
 using Daedalus.Data;
 using Daedalus.Models.Action;
-using Daedalus.Rotation.ApolloCore;
 using Daedalus.Rotation.ApolloCore.Context;
 using Daedalus.Rotation.ApolloCore.Helpers;
 using Daedalus.Rotation.ApolloCore.Modules;
-using Daedalus.Services;
 using Daedalus.Services.Action;
-using Daedalus.Services.Debuff;
-using Daedalus.Services.Healing;
-using Daedalus.Services.Prediction;
-using Daedalus.Services.Stats;
-using Daedalus.Services.Targeting;
 using Daedalus.Tests.Mocks;
 
 namespace Daedalus.Tests.Rotation.ApolloCore.Modules;
