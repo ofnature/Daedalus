@@ -190,7 +190,6 @@ public sealed class Plugin : IDalamudPlugin
     private readonly OverlayWindow overlayWindow;
     private readonly ActionFeedWindow actionFeedWindow;
     private readonly DpsMeterWindow dpsMeterWindow;
-    private readonly PotHuntMapWindow potHuntMapWindow;
     private readonly DrawCanvas drawCanvas;
     private readonly DrawingService drawingService;
     private readonly AoETracker aoeTracker;
@@ -224,7 +223,6 @@ public sealed class Plugin : IDalamudPlugin
     private readonly Daedalus.Services.Occult.PotFateTracker potFateTracker;
     private readonly Daedalus.Services.Occult.PhantomBuffCycleService phantomBuffCycle;
     private readonly Daedalus.Services.Occult.ChestLedger chestLedger;
-    private readonly Daedalus.Services.Occult.PotTreasureHunt potTreasureHunt;
     private readonly Daedalus.Services.Occult.TreasuresightLog treasuresightLog;
     private readonly Daedalus.Services.Debug.DeathReleaseWatch deathReleaseWatch;
     private readonly Daedalus.Services.Consumables.ConsumableService consumableService;
@@ -316,11 +314,10 @@ public sealed class Plugin : IDalamudPlugin
         // them the trigger distance), and readings were matched against any nearby coffer
         // including ordinary world chests — which produced 159-degree angular errors and a
         // "VeryFar" reading measured at 6y. Averaging that into the arc suggestion would give a
-        // confident, wrong number, so it is cleared rather than kept.
+        // confident, wrong number, so it is cleared rather than kept. (The pot hunt and its calibration
+        // have since moved to Mercury; the bump stays so the later migrations still run in order.)
         if (configuration.Version < 5)
         {
-            configuration.Occult.PotHuntCalibration.Clear();
-            configuration.Occult.ActivationRadiusSamples.Clear();
             configuration.Version = 5;
             pluginInterface.SavePluginConfig(configuration);
         }
@@ -757,8 +754,6 @@ public sealed class Plugin : IDalamudPlugin
         this.chestLedger = new Daedalus.Services.Occult.ChestLedger(
             configuration.Occult, objectTable, clientState, dataManager, SaveConfiguration,
             pluginInterface.ConfigDirectory.FullName);
-        this.potTreasureHunt = new Daedalus.Services.Occult.PotTreasureHunt(
-            chatGui, objectTable, clientState, configuration.Occult, SaveConfiguration, log);
         this.treasuresightLog = new Daedalus.Services.Occult.TreasuresightLog(chatGui, clientState, log);
         this.deathReleaseWatch = new Daedalus.Services.Debug.DeathReleaseWatch(objectTable, debugLogService);
         Daedalus.Rotation.Base.RotationServices.DebugLog = debugLogService;
@@ -1078,7 +1073,7 @@ public sealed class Plugin : IDalamudPlugin
         if (lanPartyWindow != null)
             this.mainWindow.OpenLanParty = () => lanPartyWindow.Toggle();
         var smartAoETab = new SmartAoETab(aoeTracker, drawCanvas, objectTable);
-        this.debugWindow = new DebugWindow(debugService, configuration, timelineService, smartAoETab, debugLogService, phantomJobService, elementalWeaknessLog, chestLedger, this.potTreasureHunt, objectTable,
+        this.debugWindow = new DebugWindow(debugService, configuration, timelineService, smartAoETab, debugLogService, phantomJobService, elementalWeaknessLog, chestLedger, objectTable,
             this.beastCaptureLedger,
 #if DEBUG
             this.gaugeScanWatcher,
@@ -1096,9 +1091,6 @@ public sealed class Plugin : IDalamudPlugin
         this.overlayWindow = new OverlayWindow(configuration, SaveConfiguration, rotationManager, partyList, this.timelineService, dutyContentService, bossModForecastService);
         this.actionFeedWindow = new ActionFeedWindow(configuration, SaveConfiguration, actionService, textureProvider);
         this.dpsMeterWindow = new DpsMeterWindow(configuration, SaveConfiguration, dpsMeterService);
-        this.potHuntMapWindow = new PotHuntMapWindow(
-            this.potTreasureHunt, objectTable, dataManager, textureProvider, clientState);
-        Daedalus.Windows.Debug.Tabs.OccultTab.OpenPotHuntMap = () => this.potHuntMapWindow.Toggle();
         this.mainWindow.OpenParser = () => this.dpsMeterWindow.Toggle();
         this.mainWindow.ParserActive = () => this.dpsMeterService.Current != null;
 
@@ -1322,7 +1314,6 @@ public sealed class Plugin : IDalamudPlugin
         windowSystem.AddWindow(hintOverlay);
         windowSystem.AddWindow(overlayWindow);
         windowSystem.AddWindow(dpsMeterWindow);
-        windowSystem.AddWindow(potHuntMapWindow);
         windowSystem.AddWindow(farmWindow);
 
         // Phantom buff cycle: switches support jobs to collect their 30-minute self-buffs and
@@ -2466,7 +2457,6 @@ public sealed class Plugin : IDalamudPlugin
             // restores the starting job on every exit path including faults.
             phantomBuffCycle.Tick();
             chestLedger.Update();
-            potTreasureHunt.Update();
             deathReleaseWatch.Update();
 #if DEBUG
             // Beastmaster Gauge-scan collection. Debug-only by construction; the toggle inside
@@ -3083,7 +3073,6 @@ public sealed class Plugin : IDalamudPlugin
         serviceContainer?.Dispose();
 
         performanceTracker.Dispose();
-        potTreasureHunt.Dispose(); // unhooks the chat handler
         treasuresightLog.Dispose();
         eurekaService.Dispose();
         dpsMeterService.Dispose();

@@ -19,6 +19,11 @@ All notable changes to Daedalus will be documented in this file.
   hit seconds later still has the other. With Holmgang on cooldown, a hit that wanted it gets everything.
 - Needs Minerva v0.1.5 or later; with another boss engine nothing changes.
 
+### Occult Crescent — pot coffer hunt removed
+- **The pot coffer hunt readout and its map are gone from the Debug window (Duty tab).** The coffer finder is being
+  rebuilt in Mercury, where it narrows the FATE's known coffer spots with each Magical Elixir hint, as it already does
+  for the Eureka bunnies. The pot FATE timers in the Occult window stay.
+
 <!-- LATEST-END -->
 
 ## v0.1.146 — 2027-01-02

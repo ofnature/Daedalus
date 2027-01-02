@@ -24,7 +24,6 @@ public sealed class DebugWindow : Window
     private readonly Daedalus.Services.Occult.PhantomJobService? _phantomJobService;
     private readonly Daedalus.Services.Occult.ElementalWeaknessLog? _weaknessLog;
     private readonly Daedalus.Services.Occult.ChestLedger? _chestLedger;
-    private readonly Daedalus.Services.Occult.PotTreasureHunt? _potTreasureHunt;
 #if DEBUG
     private readonly Daedalus.Services.Beastmaster.BeastCaptureLedger? _beastLedger;
     private readonly Daedalus.Services.Beastmaster.GaugeScanWatcher? _gaugeScanWatcher;
@@ -97,7 +96,6 @@ public sealed class DebugWindow : Window
     public DebugWindow(DebugService debugService, Configuration configuration, ITimelineService? timelineService = null, SmartAoETab? smartAoETab = null, Daedalus.Services.Debug.DebugLogService? debugLogService = null, Daedalus.Services.Occult.PhantomJobService? phantomJobService = null,
         Daedalus.Services.Occult.ElementalWeaknessLog? weaknessLog = null,
         Daedalus.Services.Occult.ChestLedger? chestLedger = null,
-        Daedalus.Services.Occult.PotTreasureHunt? potTreasureHunt = null,
         Dalamud.Plugin.Services.IObjectTable? objectTable = null,
         Daedalus.Services.Beastmaster.BeastCaptureLedger? beastLedger = null,
         object? gaugeScanWatcher = null,
@@ -114,7 +112,6 @@ public sealed class DebugWindow : Window
         _phantomJobService = phantomJobService;
         _weaknessLog = weaknessLog;
         _chestLedger = chestLedger;
-        _potTreasureHunt = potTreasureHunt;
 #if DEBUG
         _beastLedger = beastLedger;
         _gaugeScanWatcher = gaugeScanWatcher as Daedalus.Services.Beastmaster.GaugeScanWatcher;
@@ -245,9 +242,7 @@ public sealed class DebugWindow : Window
 
             if (_phantomJobService != null && ImGui.BeginTabItem("Duty"))
             {
-                OccultTab.Draw(
-                    _phantomJobService, _weaknessLog, _chestLedger, _potTreasureHunt,
-                    _objectTable?.LocalPlayer?.Position ?? default);
+                OccultTab.Draw(_phantomJobService, _weaknessLog, _chestLedger);
                 ImGui.EndTabItem();
             }
 
