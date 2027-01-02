@@ -32,6 +32,9 @@ All notable changes to Daedalus will be documented in this file.
 - **Boss timeline predictions reset between pulls.**
 - **A failed FFLogs character lookup waits a minute before trying again** instead of retrying nonstop.
 
+### Occult Crescent
+- **Enemy data refreshed** from recent runs: higher max HP on 14 enemies and three more Critical Encounter tags.
+
 <!-- LATEST-END -->
 
 ## v0.1.147 — 2027-01-02
