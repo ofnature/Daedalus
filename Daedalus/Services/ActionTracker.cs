@@ -12,9 +12,6 @@ using LuminaAction = Lumina.Excel.Sheets.Action;
 
 namespace Daedalus.Services;
 
-/// <summary>
-/// Tracks action attempts for debugging and GCD uptime analysis
-/// </summary>
 public sealed class ActionTracker : IActionTracker
 {
     private readonly IDataManager dataManager;
@@ -27,42 +24,38 @@ public sealed class ActionTracker : IActionTracker
     private int cachedVersion;
     private int historyVersion;
 
-    // GCD tracking - XIVAnalysis style (event-based, not frame-based)
+    // Uptime is summed from logged GCD recasts (XIVAnalysis style), not sampled per frame.
     private DateTime? combatStartTime;
     private float totalGcdTimeSeconds;
     private float lastCombatGcdUptime;
     private DateTime? lastSuccessfulCast;
 
-    // Debug: current GCD state (updated each frame)
     public float DebugGcdRemaining { get; private set; }
     public bool DebugIsCasting { get; private set; }
     public bool DebugHasAnimLock { get; private set; }
     public bool DebugGcdReady { get; private set; }
     public bool DebugIsActive { get; private set; }
 
-    // Debug: track last downtime event
     public string LastDowntimeReason { get; private set; } = "";
     public DateTime LastDowntimeTime { get; private set; }
     private bool wasOnGcdLastFrame = true;
     private int _downtimeEventCount;
     public int DowntimeEventCount => _downtimeEventCount;
 
-    // Downtime categorization tracking
     private float movementDowntimeSeconds;
     private float deathDowntimeSeconds;
     private float mechanicDowntimeSeconds;
     private float unforcedDowntimeSeconds;
     private Vector3 lastPlayerPosition;
     private DateTime lastFrameTime;
-    private const float MovementThreshold = 0.5f; // Units moved to count as "moving"
+    private const float MovementThreshold = 0.5f; // yalms since the last frame
 
-    // Incapacitation window tracking (Willful, Stun, etc.)
+    // Windows where the player could not act (death, Willful, Stun).
     private readonly List<(DateTime Start, DateTime End)> incapacitationWindows = new();
     private DateTime? incapacitationStart;
     private bool wasIncapacitatedLastFrame;
 
 
-    // Statistics
     private int totalAttempts;
     private int successfulCasts;
     private readonly Dictionary<ActionResult, int> failureReasons = new();
@@ -78,9 +71,6 @@ public sealed class ActionTracker : IActionTracker
         this.historySize = configuration.Debug.ActionHistorySize;
     }
 
-    /// <summary>
-    /// Log an action attempt with full details
-    /// </summary>
     public void LogAttempt(
         uint actionId,
         string? targetName,
@@ -102,10 +92,8 @@ public sealed class ActionTracker : IActionTracker
                 _ => null
             };
 
-        // Add to ring buffer and update statistics
         lock (historyLock)
         {
-            // Compute timeSinceLastCast inside the lock
             var timeSinceLastCast = lastSuccessfulCast.HasValue
                 ? (float)(now - lastSuccessfulCast.Value).TotalSeconds
                 : 0f;
@@ -125,14 +113,12 @@ public sealed class ActionTracker : IActionTracker
                 AoeTargetCount = aoeTargetCount
             };
 
-            // Update statistics
             totalAttempts++;
             if (result == ActionResult.Success)
             {
                 successfulCasts++;
                 lastSuccessfulCast = now;
 
-                // Track spell usage
                 spellUsageCounts.TryGetValue(actionId, out var spellCount);
                 spellUsageCounts[actionId] = spellCount + 1;
             }
@@ -151,10 +137,7 @@ public sealed class ActionTracker : IActionTracker
         }
     }
 
-    /// <summary>
-    /// Get a cached copy of the action history.
-    /// Only regenerates when history has changed, avoiding per-frame allocations.
-    /// </summary>
+    /// <summary>Returns a cached snapshot, rebuilt only when the history changed.</summary>
     public IReadOnlyList<ActionAttempt> GetHistory()
     {
         lock (historyLock)
@@ -168,26 +151,13 @@ public sealed class ActionTracker : IActionTracker
         }
     }
 
-    /// <summary>
-    /// Track GCD state each frame - call this every frame when you have a target.
-    /// Basic overload for backwards compatibility.
-    /// </summary>
     public void TrackGcdState(bool gcdReady, float gcdRemaining = 0, bool isCasting = false, bool hasAnimLock = false, bool isActive = false)
     {
         TrackGcdState(gcdReady, gcdRemaining, isCasting, hasAnimLock, isActive, true, Vector3.Zero, false);
     }
 
-    /// <summary>
-    /// Track GCD state each frame with downtime categorization.
-    /// </summary>
-    /// <param name="gcdReady">Whether the GCD is ready to be used.</param>
-    /// <param name="gcdRemaining">Seconds remaining on GCD.</param>
-    /// <param name="isCasting">Whether player is casting.</param>
-    /// <param name="hasAnimLock">Whether player has animation lock.</param>
-    /// <param name="isActive">Whether the rotation is actively trying to use abilities.</param>
-    /// <param name="playerAlive">Whether the player is alive.</param>
-    /// <param name="playerPosition">Current player world position for movement detection.</param>
-    /// <param name="inMechanicWindow">Whether a known boss mechanic is occurring.</param>
+    /// <summary>Called every frame in combat.</summary>
+    /// <param name="playerAlive">False while the player cannot act (dead or incapacitated).</param>
     public void TrackGcdState(
         bool gcdReady,
         float gcdRemaining,
@@ -198,17 +168,14 @@ public sealed class ActionTracker : IActionTracker
         Vector3 playerPosition,
         bool inMechanicWindow)
     {
-        // Calculate frame delta time
         var now = DateTime.Now;
         var deltaTime = lastFrameTime != default
             ? (float)(now - lastFrameTime).TotalSeconds
             : 0f;
         lastFrameTime = now;
 
-        // Clamp delta time to avoid spikes during lag or when not called regularly
         deltaTime = Math.Min(deltaTime, 0.1f);
 
-        // Capture the moment downtime starts (transition from on-GCD to ready)
         if (gcdReady && wasOnGcdLastFrame)
         {
             Interlocked.Increment(ref _downtimeEventCount);
@@ -220,11 +187,9 @@ public sealed class ActionTracker : IActionTracker
         }
         wasOnGcdLastFrame = !gcdReady;
 
-        // Track incapacitation windows and categorized downtime when in combat
         var isIncapacitated = !playerAlive;
         lock (historyLock)
         {
-            // Store debug info inside lock to ensure consistent reads
             DebugGcdRemaining = gcdRemaining;
             DebugIsCasting = isCasting;
             DebugHasAnimLock = hasAnimLock;
@@ -235,27 +200,22 @@ public sealed class ActionTracker : IActionTracker
             {
                 if (isIncapacitated && !wasIncapacitatedLastFrame)
                 {
-                    // Entering incapacitation
                     incapacitationStart = now;
                 }
                 else if (!isIncapacitated && wasIncapacitatedLastFrame && incapacitationStart.HasValue)
                 {
-                    // Leaving incapacitation — record the window
                     incapacitationWindows.Add((incapacitationStart.Value, now));
                     incapacitationStart = null;
                 }
 
-                // Track categorized downtime
                 if (deltaTime > 0)
                 {
-                    // Incapacitated time counts as death/incapacitated regardless of GCD state
                     if (isIncapacitated)
                     {
                         deathDowntimeSeconds += deltaTime;
                     }
                     else if (gcdReady)
                     {
-                        // GCD ready but not casting — categorize the idle time
                         if (HasMovedSignificantly(playerPosition))
                         {
                             movementDowntimeSeconds += deltaTime;
@@ -274,16 +234,12 @@ public sealed class ActionTracker : IActionTracker
             wasIncapacitatedLastFrame = isIncapacitated;
         }
 
-        // Update last position for movement tracking
         if (playerPosition != Vector3.Zero)
         {
             lastPlayerPosition = playerPosition;
         }
     }
 
-    /// <summary>
-    /// Check if player has moved significantly since last frame.
-    /// </summary>
     private bool HasMovedSignificantly(Vector3 currentPosition)
     {
         if (currentPosition == Vector3.Zero)
@@ -299,9 +255,6 @@ public sealed class ActionTracker : IActionTracker
         return distance > MovementThreshold;
     }
 
-    /// <summary>
-    /// Get recorded incapacitation windows (Willful, Stun, etc.) from the current/last combat session.
-    /// </summary>
     public IReadOnlyList<(DateTime Start, DateTime End)> GetIncapacitationWindows()
     {
         lock (historyLock)
@@ -310,9 +263,6 @@ public sealed class ActionTracker : IActionTracker
         }
     }
 
-    /// <summary>
-    /// Get breakdown of downtime by cause.
-    /// </summary>
     public DowntimeBreakdown GetDowntimeBreakdown()
     {
         lock (historyLock)
@@ -331,9 +281,6 @@ public sealed class ActionTracker : IActionTracker
         }
     }
 
-    /// <summary>
-    /// Start tracking combat time. Call when player enters combat.
-    /// </summary>
     public void StartCombat()
     {
         lock (historyLock)
@@ -344,7 +291,6 @@ public sealed class ActionTracker : IActionTracker
                 totalGcdTimeSeconds = 0f;
                 lastCombatGcdUptime = 0f;
 
-                // Reset downtime categorization for new combat
                 movementDowntimeSeconds = 0f;
                 deathDowntimeSeconds = 0f;
                 mechanicDowntimeSeconds = 0f;
@@ -358,10 +304,7 @@ public sealed class ActionTracker : IActionTracker
         }
     }
 
-    /// <summary>
-    /// Stop tracking combat time. Call when player leaves combat.
-    /// Caches the final uptime so it persists for review after combat.
-    /// </summary>
+    /// <summary>Keeps the final uptime readable after combat.</summary>
     public void EndCombat()
     {
         lock (historyLock)
@@ -371,10 +314,7 @@ public sealed class ActionTracker : IActionTracker
                 lastCombatGcdUptime = CalculateGcdUptime();
                 var duration = (DateTime.Now - combatStartTime.Value).TotalSeconds;
 
-                // Name the EXCUSED downtime. "100% uptime" only means no UNFORCED idling — a
-                // fight can hide two 12s stalls binned as movement or mechanic time (field
-                // 2026-08-02: Herpekaris, 144s, "100%", two ~12s GCD gaps while the boss took
-                // party damage). The excuses may be right, but they must be visible.
+                // Show the excused downtime: 100% uptime only means no unforced idling.
                 var excused = "";
                 if (movementDowntimeSeconds >= 1 || mechanicDowntimeSeconds >= 1 || deathDowntimeSeconds >= 1)
                 {
@@ -406,10 +346,7 @@ public sealed class ActionTracker : IActionTracker
         historyVersion++;
     }
 
-    /// <summary>
-    /// Record a GCD cast with its duration (XIVAnalysis style).
-    /// The duration should be the actual recast time from ActionManager.
-    /// </summary>
+    /// <summary><paramref name="gcdDuration"/> is the real recast time from ActionManager.</summary>
     public void LogGcdCast(float gcdDuration)
     {
         lock (historyLock)
@@ -421,10 +358,7 @@ public sealed class ActionTracker : IActionTracker
         }
     }
 
-    /// <summary>
-    /// Get current GCD uptime percentage using XIVAnalysis methodology.
-    /// Returns cached value after combat ends, resets when new combat starts.
-    /// </summary>
+    /// <summary>Percent; out of combat, the last combat's value.</summary>
     public float GetGcdUptime()
     {
         lock (historyLock)
@@ -436,9 +370,6 @@ public sealed class ActionTracker : IActionTracker
         }
     }
 
-    /// <summary>
-    /// Calculate GCD uptime: (totalGcdTime / combatDuration) * 100
-    /// </summary>
     private float CalculateGcdUptime()
     {
         if (combatStartTime == null)
@@ -448,14 +379,11 @@ public sealed class ActionTracker : IActionTracker
         if (combatDuration <= 0)
             return 0f;
 
-        // Cap at 100% - slight overlaps from queue window can cause >100%
+        // Queue-window overlap can push this past 100%.
         var uptime = (float)(totalGcdTimeSeconds / combatDuration) * 100f;
         return Math.Min(uptime, 100f);
     }
 
-    /// <summary>
-    /// Get average time between successful casts
-    /// </summary>
     public float GetAverageTimeBetweenCasts()
     {
         lock (historyLock)
@@ -463,7 +391,6 @@ public sealed class ActionTracker : IActionTracker
             if (history.Count < 2)
                 return 0f;
 
-            // Single-pass calculation without intermediate list allocation
             float totalTime = 0f;
             int count = 0;
             DateTime? lastSuccessTime = null;
@@ -485,9 +412,6 @@ public sealed class ActionTracker : IActionTracker
         }
     }
 
-    /// <summary>
-    /// Get success rate percentage
-    /// </summary>
     public float GetSuccessRate()
     {
         lock (historyLock)
@@ -499,9 +423,6 @@ public sealed class ActionTracker : IActionTracker
         }
     }
 
-    /// <summary>
-    /// Get the most common failure reason
-    /// </summary>
     public (ActionResult reason, int count)? GetMostCommonFailure()
     {
         lock (historyLock)
@@ -514,9 +435,6 @@ public sealed class ActionTracker : IActionTracker
         }
     }
 
-    /// <summary>
-    /// Get statistics summary
-    /// </summary>
     public (int total, int success, float successRate, float gcdUptime, float avgCastGap) GetStatistics()
     {
         lock (historyLock)
@@ -535,9 +453,6 @@ public sealed class ActionTracker : IActionTracker
         }
     }
 
-    /// <summary>
-    /// Clear all tracking data
-    /// </summary>
     public void Clear()
     {
         lock (historyLock)
@@ -551,13 +466,11 @@ public sealed class ActionTracker : IActionTracker
             spellUsageCounts.Clear();
             lastSuccessfulCast = null;
 
-            // Reset XIVAnalysis-style GCD tracking (inside lock: read by CalculateGcdUptime under same lock)
             combatStartTime = null;
             totalGcdTimeSeconds = 0f;
             lastCombatGcdUptime = 0f;
             Interlocked.Exchange(ref _downtimeEventCount, 0);
 
-            // Reset downtime categorization
             movementDowntimeSeconds = 0f;
             deathDowntimeSeconds = 0f;
             mechanicDowntimeSeconds = 0f;
@@ -570,10 +483,7 @@ public sealed class ActionTracker : IActionTracker
         }
     }
 
-    /// <summary>
-    /// Resets only the spell usage counts dictionary.
-    /// Does not affect GCD uptime, action history, downtime tracking, or any other state.
-    /// </summary>
+    /// <summary>Clears only the spell usage counts.</summary>
     public void ClearSpellUsageCounts()
     {
         lock (historyLock)
@@ -582,9 +492,7 @@ public sealed class ActionTracker : IActionTracker
         }
     }
 
-    /// <summary>
-    /// Get spell usage counts with resolved names, sorted by count descending
-    /// </summary>
+    /// <summary>Sorted by count, highest first.</summary>
     public List<(string name, uint actionId, int count)> GetSpellUsageCounts()
     {
         Dictionary<uint, int> snapshot;
@@ -604,9 +512,6 @@ public sealed class ActionTracker : IActionTracker
         return result;
     }
 
-    /// <summary>
-    /// Resolve action ID to display name
-    /// </summary>
     private string GetActionName(uint actionId)
     {
         return _actionNameCache.GetOrAdd(actionId, id =>

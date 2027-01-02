@@ -5,9 +5,9 @@ using System.Text.Json;
 
 namespace Daedalus.Data;
 
-/// <summary>One finished or failed board run, as its result screen and the bonus tracker had it.</summary>
+/// <summary>One finished or failed board run, from its result screen and the bonus tracker. Saved as JSON.</summary>
 /// <param name="Degree">0 Standard, 1-3 the degrees.</param>
-/// <param name="Roster">The beasts registered, by bestiary number.</param>
+/// <param name="Roster">Bestiary numbers of the beasts registered.</param>
 /// <param name="LastEnemy">The last enemy fought: where a run that did not finish ended.</param>
 public sealed record CrucibleLedgerEntry(
     DateTime Utc,
@@ -46,10 +46,7 @@ public sealed record CrucibleLedgerSummary(int Runs, int Cleared, int Legendary,
               + (EndedAt.Count > 0 ? "; ended at " + string.Join(", ", EndedAt.Select(e => $"{e.Enemy} x{e.Count}")) : "");
 }
 
-/// <summary>
-/// The run ledger: every board result kept as one JSON line, so the rate at which a setup reaches Legendary can be
-/// counted instead of remembered. Pure; the file is <c>CrucibleRunLedgerFile</c>'s.
-/// </summary>
+/// <summary>Every board result as one JSON line; the file is owned by <c>CrucibleRunLedgerFile</c>.</summary>
 public static class CrucibleRunLedger
 {
     public static string ToLine(CrucibleLedgerEntry entry) => JsonSerializer.Serialize(entry);
@@ -69,10 +66,7 @@ public static class CrucibleRunLedger
         }
     }
 
-    /// <summary>
-    /// The runs made the same way as <paramref name="like"/>: same board, degree and Beast Squad tier (the roster's
-    /// size decides the score, not which beasts).
-    /// </summary>
+    /// <summary>Runs with the same board, degree and Beast Squad tier as <paramref name="like"/>.</summary>
     public static CrucibleLedgerSummary Summarize(IEnumerable<CrucibleLedgerEntry> entries, CrucibleLedgerEntry like)
     {
         var same = entries.Where(e => e.BoardIndex == like.BoardIndex && e.Degree == like.Degree

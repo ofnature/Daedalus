@@ -4,12 +4,8 @@ using System.Collections.Generic;
 namespace Daedalus.Rotation.PrometheusCore.Helpers;
 
 /// <summary>
-/// Rolling time-to-kill estimate for the engaged pack, from total-pack-HP samples. Built for the
-/// Automaton Queen hold: trash packs don't get LOW, they MELT — an HP%-threshold hold missed a Queen
-/// deployed 2.5s before pack death onto a mob still at ~45% HP (2026-07-01 log). Rate over the last
-/// few seconds catches that case: hold when totalHp / killRate says the pack dies before the Queen's
-/// ~5s ramp pays off. A new pull (total HP jumping UP) makes the rate negative → no estimate → no
-/// hold, so the window self-heals across pulls.
+/// Rolling time-to-kill for the engaged pack from total-HP samples, for the Automaton Queen hold: trash packs die
+/// fast from high HP, which an HP-percent threshold misses. A new pull raises total HP, so no estimate is given.
 /// </summary>
 public sealed class PackTtkEstimator
 {
@@ -25,10 +21,7 @@ public sealed class PackTtkEstimator
             _samples.Dequeue();
     }
 
-    /// <summary>
-    /// Estimated seconds until the pack is dead, or null when no meaningful estimate exists
-    /// (too few samples, pack HP flat or rising — e.g. a fresh pull entering the window).
-    /// </summary>
+    /// <summary>Seconds until the pack dies, or null with too few samples or pack HP flat or rising.</summary>
     public float? EstimateTtkSeconds()
     {
         if (_samples.Count < 2)

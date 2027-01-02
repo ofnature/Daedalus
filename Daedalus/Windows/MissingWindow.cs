@@ -11,15 +11,9 @@ using Daedalus.Windows.Common;
 
 namespace Daedalus.Windows;
 
-/// <summary>
-/// "Missing" window — scans the current job's expected abilities and flags any that are level-met but
-/// not actually usable (uncompleted job quests). Auto-updates with whatever job you're on. Catches the
-/// case where the rotation silently can't cast something (e.g. Reaper Enshroud before the Lv80 quest).
-/// On BLU it doubles as the farm planner and the role-loadout checklist (Blue Academy reference sets).
-/// </summary>
+/// <summary>Lists the current job's level-met abilities that are not learned; on BLU also spell sources and role loadouts.</summary>
 public sealed class MissingWindow : Window
 {
-    // Theme sweep: status colors from the shared identity, never ad-hoc.
     private static readonly Vector4 _red = Common.DaedalusTheme.StatusRed;
     private static readonly Vector4 _green = Common.DaedalusTheme.StatusGreen;
     private static readonly Vector4 _yellow = Common.DaedalusTheme.StatusYellow;
@@ -28,7 +22,6 @@ public sealed class MissingWindow : Window
     private readonly DebugService debugService;
     private readonly IBluLoadoutService? bluLoadoutService;
 
-    /// <summary>Feedback line for the last manual loadout apply ("" = none yet).</summary>
     private string applyFeedback = "";
 
     public MissingWindow(DebugService debugService, IBluLoadoutService? bluLoadoutService = null)
@@ -64,14 +57,12 @@ public sealed class MissingWindow : Window
 
         var missing = statuses.Where(s => !s.Learned).ToList();
 
-        // BLU: spells are learned from enemies, not quests — show the farm source per entry so
-        // this window doubles as a spell-hunting planner (sources from the game's Aoz sheets).
+        // BLU spells are learned from enemies; sources come from the game's Aoz sheets.
         var isBlu = jobId == JobRegistry.BlueMage;
         var bluSources = isBlu
             ? BLUSpellbook.All.ToDictionary(e => e.ActionId, e => e.SourceName)
             : null;
 
-        // Missing first — the actionable part.
         if (missing.Count == 0)
         {
             ImGui.TextColored(_green, $"All {statuses.Count} abilities unlocked for Lv.{level}.");
@@ -107,9 +98,7 @@ public sealed class MissingWindow : Window
             }
         }
 
-        // BLU role-loadout checklist (Blue Academy reference sets): ✔ learned+slotted,
-        // ● learned but NOT slotted, ✗ not learned (+ farm source). Core = the role does
-        // not function without it; Flex = content-dependent alternates.
+        // Role loadouts from the Blue Academy sets. Core: the role does not work without it; Flex: content-dependent.
         if (isBlu)
         {
             ImGui.Spacing();
@@ -134,7 +123,6 @@ public sealed class MissingWindow : Window
         ImGui.Spacing();
         ImGui.Separator();
 
-        // Full list (collapsed by default) for reference.
         if (ImGui.CollapsingHeader($"All expected abilities ({statuses.Count})"))
         {
             foreach (var s in statuses.OrderBy(s => s.MinLevel))
@@ -146,7 +134,7 @@ public sealed class MissingWindow : Window
                     ImGui.TextColored(_dim, $"{s.Name}  (Lv.{s.MinLevel})");
                     if (s.ViaUpgradeName != null)
                     {
-                        // Learned through its upgrade only: synced below it, the quest-locked base is all there is.
+                        // Learned only through its upgrade; synced below it, the quest-locked base is unavailable.
                         ImGui.TextColored(_yellow,
                             $"      via {s.ViaUpgradeName} (Lv.{s.ViaUpgradeLevel}) — locked when synced below "
                             + $"{s.ViaUpgradeLevel} until \"{s.UnlockQuest}\" is done");
@@ -190,8 +178,7 @@ public sealed class MissingWindow : Window
         if (!ImGui.CollapsingHeader($"{summary}###BluLoadout{loadout.Name}"))
             return;
 
-        // Manual apply: replace the active set with this role's learned spells via the game's
-        // own SetBlueMageActions (what the spellbook Load button calls). Blocked in duties/combat.
+        // Uses the game's SetBlueMageActions, as the spellbook Load button does; blocked in duties and combat.
         if (hasSlots)
         {
             var blocked = Daedalus.Rotation.Common.Helpers.PlayerSafetyHelper.IsInInstancedDuty()
@@ -261,8 +248,7 @@ public sealed class MissingWindow : Window
             ImGui.SameLine();
             ImGui.Text(name);
             ImGui.SameLine();
-            // Learned/slotted detection verified in-game 2026-07-08 (GetActionStatus distinguishes
-            // the two for BLU); the label carries both halves so the state is unambiguous.
+            // GetActionStatus tells learned and slotted apart for BLU.
             ImGui.TextColored(_yellow, "learned, not slotted");
             return;
         }

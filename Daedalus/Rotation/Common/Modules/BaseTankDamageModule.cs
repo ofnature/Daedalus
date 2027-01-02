@@ -5,13 +5,7 @@ using Daedalus.Services.Targeting;
 
 namespace Daedalus.Rotation.Common.Modules;
 
-/// <summary>
-/// Base damage module for tank jobs.
-/// Handles the common TryExecute preamble: config check, combat check, two-pass target
-/// acquisition (melee → gap-closer range), gap-closer/ranged fallback, enemy count, oGCD/GCD phases.
-/// Job-specific implementations override abstract methods for their unique rotation logic.
-/// </summary>
-/// <typeparam name="TContext">The tank job-specific context type.</typeparam>
+/// <summary>Shared tank damage: melee target first, then gap closer or ranged attack on a target within 20y.</summary>
 public abstract class BaseTankDamageModule<TContext> : IRotationModule<TContext>
     where TContext : ITankRotationContext
 {
@@ -20,72 +14,43 @@ public abstract class BaseTankDamageModule<TContext> : IRotationModule<TContext>
 
     #region Abstract Methods — job-specific overrides
 
-    /// <summary>
-    /// Returns the action ID of the job's basic melee combo starter (e.g. Heavy Swing, Hard Slash).
-    /// Used for game-native melee range checking via FindEnemyForAction.
-    /// </summary>
+    /// <summary>The job's basic combo starter, used for the game's melee range check.</summary>
     protected abstract uint GetMeleeRangeCheckActionId();
 
-    /// <summary>
-    /// Attempts to use the job's gap-closer oGCD on an out-of-range target.
-    /// Return false if unavailable or not implemented.
-    /// </summary>
     protected abstract bool TryGapCloser(TContext context, IBattleChara target);
 
-    /// <summary>
-    /// Attempts to use the job's ranged GCD attack on an out-of-range target.
-    /// Return false if unavailable or not implemented.
-    /// </summary>
     protected abstract bool TryRangedAttack(TContext context, IBattleChara target);
 
-    /// <summary>
-    /// Attempts to execute oGCD damage abilities during the weave window.
-    /// </summary>
     protected abstract bool TryOgcdDamage(TContext context, IBattleChara target, int enemyCount);
 
-    /// <summary>
-    /// Attempts to execute GCD damage abilities (main combo rotation).
-    /// </summary>
     protected abstract bool TryGcdDamage(TContext context, IBattleChara target, int enemyCount, bool isMoving);
 
-    /// <summary>Sets the damage state debug string.</summary>
     protected abstract void SetDamageState(TContext context, string state);
 
-    /// <summary>Sets engaged + AoE-range enemy counts for debug display.</summary>
     protected abstract void SetEnemyPackCounts(TContext context, EnemyPackCounts counts);
 
     #endregion
 
-    /// <summary>
-    /// Main execution method implementing the template method pattern.
-    /// Handles: config check → combat check → target → gap-close → enemy count → oGCD → GCD.
-    /// </summary>
     public virtual bool TryExecute(TContext context, bool isMoving)
     {
-        // Phase 1: Config check
         if (!context.Configuration.Tank.EnableDamage)
         {
             SetDamageState(context, "Disabled");
             return false;
         }
 
-        // Phase 2: Combat check
         if (!context.InCombat)
         {
             SetDamageState(context, "Not in combat");
             return false;
         }
 
-        // Phase 2b: Gaze-safety — player has no target, PauseWhenNoTarget is on.
         if (context.TargetingService.IsDamageTargetingPaused())
         {
             SetDamageState(context, "Paused (no target)");
             return false;
         }
 
-        // Phase 2c: Forced-movement safety — tank GCDs are instant, but this keeps the
-        // debug state consistent with DPS/healer and future-proofs against any tank GCD
-        // that might gain a cast time in a future expansion.
         if (context.Configuration.Targeting.SuppressDamageOnForcedMovement
             && PlayerSafetyHelper.IsForcedMovementActive(context.Player))
         {
@@ -95,14 +60,11 @@ public abstract class BaseTankDamageModule<TContext> : IRotationModule<TContext>
 
         var player = context.Player;
 
-        // Phase 3: Two-pass target acquisition
-        // First pass: melee range via game API
         var target = context.TargetingService.FindEnemyForAction(
             context.Configuration.Targeting.EnemyStrategy,
             GetMeleeRangeCheckActionId(),
             player);
 
-        // Second pass: wider range for gap-closer engagement
         var engageTarget = target ?? context.TargetingService.FindEnemy(
             context.Configuration.Targeting.EnemyStrategy,
             20f,
@@ -114,7 +76,6 @@ public abstract class BaseTankDamageModule<TContext> : IRotationModule<TContext>
             return false;
         }
 
-        // Phase 4: Out of melee range — gap closer / ranged attack
         if (target == null)
         {
             if (context.CanExecuteOgcd && TryGapCloser(context, engageTarget))
@@ -126,44 +87,33 @@ public abstract class BaseTankDamageModule<TContext> : IRotationModule<TContext>
             return false;
         }
 
-        // Phase 5: Enemy count for AoE decisions
         var pack = EnemyPackDebugHelper.Count(context.TargetingService, 5f, player);
         SetEnemyPackCounts(context, pack);
         var enemyCount = pack.AoeRange;
 
-        // Phase 6: oGCD damage (weave window)
         if (context.CanExecuteOgcd)
         {
             if (TryOgcdDamage(context, target, enemyCount))
                 return true;
         }
 
-        // Phase 7: GCD readiness check
         if (!context.CanExecuteGcd)
         {
             SetDamageState(context, "GCD not ready");
             return false;
         }
 
-        // Phase 8: GCD damage (main rotation)
         if (TryGcdDamage(context, target, enemyCount, isMoving))
             return true;
 
-        // Phase 9: No action available
         SetDamageState(context, "No action available");
         return false;
     }
 
-    /// <summary>
-    /// Updates debug state for this module. Override for job-specific gauge display.
-    /// </summary>
     public virtual void UpdateDebugState(TContext context) { }
 
     #region Utility Methods
 
-    /// <summary>
-    /// Helper to execute a GCD and set debug state.
-    /// </summary>
     protected bool ExecuteGcdWithDebug(TContext context, ActionDefinition action, ulong targetId, string? stateOverride = null)
     {
         if (context.ActionService.ExecuteGcd(action, targetId))
@@ -174,9 +124,6 @@ public abstract class BaseTankDamageModule<TContext> : IRotationModule<TContext>
         return false;
     }
 
-    /// <summary>
-    /// Helper to execute an oGCD and set debug state.
-    /// </summary>
     protected bool ExecuteOgcdWithDebug(TContext context, ActionDefinition action, ulong targetId, string? stateOverride = null)
     {
         if (context.ActionService.ExecuteOgcd(action, targetId))

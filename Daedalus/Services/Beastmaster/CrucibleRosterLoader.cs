@@ -7,10 +7,8 @@ using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 namespace Daedalus.Services.Beastmaster;
 
 /// <summary>
-/// Reads the Crucible's Team Composition (the pet-party agent outside the horn screen) and, on request, turns it into
-/// a wanted roster with the agent's own <c>TogglePet</c> — leavers first, then joiners, one beast at a time, checking
-/// after each that the game took it and stopping at the first one it did not. Also reports beast ranks as the screen
-/// lists them.
+/// Reads the Crucible's Team Composition and, on request, sets a wanted roster with the agent's <c>TogglePet</c>,
+/// one beast at a time, checking after each that the game took it. Also reports beast ranks as the screen lists them.
 /// </summary>
 public sealed unsafe class CrucibleRosterLoader
 {
@@ -23,23 +21,21 @@ public sealed unsafe class CrucibleRosterLoader
     private DateTime _nextStepUtc;
     private string _lastRanks = "";
 
-    /// <param name="rankSeen">Called with (Bestiary number, rank) for every beast the screen lists a rank for.</param>
+    /// <param name="rankSeen">(Bestiary number, rank).</param>
     public CrucibleRosterLoader(Action<string> log, Action<int, int> rankSeen)
     {
         _log = log;
         _rankSeen = rankSeen;
     }
 
-    /// <summary>What it did last, for the team window.</summary>
     public string Status { get; private set; } = "";
 
-    /// <summary>The team composition as last read (Bestiary numbers); kept after the screen closes.</summary>
+    /// <summary>Bestiary numbers as last read; kept after the screen closes.</summary>
     public IReadOnlyList<int> Team { get; private set; } = [];
 
-    /// <summary>The board (XBMContent row) <see cref="Team"/> was read for; 0 when none.</summary>
+    /// <summary>XBMContent row <see cref="Team"/> was read for; 0 when none.</summary>
     public int TeamBoard { get; private set; }
 
-    /// <summary>Team Composition is open now.</summary>
     public bool CompositionOpen { get; private set; }
 
     public bool Loading => _wanted != null;
@@ -49,7 +45,6 @@ public sealed unsafe class CrucibleRosterLoader
     /// <summary>Beasts the game refused to add this session; rosters leave them out.</summary>
     public IReadOnlySet<int> Refused => _refused;
 
-    /// <summary>Make the team exactly <paramref name="wanted"/>: beasts not in it leave, missing ones join in order.</summary>
     public void Load(IReadOnlyList<int> wanted)
     {
         _wanted = wanted;
@@ -58,7 +53,7 @@ public sealed unsafe class CrucibleRosterLoader
         Status = "Setting the team…";
     }
 
-    /// <summary>The board the Team Composition or board layout is showing (XBMContent row), 0 when neither is up.</summary>
+    /// <summary>XBMContent row the Team Composition or board layout shows, 0 when neither is up.</summary>
     public static int ScreenBoard()
     {
         var module = AgentModule.Instance();
@@ -108,8 +103,7 @@ public sealed unsafe class CrucibleRosterLoader
             {
                 if (team.Contains(last.PetId) != last.Add && last.Add)
                 {
-                    // A beast the game will not add (field 2026-10-25: TogglePet(14) refused, which stopped the whole
-                    // loop): leave it out of this roster and carry on with the rest.
+                    // The game refuses some beasts: leave it out and carry on with the rest.
                     _refused.Add(last.PetId);
                     _wanted = _wanted.Where(p => p != last.PetId).ToList();
                     _log($"Crucible: the game would not add {Name(last.PetId)} (TogglePet({last.PetId}), team at {team.Count}, "
@@ -160,9 +154,7 @@ public sealed unsafe class CrucibleRosterLoader
     }
 
     /// <summary>
-    /// Each listed beast's rank, straight off the team screen's values (<see cref="CrucibleTeamScreen"/>): the rank text
-    /// and the beast's icon, which names it. Works on Team Composition and the horn screen alike. (The agent's grow
-    /// values were tried first; they never lined up with the team.)
+    /// Reads ranks from the team screen's rank text and icon values; the agent's grow values do not line up with the team.
     /// </summary>
     private void ReadRanks()
     {

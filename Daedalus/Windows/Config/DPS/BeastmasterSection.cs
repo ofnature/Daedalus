@@ -6,14 +6,7 @@ using Daedalus.Services.Beastmaster;
 
 namespace Daedalus.Windows.Config.DPS;
 
-/// <summary>
-/// Renders the Beastmaster (Artemis) settings section.
-/// <para>
-/// Deliberately short. Beastmaster is a limited job — Lv50 cap, no role actions at all — so there is
-/// no Role Actions group here, unlike every other job section. Its absence is a fact about the job,
-/// not an omission.
-/// </para>
-/// </summary>
+/// <summary>Has no Role Actions group because Beastmaster has no role actions.</summary>
 public sealed class BeastmasterSection
 {
     private readonly Configuration config;
@@ -21,8 +14,7 @@ public sealed class BeastmasterSection
     private readonly BattlehornReader bestiary = new();
     private string? flagError;
 
-    // Hand-picked horn setter. Ticked from Draw, so it runs while this page is open — a Set takes a
-    // couple of seconds. One request at a time; the Set buttons wait while one is running.
+    // Ticked from Draw, so it only runs while this page is open; one Set at a time.
     private readonly BattlehornGame hornGame = new();
     private readonly BattlehornAssigner manualAssigner;
     private int[]? manualWanted;
@@ -57,7 +49,6 @@ public sealed class BeastmasterSection
     {
         ConfigUIHelpers.JobHeader("Beastmaster", "Artemis", ConfigUIHelpers.BeastmasterColor);
 
-        // Every description on this page wraps at the window edge instead of running off it.
         ImGui.PushTextWrapPos(0f);
         DrawInstinctSection();
         DrawFamiliarSection();
@@ -316,10 +307,6 @@ public sealed class BeastmasterSection
         ConfigUIHelpers.EndIndent();
     }
 
-    /// <summary>
-    /// What is on the three horns now, and a picker per horn: choose a caught beast, press Set, and
-    /// Daedalus opens the Master's Bestiary, assigns it and closes it.
-    /// </summary>
     private void DrawHornSetter(Daedalus.Config.DPS.BeastmasterConfig cfg)
     {
         manualAssigner.Tick(() => manualWanted, allowed: !InCombat());
@@ -367,7 +354,7 @@ public sealed class BeastmasterSection
         {
             foreach (var beast in BstFamiliars.All)
             {
-                // Only beasts you own — unless the list hasn't loaded, then all of them (Set loads it).
+                // Owned beasts only, or all of them while the list has not loaded.
                 if (loaded && bestiary.IsPetUnlocked((uint)beast.BestiaryNo) != true)
                     continue;
                 if (ImGui.Selectable($"{beast.BestiaryNo}. {beast.Name} ({beast.TrickAffinity})",

@@ -19,10 +19,6 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation.PrometheusCore.Context;
 
-/// <summary>
-/// Machinist-specific context implementation.
-/// Provides all state needed for Prometheus rotation modules.
-/// </summary>
 public sealed class PrometheusContext : IPrometheusContext
 {
     #region IRotationContext Implementation
@@ -52,7 +48,7 @@ public sealed class PrometheusContext : IPrometheusContext
     public IPluginLog? Log { get; }
 
     public (float avgHpPercent, float lowestHpPercent, int injuredCount) PartyHealthMetrics { get; }
-    public bool HasSwiftcast => false; // Ranged physical DPS don't use Swiftcast
+    public bool HasSwiftcast => false;
 
     #endregion
 
@@ -66,7 +62,6 @@ public sealed class PrometheusContext : IPrometheusContext
 
     #region IPrometheusContext Implementation
 
-    // Gauge state
     public int Heat { get; }
     public int Battery { get; }
     public bool IsOverheated { get; }
@@ -75,34 +70,28 @@ public sealed class PrometheusContext : IPrometheusContext
     public float QueenRemaining { get; }
     public int LastQueenBattery { get; }
 
-    // Buff state
     public bool HasReassemble { get; }
     public float ReassembleRemaining { get; }
     public bool HasHypercharged { get; }
     public bool HasFullMetalMachinist { get; }
     public bool HasExcavatorReady { get; }
 
-    // Target state
     public bool HasWildfire { get; }
     public float WildfireRemaining { get; }
     public bool HasBioblaster { get; }
     public float BioblasterRemaining { get; }
 
-    // Cooldown tracking
     public int DrillCharges { get; }
     public int ReassembleCharges { get; }
     public int GaussRoundCharges { get; }
     public int RicochetCharges { get; }
 
-    // Helpers
     public PrometheusStatusHelper StatusHelper { get; }
     public RangedDpsPartyHelper PartyHelper { get; }
     public PrometheusDebugState Debug { get; }
 
-    // Party Coordination
     public IPartyCoordinationService? PartyCoordinationService { get; }
 
-    // Training
     public ITrainingService? TrainingService { get; }
 
     #endregion
@@ -173,12 +162,10 @@ public sealed class PrometheusContext : IPrometheusContext
         PartyHelper = partyHelper;
         Debug = debugState;
 
-        // Combo state
         ComboStep = comboStep;
         LastComboAction = lastComboAction;
         ComboTimeRemaining = comboTimeRemaining;
 
-        // Gauge state
         Heat = heat;
         Battery = battery;
         OverheatRemaining = overheatRemaining;
@@ -187,23 +174,19 @@ public sealed class PrometheusContext : IPrometheusContext
         IsQueenActive = queenRemaining > 0;
         LastQueenBattery = lastQueenBattery;
 
-        // Buff state
         HasReassemble = statusHelper.HasReassemble(player);
         ReassembleRemaining = statusHelper.GetReassembleRemaining(player);
         HasHypercharged = statusHelper.HasHypercharged(player);
         HasFullMetalMachinist = statusHelper.HasFullMetalMachinist(player);
         HasExcavatorReady = statusHelper.HasExcavatorReady(player);
 
-        // Calculate party health metrics
         PartyHealthMetrics = CalculatePartyHealth(player);
 
-        // Get current target for debuff tracking
         _currentTarget = targetingService.FindEnemy(
             configuration.Targeting.EnemyStrategy,
             FFXIVConstants.RangedTargetingRange,
             player);
 
-        // Target state
         if (_currentTarget != null)
         {
             HasWildfire = statusHelper.HasWildfire(_currentTarget, player.EntityId);
@@ -219,19 +202,17 @@ public sealed class PrometheusContext : IPrometheusContext
             BioblasterRemaining = 0f;
         }
 
-        // Cooldown tracking - use level-appropriate action IDs for replaced actions
+        // Replaced actions are read by their level-appropriate id.
         DrillCharges = GetActionCharges(MCHActions.Drill.ActionId);
         ReassembleCharges = GetActionCharges(MCHActions.Reassemble.ActionId);
         GaussRoundCharges = GetActionCharges(MCHActions.GetGaussRound(player.Level, ActionService).ActionId);
         RicochetCharges = GetActionCharges(MCHActions.GetRicochet(player.Level, ActionService).ActionId);
 
-        // Update debug state
         UpdateDebugState();
     }
 
     private int GetActionCharges(uint actionId)
     {
-        // Get charges via ActionService
         return (int)ActionService.GetCurrentCharges(actionId);
     }
 
@@ -261,7 +242,6 @@ public sealed class PrometheusContext : IPrometheusContext
 
     private void UpdateDebugState()
     {
-        // Gauge
         Debug.Heat = Heat;
         Debug.Battery = Battery;
         Debug.IsOverheated = IsOverheated;
@@ -270,28 +250,23 @@ public sealed class PrometheusContext : IPrometheusContext
         Debug.QueenRemaining = QueenRemaining;
         Debug.LastQueenBattery = LastQueenBattery;
 
-        // Buffs
         Debug.HasReassemble = HasReassemble;
         Debug.HasHypercharged = HasHypercharged;
         Debug.HasFullMetalMachinist = HasFullMetalMachinist;
         Debug.HasExcavatorReady = HasExcavatorReady;
 
-        // Target
         Debug.HasWildfire = HasWildfire;
         Debug.WildfireRemaining = WildfireRemaining;
         Debug.HasBioblaster = HasBioblaster;
         Debug.BioblasterRemaining = BioblasterRemaining;
 
-        // Cooldowns
         Debug.DrillCharges = DrillCharges;
         Debug.ReassembleCharges = ReassembleCharges;
         Debug.GaussRoundCharges = GaussRoundCharges;
         Debug.RicochetCharges = RicochetCharges;
 
-        // Combo
         Debug.ComboStep = ComboStep;
 
-        // Target
         Debug.CurrentTarget = _currentTarget?.Name?.TextValue ?? "None";
     }
 }

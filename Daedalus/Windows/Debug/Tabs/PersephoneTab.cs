@@ -8,9 +8,7 @@ using Daedalus.Windows.Debug;
 
 namespace Daedalus.Windows.Debug.Tabs;
 
-/// <summary>
-/// Summoner tab: Persephone-specific debug info including demi-summons, primal attunement, and Aetherflow.
-/// </summary>
+/// <summary>Summoner debug tab.</summary>
 public static class PersephoneTab
 {
     public static void Draw(PersephoneDebugState? state, Configuration config)
@@ -22,23 +20,18 @@ public static class PersephoneTab
             return;
         }
 
-        // Demi-Summon Section
         DrawDemiSummonSection(state);
         ImGui.Spacing();
 
-        // Primal Section
         DrawPrimalSection(state);
         ImGui.Spacing();
 
-        // Buffs Section
         DrawBuffSection(state);
         ImGui.Spacing();
 
-        // Cooldowns Section
         DrawCooldownSection(state);
         ImGui.Spacing();
 
-        // Target Section
         DrawTargetSection(state);
     }
 
@@ -46,14 +39,12 @@ public static class PersephoneTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.DemiSummon, "Demi-Summon"), "SmnDemiTable", () =>
         {
-            // Phase
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.SummonerPhase, "Phase:"));
             ImGui.TableNextColumn();
             ImGui.TextColored(new Vector4(0.8f, 0.8f, 1f, 1f), state.Phase);
 
-            // Active Demi
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.ActiveDemi, "Active Demi:"));
@@ -75,7 +66,6 @@ public static class PersephoneTab
                 ImGui.TextDisabled(Loc.T(LocalizedStrings.Debug.NoneLabel, "None"));
             }
 
-            // GCDs Remaining
             if (state.DemiSummonGcdsRemaining > 0)
             {
                 ImGui.TableNextRow();
@@ -85,7 +75,6 @@ public static class PersephoneTab
                 ImGui.TextColored(new Vector4(0.5f, 1f, 0.5f, 1f), $"{state.DemiSummonGcdsRemaining}");
             }
 
-            // Tracking
             if (state.IsBahamutActive || state.IsPhoenixActive || state.IsSolarBahamutActive)
             {
                 ImGui.TableNextRow();
@@ -107,7 +96,6 @@ public static class PersephoneTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.PrimalAttunement, "Primal Attunement"), "SmnPrimalTable", () =>
         {
-            // Current Attunement
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Attunement, "Attunement:"));
@@ -128,7 +116,6 @@ public static class PersephoneTab
                 ImGui.TextDisabled(Loc.T(LocalizedStrings.Debug.NoneLabel, "None"));
             }
 
-            // Available Primals
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Available, "Available:"));
@@ -152,7 +139,6 @@ public static class PersephoneTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Buffs, "Buffs"), "SmnBuffTable", () =>
         {
-            // Searing Light
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.SearingLight, "Searing Light:"));
@@ -166,7 +152,6 @@ public static class PersephoneTab
                 ImGui.TextDisabled(Loc.T(LocalizedStrings.Debug.JobInactiveLabel, "Inactive"));
             }
 
-            // Further Ruin
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.FurtherRuin, "Further Ruin:"));
@@ -180,7 +165,6 @@ public static class PersephoneTab
                 ImGui.TextDisabled(Loc.T(LocalizedStrings.Debug.No, "No"));
             }
 
-            // Primal Favors
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.IfritsFavor, "Ifrit's Favor:"));
@@ -199,7 +183,6 @@ public static class PersephoneTab
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasGarudasFavor);
 
-            // Swiftcast
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Swiftcast, "Swiftcast:"));
@@ -212,7 +195,6 @@ public static class PersephoneTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Cooldowns, "Cooldowns"), "SmnCooldownTable", () =>
         {
-            // MP
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.SummonerMp, "MP:"));
@@ -220,7 +202,6 @@ public static class PersephoneTab
             var mpPercent = state.MaxMp > 0 ? (float)state.CurrentMp / state.MaxMp : 0;
             ImGui.ProgressBar(mpPercent, new Vector2(-1, 0), $"{state.CurrentMp:N0}/{state.MaxMp:N0}");
 
-            // Aetherflow
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.SummonerAetherflow, "Aetherflow:"));
@@ -228,35 +209,30 @@ public static class PersephoneTab
             var aetherColor = state.AetherflowStacks >= 2 ? new Vector4(0.5f, 1f, 0.5f, 1f) : new Vector4(0.7f, 0.7f, 0.7f, 1f);
             ImGui.TextColored(aetherColor, $"{state.AetherflowStacks}/2");
 
-            // Searing Light
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.SearingLightCd, "Searing Light CD:"));
             ImGui.TableNextColumn();
             DrawReadyStatus(state.SearingLightReady);
 
-            // Energy Drain
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.SummonerEnergyDrain, "Energy Drain:"));
             ImGui.TableNextColumn();
             DrawReadyStatus(state.EnergyDrainReady);
 
-            // Enkindle
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Enkindle, "Enkindle:"));
             ImGui.TableNextColumn();
             DrawReadyStatus(state.EnkindleReady);
 
-            // Astral Flow
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.AstralFlow, "Astral Flow:"));
             ImGui.TableNextColumn();
             DrawReadyStatus(state.AstralFlowReady);
 
-            // Radiant Aegis
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.RadiantAegis, "Radiant Aegis:"));
@@ -270,7 +246,6 @@ public static class PersephoneTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.TargetLabel, "Target"), "SmnTargetTable", () =>
         {
-            // Current Target
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.TargetLabel, "Target:"));

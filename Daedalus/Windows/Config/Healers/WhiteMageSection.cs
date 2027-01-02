@@ -7,9 +7,6 @@ using Daedalus.Localization;
 
 namespace Daedalus.Windows.Config.Healers;
 
-/// <summary>
-/// Renders the White Mage (Apollo) settings section.
-/// </summary>
 public sealed class WhiteMageSection
 {
     private readonly Configuration config;
@@ -83,7 +80,6 @@ public sealed class WhiteMageSection
             ConfigUIHelpers.Toggle("Afflatus Rapture", () => config.Healing.EnableAfflatusRapture, v => config.Healing.EnableAfflatusRapture = v,
                 null, save, actionId: WHMActions.AfflatusRapture.ActionId);
 
-            // Blood Lily Optimization Strategy
             ConfigUIHelpers.Spacing();
             var strategyNames = Enum.GetNames<LilyGenerationStrategy>();
             var currentIndex = (int)config.Healing.LilyStrategy;
@@ -103,7 +99,6 @@ public sealed class WhiteMageSection
             };
             ImGui.TextDisabled(strategyDescription);
 
-            // Conservative HP threshold (only show when Conservative mode is selected)
             if (config.Healing.LilyStrategy == LilyGenerationStrategy.Conservative)
             {
                 config.Healing.ConservativeLilyHpThreshold = ConfigUIHelpers.ThresholdSliderSmall(
@@ -188,7 +183,6 @@ public sealed class WhiteMageSection
 
         if (ConfigUIHelpers.BeginTreeNode(Loc.T(LocalizedStrings.WhiteMage.AdvancedHealingSettings, "Advanced Healing Settings")))
         {
-            // Triage Settings
             ConfigUIHelpers.SectionLabel(Loc.T(LocalizedStrings.WhiteMage.HealingTriageLabel, "Healing Triage:"));
 
             ConfigUIHelpers.Toggle(Loc.T(LocalizedStrings.WhiteMage.UseDamageBasedTriage, "Use Damage-Based Triage"), () => config.Healing.UseDamageIntakeTriage, v => config.Healing.UseDamageIntakeTriage = v,
@@ -217,7 +211,6 @@ public sealed class WhiteMageSection
                 };
                 ImGui.TextDisabled(presetDesc);
 
-                // Show custom weights only when Custom is selected
                 if (config.Healing.TriagePreset == TriagePreset.Custom)
                 {
                     config.Healing.CustomTriageWeights.DamageRate = ConfigUIHelpers.ThresholdSliderSmall(
@@ -335,7 +328,6 @@ public sealed class WhiteMageSection
 
             ConfigUIHelpers.BeginDisabledGroup(!config.EnableDamage);
 
-            // DPS Priority Mode
             var currentPriority = (int)config.Damage.DpsPriority;
             ImGui.SetNextItemWidth(150);
             var dpsPriorityNames = GetDpsPriorityNames();

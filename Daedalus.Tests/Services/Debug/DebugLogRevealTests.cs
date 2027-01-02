@@ -4,18 +4,15 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Debug;
 
-/// <summary>
-/// The way to the debug log for someone asked to send it (2026-11-28: the other machine's healers were dotting
-/// unpulled mobs and the log that says why sits under the launcher's plugin config folder).
-/// </summary>
+/// <summary>Opening the debug log's folder, which sits under the launcher's plugin config folder.</summary>
 public class DebugLogRevealTests
 {
-    /// <summary>The multi-box roots have a space in them (C:\ff14 multi\...): unquoted, Explorer opens Documents.</summary>
+    /// <summary>A path with a space in it, unquoted, makes Explorer open Documents.</summary>
     [Fact]
     public void ThePathIsQuotedForExplorer()
         => Assert.Equal(
-            "/select,\"C:\\ff14 multi\\Saar\\XIVLauncher\\pluginConfigs\\Daedalus\\daedalus-debug.log\"",
-            DebugLogService.RevealArguments("C:\\ff14 multi\\Saar\\XIVLauncher\\pluginConfigs\\Daedalus\\daedalus-debug.log"));
+            "/select,\"C:\\games\\sierra\\XIVLauncher\\pluginConfigs\\Daedalus\\daedalus-debug.log\"",
+            DebugLogService.RevealArguments("C:\\games\\sierra\\XIVLauncher\\pluginConfigs\\Daedalus\\daedalus-debug.log"));
 
     [Fact]
     public void WithNoConfigFolderThereIsNothingToOpen()

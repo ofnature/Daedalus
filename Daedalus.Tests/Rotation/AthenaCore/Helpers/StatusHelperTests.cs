@@ -6,11 +6,6 @@ using Daedalus.Tests.Mocks;
 
 namespace Daedalus.Tests.Rotation.AthenaCore.Helpers;
 
-/// <summary>
-/// Tests for AthenaStatusHelper utility methods.
-/// AthenaStatusHelper is non-static — status behavior is controlled by setting up
-/// StatusList on mock characters (or passing null to exercise null-guard paths).
-/// </summary>
 public class StatusHelperTests
 {
     private readonly AthenaStatusHelper _helper;
@@ -185,7 +180,7 @@ public class StatusHelperTests
     [Fact]
     public void GetDamageGcdForLevel_Moving_BelowLevel38_ReturnsCastableAction()
     {
-        // Below RuinII (level 38), moving returns Ruin (the only option)
+        // Below Ruin II (Lv38) Ruin is the only option.
         var action = SCHActions.GetDamageGcdForLevel(10, isMoving: true);
         Assert.Equal(SCHActions.Ruin.ActionId, action.ActionId);
     }
@@ -193,9 +188,6 @@ public class StatusHelperTests
     #endregion
 
     #region Has* Methods — Null StatusList Guard Tests
-
-    // These tests verify that each Has* method safely returns false when StatusList is null,
-    // exercising the defensive null-check code path in BaseStatusHelper.
 
     [Fact]
     public void HasRecitation_NullStatusList_ReturnsFalse()

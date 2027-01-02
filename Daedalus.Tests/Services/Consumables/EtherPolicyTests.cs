@@ -7,9 +7,8 @@ using Xunit;
 namespace Daedalus.Tests.Services.Consumables;
 
 /// <summary>
-/// Cascading ether selection. Sheet values verified 2026-08-10 against XIVAPI Item rows
-/// 4555/4556/4557/4558/13638/23168 (ItemAction Data + DataHQ) — these tests pin them so a
-/// future edit can't quietly invent potencies.
+/// Cascading ether selection. Sheet values from XIVAPI Item rows 4555/4556/4557/4558/13638/23168
+/// (ItemAction Data and DataHQ).
 /// </summary>
 public sealed class EtherPolicyTests
 {
@@ -48,7 +47,7 @@ public sealed class EtherPolicyTests
     [Fact]
     public void Select_CascadesDownAsGradesRunOut()
     {
-        // Out of the top three grades entirely — the cascade must keep walking down.
+        // Out of the top three grades entirely: the cascade keeps walking down.
         var stock = Stock(
             (EtherItems.SuperEther, false, 0),
             (EtherItems.MaxEther, false, 0),
@@ -63,7 +62,7 @@ public sealed class EtherPolicyTests
     [Fact]
     public void Select_EqualValue_PrefersNq_ToConserveHq()
     {
-        // X-Ether HQ and Max-Ether NQ both restore 1,200 — burn the normal-quality one.
+        // X-Ether HQ and Max-Ether NQ both restore 1,200: use the normal-quality one.
         var stock = Stock((EtherItems.XEther, true, 5), (EtherItems.MaxEther, false, 5));
 
         Assert.True(EtherPolicy.TrySelect(stock, out var choice));

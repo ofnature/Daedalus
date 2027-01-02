@@ -13,14 +13,8 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Tests.Rotation.TerpsichoreCore;
 
-/// <summary>
-/// Factory for creating ITerpsichoreContext mocks for use in Terpsichore module tests.
-/// </summary>
 public static class TerpsichoreTestContext
 {
-    /// <summary>
-    /// Creates an ITerpsichoreContext mock with configurable state for module tests.
-    /// </summary>
     public static ITerpsichoreContext Create(
         Configuration? config = null,
         Mock<IActionService>? actionService = null,
@@ -31,7 +25,6 @@ public static class TerpsichoreTestContext
         bool isMoving = false,
         bool canExecuteGcd = true,
         bool canExecuteOgcd = false,
-        // Gauge state
         int esprit = 0,
         int feathers = 0,
         bool isDancing = false,
@@ -39,26 +32,21 @@ public static class TerpsichoreTestContext
         byte currentStep = 0,
         byte[]? danceSteps = null,
         ITimelineService? timelineService = null,
-        // Proc state
         bool hasSilkenSymmetry = false,
         bool hasSilkenFlow = false,
         bool hasThreefoldFanDance = false,
         bool hasFourfoldFanDance = false,
-        // Buff state
         bool hasFlourishingFinish = false,
         bool hasFlourishingStarfall = false,
         bool hasDevilment = false,
         float devilmentRemaining = 0f,
         bool hasStandardFinish = false,
         bool hasTechnicalFinish = false,
-        // High-level procs
         bool hasLastDanceReady = false,
         bool hasFinishingMoveReady = false,
         bool hasDanceOfTheDawnReady = false,
-        // Partner state
         bool hasDancePartner = false,
         uint dancePartnerId = 0,
-        // Combo state
         int comboStep = 0,
         uint lastComboAction = 0,
         float comboTimeRemaining = 0f,
@@ -98,7 +86,6 @@ public static class TerpsichoreTestContext
         mock.Setup(x => x.PartyHelper).Returns(partyHelper);
         mock.Setup(x => x.PartyList).Returns(partyList.Object);
 
-        // Gauge state
         mock.Setup(x => x.Esprit).Returns(esprit);
         mock.Setup(x => x.Feathers).Returns(feathers);
         mock.Setup(x => x.IsDancing).Returns(isDancing);
@@ -106,13 +93,11 @@ public static class TerpsichoreTestContext
         mock.Setup(x => x.CurrentStep).Returns(currentStep);
         mock.Setup(x => x.DanceSteps).Returns(danceSteps ?? new byte[4]);
 
-        // Proc state
         mock.Setup(x => x.HasSilkenSymmetry).Returns(hasSilkenSymmetry);
         mock.Setup(x => x.HasSilkenFlow).Returns(hasSilkenFlow);
         mock.Setup(x => x.HasThreefoldFanDance).Returns(hasThreefoldFanDance);
         mock.Setup(x => x.HasFourfoldFanDance).Returns(hasFourfoldFanDance);
 
-        // Buff state
         mock.Setup(x => x.HasFlourishingFinish).Returns(hasFlourishingFinish);
         mock.Setup(x => x.HasFlourishingStarfall).Returns(hasFlourishingStarfall);
         mock.Setup(x => x.HasDevilment).Returns(hasDevilment);
@@ -120,16 +105,13 @@ public static class TerpsichoreTestContext
         mock.Setup(x => x.HasStandardFinish).Returns(hasStandardFinish);
         mock.Setup(x => x.HasTechnicalFinish).Returns(hasTechnicalFinish);
 
-        // High-level procs
         mock.Setup(x => x.HasLastDanceReady).Returns(hasLastDanceReady);
         mock.Setup(x => x.HasFinishingMoveReady).Returns(hasFinishingMoveReady);
         mock.Setup(x => x.HasDanceOfTheDawnReady).Returns(hasDanceOfTheDawnReady);
 
-        // Partner state
         mock.Setup(x => x.HasDancePartner).Returns(hasDancePartner);
         mock.Setup(x => x.DancePartnerId).Returns(dancePartnerId);
 
-        // Combo state
         mock.Setup(x => x.ComboStep).Returns(comboStep);
         mock.Setup(x => x.LastComboAction).Returns(lastComboAction);
         mock.Setup(x => x.ComboTimeRemaining).Returns(comboTimeRemaining);
@@ -139,9 +121,6 @@ public static class TerpsichoreTestContext
         return mock.Object;
     }
 
-    /// <summary>
-    /// Creates a default Configuration for Dancer tests.
-    /// </summary>
     public static Configuration CreateDefaultDancerConfiguration()
     {
         return new Configuration

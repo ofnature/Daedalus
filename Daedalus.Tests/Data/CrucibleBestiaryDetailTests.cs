@@ -3,7 +3,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Data;
 
-/// <summary>Reading a beast's rank and EXP off the Master's Bestiary detail panel (screenshot 2026-10-25: Cu Sith).</summary>
+/// <summary>Reading a beast's rank and EXP off the Master's Bestiary detail panel.</summary>
 public class CrucibleBestiaryDetailTests
 {
     [Fact]
@@ -14,7 +14,6 @@ public class CrucibleBestiaryDetailTests
     public void TwoDigitNumbersAndRanksRead()
         => Assert.Equal((44, 12, (int?)0), CrucibleBestiaryDetail.Parse("NO. 44", "RANK 12", "0/100"));
 
-    /// <summary>An empty panel (nothing selected yet) is not a beast.</summary>
     [Fact]
     public void AnEmptyPanelIsNothing() => Assert.Null(CrucibleBestiaryDetail.Parse("", "", ""));
 
@@ -25,11 +24,11 @@ public class CrucibleBestiaryDetailTests
     public void ImpossibleValuesAreRejected(string number, string rank)
         => Assert.Null(CrucibleBestiaryDetail.Parse(number, rank, ""));
 
-    /// <summary>No EXP text is unknown EXP, not 0 — a 0 would look like a rank-up.</summary>
+    // No EXP text is unknown EXP: a 0 would look like a rank-up.
     [Fact]
     public void MissingExpIsUnknown() => Assert.Equal((5, 4, (int?)null), CrucibleBestiaryDetail.Parse("NO. 5", "RANK 4", ""));
 
-    /// <summary>Screenshot 2026-10-31: a rank-25 Damselfly on a Sync-10 board reads "RANK 10" with EXP "-/-".</summary>
+    // A rank-25 beast on a Sync-10 board reads "RANK 10" with EXP "-/-".
     [Fact]
     public void ExpDashesAreRank25WhateverTheShownRank()
         => Assert.Equal((44, 25, (int?)null), CrucibleBestiaryDetail.Parse("NO. 44", "RANK 10", "-/-"));
@@ -42,7 +41,7 @@ public class CrucibleBestiaryDetailTests
     public void AHigherReadingRaisesTheRank()
         => Assert.Equal((16, (int?)5), CrucibleBestiaryDetail.Merge(15, 80, 16, 5));
 
-    /// <summary>Behemoth, true 15 at 10 EXP, later shown synced at 10 with 50, then 20: it passed 100 and is 16.</summary>
+    // True rank 15 at 10 EXP, later shown synced at 10 with 50, then 20: it passed 100 and is 16.
     [Fact]
     public void ExpFallingUnderASyncedRankIsARankUp()
     {

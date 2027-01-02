@@ -6,10 +6,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Tank;
 
-/// <summary>
-/// Targeting-proxy enmity checks. Focused on HasLostAggroToOther, which drives the
-/// "don't chase a slipped mob" suppression in the tank out-of-melee branches.
-/// </summary>
 public sealed class EnmityServiceTests
 {
     private const uint PlayerEntityId = 0x1000;
@@ -47,8 +43,7 @@ public sealed class EnmityServiceTests
     [Fact]
     public void HasLostAggroToOther_False_WhenMobHasNoTarget()
     {
-        // Un-aggroed / idle pull: TargetObjectId == 0 must NOT count as lost, so initial
-        // dash-to-engage still works.
+        // An unpulled mob has TargetObjectId 0, which is not lost aggro.
         var service = CreateService();
         var mob = MobTargeting(0);
         Assert.False(service.HasLostAggroToOther(mob, PlayerEntityId));

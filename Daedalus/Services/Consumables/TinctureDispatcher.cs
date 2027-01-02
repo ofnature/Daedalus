@@ -5,15 +5,10 @@ namespace Daedalus.Services.Consumables;
 
 public interface ITinctureDispatcher
 {
-    /// <summary>See <see cref="TinctureDispatcher.TryDispatch"/>.</summary>
     bool TryDispatch(uint jobId, bool inCombat, bool prePullPhase);
 }
 
-/// <summary>
-/// Shared dispatch helper used by both Path 1 (PrePullModule's TinctureCandidate
-/// for opener) and Path 2 (in-combat re-pot push from BaseRotation). Owns the
-/// "check gates -> resolve item -> dispatch" flow so both paths behave identically.
-/// </summary>
+/// <summary>Tincture gate, item pick and dispatch, shared by the pre-pull opener and the in-combat re-pot.</summary>
 public sealed class TinctureDispatcher : ITinctureDispatcher
 {
     private readonly IConsumableService _consumables;
@@ -33,10 +28,7 @@ public sealed class TinctureDispatcher : ITinctureDispatcher
         _objectTable = objectTable;
     }
 
-    /// <summary>
-    /// Attempts to dispatch a tincture for the given job. Returns true if dispatched
-    /// (caller should treat the frame as having spent its oGCD slot).
-    /// </summary>
+    /// <summary>True when dispatched; the caller treats the frame's oGCD slot as spent.</summary>
     public bool TryDispatch(uint jobId, bool inCombat, bool prePullPhase)
     {
         if (!_consumables.ShouldUseTinctureNow(_burstWindow, inCombat, prePullPhase))

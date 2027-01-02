@@ -14,9 +14,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.IrisCore.Modules;
 
-/// <summary>
-/// Phase A/B regression guards: AoE toggle, subtractive route, motif sub-toggles, hammer stack gate.
-/// </summary>
 public class DamageModulePhaseABTests
 {
     private readonly DamageModule _module = new();

@@ -5,17 +5,13 @@ using Daedalus.Data;
 namespace Daedalus.Services.Network;
 
 /// <summary>
-/// Decides when this toon announces LAN burst readiness (the readiness pips + the all-ready
-/// auto-fire). Wire contract: jobs with a party raid buff are "ready" when that buff is off
-/// cooldown in combat; jobs with no raid buff (tanks, WHM/SGE, BLM...) have nothing to align
-/// and are ready whenever they are in combat. BLU never reports here — its readiness is the
-/// Moon Flute path (<see cref="Daedalus.Services.Blu.BluCoordinationState.SignalBurstReady"/>),
-/// which was previously the ONLY caller of BroadcastBurstReady (why every pip sat red on
-/// non-BLU comps and the auto-fire could never trigger).
+/// When this toon announces LAN burst readiness. In combat, a job is ready when its raid buff is off
+/// cooldown; a job with none is always ready. BLU reports through
+/// <see cref="Daedalus.Services.Blu.BluCoordinationState.SignalBurstReady"/> instead.
 /// </summary>
 public static class BurstReadinessHelper
 {
-    /// <summary>Each job's party raid buff — the 2-minute cooldown worth aligning on.</summary>
+    /// <summary>The 2-minute cooldown each job aligns on.</summary>
     private static readonly Dictionary<uint, uint> RaidBuffByJob = new()
     {
         { JobRegistry.Dragoon, DRGActions.BattleLitany.ActionId },
@@ -35,16 +31,14 @@ public static class BurstReadinessHelper
     };
 
     /// <summary>
-    /// True when the job brings something the auto-fire should ALIGN: a party raid buff, or
-    /// BLU's synced Moon Flute. Groups with none of these (e.g. WAR + WHM only) never auto-fire —
-    /// their members are permanently "ready", which would reopen the window on a timer for no
-    /// gain; the Force button still works there.
+    /// True for a job with a raid buff or BLU's Moon Flute. A group with none never auto-fires,
+    /// since its members are always ready.
     /// </summary>
     public static bool HasAlignableRaidBuff(uint jobId) =>
         jobId == JobRegistry.BlueMage || RaidBuffByJob.ContainsKey(jobId);
 
     /// <summary>
-    /// Should this toon report burst-ready right now? Called on the ~2s heartbeat cadence.
+    /// Called on the heartbeat, about every 2s.
     /// </summary>
     public static bool IsBurstReady(
         uint jobId,
@@ -55,15 +49,14 @@ public static class BurstReadinessHelper
         if (!inCombat)
             return false;
 
-        // BLU readiness is owned by the Moon Flute coordination path — never double-report.
         if (jobId == JobRegistry.BlueMage)
             return false;
 
         if (!RaidBuffByJob.TryGetValue(jobId, out var raidBuffId))
-            return true; // no raid buff — nothing to wait on
+            return true;
 
         if (!isActionLearned(raidBuffId))
-            return true; // below the unlock level — nothing to align yet
+            return true;
 
         return isActionReady(raidBuffId);
     }

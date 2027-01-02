@@ -8,9 +8,7 @@ using Daedalus.Windows.Debug;
 
 namespace Daedalus.Windows.Debug.Tabs;
 
-/// <summary>
-/// Dragoon tab: Zeus-specific debug info including Eye gauge, Life of the Dragon, and combo state.
-/// </summary>
+/// <summary>Dragoon debug tab.</summary>
 public static class ZeusTab
 {
     public static void Draw(ZeusDebugState? state, Configuration config)
@@ -22,23 +20,18 @@ public static class ZeusTab
             return;
         }
 
-        // Gauge Section
         DrawGaugeSection(state);
         ImGui.Spacing();
 
-        // Combo Section
         DrawComboSection(state);
         ImGui.Spacing();
 
-        // Buffs Section
         DrawBuffSection(state);
         ImGui.Spacing();
 
-        // Procs Section
         DrawProcSection(state);
         ImGui.Spacing();
 
-        // Positional Section
         DrawPositionalSection(state);
     }
 
@@ -46,7 +39,6 @@ public static class ZeusTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Gauge, "Gauge"), "DrgGaugeTable", () =>
         {
-            // Life of the Dragon
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.DragonState, "Dragon State:"));
@@ -54,7 +46,6 @@ public static class ZeusTab
             var lotdColor = state.IsLifeOfDragonActive ? new Vector4(1f, 0.6f, 0.2f, 1f) : new Vector4(0.7f, 0.7f, 0.7f, 1f);
             ImGui.TextColored(lotdColor, state.FormatLifeState());
 
-            // Eye Count
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.DragonEyes, "Dragon Eyes:"));
@@ -67,7 +58,6 @@ public static class ZeusTab
             };
             ImGui.TextColored(eyeColor, $"{state.EyeCount}/2");
 
-            // Firstmind's Focus
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.FirstmindsFocus, "Firstmind's Focus:"));
@@ -81,7 +71,6 @@ public static class ZeusTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Combo, "Combo"), "DrgComboTable", () =>
         {
-            // Combo Step
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.ComboState, "Combo State:"));
@@ -90,7 +79,6 @@ public static class ZeusTab
             var comboColor = state.ComboStep > 0 ? new Vector4(0.5f, 1f, 0.5f, 1f) : new Vector4(0.7f, 0.7f, 0.7f, 1f);
             ImGui.TextColored(comboColor, comboText);
 
-            // Combo Timer
             if (state.ComboTimeRemaining > 0)
             {
                 ImGui.TableNextRow();
@@ -101,7 +89,6 @@ public static class ZeusTab
                 ImGui.TextColored(timerColor, $"{state.ComboTimeRemaining:F1}s");
             }
 
-            // DoT
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.DoT, "DoT:"));
@@ -122,7 +109,6 @@ public static class ZeusTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Buffs, "Buffs"), "DrgBuffTable", () =>
         {
-            // Power Surge
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.PowerSurge, "Power Surge:"));
@@ -137,7 +123,6 @@ public static class ZeusTab
                 ImGui.TextDisabled(Loc.T(LocalizedStrings.Debug.JobInactiveLabel, "Inactive"));
             }
 
-            // Lance Charge
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.LanceCharge, "Lance Charge:"));
@@ -151,7 +136,6 @@ public static class ZeusTab
                 ImGui.TextDisabled(Loc.T(LocalizedStrings.Debug.JobInactiveLabel, "Inactive"));
             }
 
-            // Life Surge
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.LifeSurge, "Life Surge:"));
@@ -165,7 +149,6 @@ public static class ZeusTab
                 ImGui.TextDisabled(Loc.T(LocalizedStrings.Debug.JobInactiveLabel, "Inactive"));
             }
 
-            // Battle Litany
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.BattleLitany, "Battle Litany:"));
@@ -179,7 +162,6 @@ public static class ZeusTab
                 ImGui.TextDisabled(Loc.T(LocalizedStrings.Debug.JobInactiveLabel, "Inactive"));
             }
 
-            // Right Eye
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.RightEye, "Right Eye:"));
@@ -199,49 +181,42 @@ public static class ZeusTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Procs, "Procs"), "DrgProcTable", () =>
         {
-            // Dive Ready
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.DiveReady, "Dive Ready:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasDiveReady);
 
-            // Nastrond Ready
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.NastrondReady, "Nastrond Ready:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasNastrondReady);
 
-            // Dragon's Flight (from Dragonfire Dive — enables Rise of the Dragon)
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.DragonsFlight, "Dragon's Flight:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasDragonsFlight);
 
-            // Starcross Ready
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.StarcrossReady, "Starcross Ready:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasStarcrossReady);
 
-            // Fang and Claw
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.FangAndClaw, "Fang and Claw:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasFangAndClawBared);
 
-            // Wheeling Thrust
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.WheelInMotion, "Wheel in Motion:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasWheelInMotion);
 
-            // Draconian Fire
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.DraconianFire, "Draconian Fire:"));
@@ -254,7 +229,6 @@ public static class ZeusTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Positional, "Positional"), "DrgPositionalTable", () =>
         {
-            // Current Position
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Position, "Position:"));
@@ -276,7 +250,6 @@ public static class ZeusTab
                 ImGui.TextColored(new Vector4(1f, 0.5f, 0.5f, 1f), Loc.T(LocalizedStrings.Debug.Front, "Front"));
             }
 
-            // True North
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.TrueNorth, "True North:"));
@@ -290,7 +263,6 @@ public static class ZeusTab
                 ImGui.TextDisabled(Loc.T(LocalizedStrings.Debug.JobInactiveLabel, "Inactive"));
             }
 
-            // Target
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.TargetLabel, "Target:"));

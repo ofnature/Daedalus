@@ -11,22 +11,10 @@ using Daedalus.Rotation.ProteusCore.Helpers;
 
 namespace Daedalus.Rotation.ProteusCore.Modules;
 
-/// <summary>
-/// Spellbook wave (2026-12-06): the rest of the Blue Mage spellbook. Everything here is gated on
-/// the spell being learned AND slotted, so a loadout that slots none of it plays exactly as before.
-///
-/// GCDs: Flying Sardine interrupt → Off-guard / Peculiar Light → Whistle → Tingle → Triple Trident
-/// (every other PHYSICAL spell held in between — they would eat the buffs) → 1000 Needles →
-/// Revenge Blast → Conviction Marcato under Winged Redemption → Winged Reprobation chain →
-/// Magic Hammer / Candy Cane → Devour → Blood Drain / Divination Rune at low MP → Wild Rage →
-/// the filler ladder (best plain damage spell for the enemies in reach).
-///
-/// oGCDs: Being Mortal, Sea Shanty, Shock Strike / Mountain Buster, J Kick / Quasar, Nightbloom,
-/// Eruption, Veil of the Whorl, and Phantom Flurry last — its 5s channel holds everything else.
-/// </summary>
+/// <summary>The rest of the Blue Mage spellbook, each spell gated on being learned and slotted.</summary>
 public sealed partial class DamageModule
 {
-    /// <summary>Jumps (J Kick, Flying Frenzy) only from this close — the leap is not hazard-checked.</summary>
+    /// <summary>Jumps (J Kick, Flying Frenzy) only from this close: the leap is not hazard-checked.</summary>
     internal const float JumpMaxYalms = 8f;
 
     /// <summary>Start Whistle this long before Triple Trident comes off cooldown.</summary>
@@ -50,13 +38,13 @@ public sealed partial class DamageModule
     /// <summary>
     /// A ladder spell replaces the usual filler only when it is worth this much more. Sonic Boom's
     /// 1s cast leaves the weave window a 2s cast does not, so a 220-potency spell is not an upgrade
-    /// on its 210 — a real AoE or a much bigger hit is.
+    /// on its 210; a real AoE or a much bigger hit is.
     /// </summary>
     internal const float FillerUpgradeMargin = 1.10f;
 
     /// <summary>
-    /// A Triple Trident is being set up (Whistle and/or Tingle armed): every other PHYSICAL spell
-    /// must wait this frame, GCD and oGCD alike. Reset at the top of each GCD pass.
+    /// Whistle or Tingle is armed for Triple Trident: every other physical spell waits this frame. Reset
+    /// at the top of each GCD pass.
     /// </summary>
     private bool _holdPhysical;
 
@@ -66,18 +54,16 @@ public sealed partial class DamageModule
     private static bool OffCooldown(IProteusContext context, uint actionId)
         => context.ActionService.GetCooldownRemaining(actionId) <= 0f;
 
-    /// <summary>Dragon Force (tank) and Angel's Snack (healer) share Matra Magic's recast — keep it for them.</summary>
+    /// <summary>Dragon Force (tank) and Angel's Snack (healer) share Matra Magic's recast; keep it for them.</summary>
     private static bool MatraRecastReserved(IProteusContext context, BlueMageConfig cfg)
         => (context.Role == BluRole.Tank && cfg.EnableDragonForce
                 && context.IsSpellUsable(BLUActions.DragonForce.ActionId))
            || (context.Role == BluRole.Healer && cfg.EnableAngelsSnack
                 && context.IsSpellUsable(BLUActions.AngelsSnack.ActionId));
 
-    // ── Phantom Flurry channel ──────────────────────────────────────────────
-
     /// <summary>
-    /// While Phantom Flurry channels, ANY other action ends it. Returns true when the module must
-    /// push nothing else this frame; the only legal press is the finisher at the very end.
+    /// Any other action ends the Phantom Flurry channel. True when nothing else may be pushed this frame;
+    /// only the finisher at the very end is allowed.
     /// </summary>
     private bool TryHandlePhantomFlurryChannel(IProteusContext context, RotationScheduler scheduler)
     {
@@ -99,9 +85,7 @@ public sealed partial class DamageModule
         return true;
     }
 
-    // ── Moon Flute pieces ───────────────────────────────────────────────────
-
-    /// <summary>The spellbook wave's big cooldowns the Flute should wait for (slotted ones only).</summary>
+    /// <summary>Spellbook cooldowns the Flute should wait for (slotted ones only).</summary>
     private static void AddSpellbookFlutePieces(
         IProteusContext context, BlueMageConfig cfg, Action<uint, bool, Func<bool>> piece)
     {
@@ -116,8 +100,6 @@ public sealed partial class DamageModule
         piece(BLUActions.PhantomFlurry.ActionId, cfg.EnablePhantomFlurry,
             () => OffCooldown(context, BLUActions.PhantomFlurry.ActionId));
     }
-
-    // ── Freeze→shatter gather ───────────────────────────────────────────────
 
     /// <summary>
     /// Hydro Pull draws a spread pack onto us so the 6y freeze can catch it: fires when the
@@ -143,8 +125,6 @@ public sealed partial class DamageModule
             });
     }
 
-    // ── GCDs ────────────────────────────────────────────────────────────────
-
     private void PushSpellbookGcds(
         IProteusContext context, RotationScheduler scheduler,
         IPlayerCharacter player, IBattleNpc target, BlueMageConfig cfg,
@@ -154,7 +134,7 @@ public sealed partial class DamageModule
         var shortFight = ttk is { } t && t < ShortFightTtkSeconds;
         var selfHp = SelfHpPercent(player);
 
-        // Flying Sardine — the interrupt. Instant, so it works on the move.
+        // Flying Sardine: the interrupt, instant so it works on the move.
         if (cfg.EnableSardineInterrupt
             && target.IsCasting && target.IsCastInterruptible && target.CurrentCastTime >= 0.4f
             && targetDistance <= BLUActions.FlyingSardine.Range
@@ -171,9 +151,8 @@ public sealed partial class DamageModule
         PushDamageTakenDebuff(context, scheduler, player, target, cfg, isMoving, targetDistance, shortFight);
         PushPhysicalBurst(context, scheduler, player, target, cfg, isMoving, targetDistance);
 
-        // 1000 Needles — a FIXED 1,000 damage split between everything within 4y of us. Only
-        // when our target's share kills it, and only on a healthy enemy: a 6s cast to finish
-        // something a filler would have finished is a loss.
+        // 1000 Needles: a fixed 1,000 damage split across everything within 4y. Only when the target's
+        // share kills it and the target is still healthy; a 6s cast to finish a dying mob is a loss.
         if (cfg.EnableThousandNeedles
             && !isMoving
             && targetDistance <= BLUActions.ThousandNeedles.Radius
@@ -195,7 +174,7 @@ public sealed partial class DamageModule
             }
         }
 
-        // Revenge Blast — 500p while we are below 20% HP (50p otherwise: never as a filler).
+        // Revenge Blast: 500p below 20% HP, 50p otherwise.
         if (cfg.EnableSpellbookFillers
             && selfHp < 20f
             && !isMoving && !_holdPhysical
@@ -227,8 +206,7 @@ public sealed partial class DamageModule
                 });
         }
 
-        // Winged Reprobation — each cast resets its own recast until the 4th, so "off cooldown"
-        // is the whole rule: it chains four, then waits out the 90s.
+        // Winged Reprobation resets its own recast until the 4th cast, so off cooldown is the whole rule.
         if (cfg.EnableWingedReprobation
             && !isMoving && !_holdPhysical
             && targetDistance <= BLUActions.WingedReprobation.Range
@@ -246,8 +224,7 @@ public sealed partial class DamageModule
 
         PushMpRecovery(context, scheduler, player, target, cfg, isMoving, targetDistance, facingTarget);
 
-        // Devour — 250p that heals for what it deals and raises max HP (70s with the tank
-        // mimicry). Better than the filler for every role, so: on cooldown, in melee reach.
+        // Devour: 250p, heals for what it deals and raises max HP. Beats the filler for every role.
         if (cfg.EnableDevour
             && !isMoving
             && targetDistance <= BLUActions.Devour.Range
@@ -263,7 +240,7 @@ public sealed partial class DamageModule
                 });
         }
 
-        // Wild Rage — 500p for HALF our max HP. Opt-in; never solo, never when already hurt.
+        // Wild Rage: 500p for half our max HP. Never solo, never when already hurt.
         if (cfg.EnableWildRage
             && !isMoving && !_holdPhysical
             && selfHp >= 80f
@@ -280,8 +257,7 @@ public sealed partial class DamageModule
                 });
         }
 
-        // Aetherial Spark — the bleed when Song of Torment is not slotted (same shared status
-        // 1714, so the same one-owner rule in a fleet).
+        // Aetherial Spark: the bleed when Song of Torment is not slotted (same status 1714, same owner rule).
         if (cfg.EnableSongOfTorment
             && !isMoving
             && (!Daedalus.Services.Blu.BluCoordinationState.CoordinationActive
@@ -302,9 +278,8 @@ public sealed partial class DamageModule
     }
 
     /// <summary>
-    /// Off-guard (+5% damage taken, one target) or Peculiar Light (+5% magic, 6y around us) — they
-    /// share a recast. A GCD spent on 5% only pays with a party hitting the target, or inside our
-    /// own Moon Flute window, and never on something about to die.
+    /// Off-guard (+5% damage taken, one target) or Peculiar Light (+5% magic, 6y around us), which share
+    /// a recast. Only with a party on the target or inside our Moon Flute window.
     /// </summary>
     private void PushDamageTakenDebuff(
         IProteusContext context, RotationScheduler scheduler,
@@ -321,7 +296,7 @@ public sealed partial class DamageModule
             if (partySize < OffGuardMinPartySize) return;
         }
 
-        // Either debuff already on the target (ours or another Blue Mage's) — nothing to add.
+        // Either debuff already on the target, ours or another Blue Mage's.
         if (BaseStatusHelper.HasStatus(target, BLUActions.StatusIds.OffGuard)
             || BaseStatusHelper.HasStatus(target, BLUActions.StatusIds.PeculiarLight))
             return;
@@ -355,9 +330,8 @@ public sealed partial class DamageModule
     }
 
     /// <summary>
-    /// Whistle (+80%) → Tingle (+100 potency per hit) → Triple Trident (3 hits): 450 potency
-    /// becomes 1,350. Both buffs are eaten by the NEXT physical spell whatever it is, so while
-    /// either is armed every other physical cast waits (<see cref="_holdPhysical"/>).
+    /// Whistle (+80%), Tingle (+100 potency per hit), then Triple Trident (3 hits). Both buffs go to the
+    /// next physical spell, so while either is armed every other physical cast waits.
     /// </summary>
     private void PushPhysicalBurst(
         IProteusContext context, RotationScheduler scheduler,
@@ -377,7 +351,7 @@ public sealed partial class DamageModule
         var tridentIn = context.ActionService.GetCooldownRemaining(BLUActions.TripleTrident.ActionId);
         if (tridentIn > PhysicalBurstLeadSeconds) return;
 
-        // Whistle first (30s buff). It cannot stack with Bristle's Boost.
+        // Whistle (30s buff) cannot stack with Bristle's Boost.
         if (!harmonized && !tingling && !context.HasBoost
             && context.IsSpellUsable(BLUActions.Whistle.ActionId)
             && !MechanicCastGate.ShouldBlock(context, BLUActions.Whistle.CastTime))
@@ -391,7 +365,7 @@ public sealed partial class DamageModule
             return;
         }
 
-        // Tingle next (15s buff) — only once the Trident will be ready right behind it.
+        // Tingle (15s buff) only once the Trident will be ready right behind it.
         if (!tingling && tridentIn <= BLUActions.Tingle.RecastTime
             && context.IsSpellUsable(BLUActions.Tingle.ActionId)
             && !MechanicCastGate.ShouldBlock(context, BLUActions.Tingle.CastTime))
@@ -417,8 +391,8 @@ public sealed partial class DamageModule
     }
 
     /// <summary>
-    /// Magic Hammer / Candy Cane (250p splash + 10% MP, shared 90s recast) on cooldown once the
-    /// refund would not overflow; Divination Rune / Blood Drain replace the filler when MP is low.
+    /// Magic Hammer / Candy Cane (250p splash, +10% MP, shared 90s recast) once the refund would not
+    /// overflow; Divination Rune / Blood Drain replace the filler when MP is low.
     /// </summary>
     private void PushMpRecovery(
         IProteusContext context, RotationScheduler scheduler,
@@ -486,12 +460,9 @@ public sealed partial class DamageModule
         }
     }
 
-    // ── Filler ladder ───────────────────────────────────────────────────────
-
     /// <summary>
-    /// Score every slotted plain damage spell against the enemies in its reach and push the best
-    /// one — ahead of the usual fillers when it clearly beats <paramref name="usualFillerScore"/>, behind
-    /// them otherwise (so it still carries the GCD when the usual ones are not slotted).
+    /// Push the best-scoring slotted damage spell: ahead of the usual fillers when it clearly beats
+    /// <paramref name="usualFillerScore"/>, behind them otherwise.
     /// </summary>
     private void PushSpellbookFiller(
         IProteusContext context, RotationScheduler scheduler,
@@ -519,7 +490,7 @@ public sealed partial class DamageModule
             switch (spell.Shape)
             {
                 case BluFillerShape.Single:
-                case BluFillerShape.Line: // credited with the target only — a line's extra hits are luck
+                case BluFillerShape.Line: // credited with the target only
                     hits = targetDistance <= action.Range ? 1 : 0;
                     break;
                 case BluFillerShape.TargetCircle:
@@ -532,7 +503,7 @@ public sealed partial class DamageModule
                         ? Math.Max(1, context.TargetingService.CountEnemiesInRange(action.Radius, player))
                         : 0;
                     break;
-                default: // SelfCone — cast on self, the game never turns us for it
+                default: // SelfCone: cast on self, the game never turns us for it
                     hits = facingTarget && targetDistance <= action.Radius
                         ? Math.Max(1, BluSpellbookFillers.ConeHits(
                             context.TargetingService.CountEnemiesInRange(action.Radius, player)))
@@ -554,8 +525,7 @@ public sealed partial class DamageModule
         var onSelf = best.Shape is BluFillerShape.SelfCircle or BluFillerShape.SelfCone;
         var name = best.Behavior.Action.Name;
         var hitsCaptured = bestHits;
-        // 16 ties with Plaincracker and wins on insertion order (this runs first); 20 sits behind
-        // Water Cannon as the last resort.
+        // 16 ties with Plaincracker and wins on insertion order; 20 sits behind Water Cannon.
         scheduler.PushGcd(best.Behavior, onSelf ? player.GameObjectId : target.GameObjectId,
             priority: bestScore > usualFillerScore * FillerUpgradeMargin ? 16 : 20,
             onDispatched: _ =>
@@ -589,8 +559,6 @@ public sealed partial class DamageModule
 
         return best;
     }
-
-    // ── oGCDs ───────────────────────────────────────────────────────────────
 
     private void PushSpellbookOgcds(
         IProteusContext context, RotationScheduler scheduler,
@@ -627,8 +595,7 @@ public sealed partial class DamageModule
                 && targetDistance <= BLUActions.MountainBuster.Radius)
                 Self(ProteusAbilities.MountainBuster, 8);
 
-            // J Kick JUMPS onto the target — close range only (the leap is not hazard-checked).
-            // Quasar shares its recast and stays put.
+            // J Kick leaps onto the target, so close range only. Quasar shares its recast.
             if (!_holdPhysical && cfg.EnableJumpAttacks
                 && context.IsSpellUsable(BLUActions.JKick.ActionId)
                 && targetDistance <= JumpMaxYalms)
@@ -643,7 +610,7 @@ public sealed partial class DamageModule
                 && targetDistance <= BLUActions.Nightbloom.Radius)
                 Self(ProteusAbilities.Nightbloom, 11);
 
-            // Eruption shares Feather Rain's recast — only when Feather Rain is not slotted.
+            // Eruption shares Feather Rain's recast: only when Feather Rain is not slotted.
             if (!context.IsSpellUsable(BLUActions.FeatherRain.ActionId)
                 && context.IsSpellUsable(BLUActions.Eruption.ActionId)
                 && targetDistance <= BLUActions.Eruption.Range)
@@ -653,8 +620,7 @@ public sealed partial class DamageModule
             }
         }
 
-        // Veil of the Whorl — counter-damage while something is hitting us. It shares Glass
-        // Dance's recast, so only when Glass Dance is not slotted.
+        // Veil of the Whorl shares Glass Dance's recast, so only when Glass Dance is not slotted.
         if (cfg.EnableCounterSpells
             && (context.Role == BluRole.Tank || context.Role == BluRole.Solo)
             && !context.IsSpellUsable(BLUActions.GlassDance.ActionId)
@@ -665,10 +631,8 @@ public sealed partial class DamageModule
             && context.TargetingService.FindNearestAggroedEnemy(10f, player) != null)
             Self(ProteusAbilities.VeilOfTheWhorl, 13);
 
-        // Phantom Flurry — LAST: once it starts, everything else waits out the 5s channel. It
-        // needs us standing still and faced (it is a self-cast cone), on something that will live.
-        // With Moon Flute in play it is saved for the end of the window, where its ticks keep
-        // running through the Waning lockout.
+        // Phantom Flurry last: everything else waits out its 5s channel. A self-cast cone, so faced and
+        // still. With Moon Flute in play it is saved for the end of the window, ticking through Waning.
         if (cfg.EnablePhantomFlurry
             && !_holdPhysical
             && !context.IsMoving

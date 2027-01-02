@@ -11,13 +11,8 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.IrisCore.Modules;
 
-/// <summary>
-/// Regression guards for the Comet in Black keystone bug (2026-07-01). "Black paint" is NOT a gauge
-/// flag — it's paint stacks + the Monochrome Tones STATUS (RSR: Holy = Paint>0 &amp;&amp; !Monochrome,
-/// Comet = Paint>0 &amp;&amp; Monochrome). The old gauge read probed CreatureFlags &amp; 0x10 → always
-/// false → Comet never fired → Monochrome never cleared → Holy morph-rejected every GCD, Subtractive
-/// re-press locked, zero instant GCDs → no weave slots → muses/Striking/Starry all starved.
-/// </summary>
+// Black paint is paint stacks plus the Monochrome Tones status, not a gauge flag:
+// Holy = paint > 0 and no Monochrome, Comet = paint > 0 with Monochrome.
 public class DamageModuleCometHolyTests
 {
     private readonly DamageModule _module = new();
@@ -32,7 +27,7 @@ public class DamageModuleCometHolyTests
     [Fact]
     public void Holy_NotPushed_WhileMonochromeTonesUp()
     {
-        // The button is morphed to Comet — pushing the raw Holy id just gets rejected every GCD.
+        // The button is morphed to Comet, so the raw Holy id is rejected.
         var scheduler = Collect(whitePaint: 5, hasBlackPaint: true, hasMonochromeTones: true);
         Assert.DoesNotContain(scheduler.InspectGcdQueue(), c => c.Behavior == IrisAbilities.HolyInWhite);
     }

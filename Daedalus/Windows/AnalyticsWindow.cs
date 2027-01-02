@@ -10,9 +10,6 @@ using Daedalus.Windows.Analytics.Tabs;
 
 namespace Daedalus.Windows;
 
-/// <summary>
-/// Analytics window with tabbed interface for performance metrics display.
-/// </summary>
 public sealed class AnalyticsWindow : Window
 {
     private readonly IPerformanceTracker performanceTracker;
@@ -46,12 +43,10 @@ public sealed class AnalyticsWindow : Window
 
     public override void Draw()
     {
-        // Settings dropdown
         DrawSettingsDropdown();
 
         ImGui.Separator();
 
-        // Tab bar
         if (ImGui.BeginTabBar("AnalyticsTabs"))
         {
             if (ImGui.BeginTabItem(Loc.T(LocalizedStrings.Analytics.RealtimeTab, "Realtime")))
@@ -119,7 +114,6 @@ public sealed class AnalyticsWindow : Window
 
         ImGui.SameLine();
 
-        // Tracking toggle
         var enableTracking = configuration.Analytics.EnableTracking;
         if (ImGui.Checkbox(Loc.T(LocalizedStrings.Analytics.EnableTracking, "Enable Tracking"), ref enableTracking))
         {

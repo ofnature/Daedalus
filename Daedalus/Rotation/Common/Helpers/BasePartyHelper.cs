@@ -8,41 +8,26 @@ using Daedalus.Data;
 
 namespace Daedalus.Rotation.Common.Helpers;
 
-/// <summary>
-/// Base class for party member operations.
-/// Provides core party iteration, role detection, and caching.
-/// </summary>
 public abstract class BasePartyHelper
 {
     protected readonly IObjectTable ObjectTable;
     protected readonly IPartyList PartyList;
 
-    /// <summary>
-    /// Tank ClassJob IDs (PLD, WAR, DRK, GNB + base classes GLA, MRD).
-    /// </summary>
+    // ClassJob ids: PLD, WAR, DRK, GNB, GLA, MRD.
     protected static readonly HashSet<uint> TankJobIds = new() { 19, 21, 32, 37, 1, 3 };
 
-    /// <summary>
-    /// Healer ClassJob IDs (WHM, SCH, AST, SGE + base class CNJ).
-    /// </summary>
+    // WHM, SCH, AST, SGE, CNJ.
     protected static readonly HashSet<uint> HealerJobIds = new() { 24, 28, 33, 40, 6 };
 
-    /// <summary>
-    /// Melee DPS ClassJob IDs (MNK, DRG, NIN, SAM, RPR, VPR + base classes PGL, LNC, ROG).
-    /// </summary>
+    // MNK, DRG, NIN, SAM, RPR, VPR, PGL, LNC, ROG.
     protected static readonly HashSet<uint> MeleeDpsJobIds = new() { 20, 22, 30, 34, 39, 41, 2, 4, 29 };
 
-    /// <summary>
-    /// Ranged Physical DPS ClassJob IDs (BRD, MCH, DNC + base class ARC).
-    /// </summary>
+    // BRD, MCH, DNC, ARC.
     protected static readonly HashSet<uint> RangedPhysicalDpsJobIds = new() { 23, 31, 38, 5 };
 
-    /// <summary>
-    /// Caster DPS ClassJob IDs (BLM, SMN, RDM, PCT + base classes THM, ACN).
-    /// </summary>
+    // BLM, SMN, RDM, PCT, THM, ACN.
     protected static readonly HashSet<uint> CasterDpsJobIds = new() { 25, 27, 35, 42, 7, 26 };
 
-    // Party member caching for efficient iteration
     protected readonly HashSet<uint> CachedPartyEntityIds = new(8);
     protected int LastPartyCount = -1;
     protected uint LastPlayerEntityId;
@@ -57,9 +42,6 @@ public abstract class BasePartyHelper
 
     #region Core Party Iteration
 
-    /// <summary>
-    /// Yields all party members (player + party list or Trust NPCs).
-    /// </summary>
     public virtual IEnumerable<IBattleChara> GetAllPartyMembers(IPlayerCharacter player, bool includeDead = false)
     {
         yield return player;
@@ -80,9 +62,7 @@ public abstract class BasePartyHelper
         }
         else
         {
-            // Trust NPC mode — iterate object table directly since PartyList is empty in Trust content.
-            // Trust NPCs are ObjectKind.BattleNpc; the local player is ObjectKind.Player.
-            // IsValidTrustNpc() filtering therefore excludes the player implicitly — no explicit skip needed.
+            // PartyList is empty in Trust content. IsValidTrustNpc only accepts BattleNpc, so it skips the player.
             foreach (var obj in ObjectTable)
             {
                 if (IsValidTrustNpc(obj, out var npc, includeDead))
@@ -91,21 +71,13 @@ public abstract class BasePartyHelper
         }
     }
 
-    /// <summary>
-    /// Returns all party members (excluding dead) for iteration.
-    /// </summary>
     public IEnumerable<IBattleChara> GetPartyMembers(IPlayerCharacter player)
     {
         return GetAllPartyMembers(player, includeDead: false);
     }
 
-    /// <summary>
-    /// The cached entity-id set must track the party list's CURRENT ids, not just its size.
-    /// During staggered zone-ins (multibox) a member still loading reports an invalid EntityId
-    /// (0 / 0xE0000000); a size-only check built in that window latched the garbage id forever
-    /// once the member finished loading — party size never changes, so the member stayed
-    /// invisible to every party scan (tank resolution, heal targeting, Kardia placement).
-    /// </summary>
+    // Compares ids, not only the count: a member still loading reports 0 or 0xE0000000, and a count-only
+    // check would keep that id after the member loads.
     private bool IsPartyCacheStale(IPlayerCharacter player)
     {
         if (PartyList.Length != LastPartyCount || player.EntityId != LastPlayerEntityId)
@@ -147,9 +119,6 @@ public abstract class BasePartyHelper
 
     #region Trust NPC Detection
 
-    /// <summary>
-    /// Checks if an object is a valid Trust NPC party member.
-    /// </summary>
     public static bool IsValidTrustNpc(IGameObject obj, out IBattleNpc? npc, bool includeDead = false)
     {
         npc = null;
@@ -161,11 +130,8 @@ public abstract class BasePartyHelper
             return false;
         if (battleNpc.MaxHp == 0)
             return false;
-        // NO StatusFlags gate — both attempts backfired in the field: raw 128 was IsCasting
-        // (casting avatars vanished mid-hardcast, flapping the DNC dance partner), and
-        // StatusFlags.Hostile is SET on trust avatars while they fight (in-combat allies
-        // vanished; the parser merged their damage into the player via the OwnerId path).
-        // SubKind == NpcPartyMember is the reliable discriminator; enemies are never 9.
+        // No StatusFlags gate: flag 128 is IsCasting, and Hostile is set on trust NPCs while they fight.
+        // SubKind 9 (NpcPartyMember) is the reliable test; enemies never have it.
         if (battleNpc.SubKind != FFXIVConstants.TrustNpcSubKind)
             return false;
 
@@ -173,9 +139,7 @@ public abstract class BasePartyHelper
         return true;
     }
 
-    /// <summary>
-    /// Live party size including the player (Trust NPCs count when PartyList is empty).
-    /// </summary>
+    /// <summary>Includes the player, and Trust NPCs when PartyList is empty.</summary>
     public int GetPartySize(IPlayerCharacter player, bool includeDead = true)
     {
         var count = 0;
@@ -188,49 +152,31 @@ public abstract class BasePartyHelper
 
     #region Role Detection
 
-    /// <summary>
-    /// Checks if a character is a tank role.
-    /// </summary>
     public static bool IsTankRole(IBattleChara chara)
     {
         return TankJobIds.Contains(chara.ClassJob.RowId);
     }
 
-    /// <summary>
-    /// Checks if a character is a healer role.
-    /// </summary>
     public static bool IsHealerRole(IBattleChara chara)
     {
         return HealerJobIds.Contains(chara.ClassJob.RowId);
     }
 
-    /// <summary>
-    /// Checks if a character is a melee DPS.
-    /// </summary>
     public static bool IsMeleeDps(IBattleChara chara)
     {
         return MeleeDpsJobIds.Contains(chara.ClassJob.RowId);
     }
 
-    /// <summary>
-    /// Checks if a character is a ranged physical DPS.
-    /// </summary>
     public static bool IsRangedPhysicalDps(IBattleChara chara)
     {
         return RangedPhysicalDpsJobIds.Contains(chara.ClassJob.RowId);
     }
 
-    /// <summary>
-    /// Checks if a character is a caster DPS.
-    /// </summary>
     public static bool IsCasterDps(IBattleChara chara)
     {
         return CasterDpsJobIds.Contains(chara.ClassJob.RowId);
     }
 
-    /// <summary>
-    /// Checks if a character is any type of DPS.
-    /// </summary>
     public static bool IsDpsRole(IBattleChara chara)
     {
         return IsMeleeDps(chara) || IsRangedPhysicalDps(chara) || IsCasterDps(chara);
@@ -240,9 +186,6 @@ public abstract class BasePartyHelper
 
     #region Tank Finding
 
-    /// <summary>
-    /// Finds the tank in the party (ClassJob on players/trust; use override for trust aggro fallback).
-    /// </summary>
     public virtual IBattleChara? FindTankInParty(IPlayerCharacter player)
     {
         return TrustPartyRoleHelper.FindTankInParty(
@@ -256,9 +199,6 @@ public abstract class BasePartyHelper
 
     #region Basic HP Operations
 
-    /// <summary>
-    /// Gets the HP percentage of a character (raw, no prediction).
-    /// </summary>
     public static float GetRawHpPercent(IBattleChara character)
     {
         if (character.MaxHp == 0) return 1f;

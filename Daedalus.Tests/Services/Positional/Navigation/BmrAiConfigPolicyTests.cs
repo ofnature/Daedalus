@@ -5,10 +5,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Positional.Navigation;
 
-/// <summary>
-/// Tests for the BMR AI auto-manage policy: role → stand distance, and Daedalus's next-GCD positional →
-/// BMR's Positional enum name (the dynamic-positional improvement over a single static value).
-/// </summary>
 public sealed class BmrAiConfigPolicyTests
 {
     [Theory]
@@ -46,7 +42,7 @@ public sealed class BmrAiConfigPolicyTests
     [Fact]
     public void ResolveMinDistance_Melee_KeepsNone()
     {
-        // melee range IS the hitbox: a floor would push them out of their own rotation
+        // Melee range is the hitbox, so any floor would push melee out of range.
         Assert.Equal(0f, BmrAiConfigPolicy.ResolveMinDistance(JobRegistry.Samurai, 3f));
         Assert.Equal(0f, BmrAiConfigPolicy.ResolveMinDistance(JobRegistry.Paladin, 3f));
     }
@@ -54,8 +50,7 @@ public sealed class BmrAiConfigPolicyTests
     [Fact]
     public void BuildPresetJson_Backline_NamesTheRoleItHoldsRangeOff()
     {
-        // BMR's StayCloseToPartyRole does nothing when the role is None, which is its default: a preset that sets
-        // only the range says nothing at all, and BMR's own MaxDistanceToTarget (2.6) governed instead.
+        // BMR's StayCloseToPartyRole does nothing with its default role None, so the preset must name one.
         var json = BmrAiConfigPolicy.BuildPresetJson(backline: true, rangedDistance: 15f);
         Assert.Contains("StayCloseToPartyRole", json);
         Assert.Contains("\"Track\": \"Role\"", json);
@@ -86,7 +81,7 @@ public sealed class BmrAiConfigPolicyTests
     [Fact]
     public void ResolveDesiredPositional_Backline_AlwaysAny()
     {
-        // Backline jobs have no positionals — never force one even if a value slips through.
+        // Backline jobs have no positionals.
         Assert.Equal("Any", BmrAiConfigPolicy.ResolveDesiredPositional(JobRegistry.WhiteMage, PositionalType.Rear, boundaryCampingActive: false));
         Assert.Equal("Any", BmrAiConfigPolicy.ResolveDesiredPositional(JobRegistry.Bard, null, boundaryCampingActive: false));
     }
@@ -96,8 +91,7 @@ public sealed class BmrAiConfigPolicyTests
     [InlineData(PositionalType.Flank)]
     [InlineData(PositionalType.Front)]
     public void ResolveDesiredPositional_MeleeCamping_ReturnsAny(PositionalType required) =>
-        // Boundary camping live: Daedalus owns the angle via positional arcs, BMR only keeps range —
-        // a pushed positional would have BMR fight us over the standing angle.
+        // While boundary camping, Daedalus owns the angle and BMR only keeps range.
         Assert.Equal("Any", BmrAiConfigPolicy.ResolveDesiredPositional(JobRegistry.Ninja, required, boundaryCampingActive: true));
 
     [Fact]
@@ -112,9 +106,7 @@ public sealed class BmrAiConfigPolicyTests
     [InlineData(PositionalType.Rear)]
     [InlineData(PositionalType.Flank)]
     public void ResolveDesiredPositional_ForbiddenZonesLive_ReturnsAny(PositionalType required) =>
-        // Field report 2026-07-26 (NIN ate point-blanks): BMR's positional-goal mode pins a
-        // 2.6y goal ring in the required arc — inside boss-centered AoEs. While any forbidden
-        // zone is live the positional preference clears so the pathfinder flees unbiased.
+        // BMR's positional goal is a 2.6y ring in the arc, inside boss-centred AoEs, so it clears while zones are live.
         Assert.Equal("Any", BmrAiConfigPolicy.ResolveDesiredPositional(
             JobRegistry.Ninja, required, boundaryCampingActive: false, forbiddenZonesLive: true));
 
@@ -122,8 +114,6 @@ public sealed class BmrAiConfigPolicyTests
     public void ResolveDesiredPositional_ZonesCleared_PositionalReasserts() =>
         Assert.Equal("Rear", BmrAiConfigPolicy.ResolveDesiredPositional(
             JobRegistry.Ninja, PositionalType.Rear, boundaryCampingActive: false, forbiddenZonesLive: false));
-
-    // ── "Daedalus" preset JSON (schema per AutoDuty's field-proven presets) ────────────
 
     [Fact]
     public void PresetJson_Melee_HugsTarget_WithPositionalSlot()
@@ -160,10 +150,8 @@ public sealed class BmrAiConfigPolicyTests
         }
     }
 
-    // ── AI-mode tracking via BMR's "bmr-ai" status-bar entry ────────────────
-    // BMR has no "is AI enabled" IPC; the DTR entry text ("AI: On"/"AI: Off") is the only
-    // published truth. A hidden or empty entry means UNKNOWN — never Off (BMR only writes the
-    // text while its "Show DTR" toggle is on, so absence proves nothing).
+    // BMR's AI state is read from its "bmr-ai" DTR entry, written only while its "Show DTR" toggle is on,
+    // so a hidden or empty entry is unknown.
 
     [Theory]
     [InlineData(true, "AI: On", BmrAiConfigService.BmrAiMode.On)]
@@ -183,8 +171,7 @@ public sealed class BmrAiConfigPolicyTests
         Assert.Equal(BmrAiConfigService.BmrAiMode.Unknown, BmrAiConfigService.ParseAiDtr(shown: true, text: "something else"));
     }
 
-    // Contested-slot ownership (field 2026-07-27: the yield tripped on an EMPTY active preset
-    // right after enable — a cleared slot isn't contention, only a named foreign preset is).
+    // Only a named foreign preset contests the slot; an empty one does not.
 
     [Fact]
     public void CountsAsForeignOwner_EmptyOrNull_IsNotContention()

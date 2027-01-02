@@ -17,9 +17,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.HermesCore.Modules;
 
-/// <summary>
-/// Combo finisher at p6 with Spinning Edge fallback at p7 (Nike/Themis parity).
-/// </summary>
+// Combo finisher at priority 6, Spinning Edge fallback at priority 7.
 [Collection("HermesMudraStaticState")] // HermesNinjutsuMudraExecutor holds per-frame statics
 public sealed class HermesComboFallbackTests
 {
@@ -96,8 +94,7 @@ public sealed class HermesComboFallbackTests
     public void CollectCandidates_TargetOutOfMeleeRange_QueuesThrowingDaggerNotCombo()
     {
         var enemy = CreateMockEnemy();
-        enemy.Setup(x => x.Position).Returns(new Vector3(0, 0, 30)); // 30y away — out of melee
-
+        enemy.Setup(x => x.Position).Returns(new Vector3(0, 0, 30));
         var targeting = MockBuilders.CreateMockTargetingService();
         targeting.Setup(x => x.FindEnemyForAction(
                 It.IsAny<EnemyTargetingStrategy>(), It.IsAny<uint>(), It.IsAny<IPlayerCharacter>()))
@@ -131,8 +128,7 @@ public sealed class HermesComboFallbackTests
     [Fact]
     public void CollectCandidates_LowLevelAoEPack_RunsSingleTargetCombo()
     {
-        // Death Blossom is Lv38 and NIN starts at 30 — an AoE pack at 30-37 must run the ST
-        // combo instead of pushing an unlearned AoE starter forever (the DRG Lv40 lesson).
+        // Death Blossom is Lv38 and NIN starts at 30, so an AoE pack at 30-37 must run the ST combo.
         var enemy = CreateMockEnemy();
         var targeting = MockBuilders.CreateMockTargetingService(countEnemiesInRange: 4);
         targeting.Setup(x => x.FindEnemyForAction(

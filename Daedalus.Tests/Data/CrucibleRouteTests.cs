@@ -5,10 +5,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Data;
 
-/// <summary>
-/// The board route, built from the client's own XBMContentStageEvent rows (2026.10.16) and checked against the
-/// published layouts (consolegameswiki, First and Second Board of the Unbroken).
-/// </summary>
 public class CrucibleRouteTests
 {
     // Board 1: XBMContentStageEvent subrows 1.0-1.12 (move, type, index), XBMContentBattle 1 = [6, 1, 2, 3, 4, 5].
@@ -21,7 +17,7 @@ public class CrucibleRouteTests
     private static readonly int[] Board1Battles = [6, 1, 2, 3, 4, 5];
 
     // Board 2: rows 2.0-2.13; XBMContentBattle 2 = [13, 7, 8, 9, 10, 11, 12]; its random space (subrow 0) is
-    // XBMRandomStageEvent 1 = [(2, 6), (6, 1)] — an enemy (battle subrow 6 = 12) or a campsite.
+    // XBMRandomStageEvent 1 = [(2, 6), (6, 1)]: an enemy (battle subrow 6 = 12) or a campsite.
     private static readonly CrucibleStageRow[] Board2Rows =
     [
         new(0, 1, -1), new(1, 2, 1), new(2, 5, 0), new(3, 3, 2), new(3, 2, 3), new(4, 7, 0), new(4, 6, 0),
@@ -39,7 +35,7 @@ public class CrucibleRouteTests
 
     private static string Describe(CrucibleStage s) => $"{s.Move}{s.SideLabel}:{s.Type}{(s.Battle != 0 ? "#" + s.Battle : "")}";
 
-    /// <summary>Board 1, as the wiki lays it out: nine moves, forks at 2, 3 and 7, the boss last.</summary>
+    // Nine moves, forks at 2, 3 and 7, the boss last.
     [Fact]
     public void Board1MatchesThePublishedLayout()
         => Assert.Equal(
@@ -49,7 +45,7 @@ public class CrucibleRouteTests
             ],
             Board1().Select(Describe));
 
-    /// <summary>Board 2: the shop at 2, the elite or the wyvern at 3, and a random space at 8L.</summary>
+    // The shop at 2, the elite or the wyvern at 3, and a random space at 8L.
     [Fact]
     public void Board2MatchesThePublishedLayout()
         => Assert.Equal(
@@ -59,15 +55,13 @@ public class CrucibleRouteTests
             ],
             Board2().Select(Describe));
 
-    /// <summary>Board 2's random space is "Random Enemy or Campsite" — the demon pieces (battle 12) or a camp.</summary>
+    // Board 2's random space: the demon pieces (battle 12) or a camp.
     [Fact]
     public void ARandomSpaceKnowsWhatItCanBe()
     {
         var random = Board2().Single(s => s.Type == CrucibleStageType.Random);
         Assert.Equal([new CrucibleStageOption(CrucibleStageType.Enemy, 12), new CrucibleStageOption(CrucibleStageType.Campsite, 0)], random.Options);
     }
-
-    // --- forks and teams ---
 
     private static CrucibleEnemy Enemy(uint nameId, string name, int battle, CrucibleElement weakness) =>
         new(nameId, name, battle, battle == 6, weakness, [1, 1, 1, 1, 1], []);
@@ -88,7 +82,7 @@ public class CrucibleRouteTests
 
     private static CrucibleStage[] Fork(int move) => Board1().Where(s => s.Move == move).ToArray();
 
-    /// <summary>Campsite over treasure: HP never refills on a board otherwise.</summary>
+    // HP never refills on a board otherwise.
     [Fact]
     public void ACampsiteIsSuggestedOverATreasure()
     {
@@ -96,10 +90,8 @@ public class CrucibleRouteTests
         Assert.Equal(2, CrucibleRoutePlan.SuggestedSide(Index, Board1Board, Fork(7), _ => true)); // 7R campsite
     }
 
-    /// <summary>
-    /// Fork 2 is the arch demon either way now: covered (a lightning beast), or not (only a slashing beast, which covers
-    /// the piscodemon) — the piscodemon's Clear Mind can only be dispelled, and nothing here dispels (research 2026-11-01).
-    /// </summary>
+    // Fork 2 is the arch demon even when only the piscodemon is covered: its Clear Mind can only be dispelled, and
+    // nothing here dispels.
     [Fact]
     public void FirstBoardForkTwoIsTheArchDemon()
     {
@@ -112,7 +104,7 @@ public class CrucibleRouteTests
     [Fact]
     public void AMoveWithOneSpaceIsNotAFork() => Assert.Equal(0, CrucibleRoutePlan.SuggestedSide(Index, Board1Board, Fork(4), _ => true));
 
-    /// <summary>Bone knight and bishop are blunt-weak: the captured blunt beasts.</summary>
+    // Bone knight and bishop are blunt-weak.
     [Fact]
     public void ABattlesTeamHitsItsWeakness()
     {
@@ -122,7 +114,7 @@ public class CrucibleRouteTests
         Assert.All(team, b => Assert.Equal(CrucibleElement.Blunt, BstFamiliarAttacks.Of(b.BestiaryNo)));
     }
 
-    /// <summary>The ogre (wind) leads, so wind first; then the wisps' water.</summary>
+    // The ogre (wind) leads, so wind first; then the wisps' water.
     [Fact]
     public void TheLeadersWeaknessComesFirst()
     {
@@ -131,7 +123,6 @@ public class CrucibleRouteTests
         Assert.Equal(["Vulture", "Pugil"], team.Select(b => b.Name));
     }
 
-    /// <summary>The final boss keeps the community team when it can be made.</summary>
     [Fact]
     public void TheFinalBossGetsTheBugTeam()
     {
@@ -139,7 +130,7 @@ public class CrucibleRouteTests
         Assert.Equal(["Damselfly", "Mantis", "Wespe"], CrucibleRoutePlan.TeamFor(Index, Board1Board, 6, captured.Contains).Select(b => b.Name));
     }
 
-    /// <summary>Legendary never takes a campsite side (resting costs Sleepless Survival): the treasure instead.</summary>
+    // Resting costs Sleepless Survival.
     [Fact]
     public void LegendaryAvoidsCampsites()
     {
@@ -163,17 +154,15 @@ public class CrucibleRouteTests
             Enemy(14577, "catoblepas piece", 17, CrucibleElement.Blunt),
         ]);
 
-    /// <summary>Third Board Legendary takes the Zu: the community route counts on its 800 points.</summary>
+    // The Legendary route counts on the Zu's 800 points.
     [Fact]
     public void LegendaryTakesTheZuElite()
         => Assert.Equal(1, CrucibleRoutePlan.SuggestedSide(Board3Index, Board3Board, Board3Move4, _ => true, legendary: true));
 
-    /// <summary>Clear and Level keep the easier normal enemy.</summary>
     [Fact]
     public void ClearAndLevelKeepTheCatoblepas()
         => Assert.Equal(2, CrucibleRoutePlan.SuggestedSide(Board3Index, Board3Board, Board3Move4, _ => true));
 
-    /// <summary>The Zu wins even when the catoblepas is the one the beasts cover.</summary>
     [Fact]
     public void LegendaryTakesTheZuEvenUncovered()
     {
@@ -184,7 +173,7 @@ public class CrucibleRouteTests
         Assert.Equal(1, CrucibleRoutePlan.SuggestedSide(board3, Board3Board, Board3Move4, bluntOnly.Contains, legendary: true));
     }
 
-    /// <summary>Any other elite stays behind a normal enemy on Legendary (Board 2's came by the Wyvern).</summary>
+    // Any other elite loses to a normal enemy on Legendary.
     [Fact]
     public void LegendarySkipsOtherElites()
     {
@@ -194,10 +183,6 @@ public class CrucibleRouteTests
         Assert.Equal(2, CrucibleRoutePlan.SuggestedSide(other, Board3Board, Board3Move4, _ => true, legendary: true));
     }
 
-    /// <summary>
-    /// No fork is assumed the other way round any more — Board 1 move 3 never was, the walker crossed its campsite on the
-    /// way (2026-10-27). Only a learned entry flips one.
-    /// </summary>
     [Fact]
     public void OnlyALearnedForkIsFlipped()
     {
@@ -205,7 +190,7 @@ public class CrucibleRouteTests
         Assert.True(CrucibleWalkPlan.IsForkFlipped(CrucibleWalkPlan.ForkKey(2, 4), new List<string> { "2:4" }));
     }
 
-    /// <summary>From 2L (x −705, z −16.5) to 3R (x −695, z −25.5): across to the east lane halfway down first.</summary>
+    // From 2L (x -705, z -16.5) to 3R (x -695, z -25.5): across to the east lane halfway down first.
     [Fact]
     public void AnotherLaneIsReachedHalfwayDownFirst()
     {
@@ -216,18 +201,17 @@ public class CrucibleRouteTests
         Assert.Equal(same, CrucibleWalkPlan.LaneWaypoint(new System.Numerics.Vector3(-705f, 0f, -16.5f), same)); // same lane: straight
     }
 
-    /// <summary>A wrong space opening near our own spot is a flipped fork; opening near the sibling's spot was a crossing.</summary>
+    // A wrong space opening near our own spot is a flipped fork; near the sibling's spot it was a crossing.
     [Fact]
     public void AWrongSpaceOnTheWayIsACrossingNotAFlip()
     {
         var treasure = new System.Numerics.Vector3(-695f, 0f, -25.5f);
         var camp = new System.Numerics.Vector3(-705f, 0f, -25.5f);
-        Assert.False(CrucibleWalkPlan.OpenedAtTarget(new System.Numerics.Vector3(-704.4f, 0f, -24.5f), treasure, camp)); // 19:45 run
+        Assert.False(CrucibleWalkPlan.OpenedAtTarget(new System.Numerics.Vector3(-704.4f, 0f, -24.5f), treasure, camp));
         Assert.True(CrucibleWalkPlan.OpenedAtTarget(new System.Numerics.Vector3(-695.5f, 0f, -25f), treasure, camp));
     }
 
-    /// <summary>Aimed for the treasure and a campsite (its sibling) opened: the fork is the other way round. The
-    /// treasure itself, or a screen that is neither, says nothing.</summary>
+    // Aimed for the treasure and its sibling campsite opened: the fork is the other way round.
     [Fact]
     public void AFlippedForkIsSeenFromTheSpaceThatOpened()
     {
@@ -238,7 +222,7 @@ public class CrucibleRouteTests
         Assert.False(CrucibleWalkPlan.ForkIsFlipped(Board1(), treasure, CrucibleStageType.Shop));
     }
 
-    /// <summary>The screen that opened names the space: coffer, shop, or the team screen without the battle list (camp).</summary>
+    // Coffer, shop, or the team screen without the battle list (camp).
     [Fact]
     public void TheOpenedScreenNamesTheSpace()
     {
@@ -248,7 +232,7 @@ public class CrucibleRouteTests
         Assert.Null(CrucibleWalkPlan.OpenedSpace(false, false, true, true)); // the horn screen before a battle
     }
 
-    /// <summary>The Master's Boards' Legendary elites (2026-10-31 research), checked against BNpcName; Board 2's Taurus stays out.</summary>
+    // Ids checked against BNpcName; Board 2's Taurus stays out.
     [Fact]
     public void MastersBoardElitesAreOnTheLegendaryRoute()
     {

@@ -3,11 +3,7 @@ using Daedalus.Rotation.Common.Helpers;
 namespace Daedalus.Tests.Rotation.Common.Helpers;
 
 /// <summary>
-/// Tests for <see cref="HealerPartyHelper"/>'s NoHeal status checks.
-/// Dalamud's <c>StatusList</c> cannot be easily mocked, so the full
-/// <c>HasNoHealStatus(IBattleChara)</c> path is exercised in-game. These
-/// tests target the pure <see cref="HealerPartyHelper.IsNoHealStatusId"/>
-/// predicate that owns the list itself.
+/// Covers the pure status-id predicate; StatusList cannot be mocked.
 /// </summary>
 public class HealerPartyHelperTests
 {
@@ -39,7 +35,7 @@ public class HealerPartyHelperTests
     [Fact]
     public void IsNoHealStatusId_BoundariesAroundHallowedGround()
     {
-        // Sanity: status IDs adjacent to Hallowed Ground (82) must not leak in.
+        // Neighbours of Hallowed Ground (82).
         Assert.False(HealerPartyHelper.IsNoHealStatusId(81u));
         Assert.True(HealerPartyHelper.IsNoHealStatusId(82u));
         Assert.False(HealerPartyHelper.IsNoHealStatusId(83u));
@@ -48,10 +44,7 @@ public class HealerPartyHelperTests
     [Fact]
     public void IsNoHealStatusId_WalkingDead_NotInList()
     {
-        // DRK Living Dead (810) transitions to Walking Dead (811) when HP
-        // hits 1 or the 10s expires. During Walking Dead the DRK MUST be
-        // healed back to full or dies — direct heals are the correct
-        // response, not wasted. 811 must NOT be in the skip list.
+        // Living Dead (810) becomes Walking Dead (811), during which the DRK must be healed to full.
         Assert.True(HealerPartyHelper.IsNoHealStatusId(810u));
         Assert.False(HealerPartyHelper.IsNoHealStatusId(811u));
     }

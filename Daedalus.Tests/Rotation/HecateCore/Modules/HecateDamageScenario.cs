@@ -13,8 +13,7 @@ using Daedalus.Tests.Rotation.Common.Scheduling;
 namespace Daedalus.Tests.Rotation.HecateCore.Modules;
 
 /// <summary>
-/// One-call DamageModule scenario for BLM phase tests: builds the enemy/targeting/action mocks,
-/// runs CollectCandidates and returns the scheduler for queue inspection.
+/// Builds the mocks, runs CollectCandidates and returns the scheduler.
 /// </summary>
 internal static class HecateDamageScenario
 {

@@ -4,13 +4,11 @@ using Xunit;
 namespace Daedalus.Tests.Services.Rescue;
 
 /// <summary>
-/// Healer-side fire gating (docs/rescue-plan.md Phase 0). The healer asserts only what it can
-/// know locally — every gate here is healer-side state; the target's danger is taken on the
-/// sender's word (own-hints rule) and only its freshness is checked.
+/// Healer-side gates. The target's danger is taken on the sender's word; only its freshness is checked.
 /// </summary>
 public sealed class RescuePolicyTests
 {
-    /// <summary>A situation that fires — individual tests break one gate at a time.</summary>
+    /// <summary>A situation that fires; each test breaks one gate.</summary>
     private static RescueSituation Firing() => new(
         AutoRescueEnabled: true,
         SelfAlive: true,
@@ -55,7 +53,7 @@ public sealed class RescuePolicyTests
 
         Assert.False(RescuePolicy.Decide(s).Fire);
 
-        // …and an old claim no longer suppresses.
+        // An expired claim does not suppress.
         var expired = Firing() with { SecondsSinceClaimByOther = RescuePolicy.ClaimHoldOffSeconds + 0.5f };
         Assert.True(RescuePolicy.Decide(expired).Fire);
     }
@@ -74,10 +72,10 @@ public sealed class RescuePolicyTests
     [Fact]
     public void UnsafeDestination_Holds_BothForms()
     {
-        // Standing in the bad ourselves…
+        // Standing in the bad ourselves.
         Assert.False(RescuePolicy.Decide(Firing() with { SelfPositionSafe = false }).Fire);
 
-        // …or on "safety" that activates too soon — not a destination either way.
+        // Standing on safety that activates too soon.
         var soon = Firing() with { SelfActivationInSeconds = RescuePolicy.DestSafetyActivationSeconds - 0.5f };
         Assert.False(RescuePolicy.Decide(soon).Fire);
     }
@@ -94,7 +92,7 @@ public sealed class RescuePolicyTests
     [Fact]
     public void KnockbackImmuneTarget_IsNeverPulled()
     {
-        // Surecast/Arm's Length make Rescue a no-op — the 120s cooldown must not burn on it.
+        // Surecast and Arm's Length make Rescue do nothing.
         var (fire, reason) = RescuePolicy.Decide(Firing() with { TargetKnockbackImmune = true });
 
         Assert.False(fire);

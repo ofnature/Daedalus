@@ -14,11 +14,7 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.HermesCore.Modules;
 
-/// <summary>
-/// Handles the Ninja damage rotation (scheduler-driven).
-/// Combo GCDs, Ninki spenders, Raiju, Phantom Kamaitachi.
-/// Mudras and Ninjutsu execution live in NinjutsuModule (raw ActionManager).
-/// </summary>
+/// <summary>Combo GCDs, Ninki spenders and procs; mudras and ninjutsu are in NinjutsuModule.</summary>
 public sealed class DamageModule : IHermesModule
 {
     public int Priority => 30;
@@ -70,11 +66,8 @@ public sealed class DamageModule : IHermesModule
             player);
         if (target == null)
         {
-            // Automation engage beyond melee (melee audit 2026-07-18, the MNK Henchman lesson):
-            // a PASSIVE hard-targeted mark is invisible to the engaged-enemy scans, so this
-            // branch pushed nothing and the driver waited forever. Keep the combo starter
-            // QUEUED at the override's hard target — the dispatch range-gate holds it until
-            // the driver walks us into reach, then the opener fires. Manual play unchanged.
+            // Automation engage: a passive hard target is not in the engaged-enemy scans, so queue
+            // the starter on it; the dispatch range gate holds it until the driver brings us in reach.
             if (context.Configuration.ExternalCombatOverride
                 && context.TargetingService.GetUserEnemyTarget() is { IsDead: false } engageTarget)
             {
@@ -97,8 +90,6 @@ public sealed class DamageModule : IHermesModule
         EnemyPackDebugHelper.Apply(context.Debug, pack);
         var enemyCount = aoeEnabled ? pack.AoeRange : 0;
 
-        // Role oGCDs are safe during mudra — RSR blocks them at base layer, but Feint/Second Wind
-        // live in DamageModule and must not interrupt hand-sign sequences (BuffModule owns burst oGCDs).
         TryPushFeint(context, scheduler, target);
         TryPushSecondWind(context, scheduler);
         TryPushBloodbath(context, scheduler);
@@ -110,8 +101,8 @@ public sealed class DamageModule : IHermesModule
             return;
         }
 
-        // RSR 496 gate + reserve GCD when mudra/ninjutsu step is ready (NinjutsuModule runs first).
-        // Allow combo filler only while Ten/mudra is on CD during a queued sequence (ABB).
+        // RSR status 496 gate: reserve the GCD for a ready mudra or ninjutsu step (NinjutsuModule runs
+        // first); combo filler only while Ten is on cooldown during a queued sequence.
         if (HermesMudraGate.ShouldBlockComboGcds(context))
         {
             context.Debug.DamageState = "Stalled (mudra status)";
@@ -126,7 +117,6 @@ public sealed class DamageModule : IHermesModule
 
         TryPushNinkiSpender(context, scheduler, target, enemyCount);
 
-        // GCDs
         TryPushRaiju(context, scheduler, target);
         TryPushPhantomKamaitachi(context, scheduler, target);
         TryPushComboRotation(context, scheduler, target, enemyCount);
@@ -148,8 +138,7 @@ public sealed class DamageModule : IHermesModule
             && context.Ninki < ninkiOvercapThreshold)
             return;
 
-        // RSR: (!InMug || InTrickAttack) — skip when not pooling so Ninki is spent on CD.
-        // Force dump at 100 Ninki regardless to prevent overcap.
+        // RSR (!InMug || InTrickAttack), only while pooling; at 100 Ninki always spend.
         if (context.Ninki < NinkiForceDumpThreshold
             && context.InMug && !context.InTrickAttack
             && HermesBurnHelper.ShouldPoolForRaidBurst(context))
@@ -332,11 +321,8 @@ public sealed class DamageModule : IHermesModule
         var player = context.Player;
         var level = player.Level;
 
-        // Out of melee range: throw daggers to keep uptime instead of idling until we walk back in.
-        // Gap-closers (Forked Raiju) and ranged ninjutsu are pushed elsewhere at higher priority, so
-        // they still take precedence when available; this is the plain-GCD filler. Position-based
-        // (rather than the native range check) so the gate fails open in range — it must never divert
-        // a valid melee combo to a weak dagger toss when we are actually in melee.
+        // Out of melee: Throwing Dagger as the plain filler (Forked Raiju and ninjutsu outrank it).
+        // Position-based, not the native range check, so it never replaces the combo while in melee.
         var meleeReach = NINActions.SpinningEdge.Range + target.HitboxRadius + player.HitboxRadius;
         if (level >= NINActions.ThrowingDagger.MinLevel
             && !DistanceHelper.IsInRange(player.Position, target.Position, meleeReach))
@@ -379,11 +365,10 @@ public sealed class DamageModule : IHermesModule
         var level = player.Level;
         var comboStep = context.ComboStep;
 
-        // Step 3 finishers at p6 — no early return (Nike/Themis parity)
+        // No early returns: each step pushes at its own priority and Spinning Edge is the fallback.
         if (comboStep == 2 && context.LastComboAction == NINActions.GustSlash.ActionId)
             TryPushComboFinishers(context, scheduler, target);
 
-        // Step 2 at p5 — no early return
         if (comboStep == 1 && context.LastComboAction == NINActions.SpinningEdge.ActionId
             && level >= NINActions.GustSlash.MinLevel)
         {
@@ -406,7 +391,6 @@ public sealed class DamageModule : IHermesModule
                 });
         }
 
-        // Starter / ActionStatus fallback at p7 — always queued
         if (level >= NINActions.SpinningEdge.MinLevel)
         {
             var atComboStep2 = comboStep == 2
@@ -522,9 +506,7 @@ public sealed class DamageModule : IHermesModule
 
     private void TryPushAoeCombo(IHermesContext context, RotationScheduler scheduler, IBattleChara target, int enemyCount)
     {
-        // Death Blossom is Lv38 (NIN starts at 30) and quest locks count too — without a
-        // LEARNED AoE starter the pack runs the single-target combo instead of pushing an
-        // uncastable id forever.
+        // Death Blossom is Lv38 and NIN starts at 30: without it learned, run the single-target combo.
         if (!Daedalus.Services.Action.ActionAvailability.MeetsLevelAndLearned(
                 context.Player.Level, context.ActionService, NINActions.DeathBlossom))
         {

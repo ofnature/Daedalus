@@ -5,8 +5,7 @@ using Xunit;
 namespace Daedalus.Tests.Data;
 
 /// <summary>
-/// The Crucible modes (user, 2026-11-06): Clear and Level loop; Legendary (on the degree picked) and Third Degree
-/// (always Third Degree) are one attempt each.
+/// Clear and Level loop; Legendary (on the degree picked) and Third Degree (always Third Degree) are one attempt each.
 /// </summary>
 public class CrucibleModesTests
 {
@@ -49,8 +48,7 @@ public class CrucibleModesTests
         Assert.Equal(team, CrucibleLevelPlan.HornChoice(CrucibleTeamGoal.ThirdDegree, null, [1, 2, 3], degreeTeam: team));
     }
 
-    // --- Legendary tanking: the beastmaster tanks; the familiar takes the Second Master's tankbusters ---
-
+    // On Legendary the beastmaster tanks; the familiar takes the Second Master's tankbusters.
     [Fact]
     public void OnTheSecondMastersBoardTheFamiliarTakesTheTankbuster()
     {
@@ -77,8 +75,6 @@ public class CrucibleModesTests
         Assert.False(ArtemisCooldownRules.ShouldSnarlForLegendaryBuster(true, ready: false, true, 0.9f, line));
     }
 
-    // --- Start run and "until all rank 25" (field 2026-11-06, Saar) ---
-
     [Fact]
     public void StartRunOnLevelUntilRank25LoopsOn()
         => Assert.Equal(CrucibleLoopRules.UntilMaxRankRuns, CrucibleLoopRules.RunsForStart(CrucibleTeamGoal.Level, untilMaxRank: true));
@@ -90,8 +86,6 @@ public class CrucibleModesTests
     [InlineData(CrucibleTeamGoal.ThirdDegree, false)]
     public void StartRunOtherwiseGoesInOnce(CrucibleTeamGoal goal, bool untilMaxRank)
         => Assert.Equal(1, CrucibleLoopRules.RunsForStart(goal, untilMaxRank));
-
-    // --- Legendary's last-resort potion: only when it can save the run (user, 2026-11-06) ---
 
     [Fact]
     public void WithAFamiliarLeftThePotionIsDrunk()

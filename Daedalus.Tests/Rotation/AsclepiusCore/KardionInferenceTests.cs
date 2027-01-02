@@ -4,18 +4,10 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.AsclepiusCore;
 
 /// <summary>
-/// Kardion inference — "nobody else visibly bears it, so assume the tank does". A last resort
-/// for a tank whose statuses can't be read, and nothing more.
-/// <para>
-/// Field 2026-08-01 (Occult Crescent): the rule never checked the tank itself, so a genuinely
-/// unplaced Kardion was inferred onto the tank, PrimeTankKardionLatch confirmed the guess, and
-/// the recast stayed suppressed for the whole zone — Debug read "Kardion on tank (pre-pull)"
-/// while the tank had no buff at all.
-/// </para>
+/// Inferring Kardion onto the tank is a last resort for a tank whose statuses cannot be read.
 /// </summary>
 public sealed class KardionInferenceTests
 {
-    /// <summary>The regression: a readable tank without Kardion must never be inferred into one.</summary>
     [Fact]
     public void CanInfer_IsFalseWhenTheTankStatusesAreReadable()
     {
@@ -36,7 +28,6 @@ public sealed class KardionInferenceTests
             anotherAllyBearsKardion: false));
     }
 
-    /// <summary>Somebody else visibly carries it, so the tank plainly does not.</summary>
     [Fact]
     public void CanInfer_IsFalseWhenAnotherAllyCarriesKardion()
     {
@@ -47,7 +38,7 @@ public sealed class KardionInferenceTests
             anotherAllyBearsKardion: true));
     }
 
-    /// <summary>"Somebody's Kardion is on the tank" says nothing about whose.</summary>
+    // Another Sage's Kardion on the tank says nothing about ours.
     [Fact]
     public void CanInfer_IsFalseWithACoSage()
     {

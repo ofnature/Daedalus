@@ -25,10 +25,7 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation;
 
-/// <summary>
-/// White Mage rotation module (scheduler-driven execution).
-/// Named after Apollo, the Greek god of healing and light.
-/// </summary>
+/// <summary>White Mage rotation.</summary>
 [Rotation("Apollo", JobRegistry.WhiteMage, JobRegistry.Conjurer, Role = RotationRole.Healer)]
 public sealed class Apollo : BaseHealerRotation<IApolloContext, IApolloModule>
 {
@@ -146,13 +143,6 @@ public sealed class Apollo : BaseHealerRotation<IApolloContext, IApolloModule>
             log: Log);
     }
 
-    /// <summary>
-    /// Fully scheduler-driven execution. All modules push candidates; scheduler
-    /// dispatches the highest-priority candidate from each queue. Resurrection (1-2),
-    /// Healing (10-80), Defensive (90-130), Buff (200-250), Damage push priorities
-    /// preserve the legacy module ordering. Damage stays on legacy TryExecute as a
-    /// side effect (BlocksOnExecution = false).
-    /// </summary>
     protected override void ExecuteModules(IApolloContext context, bool isMoving, bool inCombat)
     {
         if (Configuration.Targeting.PauseAllOnStandStillPunisher
@@ -171,8 +161,6 @@ public sealed class Apollo : BaseHealerRotation<IApolloContext, IApolloModule>
         if (inCombat && ActionService.CanExecuteOgcd)
         {
             if (_scheduler.DispatchOgcd(context).Dispatched) return;
-            // DamageModule still uses legacy TryExecute (no migration value — its
-            // BlocksOnExecution = false means it never breaks the loop anyway).
             foreach (var module in _modules)
                 if (module.TryExecute(context, isMoving)) return;
         }
@@ -183,7 +171,6 @@ public sealed class Apollo : BaseHealerRotation<IApolloContext, IApolloModule>
             if (gcd.Dispatched) return;
             foreach (var module in _modules)
                 if (module.TryExecute(context, isMoving)) return;
-            // Nothing fired (scheduler + legacy fallback) — surface why the queued GCDs were rejected.
             if (StuckReasonHelper.Describe(gcd.Dispatched, gcd.GateFailReasons) is { } stuck)
                 context.Debug.DpsState = stuck;
         }

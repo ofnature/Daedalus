@@ -15,15 +15,8 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.AsclepiusCore.Modules;
 
 /// <summary>
-/// Smart Kardia placement: no-tank fallback ordering and the ShouldSwapKardia wiring
-/// (swap to an injured ally, hold on cooldown/disabled, return home on recovery).
-///
-/// NOT unit-testable here (mock limitation, same as the AST card-targeting note):
-/// - the DPS-role filter in the fallback — ClassJob is unmockable, every mock ally reads job 0
-///   (counted as DPS), so healer exclusion can't be asserted;
-/// - parser-ranked "highest DPS" — Name.TextValue is unmockable, so parse rows can't be matched
-///   to allies. The deterministic first-ally ordering (all DPS at 0) and the self fallback ARE
-///   covered, which is the same code path.
+/// Not covered: ClassJob and Name.TextValue cannot be mocked, so every ally reads job 0 (DPS) and the
+/// healer filter and parser ranking are untested.
 /// </summary>
 public class KardiaModuleSmartSwapTests
 {
@@ -145,7 +138,7 @@ public class KardiaModuleSmartSwapTests
                 injured.Object.GameObjectId),
             Times.Once);
         kardiaManager.Verify(x => x.RecordSwap(injured.Object.GameObjectId, injured.Object.EntityId), Times.Once);
-        // The NEW bearer must be latched so the next frame suppresses recasts on it.
+        // The new bearer is latched so the next frame does not recast on it.
         kardiaManager.Verify(
             x => x.ConfirmTankKardion(It.Is<IBattleChara>(c => c.EntityId == injured.Object.EntityId)),
             Times.Once);
@@ -164,7 +157,6 @@ public class KardiaModuleSmartSwapTests
 
         var kardiaManager = CreatePermissiveKardiaManager(
             hasKardia: true, kardiaTargetId: tank.Object.GameObjectId, canSwap: true);
-        // Even a would-swap rule must never be consulted when the setting is off.
         kardiaManager
             .Setup(x => x.ShouldSwapKardia(It.IsAny<float>(), It.IsAny<float>(), It.IsAny<float>(), It.IsAny<bool>()))
             .Returns(true);

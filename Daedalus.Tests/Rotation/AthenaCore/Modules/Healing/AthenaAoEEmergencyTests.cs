@@ -8,9 +8,8 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.AthenaCore.Modules.Healing;
 
 /// <summary>
-/// SCH half of the AoE-emergency regression suite (party reduced to 1 HP — see
-/// AoEEmergencyRecoveryTests for the SGE origin story): Succor and Indomitability must punch
-/// through the cross-healer AoE reservation, the Aetherflow reserve, and single-target triage.
+/// In an AoE emergency, Succor and Indomitability bypass the cross-healer reservation and the Aetherflow
+/// reserve, and outrank single-target triage.
 /// </summary>
 public class AthenaAoEEmergencyTests
 {
@@ -51,7 +50,7 @@ public class AthenaAoEEmergencyTests
         var actionService = MockBuilders.CreateMockActionService(canExecuteOgcd: true);
         actionService.Setup(x => x.IsActionReady(SCHActions.Indomitability.ActionId)).Returns(true);
 
-        // Exactly 1 stack = at the reserve floor: normally banked, in emergency it is spent.
+        // 1 stack is at the reserve floor.
         var aetherflow = AthenaTestContext.CreateMockAetherflowService(currentStacks: 1);
 
         var context = AthenaTestContext.Create(
@@ -76,7 +75,6 @@ public class AthenaAoEEmergencyTests
         config.Scholar.EnableIndomitability = true;
         config.Scholar.AetherflowReserve = 1;
 
-        // Injured but not critical — the reserve keeps its normal job.
         var partyHelper = AthenaTestContext.CreatePartyWithInjured(
             healthyCount: 1, injuredCount: 3, config: config, injuredHpPercent: 0.55f);
         var actionService = MockBuilders.CreateMockActionService(canExecuteOgcd: true);

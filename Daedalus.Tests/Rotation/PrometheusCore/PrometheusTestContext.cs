@@ -14,14 +14,8 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Tests.Rotation.PrometheusCore;
 
-/// <summary>
-/// Factory for creating IPrometheusContext mocks for use in Prometheus module tests.
-/// </summary>
 public static class PrometheusTestContext
 {
-    /// <summary>
-    /// Creates an IPrometheusContext mock with configurable state for module tests.
-    /// </summary>
     public static IPrometheusContext Create(
         Configuration? config = null,
         Mock<IActionService>? actionService = null,
@@ -33,7 +27,6 @@ public static class PrometheusTestContext
         bool isMoving = false,
         bool canExecuteGcd = true,
         bool canExecuteOgcd = false,
-        // Gauge state
         int heat = 0,
         int battery = 0,
         bool isOverheated = false,
@@ -41,23 +34,19 @@ public static class PrometheusTestContext
         bool isQueenActive = false,
         float queenRemaining = 0f,
         int lastQueenBattery = 0,
-        // Buff state
         bool hasReassemble = false,
         float reassembleRemaining = 0f,
         bool hasHypercharged = false,
         bool hasFullMetalMachinist = false,
         bool hasExcavatorReady = false,
-        // Target state
         bool hasWildfire = false,
         float wildfireRemaining = 0f,
         bool hasBioblaster = false,
         float bioblasterRemaining = 0f,
-        // Cooldown tracking
         int drillCharges = 0,
         int reassembleCharges = 0,
         int gaussRoundCharges = 0,
         int ricochetCharges = 0,
-        // Combo state
         int comboStep = 0,
         uint lastComboAction = 0,
         float comboTimeRemaining = 0f,
@@ -99,7 +88,6 @@ public static class PrometheusTestContext
         mock.Setup(x => x.PartyHelper).Returns(partyHelper);
         mock.Setup(x => x.PartyList).Returns(partyList.Object);
 
-        // Gauge state
         mock.Setup(x => x.Heat).Returns(heat);
         mock.Setup(x => x.Battery).Returns(battery);
         mock.Setup(x => x.IsOverheated).Returns(isOverheated);
@@ -108,26 +96,22 @@ public static class PrometheusTestContext
         mock.Setup(x => x.QueenRemaining).Returns(queenRemaining);
         mock.Setup(x => x.LastQueenBattery).Returns(lastQueenBattery);
 
-        // Buff state
         mock.Setup(x => x.HasReassemble).Returns(hasReassemble);
         mock.Setup(x => x.ReassembleRemaining).Returns(reassembleRemaining);
         mock.Setup(x => x.HasHypercharged).Returns(hasHypercharged);
         mock.Setup(x => x.HasFullMetalMachinist).Returns(hasFullMetalMachinist);
         mock.Setup(x => x.HasExcavatorReady).Returns(hasExcavatorReady);
 
-        // Target state
         mock.Setup(x => x.HasWildfire).Returns(hasWildfire);
         mock.Setup(x => x.WildfireRemaining).Returns(wildfireRemaining);
         mock.Setup(x => x.HasBioblaster).Returns(hasBioblaster);
         mock.Setup(x => x.BioblasterRemaining).Returns(bioblasterRemaining);
 
-        // Cooldown tracking
         mock.Setup(x => x.DrillCharges).Returns(drillCharges);
         mock.Setup(x => x.ReassembleCharges).Returns(reassembleCharges);
         mock.Setup(x => x.GaussRoundCharges).Returns(gaussRoundCharges);
         mock.Setup(x => x.RicochetCharges).Returns(ricochetCharges);
 
-        // Combo state
         mock.Setup(x => x.ComboStep).Returns(comboStep);
         mock.Setup(x => x.LastComboAction).Returns(lastComboAction);
         mock.Setup(x => x.ComboTimeRemaining).Returns(comboTimeRemaining);
@@ -137,9 +121,6 @@ public static class PrometheusTestContext
         return mock.Object;
     }
 
-    /// <summary>
-    /// Creates a default Configuration for Machinist tests.
-    /// </summary>
     public static Configuration CreateDefaultMachinistConfiguration()
     {
         return new Configuration

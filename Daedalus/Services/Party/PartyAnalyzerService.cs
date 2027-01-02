@@ -11,10 +11,6 @@ using Daedalus.Services.Prediction;
 
 namespace Daedalus.Services.Party;
 
-/// <summary>
-/// Shared party analysis service for all healer rotation modules.
-/// Provides a unified interface for finding heal targets and assessing party health.
-/// </summary>
 public sealed class PartyAnalyzerService : IPartyAnalyzer
 {
     private readonly IObjectTable _objectTable;
@@ -23,19 +19,16 @@ public sealed class PartyAnalyzerService : IPartyAnalyzer
     private readonly IDamageIntakeService _damageIntakeService;
     private readonly IDamageTrendService? _damageTrendService;
 
-    // Tank ClassJob IDs (PLD, WAR, DRK, GNB + base classes GLA, MRD)
+    // PLD, WAR, DRK, GNB, GLA, MRD
     private static readonly HashSet<uint> TankJobIds = new() { 19, 21, 32, 37, 1, 3 };
 
-    // Current player reference (updated each frame via SetPlayer)
     private IPlayerCharacter? _player;
 
-    // Party member caching to avoid HashSet allocation every frame
     private readonly HashSet<uint> _cachedPartyEntityIds = new(8);
     private int _lastPartyCount = -1;
     private uint _lastPlayerEntityId;
     private ulong _lastPartyMembersHash;
 
-    // Pre-allocated arrays for endangered member triage (avoids per-frame allocation)
     private const int MaxPartySize = 8;
     private readonly IBattleChara?[] _endangeredMembers = new IBattleChara?[MaxPartySize];
     private readonly float[] _endangeredDamageRates = new float[MaxPartySize];
@@ -43,7 +36,7 @@ public sealed class PartyAnalyzerService : IPartyAnalyzer
     private readonly float[] _endangeredTankBonuses = new float[MaxPartySize];
     private readonly float[] _endangeredDamageAccelerations = new float[MaxPartySize];
 
-    // Default heal range (30y squared = 900)
+    // 30y squared
     private const float DefaultRangeSquared = 900f;
 
     public PartyAnalyzerService(
@@ -61,7 +54,7 @@ public sealed class PartyAnalyzerService : IPartyAnalyzer
     }
 
     /// <summary>
-    /// Sets the current player reference. Call this each frame before using the analyzer.
+    /// Call each frame before using the analyzer.
     /// </summary>
     public void SetPlayer(IPlayerCharacter player)
     {
@@ -130,7 +123,6 @@ public sealed class PartyAnalyzerService : IPartyAnalyzer
                 normalizedAcceleration = _endangeredDamageAccelerations[i] / maxAcceleration;
             }
 
-            // Weight: damageRate (35%) + tankBonus (25%) + missingHp (30%) + damageAcceleration (10%)
             var score = (normalizedDamageRate * 0.35f) +
                         (_endangeredTankBonuses[i] * 0.25f) +
                         (_endangeredMissingHpPcts[i] * 0.30f) +
@@ -182,7 +174,6 @@ public sealed class PartyAnalyzerService : IPartyAnalyzer
         if (_player is null)
             return null;
 
-        // First pass: Look for player tanks by ClassJob
         foreach (var member in GetAllPartyMembers(includeDead: false))
         {
             if (member.EntityId == _player.EntityId)
@@ -191,7 +182,7 @@ public sealed class PartyAnalyzerService : IPartyAnalyzer
                 return member;
         }
 
-        // Second pass: For Trust NPCs, find who enemies are targeting
+        // Trust NPCs have no job, so take whoever the enemies target.
         IBattleChara? effectiveTank = null;
         foreach (var obj in _objectTable)
         {
@@ -284,7 +275,7 @@ public sealed class PartyAnalyzerService : IPartyAnalyzer
             return 0;
 
         int count = 0;
-        const float aoERadiusSquared = 225f; // 15y squared
+        const float aoERadiusSquared = 225f; // 15y
 
         foreach (var member in GetAllPartyMembers(includeDead: false))
         {
@@ -311,7 +302,6 @@ public sealed class PartyAnalyzerService : IPartyAnalyzer
         IBattleChara? bestTarget = null;
         int bestCount = 0;
 
-        // Collect all members needing healing
         var members = new List<IBattleChara>();
         foreach (var member in GetAllPartyMembers(includeDead: false))
         {
@@ -328,7 +318,6 @@ public sealed class PartyAnalyzerService : IPartyAnalyzer
         if (members.Count == 0)
             return null;
 
-        // Evaluate each member as a potential center
         foreach (var center in members)
         {
             var countNearby = 0;
@@ -348,9 +337,6 @@ public sealed class PartyAnalyzerService : IPartyAnalyzer
         return bestTarget;
     }
 
-    /// <summary>
-    /// Computes a hash of current party member entity IDs for cache invalidation.
-    /// </summary>
     private ulong ComputePartyHash()
     {
         ulong hash = 0;
@@ -363,7 +349,7 @@ public sealed class PartyAnalyzerService : IPartyAnalyzer
     }
 
     /// <summary>
-    /// Yields all party members (player + party list or Trust NPCs).
+    /// The player, then the party list or, with no party, Trust NPCs.
     /// </summary>
     private IEnumerable<IBattleChara> GetAllPartyMembers(bool includeDead = false)
     {
@@ -374,7 +360,6 @@ public sealed class PartyAnalyzerService : IPartyAnalyzer
 
         if (_partyList.Length > 0)
         {
-            // Rebuild cache only if party composition changed
             var memberHash = ComputePartyHash();
             if (_partyList.Length != _lastPartyCount || _player.EntityId != _lastPlayerEntityId || memberHash != _lastPartyMembersHash)
             {
@@ -401,7 +386,6 @@ public sealed class PartyAnalyzerService : IPartyAnalyzer
         }
         else
         {
-            // Trust NPC handling
             foreach (var obj in _objectTable)
             {
                 if (IsValidTrustNpc(obj, out var npc, includeDead))
@@ -410,9 +394,6 @@ public sealed class PartyAnalyzerService : IPartyAnalyzer
         }
     }
 
-    /// <summary>
-    /// Checks if an object is a valid Trust NPC party member.
-    /// </summary>
     private static bool IsValidTrustNpc(IGameObject obj, out IBattleNpc? npc, bool includeDead = false)
     {
         npc = null;
@@ -424,7 +405,7 @@ public sealed class PartyAnalyzerService : IPartyAnalyzer
             return false;
         if (battleNpc.MaxHp == 0)
             return false;
-        // NO StatusFlags gate — unreliable on ally NPCs (see BasePartyHelper.IsValidTrustNpc).
+        // No StatusFlags gate: unreliable on ally NPCs.
         if (battleNpc.SubKind != FFXIVConstants.TrustNpcSubKind)
             return false;
 
@@ -432,9 +413,6 @@ public sealed class PartyAnalyzerService : IPartyAnalyzer
         return true;
     }
 
-    /// <summary>
-    /// Checks if a character is a tank role.
-    /// </summary>
     private static bool IsTankRole(IBattleChara chara)
     {
         if (chara is IPlayerCharacter pc)

@@ -2,14 +2,11 @@ using Daedalus.Services.Calculation;
 
 namespace Daedalus.Tests.Services.Calculation;
 
-/// <summary>
-/// Tests for the HealingCalculator which implements the FFXIV healing formula.
-/// </summary>
 public class HealingCalculatorTests
 {
     public HealingCalculatorTests()
     {
-        // Reset calibration before each test to ensure consistent results
+        // Calibration is static state.
         HealingCalculator.ResetCalibration();
     }
 
@@ -53,7 +50,6 @@ public class HealingCalculatorTests
     [InlineData(1)]  // Level 1 = 100%
     public void CalculateHeal_TraitApplicationByLevel(int level)
     {
-        // Same inputs except level - the heal amount should scale with trait
         var heal = HealingCalculator.CalculateHealRaw(
             potency: 400,
             mind: 300,
@@ -61,7 +57,6 @@ public class HealingCalculatorTests
             weaponDamage: 50,
             level: level);
 
-        // Verify heal is positive (formula works)
         Assert.True(heal > 0, $"Heal at level {level} should be positive");
     }
 
@@ -150,7 +145,6 @@ public class HealingCalculatorTests
 
         var factor = HealingCalculator.GetCorrectionFactor();
 
-        // Default factor is 1.10 per the source code
         Assert.Equal(1.10, factor);
     }
 
@@ -159,14 +153,13 @@ public class HealingCalculatorTests
     {
         HealingCalculator.ResetCalibration();
 
-        // Add 3 calibration samples (minimum needed to use calibrated value)
+        // 3 samples is the minimum for the calibrated value.
         HealingCalculator.CalibrateFromActual(1000, 1100);
         HealingCalculator.CalibrateFromActual(1000, 1100);
         HealingCalculator.CalibrateFromActual(1000, 1100);
 
         var factor = HealingCalculator.GetCorrectionFactor();
 
-        // Should be close to 1.1 (actual/predicted = 1100/1000)
         Assert.True(factor > 1.05 && factor < 1.15,
             $"Calibrated factor should be around 1.1, but was {factor}");
     }
@@ -180,7 +173,6 @@ public class HealingCalculatorTests
 
         var factor = HealingCalculator.GetCorrectionFactor();
 
-        // Should still be default since invalid input
         Assert.Equal(1.10, factor);
     }
 
@@ -201,14 +193,12 @@ public class HealingCalculatorTests
     {
         HealingCalculator.ResetCalibration();
 
-        // Factor of 2.0 (actual/predicted = 2000/1000) should be rejected
         HealingCalculator.CalibrateFromActual(1000, 2000);
         HealingCalculator.CalibrateFromActual(1000, 2000);
         HealingCalculator.CalibrateFromActual(1000, 2000);
 
         var factor = HealingCalculator.GetCorrectionFactor();
 
-        // Should still be default since extreme values rejected
         Assert.Equal(1.10, factor);
     }
 
@@ -217,30 +207,25 @@ public class HealingCalculatorTests
     {
         HealingCalculator.ResetCalibration();
 
-        // Only 2 samples
         HealingCalculator.CalibrateFromActual(1000, 1200);
         HealingCalculator.CalibrateFromActual(1000, 1200);
 
         var factor = HealingCalculator.GetCorrectionFactor();
 
-        // Should use default until we have 3+ samples
         Assert.Equal(1.10, factor);
     }
 
     [Fact]
     public void ResetCalibration_ClearsAllData()
     {
-        // Add some calibration data
         HealingCalculator.CalibrateFromActual(1000, 1200);
         HealingCalculator.CalibrateFromActual(1000, 1200);
         HealingCalculator.CalibrateFromActual(1000, 1200);
 
-        // Reset
         HealingCalculator.ResetCalibration();
 
         var factor = HealingCalculator.GetCorrectionFactor();
 
-        // Should be back to default
         Assert.Equal(1.10, factor);
     }
 
@@ -280,9 +265,7 @@ public class HealingCalculatorTests
     [Fact]
     public void CalculateHeal_IntermediateLevel_UsesExactEntry()
     {
-        // Level 55 now has its own entry in the level mod table.
-        // Results at Lv55 should differ from Lv50 (different DIV: 560 vs 341),
-        // and Lv56 should differ from Lv55 (different entry), reflecting synced-content accuracy.
+        // Lv50, 55 and 56 each have their own level mod entry (DIV 341, 560, 610).
         var heal50 = HealingCalculator.CalculateHeal(
             potency: 400, mind: 500, determination: 400, weaponDamage: 60, level: 50);
 
@@ -292,11 +275,8 @@ public class HealingCalculatorTests
         var heal56 = HealingCalculator.CalculateHeal(
             potency: 400, mind: 500, determination: 400, weaponDamage: 60, level: 56);
 
-        // Lv55 uses its own mods (DIV=560), not Lv50's (DIV=341) — they differ
         Assert.NotEqual(heal50, heal55);
-        // Lv56 uses its own mods (DIV=610) — differs from Lv55
         Assert.NotEqual(heal55, heal56);
-        // All must be positive
         Assert.True(heal50 > 0);
         Assert.True(heal55 > 0);
         Assert.True(heal56 > 0);

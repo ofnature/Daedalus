@@ -9,9 +9,8 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.AstraeaCore.Modules.Healing;
 
 /// <summary>
-/// AST half of the AoE-emergency regression suite (party reduced to 1 HP — see
-/// AoEEmergencyRecoveryTests for the SGE origin story): Helios and Celestial Opposition must
-/// punch through the cross-healer AoE reservation and outrank single-target triage.
+/// In an AoE emergency, Helios and Celestial Opposition bypass the cross-healer reservation and outrank
+/// single-target triage.
 /// </summary>
 public class AstraeaAoEEmergencyTests
 {
@@ -46,7 +45,7 @@ public class AstraeaAoEEmergencyTests
         config.Astrologian.EnableHelios = true;
         config.Astrologian.EnableAspectedHelios = true;
 
-        // Injured but not critical (55% > the 40% emergency threshold) — normal dedup applies.
+        // 55% is above the 40% emergency threshold.
         var partyHelper = AstraeaTestContext.CreatePartyWithInjured(
             healthyCount: 1, injuredCount: 3, config: config, injuredHpPercent: 0.55f);
         var actionService = MockBuilders.CreateMockActionService(canExecuteGcd: true);

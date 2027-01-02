@@ -6,9 +6,6 @@ using Daedalus.Windows.Debug;
 
 namespace Daedalus.Windows.Debug.Tabs;
 
-/// <summary>
-/// Astrologian tab: Astraea-specific debug info including Cards, Earthly Star, and healing states.
-/// </summary>
 public static class AstrologianTab
 {
     public static void Draw(AstraeaDebugState? astraeaState, Configuration config)
@@ -20,7 +17,6 @@ public static class AstrologianTab
             return;
         }
 
-        // Cards Section, with who holds each card's buff beside it
         if (ImGui.BeginTable("AstCardsColumns", 2, ImGuiTableFlags.SizingStretchSame))
         {
             ImGui.TableNextRow();
@@ -32,15 +28,12 @@ public static class AstrologianTab
         }
         ImGui.Spacing();
 
-        // Earthly Star Section
         DrawEarthlyStarSection(astraeaState);
         ImGui.Spacing();
 
-        // Healing Section
         DrawHealingSection(astraeaState);
         ImGui.Spacing();
 
-        // DPS Section
         DrawDpsSection(astraeaState);
     }
 
@@ -48,7 +41,6 @@ public static class AstrologianTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Cards, "Cards"), "AstCardsTable", () =>
         {
-            // Card State (shows cards in hand)
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.CardsInHand, "Cards in Hand:"));
@@ -56,14 +48,12 @@ public static class AstrologianTab
             var cardColor = state.CardState.Contains("cards") ? new Vector4(0.5f, 1f, 0.5f, 1f) : new Vector4(0.7f, 0.7f, 0.7f, 1f);
             ImGui.TextColored(cardColor, state.CardState);
 
-            // Draw State
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.DrawState, "Draw State:"));
             ImGui.TableNextColumn();
             ImGui.Text(state.DrawState);
 
-            // Play State (what's happening with card plays)
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.PlayState, "Play State:"));
@@ -73,28 +63,24 @@ public static class AstrologianTab
                 : new Vector4(0.7f, 0.7f, 0.7f, 1f);
             ImGui.TextColored(playColor, state.PlayState);
 
-            // Current Card Type
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.CurrentCard, "Current Card:"));
             ImGui.TableNextColumn();
             ImGui.Text(state.CurrentCardType);
 
-            // Minor Arcana
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.MinorArcana, "Minor Arcana:"));
             ImGui.TableNextColumn();
             ImGui.Text(state.MinorArcanaType);
 
-            // Divination State
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Divination, "Divination:"));
             ImGui.TableNextColumn();
             ImGui.Text(state.DivinationState);
 
-            // Oracle State
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Oracle, "Oracle:"));
@@ -103,7 +89,6 @@ public static class AstrologianTab
         }, 140f);
     }
 
-    /// <summary>Every card, who carries its buff from us, and how long it has left.</summary>
     private static void DrawCardBuffsSection(AstraeaDebugState state)
     {
         ImGui.Text("Card buffs");
@@ -150,7 +135,6 @@ public static class AstrologianTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.EarthlyStar, "Earthly Star"), "AstStarTable", () =>
         {
-            // Star State
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.StarState, "Star State:"));
@@ -160,7 +144,6 @@ public static class AstrologianTab
                 : new Vector4(0.7f, 0.7f, 0.7f, 1f);
             ImGui.TextColored(starColor, state.EarthlyStarState);
 
-            // Time Remaining
             if (state.StarTimeRemaining > 0)
             {
                 ImGui.TableNextRow();
@@ -170,7 +153,6 @@ public static class AstrologianTab
                 ImGui.Text($"{state.StarTimeRemaining:F1}s");
             }
 
-            // Targets in Range
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.TargetsInRange, "Targets in Range:"));
@@ -183,70 +165,60 @@ public static class AstrologianTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Healing, "Healing"), "AstHealingTable", () =>
         {
-            // Single Target Healing
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.SingleHealLabel, "Single Heal:"));
             ImGui.TableNextColumn();
             ImGui.Text(state.SingleHealState);
 
-            // AoE Healing
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.AoEHealLabel, "AoE Heal:"));
             ImGui.TableNextColumn();
             ImGui.Text(Loc.TFormat(LocalizedStrings.Debug.InjuredFormat, "{0} ({1} injured)", state.AoEHealState, state.AoEInjuredCount));
 
-            // Essential Dignity
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.EssentialDignity, "Essential Dignity:"));
             ImGui.TableNextColumn();
             ImGui.Text(state.EssentialDignityState);
 
-            // Celestial Intersection
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.CelestialIntersection, "Celestial Inter.:"));
             ImGui.TableNextColumn();
             ImGui.Text(state.CelestialIntersectionState);
 
-            // Celestial Opposition
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.CelestialOpposition, "Celestial Opp.:"));
             ImGui.TableNextColumn();
             ImGui.Text(state.CelestialOppositionState);
 
-            // Exaltation
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Exaltation, "Exaltation:"));
             ImGui.TableNextColumn();
             ImGui.Text(state.ExaltationState);
 
-            // Horoscope
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Horoscope, "Horoscope:"));
             ImGui.TableNextColumn();
             ImGui.Text(state.HoroscopeState);
 
-            // Macrocosmos
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Macrocosmos, "Macrocosmos:"));
             ImGui.TableNextColumn();
             ImGui.Text(state.MacrocosmosState);
 
-            // Neutral Sect
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.NeutralSect, "Neutral Sect:"));
             ImGui.TableNextColumn();
             ImGui.Text(state.NeutralSectState);
 
-            // Synastry
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Synastry, "Synastry:"));
@@ -258,7 +230,6 @@ public static class AstrologianTab
                 ImGui.TextDisabled($"→ {state.SynastryTarget}");
             }
 
-            // Last Heal
             if (state.LastHealAmount > 0)
             {
                 ImGui.TableNextRow();
@@ -278,7 +249,6 @@ public static class AstrologianTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.DpsSection, "DPS"), "AstDpsTable", () =>
         {
-            // Planned Action
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.PlannedActionLabel, "Planned Action:"));
@@ -286,14 +256,12 @@ public static class AstrologianTab
             var actionColor = state.PlannedAction != "None" ? new Vector4(0.5f, 1f, 0.5f, 1f) : new Vector4(0.7f, 0.7f, 0.7f, 1f);
             ImGui.TextColored(actionColor, state.PlannedAction);
 
-            // DPS State
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.DpsStateLabel, "DPS State:"));
             ImGui.TableNextColumn();
             ImGui.Text(state.DpsState);
 
-            // Lightspeed
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Lightspeed, "Lightspeed:"));

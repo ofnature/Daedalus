@@ -14,10 +14,6 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.ThanatosCore.Modules;
 
-/// <summary>
-/// Handles the Reaper damage rotation (scheduler-driven).
-/// Manages Enshroud sequences, Soul Reaver, combo actions, resource building.
-/// </summary>
 public sealed class DamageModule : IThanatosModule
 {
     public int Priority => 30;
@@ -65,11 +61,8 @@ public sealed class DamageModule : IThanatosModule
             player);
         if (target == null)
         {
-            // Automation engage beyond melee (melee audit 2026-07-18, the MNK Henchman lesson):
-            // a PASSIVE hard-targeted mark is invisible to the engaged-enemy scans, so this
-            // branch pushed nothing and the driver waited forever. Keep the combo starter
-            // QUEUED at the override's hard target — the dispatch range-gate holds it until
-            // the driver walks us into reach, then the opener fires. Manual play unchanged.
+            // Automation: a passive hard-targeted mob is invisible to the engaged-enemy scans, so queue
+            // the combo starter at the hard target; the dispatch range gate holds it until in reach.
             if (context.Configuration.ExternalCombatOverride
                 && context.TargetingService.GetUserEnemyTarget() is { IsDead: false } engageTarget)
             {
@@ -92,12 +85,10 @@ public sealed class DamageModule : IThanatosModule
         EnemyPackDebugHelper.Apply(context.Debug, pack);
         var enemyCount = aoeEnabled ? pack.AoeRange : 0;
 
-        // Feint (party mit utility)
         TryPushFeint(context, scheduler, target);
         TryPushSecondWind(context, scheduler);
         TryPushBloodbath(context, scheduler);
 
-        // oGCDs (Lemure during Enshroud, Sacrificium proc, Soul spenders outside)
         if (context.IsEnshrouded)
         {
             TryPushLemuresSlice(context, scheduler, target, enemyCount);
@@ -106,7 +97,6 @@ public sealed class DamageModule : IThanatosModule
         if (!context.IsEnshrouded && !context.HasSoulReaver && !context.HasExecutioner)
             TryPushSoulSpender(context, scheduler, target, enemyCount);
 
-        // GCDs (priority order matters)
         if (context.IsEnshrouded)
         {
             TryPushPerfectio(context, scheduler, target);
@@ -114,8 +104,7 @@ public sealed class DamageModule : IThanatosModule
             TryPushEnshroudGcd(context, scheduler, target, enemyCount);
         }
 
-        // Outside Enshroud (or fallback if IsEnshrouded paths fail)
-        TryPushPerfectio(context, scheduler, target); // Perfectio Parata can carry outside
+        TryPushPerfectio(context, scheduler, target); // Perfectio Parata can outlast Enshroud
         TryPushPlentifulHarvest(context, scheduler, target);
         TryPushExecutionerGcd(context, scheduler, target, enemyCount);
         TryPushSoulReaverGcd(context, scheduler, target, enemyCount);
@@ -241,14 +230,11 @@ public sealed class DamageModule : IThanatosModule
     {
         var player = context.Player;
         var level = player.Level;
-        if (context.Soul >= context.Configuration.Reaper.SoulOvercapThreshold) { /* force spend — fall through */ }
+        if (context.Soul >= context.Configuration.Reaper.SoulOvercapThreshold) { /* overcap: spend */ }
         else if (context.Soul < context.Configuration.Reaper.SoulMinGauge) return;
 
-        // Gluttony preferred (60s CD, 2 SR stacks) — fire on cooldown as the premium Soul spender.
-        // NOTE: do NOT gate on IsActionReady(Enshroud): Enshroud is gauge-gated, so its short cooldown
-        // is up almost always, which made that clause permanently false and Gluttony never fired.
-        // Gluttony and Enshroud are independent (Soul vs Shroud) — Enshroud already wins the weave when
-        // both are pushable (BuffModule collects before DamageModule), so no extra guard is needed.
+        // Gluttony on cooldown. Not gated on Enshroud readiness: Enshroud's cooldown is almost always up,
+        // and Enshroud already wins the weave because BuffModule collects first.
         if (level >= RPRActions.Gluttony.MinLevel && context.Configuration.Reaper.EnableGluttony
             && context.ActionService.IsActionReady(RPRActions.Gluttony.ActionId)
             && !(context.Configuration.Reaper.EnableBurstPooling && ShouldHoldForBurst(8f)))
@@ -275,7 +261,6 @@ public sealed class DamageModule : IThanatosModule
             return;
         }
 
-        // Unveiled variants
         if (level >= RPRActions.UnveiledGibbet.MinLevel)
         {
             if (context.HasEnhancedGibbet
@@ -328,7 +313,6 @@ public sealed class DamageModule : IThanatosModule
             }
         }
 
-        // Basic Blood Stalk / Grim Swathe
         var aoeThreshold = context.Configuration.Reaper.AoEMinTargets;
         var useAoeBs = enemyCount >= aoeThreshold && level >= RPRActions.GrimSwathe.MinLevel;
         var bsAction = useAoeBs ? RPRActions.GrimSwathe : RPRActions.BloodStalk;
@@ -398,9 +382,7 @@ public sealed class DamageModule : IThanatosModule
         if (player.Level < RPRActions.Communio.MinLevel) return;
         if (context.LemureShroud > 1 && context.EnshroudTimer > 5f) return;
 
-        // Communio has a cast time — it can't fire while moving. Fall back to instant Shadow of Death as the
-        // moving filler: it keeps GCDs rolling and does NOT consume a Lemure, so Communio still lands once
-        // you stop (instead of wasting the GCD on a cast that gets cancelled).
+        // Communio has a cast time. While moving use Shadow of Death, which does not consume a Lemure.
         if (context.IsMoving)
         {
             if (player.Level >= RPRActions.ShadowOfDeath.MinLevel
@@ -446,10 +428,8 @@ public sealed class DamageModule : IThanatosModule
         var player = context.Player;
         if (context.LemureShroud <= 0) return;
 
-        // Death's Design refresh mid-Enshroud (RSR parity): a full Enshroud is ~5 GCDs, long enough for DD
-        // to lapse before the post-burst Shadow of Death. When Arcane Circle is about to come up and DD
-        // won't survive the burst, spend an early Reaping GCD on Shadow of Death instead. Reserve the last
-        // Lemure (handled by Communio), so only refresh at Lemure 3/4.
+        // Refresh Death's Design inside Enshroud when Arcane Circle is close and DD would not survive the
+        // burst. Only at Lemure 3 or 4; the last Lemure is Communio's.
         if (player.Level >= RPRActions.ShadowOfDeath.MinLevel
             && (context.LemureShroud == 4 || context.LemureShroud == 3)
             && context.ActionService.GetCooldownRemaining(RPRActions.ArcaneCircle.ActionId) <= 9f
@@ -521,9 +501,8 @@ public sealed class DamageModule : IThanatosModule
     }
 
     /// <summary>
-    /// Executioner's Gibbet/Gallows/Guillotine (Lv.96+). Gluttony grants the Executioner buff (2 stacks)
-    /// instead of Soul Reaver at this level — without this the stacks go unspent (wasted Gluttony + burst
-    /// hole). Same flank/rear positionals and Enhanced-buff following as the Soul Reaver finishers.
+    /// Executioner's Gibbet/Gallows/Guillotine (Lv96+): Gluttony grants Executioner (2 stacks) instead of
+    /// Soul Reaver at this level. Same positionals as the Soul Reaver finishers.
     /// </summary>
     private void TryPushExecutionerGcd(IThanatosContext context, RotationScheduler scheduler, IBattleChara target, int enemyCount)
     {
@@ -571,10 +550,7 @@ public sealed class DamageModule : IThanatosModule
             bool positionalOk = isGibbetPositional
                 ? (context.IsAtFlank || context.HasTrueNorth || context.TargetHasPositionalImmunity)
                 : (context.IsAtRear || context.HasTrueNorth || context.TargetHasPositionalImmunity);
-            // Solo escape (melee audit 2026-07-18): the solo design disables positional MOVEMENT
-            // entirely, so an enforce-hold with nobody to move us would burn the time-limited
-            // Executioner stacks waiting forever (the MNK deadlock class). Hold only in a party,
-            // where the positional mover can actually act.
+            // Solo never moves for positionals, so hold for one only in a party.
             if (context.PartyList.Length > 0
                 && context.Configuration.Reaper.EnforcePositionals && !positionalOk && !context.Configuration.Reaper.AllowPositionalLoss) return;
         }
@@ -654,7 +630,7 @@ public sealed class DamageModule : IThanatosModule
             bool positionalOk = isGibbetPositional
                 ? (context.IsAtFlank || context.HasTrueNorth || context.TargetHasPositionalImmunity)
                 : (context.IsAtRear || context.HasTrueNorth || context.TargetHasPositionalImmunity);
-            // Same solo escape as the Executioner spender: never hold Soul Reaver stacks solo.
+            // Never hold Soul Reaver stacks solo.
             if (context.PartyList.Length > 0
                 && context.Configuration.Reaper.EnforcePositionals && !positionalOk && !context.Configuration.Reaper.AllowPositionalLoss) return;
         }
@@ -767,20 +743,13 @@ public sealed class DamageModule : IThanatosModule
             });
     }
 
-    /// <summary>
-    /// Harpe — ranged single-target filler when forced out of melee (e.g. an AoE mechanic pushes you out
-    /// or spreads the group). Fallback below Harvest Moon (which needs Soulsow); covers the common case
-    /// where Soulsow isn't up. Harpe has a cast time unless Enhanced Harpe is active, so it's only used
-    /// while standing at range — never while actively moving without the instant proc (the cast would be
-    /// interrupted and wasted).
-    /// </summary>
+    /// <summary>Ranged filler out of melee, below Harvest Moon.</summary>
     private void TryPushHarpe(IThanatosContext context, RotationScheduler scheduler, IBattleChara target)
     {
         var player = context.Player;
         if (player.Level < RPRActions.Harpe.MinLevel) return;
-        // In melee and not moving → use the melee combo instead.
         if (DistanceHelper.IsActionInRange(RPRActions.Slice.ActionId, player, target) && !context.IsMoving) return;
-        // Cast-time GCD: don't start it while moving unless Enhanced Harpe makes it instant.
+        // Has a cast time unless Enhanced Harpe is up.
         if (context.IsMoving && !context.HasEnhancedHarpe) return;
         if (!context.ActionService.IsActionReady(RPRActions.Harpe.ActionId)) return;
 
@@ -818,12 +787,7 @@ public sealed class DamageModule : IThanatosModule
         if (level < action.MinLevel) return;
         if (!context.ActionService.IsActionReady(action.ActionId)) return;
 
-        // Death's Design is foundational (10% damage debuff + 10 Soul), so when it's absent apply it
-        // promptly — but BELOW the Soul Reaver spenders (priority 4) so it never steals the GCDs that
-        // build Shroud. An earlier version used priority 3 (above Soul Reaver); combined with target
-        // swaps in packs (each fresh mob reads as un-DoT'd) it re-applied DD ~2x too often and starved
-        // Shroud generation. Priority 5 when absent still beats the basic combo/soul builder (8) so DD
-        // goes up at pull start and in any gap where no reaver is pending; lazy (7) when just refreshing.
+        // Below the Soul Reaver spenders (4), which build Shroud, and above the builders (8) when absent.
         var ddPriority = context.HasDeathsDesign ? 7 : 5;
 
         scheduler.PushGcd(ability, target.GameObjectId, priority: ddPriority,
@@ -932,8 +896,7 @@ public sealed class DamageModule : IThanatosModule
 
         if (!context.ActionService.IsActionReady(action.ActionId)) return;
 
-        // Combo-timeout recovery (RSR parity): if we're mid-combo and the window is about to lapse (~2 GCDs),
-        // rush the continuation above the Soul builders/spenders so the combo doesn't drop and waste progress.
+        // Rush the continuation above the Soul builders when the combo is about to lapse.
         var midComboExpiring = context.ComboStep > 0
             && context.ComboTimeRemaining > 0f
             && context.ComboTimeRemaining < 5f;

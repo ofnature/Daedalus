@@ -6,16 +6,14 @@ using Daedalus.Services.Consumables;
 
 namespace Daedalus.Services.Occult;
 
-/// <summary>A duty-bar slot as shown in Debug ▸ Occult. ActionId 0 = empty slot.</summary>
+/// <summary>ActionId 0 is an empty slot.</summary>
 public readonly record struct PhantomSlot(uint ActionId, string Name);
 
-/// <summary>A tracked occult consumable with its live inventory count.</summary>
 public readonly record struct PhantomItemCount(uint ItemId, string Name, uint Count);
 
-/// <summary>Zone progression read from OccultCrescentState (null when unavailable).</summary>
 public sealed record OccultProgression
 {
-    /// <summary>Current knowledge level, or 0 when unreadable.</summary>
+    /// <summary>0 when unreadable.</summary>
     public required int KnowledgeLevel { get; init; }
     public required uint KnowledgeExp { get; init; }
     public required uint KnowledgeExpNeeded { get; init; }
@@ -23,7 +21,6 @@ public sealed record OccultProgression
     public required uint Gold { get; init; }
 }
 
-/// <summary>Point-in-time phantom detection state (Phase 1: read-only, nothing fires).</summary>
 public sealed record PhantomStateSnapshot
 {
     public required bool InOccultCrescent { get; init; }
@@ -36,25 +33,18 @@ public sealed record PhantomStateSnapshot
     public required OccultProgression? Progression { get; init; }
 
     /// <summary>
-    /// Level of every phantom job for this character (0 = not unlocked), from
-    /// OccultCrescentState's per-job level array. Empty outside the zone or when
-    /// the state is unavailable.
+    /// 0 is not unlocked. Empty outside the zone or when the state is unavailable.
     /// </summary>
     public required IReadOnlyDictionary<PhantomJob, byte> JobLevels { get; init; }
 
     /// <summary>
-    /// Critical Encounters that are not Inactive right now, each with the stage it is in —
-    /// registering (still joinable), warming up, or in progress. Empty outside the zone.
+    /// Critical Encounters that are not Inactive. Empty outside the zone.
     /// </summary>
     public required IReadOnlyList<CriticalEncounterState> ActiveCriticalEncounters { get; init; }
 }
 
 /// <summary>
-/// Occult Crescent phantom-job detection: territory gate, active job + level from
-/// player status stacks, duty-bar slot reads, and consumable counts.
-/// Phase 1 of docs/occult-phantom-plan.md — detection only, no action dispatch.
-/// All native reads fail closed (empty slots / zero counts) so a bad read can never
-/// look like a usable action.
+/// Occult Crescent phantom-job reads. Native reads fail closed so a bad read never looks like a usable action.
 /// </summary>
 public sealed class PhantomJobService
 {
@@ -90,16 +80,10 @@ public sealed class PhantomJobService
         _log = log;
     }
 
-    /// <summary>True while the player is in an Occult Crescent territory.</summary>
     public bool IsInOccultCrescent => PhantomJobData.OccultTerritoryIds.Contains((ushort)_clientState.TerritoryType);
 
-    /// <summary>True while the player is in a Variant/Criterion dungeon territory.</summary>
     public bool IsInVariantDungeon => VariantActionData.VariantTerritoryIds.Contains((ushort)_clientState.TerritoryType);
 
-    /// <summary>
-    /// Player status check (Set statuses, DoT/buff gates). Same scan the tank-swap and
-    /// Soteria readers use; false when the player is unavailable.
-    /// </summary>
     public bool PlayerHasStatus(uint statusId)
     {
         var player = _objectTable.LocalPlayer;
@@ -115,53 +99,44 @@ public sealed class PhantomJobService
         return false;
     }
 
-    /// <summary>Phantom layer's CURRENT state, rewritten every frame — Debug tab readout.</summary>
+    /// <summary>Rewritten every frame; Debug tab readout.</summary>
     public string LayerLastEvent { get; set; } = "—";
 
     /// <summary>
-    /// Every reason an action was refused this frame, not just the first. A four-minute silence
-    /// is normally several different refusals stacked up, and the single-line summary hid that.
+    /// Every reason an action was refused this frame, not just the first.
     /// </summary>
     public IReadOnlyList<string> LayerBlockedReasons { get; set; } = [];
 
-    /// <summary>Deliberate, healthy holds this frame (burst window, GCD reserved for a buff).</summary>
+    /// <summary>Deliberate holds this frame (burst window, GCD reserved for a buff).</summary>
     public IReadOnlyList<string> LayerHoldReasons { get; set; } = [];
 
     /// <summary>
-    /// Whether the layer considered the toon to be moving. Worth showing on its own: every
-    /// phantom hard-cast is refused while it is true, and it is forced true for the whole time
-    /// BMR AI or vNav is steering — which on a melee job in a critical encounter is most of the
-    /// fight, and is enough to silence a hard-cast kit like Phantom Red Mage's entirely.
+    /// Every phantom hard-cast is refused while true, and it is forced true while BMR AI or vNav steers.
     /// </summary>
     public bool LayerIsMoving { get; set; }
 
     /// <summary>
-    /// Phantom Red Mage's Dualcast is up, so the next phantom spell is instant. Surfaced because
-    /// the status row the trait grants is INFERRED (row 5438 by position — nothing links a trait
-    /// to a status in the sheets), and this line is the cheapest way to confirm it in the field.
+    /// Phantom Red Mage's Dualcast is up. Its status row (5438) is inferred by position, not linked in the sheets.
     /// </summary>
     public bool LayerDualcast { get; set; }
 
     /// <summary>
-    /// What the phantom raise is doing, or why it is not. A raise that silently never happens is
-    /// the single thing this layer has been hardest to diagnose — level, duty-bar slot, range,
-    /// the healer deferral and the GCD pre-empt each produced the same visible nothing.
+    /// What the phantom raise is doing, or why it is not.
     /// </summary>
     public string RaiseState { get; set; } = "—";
 
-    /// <summary>Last action the phantom layer actually fired (sticky, timestamped).</summary>
+    /// <summary>Sticky, timestamped.</summary>
     public string LayerLastDispatch { get; set; } = "none yet";
 
-    /// <summary>Variant layer's CURRENT state, rewritten every frame — Debug tab readout.</summary>
+    /// <summary>Rewritten every frame; Debug tab readout.</summary>
     public string VariantLastEvent { get; set; } = "—";
 
-    /// <summary>Last action the variant layer actually fired (sticky, timestamped).</summary>
+    /// <summary>Sticky, timestamped.</summary>
     public string VariantLastDispatch { get; set; } = "none yet";
 
-    /// <summary>Active phantom job + level from the player's status stacks (combat-path read).</summary>
+    /// <summary>From the player's status stacks.</summary>
     public (PhantomJob Job, byte Level) GetActiveJob() => ResolveActiveJobFromPlayer();
 
-    /// <summary>Whether an action currently sits on one of the 5 duty-bar slots. Fail closed.</summary>
     public unsafe bool IsSlotted(uint actionId)
     {
         try
@@ -180,13 +155,10 @@ public sealed class PhantomJobService
         }
     }
 
-    /// <summary>Inventory count for a phantom consumable (Occult Potion / Elixir / Coffer).</summary>
     public uint GetItemCount(uint itemId) => _inventoryProbe.GetItemCount(itemId);
 
     /// <summary>
-    /// Raw duty-bar slot action IDs (5 entries, 0 = empty; empty array on read failure).
-    /// Callers that need morph-aware matching (Oracle cards, Dancer steps, Geomancer
-    /// weather variants) compare these through GetAdjustedActionId.
+    /// Raw ids, 0 for empty, empty array on read failure. Morphing actions need GetAdjustedActionId to match.
     /// </summary>
     public unsafe uint[] GetDutySlotIds()
     {
@@ -205,14 +177,11 @@ public sealed class PhantomJobService
 
     private readonly Dictionary<uint, Daedalus.Models.Action.ActionDefinition> _definitionCache = [];
 
-    /// <summary>Phantom layer's convenience overload.</summary>
     public Daedalus.Models.Action.ActionDefinition GetActionDefinition(PhantomActionDef def)
         => GetOrBuildDefinition(def.ActionId, def.Name);
 
     /// <summary>
-    /// Builds (and caches) an ActionDefinition for a duty action from the Lumina Action
-    /// sheet — cast time, recast, range and GCD/oGCD category come from game data so the
-    /// scheduler dispatches through the right path without hand-maintained numbers.
+    /// Cached; cast time, recast, range and GCD category come from the Action sheet.
     /// </summary>
     public Daedalus.Models.Action.ActionDefinition GetOrBuildDefinition(uint defActionId, string defName)
     {
@@ -237,11 +206,10 @@ public sealed class PhantomJobService
         {
             ActionId = def.ActionId,
             Name = def.Name,
-            MinLevel = 1, // phantom actions gate on phantom level, not job level
+            MinLevel = 1, // gated by phantom level
             Category = isGcd ? Daedalus.Models.Action.ActionCategory.GCD : Daedalus.Models.Action.ActionCategory.oGCD,
             TargetType = Daedalus.Models.Action.ActionTargetType.Self,
-            // Occult Raise / Chemist Revive aim at corpses; without this the scheduler's
-            // dead-target gate rejects them on every attempt.
+            // Occult Raise and Chemist Revive target the dead.
             CanTargetDead = def.ActionId is 49070 or 41634,
             CastTime = castTime,
             RecastTime = recastTime,
@@ -253,8 +221,7 @@ public sealed class PhantomJobService
     }
 
     /// <summary>
-    /// Builds the current detection snapshot. Call from the framework/draw thread
-    /// (reads LocalPlayer and native managers).
+    /// Framework or draw thread only.
     /// </summary>
     public PhantomStateSnapshot GetSnapshot()
     {
@@ -279,16 +246,7 @@ public sealed class PhantomJobService
     }
 
     /// <summary>
-    /// Live Critical Encounters with the stage each one is in. Read from the Occult director's
-    /// dynamic event container — the same source BOCCHI uses; CEs are dynamic events, not FATEs,
-    /// so the FATE table never sees them.
-    ///
-    /// <para>
-    /// The director already tracks the stage (<c>DynamicEventState</c>: Register while the
-    /// entry timer runs, Warmup once it seals, Battle while it is being fought) plus the
-    /// countdown and headcount. This used to keep only the name, which is why a CE you could
-    /// still run to and one that had already sealed looked identical.
-    /// </para>
+    /// CEs are dynamic events on the Occult director, not FATEs.
     /// </summary>
     private unsafe IReadOnlyList<CriticalEncounterState> ReadActiveCriticalEncounters()
     {
@@ -309,14 +267,12 @@ public sealed class PhantomJobService
                 if (string.IsNullOrWhiteSpace(name))
                     continue;
 
-                // MaxParticipants2 is the one the CE HUD uses; MaxParticipants comes off the
-                // sheet row and reads 0 for some encounters, so prefer the live value.
+                // MaxParticipants2 is what the CE HUD shows; MaxParticipants reads 0 for some encounters.
                 var cap = dynamicEvent.MaxParticipants2 != 0
                     ? dynamicEvent.MaxParticipants2
                     : dynamicEvent.MaxParticipants;
 
-                // SecondsLeft reads 0 during Register (field 2026-08-08), which is the stage
-                // where the countdown matters most — resolve against StartTimestamp instead.
+                // SecondsLeft reads 0 during Register, so resolve against StartTimestamp.
                 var nowUnix = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                 var secondsLeft = CriticalEncounterState.ResolveSecondsLeft(
                     dynamicEvent.SecondsLeft, dynamicEvent.StartTimestamp, nowUnix);
@@ -343,7 +299,7 @@ public sealed class PhantomJobService
         return result;
     }
 
-    /// <summary>Per-job phantom levels from OccultCrescentState (0 = not unlocked).</summary>
+    /// <summary>0 is not unlocked.</summary>
     private unsafe IReadOnlyDictionary<PhantomJob, byte> ReadAllJobLevels()
     {
         var result = new Dictionary<PhantomJob, byte>();
@@ -381,7 +337,7 @@ public sealed class PhantomJobService
             if (state == null)
                 return null;
 
-            // Zone-aware currency: North Horn mints Obols, South Horn Pieces.
+            // North Horn mints Obols, South Horn Pieces.
             var (silverId, goldId) = PhantomJobData.CurrencyItemIds((ushort)_clientState.TerritoryType);
             return new OccultProgression
             {
@@ -416,7 +372,7 @@ public sealed class PhantomJobService
             if (status == null || status.StatusId == 0)
                 continue;
 
-            // Param carries the stack count for stackable statuses (Soteria/tank-swap precedent).
+            // Param is the stack count for stackable statuses.
             statuses.Add((status.StatusId, (byte)status.Param));
         }
 
@@ -439,7 +395,6 @@ public sealed class PhantomJobService
         }
         catch (Exception ex)
         {
-            // Fail closed: no slots means later phases never consider an action usable.
             if (!_slotReadFaulted)
             {
                 _slotReadFaulted = true;
@@ -462,17 +417,13 @@ public sealed class PhantomJobService
         return items;
     }
 
-    // MKDInfo AtkValue layout (field-pinned 2026-07-25, KL 18 Cannoneer Lv.3):
-    // [5] = knowledge level, [10] = current support job row, [17] = support job level.
+    // MKDInfo AtkValues: [5] knowledge level, [10] current support job row, [17] support job level.
     private const int MkdInfoKnowledgeLevelIndex = 5;
     private const int MaxPlausibleKnowledgeLevel = 99;
 
     /// <summary>
-    /// Current knowledge level. Primary source is the MKDInfo zone HUD's AtkValues —
-    /// the exact numbers the game renders. Fallback is the director's inherited
-    /// GetMaxLevel(): in the 2026-07-25 field check GetCurrentLevel() returned garbage
-    /// while GetMaxLevel() returned the CURRENT level (18, zone cap was 20) — the pinned
-    /// ClientStructs vtable slots look shifted, so it is fallback only, range-checked.
+    /// From the MKDInfo HUD. The fallback is the director's GetMaxLevel(), which returns the current level
+    /// (GetCurrentLevel() returns garbage; the vtable slots look shifted), range-checked.
     /// </summary>
     private unsafe int ReadKnowledgeLevel()
     {
@@ -518,7 +469,6 @@ public sealed class PhantomJobService
         }
     }
 
-    /// <summary>Public Lumina action-name lookup (Debug Duty tab slot display).</summary>
     public string ResolveActionName(uint actionId) => GetActionName(actionId);
 
     private string GetActionName(uint actionId)

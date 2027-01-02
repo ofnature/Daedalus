@@ -25,10 +25,7 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation;
 
-/// <summary>
-/// Dark Knight rotation module (scheduler-driven execution).
-/// Named after Nyx, the Greek goddess of night.
-/// </summary>
+/// <summary>Dark Knight rotation.</summary>
 [Rotation("Nyx", JobRegistry.DarkKnight, Role = RotationRole.Tank)]
 public sealed class Nyx : BaseTankRotation<INyxContext, INyxModule>
 {
@@ -167,7 +164,6 @@ public sealed class Nyx : BaseTankRotation<INyxContext, INyxModule>
 
     protected override void ExecuteModules(INyxContext context, bool isMoving, bool inCombat)
     {
-        // Capture WHY the whole rotation stops, so a stall is self-diagnosing in Why Stuck.
         context.Debug.PauseReason = "";
 
         if (Configuration.Targeting.PauseAllOnStandStillPunisher
@@ -194,23 +190,19 @@ public sealed class Nyx : BaseTankRotation<INyxContext, INyxModule>
             module.CollectCandidates(context, _scheduler, isMoving);
         }
 
-        // Out of combat the only oGCD candidate is the tank stance (duty-pop stance-on) — every other
-        // module push sits behind an InCombat early-return. Two blockers had to fall: the old
-        // `inCombat &&` gate discarded the candidate outright, and CanExecuteOgcd (weave math) returns
-        // 0 slots when the GCD is fully idle — always the case out of combat — so OOC dispatch must
-        // bypass it entirely. In combat, behavior is unchanged.
+        // Out of combat the only oGCD candidate is the tank stance, and CanExecuteOgcd reports 0 weave
+        // slots while the GCD is idle, so out-of-combat dispatch skips it.
         if (!inCombat || ActionService.CanExecuteOgcd)
         {
             var ogcd = _scheduler.DispatchOgcd(context);
-            // Salted Earth diagnosis: if it was evaluated and rejected, surface the reject reason (dispatch
-            // failure). If it never appears here it was out-competed for the single weave slot by a
-            // higher-priority oGCD (starvation) — the "Queued" breadcrumb then persists.
+            // A Salted Earth reject reason here means dispatch failed; its absence means another oGCD
+            // took the weave slot.
             foreach (var reason in ogcd.GateFailReasons)
             {
                 if (reason.StartsWith("Salted Earth", System.StringComparison.Ordinal))
                 {
                     context.Debug.SaltedEarthState = reason;
-                    _saltedEarthDiag = reason;       // latch so a static screenshot can catch it
+                    _saltedEarthDiag = reason;
                     _saltedEarthDiagAt = System.DateTime.UtcNow;
                     break;
                 }
@@ -235,9 +227,7 @@ public sealed class Nyx : BaseTankRotation<INyxContext, INyxModule>
         _debugState.PartyListCount = context.PartyList.Length;
         _debugState.TargetInfo = TargetingDebugHelper.FormatTargetInfo(context.CurrentTarget, context.TargetingService);
 
-        // Persist the last Salted Earth dispatch-reject reason for a few seconds so a static screenshot
-        // shows it instead of the per-frame "Queued". If this stays "Queued", Salted Earth is never even
-        // evaluated by the dispatcher (out-competed for the weave slot) = starvation, not dispatch failure.
+        // Hold the last Salted Earth reject reason for 5s so it outlasts the per-frame "Queued".
         if (_saltedEarthDiag.Length > 0 && (System.DateTime.UtcNow - _saltedEarthDiagAt).TotalSeconds < 5)
             _nyxDebugState.SaltedEarthState = _saltedEarthDiag;
     }

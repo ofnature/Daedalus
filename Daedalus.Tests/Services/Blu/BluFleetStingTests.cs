@@ -5,8 +5,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Blu;
 
-/// <summary>v3.4 fleet Final Sting: planner math (count, ordering, healer reserve) and the
-/// static command's slot/lifetime behavior.</summary>
 [Collection("BluStaticState")] // BluFleetStingCommand is static
 public class BluFleetStingTests : IDisposable
 {
@@ -26,10 +24,10 @@ public class BluFleetStingTests : IDisposable
             Peer("D@W", Sting), Peer("E@W", Sting),
         };
 
-        // 100k boss, 20k est sting, 0.75 safety → ceil(100k / 15k) = 7 → clamped to the 5 capable.
+        // 100k boss, 20k sting estimate, 0.75 safety: ceil(100k / 15k) = 7, clamped to the 5 capable.
         Assert.Equal(5, BluFleetStingPlanner.Plan(100_000, 20_000f, 0.75f, roster).Count);
 
-        // 30k boss → ceil(30k / 15k) = 2 stingers, SenderId order.
+        // 30k boss: ceil(30k / 15k) = 2 stingers, in SenderId order.
         var two = BluFleetStingPlanner.Plan(30_000, 20_000f, 0.75f, roster);
         Assert.Equal(new[] { "A@W", "B@W" }, two);
     }
@@ -61,7 +59,7 @@ public class BluFleetStingTests : IDisposable
         Assert.Equal(3, all.Count);
         Assert.Equal(new[] { "B@W", "D@W", "A@W" }, all); // non-healers first, C reserved
 
-        // A lone capable toon still stings even as a healer (operator judgment beats the reserve).
+        // A lone capable toon stings even as a healer.
         var loneHealer = new[] { Peer("A@W", Sting | BluCapabilities.HealerRole) };
         Assert.Single(BluFleetStingPlanner.Plan(10_000_000, 0f, 0.75f, loneHealer));
     }
@@ -73,18 +71,18 @@ public class BluFleetStingTests : IDisposable
         BluFleetStingCommand.Arm(4242UL, ["A@W", "B@W", "C@W"], armed);
         Assert.True(BluFleetStingCommand.IsArmed(armed));
 
-        // Pump assigned us slot 2 → fire at +6s.
+        // Slot 2 fires at +6s.
         BluFleetStingCommand.SetMySlot(2);
         Assert.True(BluFleetStingCommand.TryGetMyOrder(armed, out var target, out var fireAt, out var slot));
         Assert.Equal(4242UL, target);
         Assert.Equal(2, slot);
         Assert.Equal(armed.AddSeconds(6), fireAt);
 
-        // Not a stinger → no order.
+        // Not a stinger: no order.
         BluFleetStingCommand.SetMySlot(-1);
         Assert.False(BluFleetStingCommand.TryGetMyOrder(armed, out _, out _, out _));
 
-        // Orders die of old age (a stale 90s+ signal must never sting anyone).
+        // Orders expire: a signal older than 90s must never sting anyone.
         BluFleetStingCommand.SetMySlot(0);
         Assert.False(BluFleetStingCommand.TryGetMyOrder(armed.AddSeconds(120), out _, out _, out _));
 

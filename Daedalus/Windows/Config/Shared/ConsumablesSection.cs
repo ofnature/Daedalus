@@ -5,10 +5,6 @@ using Daedalus.Localization;
 
 namespace Daedalus.Windows.Config.Shared;
 
-/// <summary>
-/// Renders the Consumables config section: master toggle for tincture
-/// automation plus the empty-inventory warning toggle.
-/// </summary>
 public sealed class ConsumablesSection
 {
     private readonly Configuration config;

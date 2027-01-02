@@ -4,12 +4,8 @@ using Daedalus.Services.Action;
 
 namespace Daedalus.Services.Debug;
 
-/// <summary>
-/// Centralized color definitions for debug UI.
-/// </summary>
 public static class DebugColors
 {
-    // Status colors
     public static readonly Vector4 Success = new(0.0f, 1.0f, 0.0f, 1.0f);
     public static readonly Vector4 Failure = new(1.0f, 0.3f, 0.3f, 1.0f);
     public static readonly Vector4 Skip = new(1.0f, 1.0f, 0.0f, 1.0f);
@@ -17,7 +13,6 @@ public static class DebugColors
     public static readonly Vector4 Warning = new(1.0f, 0.8f, 0.0f, 1.0f);
     public static readonly Vector4 Heal = new(0.4f, 1.0f, 0.4f, 1.0f);
 
-    // FFLogs percentile colors
     public static readonly Vector4 FFLogsGold = new(0.90f, 0.80f, 0.50f, 1.0f);    // 100%
     public static readonly Vector4 FFLogsPink = new(0.89f, 0.41f, 0.66f, 1.0f);    // 99%
     public static readonly Vector4 FFLogsOrange = new(1.00f, 0.50f, 0.00f, 1.0f);  // 95-98%
@@ -26,9 +21,7 @@ public static class DebugColors
     public static readonly Vector4 FFLogsGreen = new(0.12f, 1.00f, 0.00f, 1.0f);   // 25-49%
     public static readonly Vector4 FFLogsGrey = new(0.40f, 0.40f, 0.40f, 1.0f);    // 0-24%
 
-    /// <summary>
-    /// Get FFLogs-style color based on percentage (0-100).
-    /// </summary>
+    /// <summary>Percentage is 0 to 100.</summary>
     public static Vector4 GetFFLogsColor(float percentage) => percentage switch
     {
         100f => FFLogsGold,
@@ -40,9 +33,6 @@ public static class DebugColors
         _ => FFLogsGrey
     };
 
-    /// <summary>
-    /// Get color for an action result.
-    /// </summary>
     public static Vector4 GetResultColor(ActionResult result) => result switch
     {
         ActionResult.Success => Success,
@@ -50,9 +40,6 @@ public static class DebugColors
         _ => Failure
     };
 
-    /// <summary>
-    /// Get icon character for an action result.
-    /// </summary>
     public static string GetResultIcon(ActionResult result) => result switch
     {
         ActionResult.Success => "+",
@@ -61,9 +48,6 @@ public static class DebugColors
         _ => "X"
     };
 
-    /// <summary>
-    /// Get color for planning state.
-    /// </summary>
     public static Vector4 GetPlanningStateColor(string state) => state switch
     {
         "DPS" => Success,
@@ -72,9 +56,6 @@ public static class DebugColors
         _ => Warning
     };
 
-    /// <summary>
-    /// Get color for AoE healing status.
-    /// </summary>
     public static Vector4 GetAoEStatusColor(string status)
     {
         if (status.StartsWith("Casting"))
@@ -84,9 +65,6 @@ public static class DebugColors
         return Dim;
     }
 
-    /// <summary>
-    /// Get color for GCD state.
-    /// </summary>
     public static Vector4 GetGcdStateColor(GcdState state) => state switch
     {
         GcdState.Ready => Success,

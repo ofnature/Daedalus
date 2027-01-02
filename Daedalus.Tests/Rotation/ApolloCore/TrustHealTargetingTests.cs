@@ -14,10 +14,8 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.ApolloCore;
 
 /// <summary>
-/// Field requirement 2026-07-23 (Lv.34 CNJ dungeon report): the healing target pickers MUST see
-/// trust/duty-support NPC allies. In Trust and Duty Support content the PARTY LIST IS EMPTY (bug
-/// class 6a); allies exist only in the object table as BattleNpcs with SubKind
-/// NpcPartyMember (9). These tests run Apollo's real PartyHelper against that exact shape.
+/// In Trust and Duty Support content the party list is empty: allies exist only in the object table as BattleNpcs
+/// with SubKind NpcPartyMember (9). These tests run Apollo's real PartyHelper against that shape.
 /// </summary>
 public class TrustHealTargetingTests
 {
@@ -41,12 +39,10 @@ public class TrustHealTargetingTests
         var objectTable = new Mock<IObjectTable>();
         objectTable.Setup(x => x.GetEnumerator()).Returns(((IEnumerable<IGameObject>)objects).GetEnumerator());
 
-        // Duty Support / Trust: the party list is EMPTY.
         var partyList = MockBuilders.CreateMockPartyList(length: 0);
 
         var config = new Configuration();
-        // Shadow HP must pass through the live value — a raw mock returns 0 and makes everyone
-        // look dead to the prediction service.
+        // Shadow HP passes the live value through: a raw mock returns 0 and everyone looks dead.
         var combatEvents = new Mock<ICombatEventService>();
         combatEvents.Setup(x => x.GetShadowHp(It.IsAny<uint>(), It.IsAny<uint>()))
             .Returns((uint _, uint currentHp) => currentHp);
@@ -57,7 +53,6 @@ public class TrustHealTargetingTests
     [Fact]
     public void FindLowestHpPartyMember_EmptyPartyList_PicksHurtSupportNpc()
     {
-        // Duty-support tank at 50% HP — the exact "Lv.34 CNJ isn't healing" scenario shape.
         var tankNpc = TrustNpc(entityId: 9001, currentHp: 2500, maxHp: 5000);
         var healthyNpc = TrustNpc(entityId: 9002, currentHp: 4000, maxHp: 4000);
 
@@ -75,7 +70,7 @@ public class TrustHealTargetingTests
     [Fact]
     public void FindLowestHpPartyMember_EnemyBattleNpc_NeverPicked()
     {
-        // Enemies are BattleNpcs too but never SubKind 9 — a hurt enemy must not become a heal target.
+        // Enemies are BattleNpcs too, but never SubKind 9.
         var enemy = TrustNpc(entityId: 6666, currentHp: 100, maxHp: 5000, subKind: 5);
 
         var helper = BuildHelper(enemy.Object);

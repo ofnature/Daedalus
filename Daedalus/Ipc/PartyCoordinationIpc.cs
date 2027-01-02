@@ -6,11 +6,8 @@ using Daedalus.Services.Party;
 
 namespace Daedalus.Ipc;
 
-/// <summary>
-/// IPC endpoints for party coordination between multiple Daedalus instances.
-/// </summary>
 /// <remarks>
-/// Available IPC endpoints (all carry string JSON payloads):
+/// Endpoints, all carrying a JSON PartyMessage string:
 /// - Daedalus.Party.Heartbeat: Periodic alive signal with instance/job info
 /// - Daedalus.Party.HealIntent: Broadcast single-target heal reservation
 /// - Daedalus.Party.HealLanded: Notify heal completion (clears reservation)
@@ -24,6 +21,7 @@ namespace Daedalus.Ipc;
 /// - Daedalus.Party.RaiseIntent: Reserve a raise target to prevent double-raising
 /// - Daedalus.Party.CleanseIntent: Reserve an Esuna target to prevent double-cleansing
 /// - Daedalus.Party.InterruptIntent: Reserve an interrupt target
+/// - Daedalus.Party.PhantomActionIntent: Reserve a phantom-job action
 /// - Daedalus.Party.TankSwapIntent: Coordinate Provoke/Shirk between tank instances
 /// </remarks>
 public sealed class PartyCoordinationIpc : IDisposable
@@ -31,7 +29,6 @@ public sealed class PartyCoordinationIpc : IDisposable
     private readonly PartyCoordinationService _service;
     private readonly IPluginLog _log;
 
-    // IPC providers (for sending)
     private readonly ICallGateProvider<string, object> _heartbeatProvider;
     private readonly ICallGateProvider<string, object> _healIntentProvider;
     private readonly ICallGateProvider<string, object> _healLandedProvider;
@@ -56,7 +53,6 @@ public sealed class PartyCoordinationIpc : IDisposable
         _service = service;
         _log = log;
 
-        // Register providers (we send on these)
         _heartbeatProvider = pluginInterface.GetIpcProvider<string, object>("Daedalus.Party.Heartbeat");
         _healIntentProvider = pluginInterface.GetIpcProvider<string, object>("Daedalus.Party.HealIntent");
         _healLandedProvider = pluginInterface.GetIpcProvider<string, object>("Daedalus.Party.HealLanded");
@@ -73,7 +69,6 @@ public sealed class PartyCoordinationIpc : IDisposable
         _phantomActionIntentProvider = pluginInterface.GetIpcProvider<string, object>("Daedalus.Party.PhantomActionIntent");
         _tankSwapIntentProvider = pluginInterface.GetIpcProvider<string, object>("Daedalus.Party.TankSwapIntent");
 
-        // Register action handlers (for broadcast)
         _heartbeatProvider.RegisterAction(OnHeartbeatReceived);
         _healIntentProvider.RegisterAction(OnHealIntentReceived);
         _healLandedProvider.RegisterAction(OnHealLandedReceived);
@@ -90,7 +85,6 @@ public sealed class PartyCoordinationIpc : IDisposable
         _phantomActionIntentProvider.RegisterAction(OnPhantomActionIntentReceived);
         _tankSwapIntentProvider.RegisterAction(OnTankSwapIntentReceived);
 
-        // Wire up service events to IPC broadcasts
         _service.OnHeartbeatReady += SendHeartbeat;
         _service.OnHealIntentReady += SendHealIntent;
         _service.OnHealLandedReady += SendHealLanded;
@@ -557,7 +551,6 @@ public sealed class PartyCoordinationIpc : IDisposable
 
     public void Dispose()
     {
-        // Unsubscribe from service events
         _service.OnHeartbeatReady -= SendHeartbeat;
         _service.OnHealIntentReady -= SendHealIntent;
         _service.OnHealLandedReady -= SendHealLanded;
@@ -576,7 +569,6 @@ public sealed class PartyCoordinationIpc : IDisposable
 
         PartyMessage.OnVersionMismatch = null;
 
-        // Unregister IPC handlers
         _heartbeatProvider.UnregisterAction();
         _healIntentProvider.UnregisterAction();
         _healLandedProvider.UnregisterAction();

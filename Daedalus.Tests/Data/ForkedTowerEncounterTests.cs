@@ -4,12 +4,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Data;
 
-/// <summary>
-/// The Forked Tower raids run INSIDE the Horn territories rather than in a map of their own, so
-/// the weakness log already records their enemies with no change. What matters is that they are
-/// filed as raids and not as critical encounters — a raid boss counted as a CE inflates the
-/// coverage bucket that is already the least meaningful.
-/// </summary>
+/// <summary>The Forked Tower raids run inside the Horn territories and must be filed as raids, not critical encounters.</summary>
 public sealed class ForkedTowerEncounterTests
 {
     [Theory]
@@ -19,7 +14,6 @@ public sealed class ForkedTowerEncounterTests
     public void KnownRaids_AreRecognised(string name)
         => Assert.True(OccultEncounters.IsForkedTower(name));
 
-    /// <summary>A future tier must not silently land in the critical-encounter bucket.</summary>
     [Fact]
     public void UnknownFutureTier_IsStillRecognisedByFamilyName()
         => Assert.True(OccultEncounters.IsForkedTower("The Forked Tower: Something New"));
@@ -33,10 +27,7 @@ public sealed class ForkedTowerEncounterTests
     public void CriticalEncountersAndNonsense_AreNot(string? name)
         => Assert.False(OccultEncounters.IsForkedTower(name));
 
-    /// <summary>
-    /// The raids must never appear in either zone's critical-encounter roster — that roster
-    /// drives the "never seen" list, and a 48-player raid is not something to chase for coverage.
-    /// </summary>
+    // The critical-encounter roster drives the "never seen" list.
     [Fact]
     public void RaidsAreNotInEitherCriticalEncounterRoster()
     {
@@ -47,11 +38,7 @@ public sealed class ForkedTowerEncounterTests
         }
     }
 
-    /// <summary>
-    /// Both rosters stay at fifteen. The raids sit either side of North Horn's block in the
-    /// DynamicEvent sheet (rows 48 and 64-65 against 33-47 and 49-63), so an off-by-one when
-    /// transcribing would show up here.
-    /// </summary>
+    // In the DynamicEvent sheet the raids are rows 48 and 64-65, either side of the rosters' 33-47 and 49-63.
     [Fact]
     public void RostersRemainFifteenEach()
     {

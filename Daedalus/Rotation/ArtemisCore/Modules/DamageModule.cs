@@ -11,28 +11,14 @@ using Daedalus.Services.Action;
 
 namespace Daedalus.Rotation.ArtemisCore.Modules;
 
-/// <summary>
-/// The Beastmaster damage rotation.
-///
-/// <para>
-/// Two independent tracks, which is what makes this job unlike every other melee: the 2.5s combo
-/// chain occupies the GCD, while the instinctual skills run on their OWN 5s recast — "Instinctual
-/// skills do not share a recast timer with any other actions". They are Weaponskills that do not
-/// consume the global, so they are pushed as oGCDs and weave alongside the chain. Spending a GCD
-/// slot on one would roughly halve the job's throughput, and the mistake would be invisible in a
-/// log; it would just look slow.
-/// </para>
-///
-/// <para>
-/// TP is never read. The Beastmaster gauge is absent from ClientStructs and the only route to the
-/// number is scraping JobHudXBM0's nodes. It is not needed: instinctual skills are unusable below
-/// their TP minimum, so the game's own action status code is the gate — if it says the action can
-/// fire, there is enough TP. That also covers recast and range in the same check.
-/// </para>
-/// </summary>
+/// <summary>The Beastmaster damage rotation.</summary>
+/// <remarks>
+/// Two tracks: the 2.5 s combo chain occupies the GCD, while the instinctual skills have their own 5 s recast and do not
+/// consume the GCD, so they are pushed as oGCDs. Without a gauge, the game's action status code gates TP, recast and range.
+/// </remarks>
 public sealed class DamageModule : IArtemisModule
 {
-    /// <summary>The clock. Replaced by the rotation simulator, which runs a fight faster than real time.</summary>
+    /// <summary>Replaced by the rotation simulator, which runs a fight faster than real time.</summary>
     internal Func<DateTime> UtcNow = () => DateTime.UtcNow;
 
     public int Priority => 30;
@@ -44,7 +30,7 @@ public sealed class DamageModule : IArtemisModule
 
     public void CollectCandidates(IArtemisContext context, RotationScheduler scheduler, bool isMoving)
     {
-        SwapOutWanted = false; // set again below when the familiar orders run this frame
+        SwapOutWanted = false;
         SpareForBusterWanted = false;
         if (!context.InCombat)
         {
@@ -63,7 +49,7 @@ public sealed class DamageModule : IArtemisModule
         {
             var buster = FindCasting(context, CrucibleAutoPilotRules.TankbusterCastIds);
             if (buster != null && !_busterCasting)
-                _bustersCast++; // a new tankbuster cast: the plan's tankbuster beast counts them
+                _bustersCast++;
             _busterCasting = buster != null;
             var hers = buster != null && ArtemisCooldownRules.BusterIsTheBeastmasters(
                 buster.CastTargetObjectId == context.Player.GameObjectId, CoverLeft(context.Player),
@@ -88,9 +74,7 @@ public sealed class DamageModule : IArtemisModule
             return;
         }
 
-        // Before the melee target: Parting Blow reaches 25 yalms, and the boss engine often has us out of melee just
-        // when the adds bunch (Korha 2026-11-01 00:33: four Seedlings bunched on the familiar for 4 s, Korha 6-11 yalms
-        // off, no Smash Axe target, so nothing past here ran and the Blow never went).
+        // Before the melee target: Parting Blow reaches 25 yalms, and we are often out of melee when the adds bunch.
         _ymir = ReadYmir(context);
         _bombPush = ReadBombPush(context);
         _bombPushReadUtc = UtcNow();
@@ -116,11 +100,7 @@ public sealed class DamageModule : IArtemisModule
 
         PushComboChain(context, scheduler, targetId, level);
 
-        // With a familiar whose Trick colour is known, Trick and the clockwise axe go out as a pair.
-        // Otherwise (no familiar, an unidentified one, or below the levels that make the pair) the
-        // axes and Trick run on their own, as before.
-        // Level 50, 250 TP and half the centre lit: the other half's upgraded skill is Universality, and
-        // nothing else on the Compass is worth doing first.
+        // Level 50, 250 TP and half the centre lit: the other half's upgraded skill (Universality) comes first.
         var finisher = context.Gauge is { } finisherGauge && context.Configuration.Beastmaster.EnableInstinctualSkills
             ? BSTActions.InstinctualFor(ArtemisCooldownRules.FinisherAxe(level, finisherGauge))
             : null;
@@ -138,7 +118,7 @@ public sealed class DamageModule : IArtemisModule
         var paired = !holdInstincts && UsesPairing(context, level, out answer);
         if (_bombPush.Push)
         {
-            // Only the 1-2-3 combo at the bomb: everything else waits for the worm (ArtemisCooldownRules.HoldsForBombPush).
+            // Only the 1-2-3 combo at the bomb (ArtemisCooldownRules.HoldsForBombPush).
             context.Debug.InstinctState = "bomb push: the chain is saved for the worm";
             return;
         }
@@ -166,9 +146,8 @@ public sealed class DamageModule : IArtemisModule
     }
 
     /// <summary>
-    /// The Crucible's Parting Blows that do not need a melee target, on every goal: the bunched adds of the Siren, the
-    /// Morbol (Seedling poison outlives them) and the Ogre (wisps during Burning Ward), and sending the familiar away
-    /// from a cast that kills it (<see cref="ArtemisCooldownRules.SendFamiliarAwayCastIds"/>).
+    /// The Crucible's Parting Blows that need no melee target: bunched adds, the Great Wisp, the bomb push, and sending
+    /// the familiar away from a cast that kills it (<see cref="ArtemisCooldownRules.SendFamiliarAwayCastIds"/>).
     /// </summary>
     private void PushPartingBlows(IArtemisContext context, RotationScheduler scheduler)
     {
@@ -178,8 +157,7 @@ public sealed class DamageModule : IArtemisModule
         var familiarOut = context.HasFamiliar
                           || Daedalus.Services.Beastmaster.FamiliarLookup.Find(context.ObjectTable, context.Player) != null;
 
-        // The bomb push: the familiar would follow the beastmaster onto the bomb and push it off line, so it goes.
-        // Parting Blow is aimed at Loosefrox, never at a bomb.
+        // The bomb push: the familiar would push the bomb off line, so it goes, aimed at Loosefrox, never at a bomb.
         if (_bombPush.Push)
         {
             if (familiarOut && _bombPush.LoosefroxId != 0
@@ -211,30 +189,24 @@ public sealed class DamageModule : IArtemisModule
             return;
         }
 
-        // The Siren's adds wear the familiars down fast (user, 2026-10-31: a roommate kept dying there).
         if (FindSiren(context, out _, out var sirenAdds) is { } siren)
             KillBunchedAdds(context, scheduler, siren, sirenAdds, familiarOut, "Siren");
-        // The Morbol's Seedling Pieces poison whatever they hit, stacking, and it outlives them (user, 2026-10-31).
+        // The Seedlings' stacking poison outlives them.
         if (familiarOut && FindMorbol(context, out var seedlings) is { } morbol)
             TryPartingBlowOnBunched(context, scheduler, seedlings, morbol, "Morbol: the seedlings are bunched");
-        // The Great Wisp's blast covers the whole arena: kill it first with the familiar's Parting Blow (user, 2026-11-07).
+        // The Great Wisp's blast covers the whole arena.
         if (_ogreWisps.GreatWispId != 0 && TryPartingBlowGreatWisp(context, scheduler, familiarOut))
             return;
-        // The Ogre's wisp waves march to the centre during Burning Ward and blow up there (14 deaths in 17 Ogre fights).
-        // Not on Legendary: there the familiar stays out so its Cover takes their explosions (see RaidwideIn), and no
-        // items are used (user, 2026-11-01).
-        // Nor on a degree (user, 2026-11-15): the beasts stay out until the Ogre is active, each swapped out before it
-        // falls, so the wisps' Vulnerability Up lands on them and not on the beastmaster.
+        // The Ogre's wisps march to the centre during Burning Ward and blow up there. Not on Legendary, where the
+        // familiar's Cover takes the explosions, nor on a degree, where the beasts stay out to take the Vulnerability Up.
         if (context.Configuration.Beastmaster.CrucibleGoal != CrucibleTeamGoal.Legendary
             && Daedalus.Services.Beastmaster.CrucibleHints.Degree == 0
             && FindAdds(context, ArtemisCooldownRules.OgrePieceNameId, WispNameIds, out var wisps) is { } ogre)
             KillBunchedAdds(context, scheduler, ogre, wisps, familiarOut, "Ogre");
-        // The Treant's Slug Pieces, six at a time, crawl in on us (user, 2026-11-01: Fang them while levelling or
-        // clearing). Not on Legendary, where the Fang would cost Economic Ethos.
+        // Not on Legendary, where the Fang would cost Economic Ethos.
         if (context.Configuration.Beastmaster.CrucibleGoal != CrucibleTeamGoal.Legendary
             && FindAdds(context, ArtemisCooldownRules.TreantPieceNameId, SlugNameIds, out var slugs) is { } treant)
             KillBunchedAdds(context, scheduler, treant, slugs, familiarOut, "Treant");
-        // Pas de Seul's succubi: the board's free Fang takes them all at once (user, 2026-11-06). Not on Legendary.
         if (context.Configuration.Beastmaster.CrucibleGoal != CrucibleTeamGoal.Legendary
             && FindAdds(context, ArtemisCooldownRules.PasDeSeulNameId, SuccubusNameIds, out var succubi) is { } pas)
         {
@@ -248,9 +220,8 @@ public sealed class DamageModule : IArtemisModule
     }
 
     /// <summary>
-    /// The Crucible's two duty actions, which decide who takes the hits: the familiar tanks — Snarl on cooldown, its
-    /// Cover takes all the beastmaster's damage — and Challenge only rescues a familiar about to fall.
-    /// Only on a Crucible board, and only while the duty has them on its bar. Rules in <see cref="ArtemisCooldownRules"/>.
+    /// Snarl and Challenge, which decide who takes the hits. Only on a Crucible board while the duty has them on its bar;
+    /// rules in <see cref="ArtemisCooldownRules"/>.
     /// </summary>
     private void PushCrucibleOrders(
         IArtemisContext context, RotationScheduler scheduler, Dalamud.Game.ClientState.Objects.Types.IBattleChara target)
@@ -263,8 +234,7 @@ public sealed class DamageModule : IArtemisModule
         var player = context.Player;
         var targetId = target.GameObjectId;
         var familiar = Daedalus.Services.Beastmaster.FamiliarLookup.Find(context.ObjectTable, player);
-        // A familiar the lookup cannot find while one is out (context.HasFamiliar) used to read as 0 HP, which blocks
-        // Snarl and looks exactly like the 20-25% dead band. The game's own status check still gates the press.
+        // A familiar the lookup misses while one is out reads as full HP, not 0; the game's status check still gates the press.
         var lookupMissed = familiar == null && context.HasFamiliar;
         var familiarOut = familiar != null || context.HasFamiliar;
         var familiarHpPct = familiar is { MaxHp: > 0 } f ? (float)f.CurrentHp / f.MaxHp : lookupMissed ? 1f : 0f;
@@ -279,7 +249,7 @@ public sealed class DamageModule : IArtemisModule
         var legendary = cfg.CrucibleGoal == CrucibleTeamGoal.Legendary;
         if (legendary && PushSirenOrders(context, scheduler, cfg, familiar, familiarOut, familiarHpPct, selfHpPct))
             return;
-        // Legendary or a degree, the Bone Knight's Forward Guard: PushBoneKnightGuard holds him, so no other Snarl or Challenge.
+        // The Bone Knight's Forward Guard: PushBoneKnightGuard holds him, so no other Snarl or Challenge.
         if ((legendary || Daedalus.Services.Beastmaster.CrucibleHints.Degree > 0) && FindGuardedBoneKnight(context) != null)
         {
             LogSnarlState("the Bone Knight's Forward Guard is up — the familiar holds him so you can hit his back, no Challenge",
@@ -287,7 +257,7 @@ public sealed class DamageModule : IArtemisModule
             return;
         }
 
-        // A cast the familiar must not be out for (PushPartingBlows sends it away): no Snarl until it is done.
+        // A cast the familiar must not be out for (PushPartingBlows sends it away).
         if (FindCasting(context, ArtemisCooldownRules.SendFamiliarAwayCastIds) is { } caster)
         {
             LogSnarlState($"{caster.Name.TextValue} casts {caster.CastActionId} — the familiar is sent away, no Snarl",
@@ -295,8 +265,7 @@ public sealed class DamageModule : IArtemisModule
             return;
         }
 
-        // Ymir Plan A on a degree: the familiar holds the Sahagin, the beastmaster takes the shell and the Ymir. Never a
-        // Snarl at the Ymir (its Head Snatch cone), and no Challenge.
+        // Ymir: the familiar holds the Sahagin. Never a Snarl at the Ymir (its Head Snatch cone), and no Challenge.
         if (_ymir.Active && _ymir.SahaginId != 0)
         {
             var sahagin = FindObject(context, _ymir.SahaginId);
@@ -312,13 +281,12 @@ public sealed class DamageModule : IArtemisModule
             return;
         }
 
-        // Legendary: the beastmaster tanks on every board (every Japanese Legendary clear does): Challenge keeps every
-        // enemy on you so the familiars end full (Selfless) and Unbeastable is kept by dodging; Snarl only for a wisp, a
-        // Second Master's tankbuster, or a critical beastmaster. A degree with Briar Armor tanks the same way.
+        // Legendary: the beastmaster tanks, Challenge keeps every enemy on you; Snarl only for a wisp, a Second Master's
+        // tankbuster, or a critical beastmaster. A degree with Briar Armor tanks the same way.
         var counterTank = !legendary && ArtemisCooldownRules.BeastmasterTanksForCounterArmor(
             Daedalus.Services.Beastmaster.CrucibleHints.Degree, Daedalus.Services.Beastmaster.CrucibleHints.CounterArmorHeld);
         var degree = Daedalus.Services.Beastmaster.CrucibleHints.Degree;
-        // The beast out is one a later battle of this board plans to use (or there is no plan to say it is not).
+        // The beast out is one a later battle of this board plans to use, or there is no plan.
         var beastOut = context.FamiliarBeast;
         var neededLater = BeastOutIsKept(context, legendary, out var keptForSuccubi);
         var degreeTank = !legendary && ArtemisCooldownRules.BeastmasterTanksOnDegree(degree, neededLater);
@@ -326,8 +294,6 @@ public sealed class DamageModule : IArtemisModule
         var protectBeast = degree > 0 && !legendary && neededLater && beastOut != null;
         if (counterTank || legendary || degreeTank)
         {
-            // A degree, this frame: a tankbuster coming (the beastmaster's, unless the beast out can be spent), or a
-            // debuff cast the familiar should be the one to take.
             var degreeBuster = degree > 0 && ArtemisCooldownRules.BeastmasterTakesTheBuster(
                 degree, Daedalus.Services.Beastmaster.CrucibleHints.SecondsUntilTankbuster);
             var familiarTakesBuster = degreeBuster && ArtemisCooldownRules.FamiliarTakesTheBusterOnDegree(
@@ -358,7 +324,7 @@ public sealed class DamageModule : IArtemisModule
                 return;
             }
 
-            // The Second Master's Board: the familiar takes the tankbusters; no Challenge until the one coming has landed.
+            // Second Master's Board: the familiar takes the tankbusters; no Challenge until the one coming has landed.
             var legendaryBusterIn = Daedalus.Services.Beastmaster.CrucibleHints.SecondsUntilTankbuster;
             if (legendary && ArtemisCooldownRules.LegendaryFamiliarTakesBuster(
                     Daedalus.Services.Beastmaster.CrucibleTracker.Current.Board?.Index ?? 0, legendaryBusterIn))
@@ -371,13 +337,13 @@ public sealed class DamageModule : IArtemisModule
                 return;
             }
 
-            // A degree: the one tankbuster the familiar takes — the beast out is not planned for any later battle.
+            // A degree: the beast out is not planned for any later battle, so it takes the tankbuster; no Challenge before it lands.
             if (familiarTakesBuster && selfHpPct > ArtemisCooldownRules.SelfCriticalHpPct)
             {
                 if (!enemyOnFamiliar && Ready(BSTActions.Snarl) && TryGate(BSTActions.Snarl.ActionId))
                     scheduler.PushOgcd(ArtemisAbilities.Snarl, targetId, priority: 3, onDispatched: _ =>
                         context.Debug.PlannedAction = $"Snarl (a tankbuster — {beastOut?.Name ?? "the familiar"} takes it, not needed again on this board)");
-                return; // and no Challenge to take the enemy back before it lands
+                return;
             }
 
             // A degree: a cast that leaves a debuff and is no tankbuster goes to the familiar.
@@ -397,7 +363,7 @@ public sealed class DamageModule : IArtemisModule
                 }
 
                 if (casterOnFamiliar || familiarHpPct >= _fallingLine)
-                    return; // no Challenge to take the caster back while the cast is going
+                    return; // no Challenge while the cast is going
             }
 
             if (!protectBeast
@@ -410,8 +376,7 @@ public sealed class DamageModule : IArtemisModule
                 return;
             }
 
-            // A degree with two or more enemies and a beast that can be spent: it holds one, the beastmaster the rest.
-            // Not at the Ogre, whose wisps have their own rule above.
+            // A degree with two or more enemies and a spendable beast: it holds one. Not at the Ogre (wisp rule above).
             if (degree > 0 && !legendary && !protectBeast && !_ogreWisps.OgreFight)
             {
                 var familiarHoldsOne = false;
@@ -441,7 +406,7 @@ public sealed class DamageModule : IArtemisModule
                 }
             }
 
-            // Challenge keeps the target on the beastmaster — and, on a degree, ends a Cover that has nothing left to take.
+            // Challenge keeps the target on the beastmaster, and on a degree ends a Cover with nothing left to take.
             var coverSpent = degree > 0 && !legendary && ArtemisCooldownRules.CoverNoLongerWanted(
                 CoverLeft(player), wispIn, debuffCaster != null, selfHpPct);
             if (ArtemisCooldownRules.ShouldChallengeToTank(
@@ -487,7 +452,7 @@ public sealed class DamageModule : IArtemisModule
             return;
         }
 
-        // The plan's tankbuster beast, low: you hold the enemy until the tankbuster it is kept for.
+        // The plan's tankbuster beast is low: you hold the enemy until the tankbuster it is kept for.
         if (ArtemisCooldownRules.ChallengesForBusterBeast(
                 cfg.EnableChallenge, Ready(BSTActions.Challenge), _heldForBuster, enemyOnFamiliar, familiarHpPct, _fallingLine,
                 selfHpPct, busterIn)
@@ -515,9 +480,8 @@ public sealed class DamageModule : IArtemisModule
     }
 
     /// <summary>
-    /// Legendary against the Siren: the familiar holds her through Summon and while a Crawling Piece lives, the
-    /// beastmaster the rest of the time (<see cref="ArtemisCooldownRules.SirenFamiliarHolds"/>). Both orders go at the
-    /// Siren, whatever the hard target is. False (the usual rules) when she is not here, or the beastmaster is critical.
+    /// Legendary against the Siren (<see cref="ArtemisCooldownRules.SirenFamiliarHolds"/>); both orders go at the Siren
+    /// whatever the hard target. False when she is not here or the beastmaster is critical.
     /// </summary>
     private bool PushSirenOrders(
         IArtemisContext context, RotationScheduler scheduler, Daedalus.Config.DPS.BeastmasterConfig cfg,
@@ -564,7 +528,6 @@ public sealed class DamageModule : IArtemisModule
         return true;
     }
 
-    /// <summary>The Ogre fight's wisps this frame: whether it is on, whether their phase is over, and the Great Wisp.</summary>
     private readonly record struct OgreWispState(
         bool OgreFight, bool PhaseOver, ulong GreatWispId, uint GreatWispHp);
 
@@ -572,8 +535,7 @@ public sealed class DamageModule : IArtemisModule
     private bool _ogreWispsSeen;
 
     /// <summary>
-    /// Reads the Ogre fight: wisps seen this fight, the phase over once they are all gone with the Ogre targetable again,
-    /// and the Great Wisp a Parting Blow is likeliest to finish (the lowest HP).
+    /// The wisp phase is over once every wisp is gone with the Ogre targetable again; the Great Wisp picked is the lowest HP.
     /// </summary>
     private OgreWispState ReadOgreWisps(IArtemisContext context)
     {
@@ -616,27 +578,22 @@ public sealed class DamageModule : IArtemisModule
     private DateTime _bombPushReadUtc;
 
     /// <summary>
-    /// The bomb push is on: Artemis does not call a familiar back until it ends. Only a fresh reading counts, so a module
-    /// that stopped running (out of combat, a forced-movement pause) never leaves the familiar held.
-    /// </summary>
-    /// <summary>
-    /// The card Artemis borrowed before the fight (Beastskin / Vileskin), kept on Beast Mode until it is used
-    /// (<see cref="ArtemisCooldownRules.KeepsPreBorrowedCard"/>); 0 once the button shows something else.
+    /// The card borrowed before the fight, kept on Beast Mode until used (<see cref="ArtemisCooldownRules.KeepsPreBorrowedCard"/>);
+    /// 0 once the button shows something else.
     /// </summary>
     public uint PreBorrowedCardId { get; set; }
 
+    /// <summary>
+    /// The bomb push is on, so no familiar is called back. Only a fresh reading counts, so a module that stopped running
+    /// never leaves the familiar held.
+    /// </summary>
     public bool HoldsFamiliarForBombPush => _bombPush.Push && (UtcNow() - _bombPushReadUtc).TotalSeconds < 1;
 
-    /// <summary>Second Board's final boss during the bomb push hold; default anywhere else.</summary>
     private readonly record struct BombPushState(bool Push, ulong LoosefroxId);
 
     private DateTime _barrageCastSeenUtc = DateTime.MinValue;
 
-    /// <summary>
-    /// The bomb push hold (<see cref="ArtemisCooldownRules.HoldsForBombPush"/>): from Loosefrox's small-bomb Barrage
-    /// until the bombs are gone or Chewchum heads the engine's priority list. Loosefrox is found for the familiar's
-    /// Parting Blow.
-    /// </summary>
+    /// <summary>The bomb push hold (<see cref="ArtemisCooldownRules.HoldsForBombPush"/>), and Loosefrox for the familiar's Parting Blow.</summary>
     private BombPushState ReadBombPush(IArtemisContext context)
     {
         var onBoard = Daedalus.Services.Beastmaster.CrucibleTracker.Current.OnBoard;
@@ -679,7 +636,6 @@ public sealed class DamageModule : IArtemisModule
             : default;
     }
 
-    /// <summary>One debug-log line when the bomb push starts and one when it ends.</summary>
     private void LogBombPush(IArtemisContext context)
     {
         if (_bombPush.Push == _bombPushLogged)
@@ -697,14 +653,13 @@ public sealed class DamageModule : IArtemisModule
     private DateTime _mitelingsUpSinceUtc;
     private bool _meteorHoldLogged;
 
-    // Pas de Seul's succubi: seen this fight, since when they have been up, and the hold logged once.
     private bool _succubiSeen;
     private DateTime _succubiUpSinceUtc;
     private bool _succubiHoldLogged;
 
     /// <summary>
     /// The Pas de Seul fight this frame: whether it is on, the succubi up, and whether they have closed in on her.
-    /// Keeps <see cref="_succubiSeen"/> and <see cref="_succubiUpSinceUtc"/>; both clear when she is not in the fight.
+    /// The succubus state clears when she is not in the fight.
     /// </summary>
     private (bool Fight, int Up, bool Bunched, double SecondsUp) ReadSuccubi(IArtemisContext context)
     {
@@ -733,14 +688,13 @@ public sealed class DamageModule : IArtemisModule
     }
 
     /// <summary>
-    /// Whether the beast out is one to keep whole: a later battle of this board plans to use it, there is no plan to
-    /// say it does not, or it is Pas de Seul's before her succubi have come and died (<paramref name="keptForSuccubi"/>).
-    /// True with no beast out.
+    /// Whether the beast out is one to keep whole: a later battle plans to use it, there is no plan, or it is Pas de
+    /// Seul's before her succubi have come and died (<paramref name="keptForSuccubi"/>). True with no beast out.
     /// </summary>
     private bool BeastOutIsKept(IArtemisContext context, bool legendary, out bool keptForSuccubi)
     {
         var succubi = ReadSuccubi(context);
-        // The Behemoth's Meteor is what the beast is kept for: a plan with no Behemoth here (the video's) spends its beasts.
+        // Kept for the Behemoth's Meteor: a plan with no Behemoth in this battle spends its beasts.
         keptForSuccubi = !legendary && ArtemisCooldownRules.KeepsBeastForSuccubi(
             Daedalus.Services.Beastmaster.CrucibleHints.Degree, succubi.Fight, _succubiSeen, succubi.Up)
             && Daedalus.Services.Beastmaster.CrucibleTracker.Current.Enemy is { } pas
@@ -753,7 +707,7 @@ public sealed class DamageModule : IArtemisModule
                || System.Linq.Enumerable.Contains(Daedalus.Services.Beastmaster.CrucibleHints.BeastsNeededLater, beastOut.BestiaryNo);
     }
 
-    /// <summary>Whether the Behemoth's Meteor waits for Pas de Seul's succubi this frame (<see cref="ArtemisCooldownRules.HoldMeteorForSuccubi"/>); logs once a hold.</summary>
+    /// <summary>Whether the Meteor waits for the succubi (<see cref="ArtemisCooldownRules.HoldMeteorForSuccubi"/>); logs once per hold.</summary>
     private bool HoldMeteorForSuccubi(IArtemisContext context, bool falling)
     {
         var (fight, up, bunched, secondsUp) = ReadSuccubi(context);
@@ -774,16 +728,13 @@ public sealed class DamageModule : IArtemisModule
     }
     private YmirState _ymir;
 
-    /// <summary>The Ymir fight on a degree (Plan A); default (inactive) anywhere else.</summary>
+    /// <summary>The Ymir fight on a degree; default (inactive) anywhere else.</summary>
     private readonly record struct YmirState(ulong YmirId, ulong ShellId, ulong SahaginId, bool Shelled)
     {
         public bool Active => YmirId != 0;
     }
 
-    /// <summary>
-    /// The Ymir, its shell and the Sahagin, on a degree only (Standard and Legendary keep their own play). Shelled is
-    /// the Ymir's Vulnerability Down, which it carries in every shell it crawls into.
-    /// </summary>
+    /// <summary>The Ymir, its shell and the Sahagin, on a degree only. Shelled is the Ymir's Vulnerability Down.</summary>
     private static YmirState ReadYmir(IArtemisContext context)
     {
         if (Daedalus.Services.Beastmaster.CrucibleHints.Degree <= 0 || !Daedalus.Services.Beastmaster.CrucibleTracker.Current.OnBoard)
@@ -810,10 +761,7 @@ public sealed class DamageModule : IArtemisModule
         return ymir == 0 ? default : new YmirState(ymir, shell, sahagin, shelled);
     }
 
-    /// <summary>
-    /// The Banemite fight: whether the Behemoth's Meteor waits for the Mitelings
-    /// (<see cref="ArtemisCooldownRules.HoldMeteorForMitelings"/>). Logs once each time a hold starts.
-    /// </summary>
+    /// <summary>Whether the Meteor waits for the Mitelings (<see cref="ArtemisCooldownRules.HoldMeteorForMitelings"/>); logs once per hold.</summary>
     private bool HoldMeteorForMitelings(IArtemisContext context, ulong releaseTarget, bool falling)
     {
         var onBoard = Daedalus.Services.Beastmaster.CrucibleTracker.Current.OnBoard;
@@ -856,7 +804,6 @@ public sealed class DamageModule : IArtemisModule
         return hold;
     }
 
-    /// <summary>One debug-log line each time Shield Charge starts being held for an egg.</summary>
     private void LogEggHold(bool held)
     {
         if (held == _eggHoldLogged)
@@ -889,7 +836,7 @@ public sealed class DamageModule : IArtemisModule
             if (obj is not Dalamud.Game.ClientState.Objects.Types.IBattleNpc npc || npc.IsDead || npc.CurrentHp == 0)
                 continue;
             if (npc.NameId == ArtemisCooldownRules.ZuNameId && npc.IsTargetable && npc.MaxHp > 0)
-                zuHpPct = (float)npc.CurrentHp / npc.MaxHp; // the targetable one: like the Siren, it has invisible helpers
+                zuHpPct = (float)npc.CurrentHp / npc.MaxHp; // the targetable one: it has invisible helpers
             else if (FFXIVConstants.NeverAttackNameIds.Contains(npc.NameId))
                 eggs.Add(new System.Numerics.Vector2(npc.Position.X, npc.Position.Z));
         }
@@ -898,9 +845,8 @@ public sealed class DamageModule : IArtemisModule
     }
 
     /// <summary>
-    /// Parting Blow (8 yalms round its target) on <paramref name="adds"/> once they have bunched: aimed at an add or
-    /// <paramref name="boss"/> that has every add within <see cref="CrucibleAutoPilotRules.PartingBlowReachYalms"/>, and
-    /// only with two or more up. Nothing until then — they bunch on the familiar and the beastmaster as they close in.
+    /// Parting Blow on <paramref name="adds"/> once bunched: aimed at an add or <paramref name="boss"/> with every add
+    /// within <see cref="CrucibleAutoPilotRules.PartingBlowReachYalms"/>, and only with two or more up.
     /// </summary>
     private void TryPartingBlowOnBunched(
         IArtemisContext context, RotationScheduler scheduler, List<(ulong Id, System.Numerics.Vector2 At)> adds,
@@ -928,9 +874,8 @@ public sealed class DamageModule : IArtemisModule
     }
 
     /// <summary>
-    /// Parting Blow at the Great Wisp once it would finish it, before it reaches the Ogre
-    /// (<see cref="ArtemisCooldownRules.ShouldPartingBlowGreatWisp"/>). Not on Legendary, where the familiar stays out
-    /// so its Cover takes the blast. True when the Blow was queued.
+    /// Parting Blow at the Great Wisp once it would finish it (<see cref="ArtemisCooldownRules.ShouldPartingBlowGreatWisp"/>).
+    /// Not on Legendary, where the familiar's Cover takes the blast. True when the Blow was queued.
     /// </summary>
     private bool TryPartingBlowGreatWisp(IArtemisContext context, RotationScheduler scheduler, bool familiarOut)
     {
@@ -984,7 +929,6 @@ public sealed class DamageModule : IArtemisModule
 
     private readonly Dictionary<ulong, DateTime> _wispSeenUtc = [];
 
-    /// <summary>The Bone Knight, alive, or null.</summary>
     private static Dalamud.Game.ClientState.Objects.Types.IBattleNpc? FindBoneKnight(IArtemisContext context)
     {
         foreach (var obj in context.ObjectTable)
@@ -997,7 +941,6 @@ public sealed class DamageModule : IArtemisModule
         return null;
     }
 
-    /// <summary>His Forward Guard is up or being cast.</summary>
     private static bool IsGuarded(Dalamud.Game.ClientState.Objects.Types.IBattleNpc knight)
     {
         if (knight.IsCasting && knight.CastActionId == ArtemisCooldownRules.ForwardGuardCastId)
@@ -1011,21 +954,17 @@ public sealed class DamageModule : IArtemisModule
         return false;
     }
 
-    /// <summary>The Bone Knight while his Forward Guard is up or being cast, else null.</summary>
     private static Dalamud.Game.ClientState.Objects.Types.IBattleNpc? FindGuardedBoneKnight(IArtemisContext context)
         => FindBoneKnight(context) is { } knight && IsGuarded(knight) ? knight : null;
 
-    /// <summary>His Forward Guard has come up this fight: the Wespe may come out (CyclesToWespeInKnightFight).</summary>
+    /// <summary>His Forward Guard has come up this fight, so the Wespe may come out (CyclesToWespeInKnightFight).</summary>
     private bool _knightGuardSeen;
 
-    /// <summary>The Bone Knight is in this fight (Legendary or a degree).</summary>
     private bool _knightFight;
 
     /// <summary>
-    /// The Bone Knight's Forward Guard blocks everything from the front and faces whoever holds him, but not the
-    /// familiar's damage: Snarl at him so he turns to the familiar, and the beastmaster (walked behind him by the boss
-    /// engine) hits his back (user, 2026-11-01). Legendary or a degree above Standard; goes on the cast. Runs before the
-    /// melee target is looked for.
+    /// Against the Bone Knight's Forward Guard, Snarl at him so he turns to the familiar and the beastmaster hits his back.
+    /// Legendary or a degree; goes on the cast, before the melee target is looked for.
     /// </summary>
     private void PushBoneKnightGuard(IArtemisContext context, RotationScheduler scheduler)
     {
@@ -1068,9 +1007,8 @@ public sealed class DamageModule : IArtemisModule
     }
 
     /// <summary>
-    /// Seconds until the next Ogre wisp reaches the ward and blows up (<see cref="ArtemisCooldownRules.WispWalkSeconds"/>
-    /// after it appears), or <see cref="float.MaxValue"/> with none up. Its Scorched Earth gives whoever it hits a
-    /// Vulnerability Up — the familiar instead of the beastmaster when its Cover is up.
+    /// Seconds until the next Ogre wisp blows up (<see cref="ArtemisCooldownRules.WispWalkSeconds"/> after it appears),
+    /// or <see cref="float.MaxValue"/> with none up.
     /// </summary>
     private float WispExplosionIn(IArtemisContext context)
     {
@@ -1093,8 +1031,8 @@ public sealed class DamageModule : IArtemisModule
     }
 
     /// <summary>
-    /// The raidwide timer the Snarl rules use: the boss engine's, or on Legendary the next Ogre wisp explosion if sooner
-    /// (a Vulnerability Up on the beastmaster costs Unbeastable).
+    /// The raidwide timer the Snarl rules use: the boss engine's, or on Legendary the next wisp explosion if sooner (a
+    /// Vulnerability Up on the beastmaster costs Unbeastable).
     /// </summary>
     private float RaidwideIn(IArtemisContext context)
         => context.Configuration.Beastmaster.CrucibleGoal == CrucibleTeamGoal.Legendary
@@ -1112,7 +1050,6 @@ public sealed class DamageModule : IArtemisModule
         return false;
     }
 
-    /// <summary>Seconds of Cover left on the beastmaster (0 when not covered).</summary>
     private static float CoverLeft(Dalamud.Game.ClientState.Objects.Types.IBattleChara player)
     {
         foreach (var status in player.StatusList)
@@ -1143,10 +1080,7 @@ public sealed class DamageModule : IArtemisModule
         return boss;
     }
 
-    /// <summary>
-    /// True in the Ogre fight; fills <paramref name="smallWisps"/> with the targetable small wisps (not the Great Wisp)
-    /// and their edge distance from the beastmaster.
-    /// </summary>
+    /// <summary>True in the Ogre fight; fills <paramref name="smallWisps"/> with the targetable small wisps and their edge distance.</summary>
     private static bool FindSmallWisps(IArtemisContext context, List<(ulong, float)> smallWisps)
     {
         var ogre = false;
@@ -1168,8 +1102,7 @@ public sealed class DamageModule : IArtemisModule
     }
 
     /// <summary>
-    /// The enemies a Kinship has a job for: casting something to interrupt (flagged by the boss engine, or on a board
-    /// marked interruptible by the game), and — on a board — carrying a buff a dispel can strip.
+    /// The enemies a Kinship has a job for: casting something to interrupt, and on a board carrying a buff a dispel can strip.
     /// </summary>
     private static void ReadKinshipJobs(
         IArtemisContext context, bool onBoard, List<(ulong, float, bool)> interrupts, List<(ulong, float)> buffed)
@@ -1206,7 +1139,6 @@ public sealed class DamageModule : IArtemisModule
         }
     }
 
-    /// <summary>An enemy casting one of <paramref name="actionIds"/>, or null.</summary>
     private static Dalamud.Game.ClientState.Objects.Types.IBattleNpc? FindCasting(IArtemisContext context, IReadOnlySet<uint> actionIds)
     {
         foreach (var obj in context.ObjectTable)
@@ -1219,7 +1151,7 @@ public sealed class DamageModule : IArtemisModule
         return null;
     }
 
-    /// <summary>Whether a Parting Blow at this target would break a Zu egg (only while the Zu is in the fight).</summary>
+    /// <summary>Whether a Parting Blow at this target would break a Zu egg, while the Zu is in the fight.</summary>
     private bool PartingBlowBreaksZuEgg(IArtemisContext context, ulong targetId)
     {
         if (ReadZu(context, out var eggs) == null || eggs.Count == 0 || FindObject(context, targetId) is not { } target)
@@ -1253,13 +1185,9 @@ public sealed class DamageModule : IArtemisModule
     }
 
     /// <summary>
-    /// Kill the Siren's adds in one hit once they have bunched. Parting Blow first while it is ready (free, and it killed
-    /// all five on 2026-10-31); it waits for them inside its 8 yalms. Otherwise put the hard target on one that catches
-    /// them all and tell the autopilot a Fang can go
-    /// (<see cref="Daedalus.Services.Beastmaster.CrucibleHints.FangTargetId"/>). Every goal: on Legendary the Fang costs
-    /// Economic Ethos and is worth it for no crawler on the beastmaster (the user's call); elsewhere it is free.
-    /// <para>The Ogre's wisps (not on Legendary) and the Treant's slugs get the same (<paramref name="who"/> names the
-    /// fight in the logs). An untargetable <paramref name="siren"/> (the Ogre during Burning Ward) is never the aim.</para>
+    /// Kill bunched adds in one hit: Parting Blow while it is ready, else the hard target goes on one that catches them
+    /// all and the autopilot is told a Fang can go (<see cref="Daedalus.Services.Beastmaster.CrucibleHints.FangTargetId"/>).
+    /// <paramref name="who"/> names the fight in the logs; an untargetable <paramref name="siren"/> is never the aim.
     /// </summary>
     private void KillBunchedAdds(
         IArtemisContext context, RotationScheduler scheduler, Dalamud.Game.ClientState.Objects.Types.IBattleNpc siren,
@@ -1278,13 +1206,12 @@ public sealed class DamageModule : IArtemisModule
                         && svc.IsActionReady(BSTActions.PartingBlow.ActionId);
         if (blowReady)
         {
-            // The release is being held for the adds to close in: no release yet, and no Blow, which would take it away.
+            // The release is held for the adds to close in, and a Blow would take it away.
             if (holdRelease)
                 return;
 
-            // Release first: it grants Lingering Vantage, which lifts the Blow from 1,000 to 1,500 (user, 2026-10-31).
-            // Gone off the instant the adds appear, so the Vantage is up by the time they bunch. Not Wespe's Final
-            // Sting, which would send it away before the Blow (ShouldTemperedRelease refuses it with no Parting Blow).
+            // Release first, as the adds appear: Lingering Vantage lifts the Blow from 1,000 to 1,500. Not Wespe's
+            // Final Sting (ShouldTemperedRelease refuses it with no Parting Blow).
             var hasVantage = false;
             foreach (var status in context.Player.StatusList)
                 hasVantage |= status.StatusId == ArtemisCooldownRules.LingeringVantageStatusId;
@@ -1305,7 +1232,7 @@ public sealed class DamageModule : IArtemisModule
             }
 
             TryPartingBlowOnBunched(context, scheduler, adds, siren, $"{who}: the adds are bunched");
-            return; // a ready Parting Blow is worth waiting for: no Fang while it can still do the job
+            return; // no Fang while a ready Parting Blow can still do the job
         }
 
         var aim = CrucibleAutoPilotRules.FangAim(adds, candidates, hard);
@@ -1318,7 +1245,6 @@ public sealed class DamageModule : IArtemisModule
     private string? _lastSnarlState;
     private bool _retreatHeldLogged;
 
-    /// <summary>One line when a falling familiar is kept out because no other horn could replace it.</summary>
     private void LogRetreatHeld(bool held, float familiarHpPct)
     {
         if (held == _retreatHeldLogged)
@@ -1331,11 +1257,7 @@ public sealed class DamageModule : IArtemisModule
     }
     private string? _lastInfinitiveState;
 
-    /// <summary>
-    /// One debug-log line whenever the infinitive combo's state changes while a half is lit at level 50: TP, diamonds,
-    /// familiar, and whether the finisher is going out or why not. A Rally followed by no Universality (field
-    /// 2026-10-25, a second player) had nothing in the log to say which step failed.
-    /// </summary>
+    /// <summary>One debug-log line whenever the infinitive combo's state changes while a half is lit at level 50.</summary>
     private void LogInfinitiveState(
         IArtemisContext context, byte level, ActionDefinition? finisher, bool finishing, ulong targetId)
     {
@@ -1368,11 +1290,9 @@ public sealed class DamageModule : IArtemisModule
             $"[BST] infinitive combo: {state}");
     }
 
-    /// <summary>The familiar's recent HP losses and the falling line they set (the Snarl rule reads it too).</summary>
     private readonly FamiliarHpTrend _familiarTrend = new();
     private float _fallingLine = ArtemisCooldownRules.FamiliarFallingHpPct;
 
-    /// <summary>One debug-log line whenever why-Snarl-is-held changes (and when it is allowed again).</summary>
     private void LogSnarlState(string? heldReason, float familiarHpPct, float selfHpPct)
     {
         var state = heldReason ?? "allowed";
@@ -1387,10 +1307,7 @@ public sealed class DamageModule : IArtemisModule
                 : $"[Crucible] Snarl held: {heldReason}");
     }
 
-    /// <summary>
-    /// Rally, Rallying Cheer, Shield Charge, Borrow and Beast Mode — the buttons that are neither the axe
-    /// chain nor an order to the familiar. Rules in <see cref="ArtemisCooldownRules"/>.
-    /// </summary>
+    /// <summary>Rally, Rallying Cheer, Shield Charge, Borrow and Beast Mode; rules in <see cref="ArtemisCooldownRules"/>.</summary>
     private void PushCooldowns(
         IArtemisContext context, RotationScheduler scheduler, ulong targetId, byte level,
         float edgeDistance, bool paired)
@@ -1421,8 +1338,7 @@ public sealed class DamageModule : IArtemisModule
         else if (_axeStarvedSinceUtc == DateTime.MinValue)
             _axeStarvedSinceUtc = UtcNow();
 
-        // The gauge says how much TP there is and how many diamonds; without it, fall back to "the axes
-        // are refused" and our own tally.
+        // Without the gauge, fall back to "the axes are refused" and our own tally.
         if (context.HasFamiliar)
             _familiarGoneSinceUtc = DateTime.MinValue;
         else if (_familiarGoneSinceUtc == DateTime.MinValue)
@@ -1446,7 +1362,7 @@ public sealed class DamageModule : IArtemisModule
             });
         }
 
-        // The same reading for the familiar's bar, off Trick.
+        // The same reading for the familiar's bar, from Trick.
         var trickStarved = context.HasFamiliar
             && ActionAvailability.MeetsLevelAndLearned(level, svc, BSTActions.Trick)
             && edgeDistance <= BSTActions.Trick.Range
@@ -1463,7 +1379,7 @@ public sealed class DamageModule : IArtemisModule
                 cfg.EnableRally, cheerReady, context.HasFamiliar, cheerGauge.PetTp)
             : ArtemisCooldownRules.ShouldRallyingCheer(
                 cfg.EnableRally, cheerReady, context.HasFamiliar, SecondsSince(_trickStarvedSinceUtc));
-        // On the infinity line Cheer waits for its moment: after your answer, to pay for the second Trick.
+        // On the infinity line Cheer waits to pay for the second Trick.
         if (cheer && context.Gauge is { } lineGauge && context.FamiliarBeast is { } lineBeast
             && ArtemisCooldownRules.HoldsCheerForInfinityLine(
                 ArtemisCooldownRules.UsesInfinityLine(level, lineGauge, rallyReady, cheerReady),
@@ -1477,8 +1393,7 @@ public sealed class DamageModule : IArtemisModule
                 onDispatched: _ => context.Debug.PlannedAction = BSTActions.RallyingCheer.Name);
         }
 
-        // Beast Mode is whatever the Kinship has made of it; ask the game about THAT action, at the target
-        // it takes.
+        // Beast Mode is whatever the Kinship made of it; ask the game about that action, at the target it takes.
         var onBoard = Daedalus.Services.Beastmaster.CrucibleTracker.Current.OnBoard;
         var familiarKin = context.HasFamiliar ? context.FamiliarBeast?.Classification : null;
         var modeId = svc.GetAdjustedActionId(BSTActions.BeastMode.ActionId);
@@ -1486,26 +1401,25 @@ public sealed class DamageModule : IArtemisModule
         if (PreBorrowedCardId != 0 && modeId != PreBorrowedCardId)
             PreBorrowedCardId = 0; // used, or replaced by a Borrow for a job
 
-        // Casts to interrupt and buffs to strip, read before anything spends the Borrow.
         var interruptCandidates = new List<(ulong, float, bool)>();
         var buffed = new List<(ulong, float)>();
         ReadKinshipJobs(context, onBoard, interruptCandidates, buffed);
 
-        // The Ogre's small wisps: one Quelling Wave each, so the Wave is borrowed from the Megalocrab and kept for them.
+        // The Ogre's small wisps take one Quelling Wave each, so the Wave is borrowed and kept for them.
         var smallWisps = new List<(ulong, float)>();
         var ogreFight = onBoard && FindSmallWisps(context, smallWisps);
         var wispWave = ArtemisCooldownRules.WantsQuellingWaveForWisps(onBoard, ogreFight);
 
-        // The battle's card beast (the Banemite's Geshunpest): its summon goes on Borrow, not on its release.
+        // The battle's card beast: its summon goes on Borrow, not on its release.
         var cardBeastNo = onBoard && Daedalus.Services.Beastmaster.CrucibleTracker.Current.Enemy is { } cardFoe
             ? CrucibleDegreeTeams.CardBeast(Daedalus.Services.Beastmaster.CrucibleHints.Degree, cardFoe.Battle)
             : null;
         var borrowForCard = ArtemisCooldownRules.BorrowsInPlaceOfRelease(
             cfg.EnableBorrow, cardBeastNo, context.FamiliarBeast?.BestiaryNo, familiarKin, modeId);
-        // The release waits only while Borrow's recast is done: a Borrow that cannot come leaves the release its turn.
+        // The release waits only while Borrow is off recast.
         _cardBorrowPending = borrowForCard && svc.IsActionReady(BSTActions.Borrow.ActionId);
 
-        // Ymir Plan A: Soul Crush is borrowed from the Ice Golem as it comes out and kept for the Sahagin's Dreadwash.
+        // Ymir: Soul Crush is borrowed from the Ice Golem and kept for the Sahagin's Dreadwash.
         var ymirSoulCrush = _ymir.Active && _ymir.SahaginId != 0;
         if (borrowForCard)
         {
@@ -1547,8 +1461,7 @@ public sealed class DamageModule : IArtemisModule
                 onDispatched: _ => context.Debug.PlannedAction = BSTActions.Borrow.Name);
         }
 
-        // In a card beast's battle Scouring Ash is for the Poison alone: spent on anything else, its 60 s recast
-        // would not be back for the hit it was borrowed for.
+        // In a card beast's battle Scouring Ash is for the Poison alone: its 60 s recast would not be back in time.
         var poisoned = modeId == BSTActions.ScouringAshId && HasStatus(player, CrucibleAutoPilotRules.CruciblePoisonStatusId);
         var cleansable = poisoned
             || (cardBeastNo == null
@@ -1559,8 +1472,7 @@ public sealed class DamageModule : IArtemisModule
             holdSoulCrush: ArtemisCooldownRules.HoldsSoulCrush(onBoard, borrowReady, familiarKin),
             coveredOnBoard: onBoard && CoverLeft(player) > 0f);
 
-        // Quelling Wave strips a buff (Drake's Blaze Spikes, Strix's Ultimate Focus, the toad's regen ...), at whoever
-        // carries one — even an enemy the boss engine says not to hit, which is usually why.
+        // Quelling Wave strips a buff from whoever carries one, even an enemy the boss engine says not to hit.
         if (modeId == BSTActions.QuellingWaveId && cfg.EnableBorrow && buffed.Count > 0
             && ActionAvailability.MeetsLevelAndLearned(level, svc, BSTActions.BeastMode))
         {
@@ -1578,7 +1490,7 @@ public sealed class DamageModule : IArtemisModule
             }
         }
 
-        // Quelling Wave on the Ogre's small wisps: instant, 30 y, and one kills one, so they never reach the ward.
+        // Quelling Wave on the Ogre's small wisps: instant, 30 y, one kills one.
         if (cfg.EnableBorrow && smallWisps.Count > 0
             && ActionAvailability.MeetsLevelAndLearned(level, svc, BSTActions.BeastMode))
         {
@@ -1595,7 +1507,7 @@ public sealed class DamageModule : IArtemisModule
             }
         }
 
-        // Soul Crush interrupts: aimed at a caster to stop, ahead of its free-damage use.
+        // Soul Crush interrupts ahead of its free-damage use.
         if (modeId == BSTActions.SoulCrushId && cfg.EnableBorrow
             && ActionAvailability.MeetsLevelAndLearned(level, svc, BSTActions.BeastMode)
             && interruptCandidates.Count > 0)
@@ -1611,7 +1523,7 @@ public sealed class DamageModule : IArtemisModule
                         Daedalus.Services.Debug.DebugLogCategory.Action, Daedalus.Services.Debug.DebugLogSeverity.Info,
                         $"[BST] Soul Crush: interrupting {casterName}");
                 });
-                use = BeastModeUse.None; // the button is spent on the interrupt this frame
+                use = BeastModeUse.None;
             }
         }
 
@@ -1642,8 +1554,7 @@ public sealed class DamageModule : IArtemisModule
         var charge = ArtemisCooldownRules.DecideShieldCharge(
             cfg.EnableShieldCharge, cfg.EnableShieldChargeGapClose, CanFire(svc, level, BSTActions.ShieldCharge, targetId),
             (int)svc.GetCurrentCharges(BSTActions.ShieldCharge.ActionId), edgeDistance, BSTActions.ShieldCharge.Range, dashSafe);
-        // The charge goes at targetId, which need not be the hard target read above (a null there let it through
-        // and broke two eggs, Korha 2026-10-31 19:20): find that object itself.
+        // The charge goes at targetId, which need not be the hard target read above.
         var chargeTarget = charge == ShieldChargeUse.None ? null : FindObject(context, targetId);
         var eggInSplash = chargeTarget != null
             && Daedalus.Services.Beastmaster.CrucibleTracker.Current.OnBoard
@@ -1669,11 +1580,7 @@ public sealed class DamageModule : IArtemisModule
         }
     }
 
-    /// <summary>
-    /// Pair Trick with the axe when: a familiar is out and identified, Trick is learned, and the axe
-    /// that answers its colour is learned (Gale Axe, the Volant answer to an Eldritch familiar, only
-    /// arrives at level 16).
-    /// </summary>
+    /// <summary>Pair Trick with the axe when a familiar is out and identified and both Trick and the answering axe are learned.</summary>
     private static bool UsesPairing(IArtemisContext context, byte level, out ActionDefinition? answer)
     {
         answer = null;
@@ -1690,22 +1597,21 @@ public sealed class DamageModule : IArtemisModule
         return answer != null && ActionAvailability.MeetsLevelAndLearned(level, svc, answer);
     }
 
-    /// <summary>What the pairing does this frame. Pure, so the rules can be tested without a game.</summary>
+    /// <summary>What the pairing does this frame.</summary>
     public enum PairingStep
     {
         /// <summary>A Trick is out and its answer is due: press the clockwise axe.</summary>
         AnswerTrick,
-        /// <summary>A Trick is out but the familiar has not acted yet: press nothing.</summary>
+        /// <summary>A Trick is out but the familiar has not acted yet.</summary>
         WaitForFamiliar,
         /// <summary>Both halves are ready: send Trick; the axe follows once the familiar acts.</summary>
         SendTrick,
-        /// <summary>One half is ready and the other is not: hold it for the pair.</summary>
+        /// <summary>One half is ready: hold it for the pair.</summary>
         Hold,
         /// <summary>The axe waited too long for the Trick: send it alone rather than cap TP.</summary>
         AxeAlone,
         /// <summary>The Trick waited too long for the axe: send it alone rather than cap Pet TP.</summary>
         TrickAlone,
-        /// <summary>Neither half is ready.</summary>
         Nothing,
     }
 
@@ -1724,9 +1630,8 @@ public sealed class DamageModule : IArtemisModule
     }
 
     /// <summary>
-    /// Trick first, then the clockwise axe once the familiar has acted: an intentional combo finished by
-    /// our own skill, which banks Mastered Instinct for Rally. Pressing the axe straight after Trick
-    /// resolves it first (the familiar is slow to act) and the combo comes out backwards.
+    /// Trick first, then the clockwise axe once the familiar has acted, which banks Mastered Instinct. An axe pressed
+    /// straight after Trick resolves first and the combo comes out backwards.
     /// </summary>
     private void PushPaired(
         IArtemisContext context, RotationScheduler scheduler, ulong targetId, byte level, ActionDefinition answer)
@@ -1739,9 +1644,8 @@ public sealed class DamageModule : IArtemisModule
         if (!awaiting)
             _gaugeAtTrick = null;
 
-        // With the gauge, the familiar's skill is SEEN landing (the Compass moves) and the answer is the
-        // clockwise neighbour of whatever is actually lit — not the colour a table says this beast uses,
-        // and not a guess at how long the familiar takes to act.
+        // With the gauge the familiar's skill is seen landing (the Compass moves), and the answer is the clockwise
+        // neighbour of whatever is actually lit.
         var landed = awaiting && context.Gauge is { } now && _gaugeAtTrick is { } before
             && ArtemisCooldownRules.GaugeMovedSinceTrick(before, now);
         var gaugeAnswer = landed ? ArtemisCooldownRules.AnswerFromGauge(context.Gauge!.Value) : InstinctAffinity.None;
@@ -1765,7 +1669,7 @@ public sealed class DamageModule : IArtemisModule
         var axeReady = pendingAnswer != null && CanFire(svc, level, pendingAnswer, targetId);
         var trickReady = !awaiting && CanFire(svc, level, BSTActions.Trick, targetId);
 
-        // A Trick that completes an intentional combo is a link of its own: it goes now, without its axe.
+        // A Trick that completes an intentional combo goes now, without its axe.
         if (trickReady && ArtemisCooldownRules.TrickWouldBeIntentional(chain.LitHeart, beast.TrickAffinity))
         {
             pairing.ClearHold();
@@ -1782,7 +1686,7 @@ public sealed class DamageModule : IArtemisModule
 
         var step = DecidePairing(awaiting, landed || pairing.ReadyToAnswer, axeReady, trickReady, holdExpired);
 
-        // Holding one half for the other must not let a live chain lapse: at the last moment, extend it.
+        // Holding one half must not let a live chain lapse: at the last moment, extend it.
         if (step is PairingStep.Hold or PairingStep.Nothing && ArtemisCooldownRules.SavesChain(chain.Live, chain.SecondsLeft))
         {
             var extension = ArtemisCooldownRules.ExtensionAffinity(chain.LitHeart, beast.TrickAffinity,
@@ -1806,7 +1710,7 @@ public sealed class DamageModule : IArtemisModule
                     onDispatched: () =>
                     {
                         pairing.OnAnswered();
-                        // Trick answered by our own axe is an intentional combo we finished: a diamond.
+                        // An intentional combo finished by our own axe: a diamond.
                         _masteredEstimate = Math.Min(_masteredEstimate + 1, ArtemisCooldownRules.MaxMastered);
                     });
                 break;
@@ -1839,8 +1743,8 @@ public sealed class DamageModule : IArtemisModule
     }
 
     /// <summary>
-    /// The chain right now: whether it is live, the Heart lit (None when the last link was intentional — a half is lit
-    /// — or unknown), and the seconds left on its window. The gauge says what is lit; the tracker times the window.
+    /// The chain now: live, the Heart lit (None when a half is lit or the last link is unknown), and seconds left. The
+    /// gauge says what is lit; the tracker times the window.
     /// </summary>
     private static (bool Live, InstinctAffinity LitHeart, float SecondsLeft) ChainState(IArtemisContext context)
     {
@@ -1853,7 +1757,7 @@ public sealed class DamageModule : IArtemisModule
     private void PushTrick(
         IArtemisContext context, RotationScheduler scheduler, ulong targetId, InstinctAffinity petAffinity, string why)
     {
-        // The familiar that was just sent off with Parting Blow is still in the object table (RSR 5ffd2205).
+        // A familiar just sent off with Parting Blow is still in the object table (as RSR handles it).
         if (context.ActionService.WasLastOgcd(BSTActions.PartingBlow.ActionId)) return;
         scheduler.PushOgcd(ArtemisAbilities.Trick, targetId, priority: 10, onDispatched: _ =>
         {
@@ -1867,9 +1771,8 @@ public sealed class DamageModule : IArtemisModule
     }
 
     /// <summary>
-    /// Smash Axe to Axeblade Bite to Shieldsplitter. Finishers get a stronger priority than the
-    /// starter so a live combo is never restarted from the top, and each is gated on combo step
-    /// rather than target count — the chain is single-target only, and there is no AoE combo.
+    /// Smash Axe, Axeblade Bite, Shieldsplitter. Later steps outrank the starter so a live combo is never restarted;
+    /// there is no AoE combo.
     /// </summary>
     private static void PushComboChain(
         IArtemisContext context, RotationScheduler scheduler, ulong targetId, byte level)
@@ -1897,10 +1800,8 @@ public sealed class DamageModule : IArtemisModule
     }
 
     /// <summary>
-    /// Pick one instinctual skill: first the clockwise successor if it will fire (an intentional
-    /// combo), otherwise any instinctual skill at all. Taking an off-order spend over dropping the
-    /// chain is deliberate — the gauge description states that the chain length itself raises combo
-    /// potency, so breaking a long chain to wait for the "right" affinity loses more than it gains.
+    /// One instinctual skill: the clockwise successor if it will fire, otherwise any. An off-order spend beats dropping
+    /// the chain, since chain length itself raises combo potency.
     /// </summary>
     private static void PushInstinctual(
         IArtemisContext context, RotationScheduler scheduler, ulong targetId, byte level)
@@ -1936,7 +1837,7 @@ public sealed class DamageModule : IArtemisModule
         context.Debug.InstinctState = "none ready";
     }
 
-    /// <summary>Status code 0 means the game accepts it — which subsumes TP, recast and range.</summary>
+    /// <summary>Status code 0 means the game accepts it, which covers TP, recast and range.</summary>
     private static bool CanFire(IActionService svc, byte level, ActionDefinition action, ulong targetId)
         => ActionAvailability.MeetsLevelAndLearned(level, svc, action)
            && svc.GetActionStatusCode(action.ActionId, targetId) == 0;
@@ -1958,10 +1859,7 @@ public sealed class DamageModule : IArtemisModule
 
         scheduler.PushOgcd(behavior, targetId, priority, onDispatched: ctx =>
         {
-            // Record what the game ACTUALLY fired, not the button we pressed. At higher levels the
-            // base skills substitute into Brutal Rage / Hawkish Talons / Risen Fall / Calamity,
-            // whose affinities are Sunstrider and Moonstalker rather than the four Hearts — so
-            // recording the base affinity would corrupt the chain the moment the upgrade unlocks.
+            // Record what the game fired: upgraded skills substitute in with the Sunstrider / Moonstalker affinities.
             var fired = ctx.ActionService.GetAdjustedActionId(action.ActionId);
             var affinity = BSTActions.AffinityOf(fired);
             if (affinity == InstinctAffinity.None)
@@ -1978,16 +1876,12 @@ public sealed class DamageModule : IArtemisModule
     /// <summary>Wespe's Tempered Release is Final Sting: 2,000-3,000 potency, and the familiar retreats.</summary>
     public const int WespeBestiaryNo = 10;
 
-    /// <summary>
-    /// In the Crucible, Final Sting is the kill shot: at or below this much target HP (its potency grows as the target's
-    /// HP falls, 2,000 to 3,000). Earlier and the fight drags on without the Wespe (Meoni's Legendary runs).
-    /// </summary>
+    /// <summary>In the Crucible Final Sting is the kill shot at or below this target HP (its potency grows as the target's HP falls).</summary>
     public const float FinalStingAtTargetHpPct = 0.30f;
 
     /// <summary>
-    /// In the Crucible a Wespe's once-per-summon charge (One with Nature) is kept for Final Sting, so Borrow and a plain
-    /// Parting Blow wait for it: Borrow spends the same charge. Korha 2026-10-27, Pas de Seul: the sting was rightly held
-    /// above 30%, Borrow went 10s after the summon, and the Wespe never stung.
+    /// In the Crucible a Wespe's One with Nature is kept for Final Sting, so Borrow (which spends the same charge) and a
+    /// plain Parting Blow wait for it.
     /// </summary>
     public static bool SavesFinalSting(bool onBoard, int? bestiaryNo) => onBoard && bestiaryNo == WespeBestiaryNo;
 
@@ -1998,51 +1892,47 @@ public sealed class DamageModule : IArtemisModule
     public const float HustleMinHpPct = 0.50f;
 
     /// <summary>
-    /// Gap between tries. The game can say "ready" and still refuse the press, and a refusal changes nothing
-    /// the rule can see — so without a gap it is offered again every frame: 30 "unable to cast" lines a
-    /// second and an error toast, for as long as the fight lasts (field 2026-10-11).
+    /// Gap between tries: the game can say "ready" and still refuse the press, and without a gap it is offered every
+    /// frame with an error toast each time.
     /// </summary>
     public const double ReleaseRetrySeconds = 2.0;
 
-    /// <summary>When Tempered Release was last offered to the scheduler.</summary>
     private DateTime _lastReleaseTryUtc = DateTime.MinValue;
 
-    /// <summary>When each of the other cooldowns was last offered — the same every-frame guard, per action.</summary>
+    /// <summary>When each of the other cooldowns was last offered; the same guard, per action.</summary>
     private readonly System.Collections.Generic.Dictionary<uint, DateTime> _lastTryUtc = [];
 
     /// <summary>
-    /// The familiar is falling and Parting Blow is not ready: the job swaps it out with another horn (Artemis reads this
-    /// each frame). Recomputed every frame the familiar orders run; false otherwise.
+    /// The familiar is falling and Parting Blow is not ready, so Artemis swaps it out with another horn. Recomputed every
+    /// frame the familiar orders run; false otherwise.
     /// </summary>
     public bool SwapOutWanted { get; private set; }
 
     /// <summary>
-    /// A tankbuster is coming that neither the kept beast nor the beastmaster should take: Artemis blows the horn of a
-    /// beast that can be spent (<see cref="ArtemisCooldownRules.WantsSpareForBuster"/>). From the last frame.
+    /// A tankbuster is coming that neither the kept beast nor the beastmaster should take, so Artemis blows the horn of a
+    /// spendable beast (<see cref="ArtemisCooldownRules.WantsSpareForBuster"/>). From the last frame.
     /// </summary>
     public bool SpareForBusterWanted { get; private set; }
 
     /// <summary>A Tempered Release is still owed this summon; Borrow and Parting Blow wait for it.</summary>
     private bool _releaseOwed;
 
-    /// <summary>Tankbuster casts seen this fight, and whether one is being cast now (CrucibleAutoPilotRules.TankbusterCastIds).</summary>
+    /// <summary>Tankbuster casts seen this fight, and whether one is being cast now.</summary>
     private int _bustersCast;
     private bool _busterCasting;
 
-    /// <summary>The beast out is the plan's tankbuster beast and its tankbusters are not over: no retreat (ArtemisCooldownRules.HoldsBusterBeast).</summary>
+    /// <summary>The beast out is the plan's tankbuster beast and its tankbusters are not over, so no retreat.</summary>
     private bool _heldForBuster;
 
     /// <summary>Beasts the plan has already sent off this fight (ArtemisCooldownRules.LeavesNow), and the one being sent now.</summary>
     private readonly HashSet<int> _leftOnce = [];
     private int _leavingNo;
 
-    /// <summary>The familiar out is the battle's card beast and Borrow is ready for it: its release waits (and is lost to the Borrow).</summary>
+    /// <summary>The familiar out is the battle's card beast and Borrow is ready for it, so its release waits.</summary>
     private bool _cardBorrowPending;
 
     /// <summary>
-    /// Our own count of Mastered Instinct: one per Trick answered with the axe, emptied by Rally. The real
-    /// count lives in the job HUD and nowhere readable, so this is an estimate and is only used to keep
-    /// Rally from being thrown away on an empty set of diamonds.
+    /// Our own count of Mastered Instinct, used without a gauge: one per Trick answered with the axe, emptied by Rally.
     /// </summary>
     private int _masteredEstimate;
 
@@ -2050,18 +1940,15 @@ public sealed class DamageModule : IArtemisModule
     private DateTime _trickStarvedSinceUtc = DateTime.MinValue;
     private DateTime _familiarGoneSinceUtc = DateTime.MinValue;
 
-    /// <summary>The gauge as it stood when Trick was sent, so the familiar's skill can be seen landing.</summary>
+    /// <summary>The gauge when Trick was sent, so the familiar's skill can be seen landing.</summary>
     private ArtemisGauge? _gaugeAtTrick;
 
-    /// <summary>The rotation can press an off-GCD action this frame (ActionService.CanExecuteOgcd).</summary>
     private bool _weaveOpen = true;
 
     /// <summary>True, and the try is stamped, when this action has not been offered in the last two seconds.</summary>
     private bool TryGate(uint actionId)
     {
-        // Only a frame that can press it counts as a try. One off-GCD press fits a GCD, in a slot half a second wide;
-        // an offer stamped outside it was thrown away and the next came two seconds later, by which time the slot had
-        // usually passed again (Rally a median 4.2 s after the axe it should follow, 189 recorded uses).
+        // Only a frame that can press it counts as a try: an offer stamped outside the weave slot is thrown away.
         if (!_weaveOpen)
             return false;
 
@@ -2077,13 +1964,9 @@ public sealed class DamageModule : IArtemisModule
         => since == DateTime.MinValue ? 0d : (UtcNow() - since).TotalSeconds;
 
     /// <summary>
-    /// Whether to order the familiar's signature move. Nearly all fifty are plain gains — damage, a debuff on
-    /// the enemy, a party buff — so the rule is "when the game says it is ready". Two carry a cost and are
-    /// held back: Final Sting sends the familiar away, which is the same trade as Parting Blow and so follows
-    /// that setting, and Hypodermic Hustle hurts the beastmaster, so it waits for healthy HP. An unidentified
-    /// familiar (<paramref name="bestiaryNo"/> null) counts as one of the plain ones.
-    /// <para>In the Crucible Final Sting also goes as the finisher (<paramref name="stingFinisher"/>: the target at or
-    /// below <see cref="FinalStingAtTargetHpPct"/>), whatever the Parting Blow setting.</para>
+    /// Whether to order the familiar's signature move: whenever the game says it is ready, except Final Sting, which sends
+    /// the familiar away and follows the Parting Blow setting (or <paramref name="stingFinisher"/>), and Hypodermic Hustle,
+    /// which waits for healthy HP. An unidentified familiar counts as a plain one.
     /// </summary>
     public static bool ShouldTemperedRelease(
         bool enabled, bool ready, int? bestiaryNo, bool partingBlowEnabled, float selfHpPct,
@@ -2101,19 +1984,15 @@ public sealed class DamageModule : IArtemisModule
     }
 
     /// <summary>
-    /// Trick and Parting Blow both order the familiar, so neither is worth pushing without one out.
-    /// <para>
-    /// Parting Blow is opt-in. It is the biggest button in the kit — 1,000 potency across 8y — but
-    /// the familiar RETREATS afterwards, which silently ends Trick until the player summons again.
-    /// That is a trade the player should make, not one the rotation should make for them.
-    /// </para>
+    /// Trick, Tempered Release and Parting Blow, only with a familiar out. Parting Blow is opt-in off a board: the
+    /// familiar retreats afterwards, which ends Trick until the next summon.
     /// </summary>
     private void PushFamiliarOrders(
         IArtemisContext context, RotationScheduler scheduler, ulong targetId, byte level,
         bool trickHandledByPairing, float targetHpPct = 1f)
     {
         SwapOutWanted = false;
-        // A beast sent off by the plan has gone (or another is out): it is not sent off again this fight.
+        // A beast sent off by the plan has gone: it is not sent off again this fight.
         if (_leavingNo != 0 && context.FamiliarBeast?.BestiaryNo != _leavingNo)
         {
             _leftOnce.Add(_leavingNo);
@@ -2129,12 +2008,10 @@ public sealed class DamageModule : IArtemisModule
         var svc = context.ActionService;
         var cfg = context.Configuration.Beastmaster;
 
-        // Tempered Release: the beast's own signature move, once per summon. Sent at the enemy, as the
-        // hotbar button would be — see BSTActions.TemperedRelease for why not at ourselves.
+        // Tempered Release, once per summon, is sent at the enemy (see BSTActions.TemperedRelease).
         var player = context.Player;
 
-        // A familiar about to fall on a board: spend it first — release, then Parting Blow (it retreats instead of
-        // being knocked out). See ArtemisCooldownRules.IsFamiliarFalling.
+        // A familiar about to fall on a board: release, then Parting Blow (ArtemisCooldownRules.IsFamiliarFalling).
         var familiarObject = Daedalus.Services.Beastmaster.FamiliarLookup.Find(context.ObjectTable, player);
         var familiarHpPct = familiarObject is { MaxHp: > 0 } fam ? (float)fam.CurrentHp / fam.MaxHp : 1f;
         if (familiarObject is { MaxHp: > 0 })
@@ -2156,7 +2033,7 @@ public sealed class DamageModule : IArtemisModule
         var crucible = Daedalus.Services.Beastmaster.CrucibleTracker.Current;
         var ogreFight = FindAdds(context, ArtemisCooldownRules.OgrePieceNameId, WispNameIds, out _) != null;
         var degree = Daedalus.Services.Beastmaster.CrucibleHints.Degree;
-        // The plan's tankbuster beast is not retreated until its tankbusters have been cast (the video's Ziz).
+        // The plan's tankbuster beast is not retreated until its tankbusters have been cast.
         var planBattle = crucible.OnBoard ? crucible.Enemy?.Battle ?? 0 : 0;
         var busterBeast = CrucibleDegreeTeams.BusterBeast(degree, planBattle);
         _heldForBuster = ArtemisCooldownRules.HoldsBusterBeast(
@@ -2207,8 +2084,8 @@ public sealed class DamageModule : IArtemisModule
                                 || ArtemisCooldownRules.StingBeforeOgreWard(
                                     ogreFight,
                                     (UtcNow() - _combatSinceUtc).TotalSeconds));
-        // The Mantis holds its Soundwave (+10% physical vulnerability, 30 s) until just before the swap to a waiting
-        // Wespe, so Final Sting lands inside it. While it holds, its release counts as owed: no Parting Blow yet.
+        // The Mantis holds its Soundwave until just before the swap to a waiting Wespe; while it holds, its release
+        // counts as owed, so no Parting Blow yet.
         var mantisHold = context.FamiliarBeast?.BestiaryNo == ArtemisCooldownRules.MantisBestiaryNo && releaseReady
                          && !ArtemisCooldownRules.MantisReleasesNow(
                              stingFight, context.WespeInRoster, falling, targetHpPct, ogreFight,
@@ -2246,15 +2123,15 @@ public sealed class DamageModule : IArtemisModule
                 onDispatched: _ => context.Debug.PlannedAction = BSTActions.TemperedRelease.Name);
         }
 
-        // Parting Blow sends the familiar away and takes an unspent Tempered Release with it, so it waits
-        // while a release is still owed (the release is also what grants Lingering Vantage, +500 on the Blow).
+        // Parting Blow takes an unspent Tempered Release with it, so it waits while one is owed (the release also grants
+        // Lingering Vantage, +500 on the Blow).
         var releaseOwed = ymirRelease != ArtemisCooldownRules.YmirRelease.Never && cfg.EnableTemperedRelease && releaseReady
             && (mantisHold || meteorHold || cardHold || ShouldTemperedRelease(true, true, context.FamiliarBeast?.BestiaryNo, partingBlowAllowed,
                     player.MaxHp > 0 ? (float)player.CurrentHp / player.MaxHp : 1f, double.MaxValue, stingFinisher)
                 || (stingFight && SavesFinalSting(Daedalus.Services.Beastmaster.CrucibleTracker.Current.OnBoard, context.FamiliarBeast?.BestiaryNo)));
         _releaseOwed = releaseOwed;
-        // Not straight after a Trick: the familiar is slow to act, and retreating it now loses the Trick (RSR 8f258dbc).
-        // The falling retreat is exempt — it saves the familiar.
+        // Not straight after a Trick: retreating the familiar before it acts loses the Trick (as RSR does). The falling
+        // retreat is exempt.
         var trickInFlight = !falling && svc.WasLastOgcd(BSTActions.Trick.ActionId);
         var partingBlowTarget = ymirPartingBlow && !falling ? _ymir.YmirId : targetId;
         if (!releaseOwed && partingBlowAllowed && !ymirHoldsPartingBlow && !trickInFlight
@@ -2301,10 +2178,7 @@ public sealed class DamageModule : IArtemisModule
         {
             scheduler.PushOgcd(ArtemisAbilities.Trick, targetId, priority: 30, onDispatched: _ =>
             {
-                // The familiar's instinctual skill counts toward the chain — "if either the
-                // beastmaster or familiar executes another instinctual skill within seven seconds".
-                // Which of the four Hearts it grants depends on the beast and is not knowable from
-                // here, so the chain advances without claiming an affinity.
+                // The familiar's skill advances the chain, with a Heart that depends on the beast.
                 context.Instinct.RecordUnknown();
                 context.Debug.PlannedAction = BSTActions.Trick.Name;
                 context.Debug.InstinctChain = context.Instinct.Describe();

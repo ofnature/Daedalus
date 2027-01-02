@@ -6,9 +6,6 @@ using Daedalus.Windows.Debug;
 
 namespace Daedalus.Windows.Debug.Tabs;
 
-/// <summary>
-/// White Mage tab: Apollo-specific debug info including Lily resources, healing state, and buffs.
-/// </summary>
 public static class ApolloTab
 {
     public static void Draw(DebugState? state, Configuration config)

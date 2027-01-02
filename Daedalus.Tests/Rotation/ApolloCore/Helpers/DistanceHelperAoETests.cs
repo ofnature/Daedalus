@@ -5,10 +5,7 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.ApolloCore.Helpers;
 
 /// <summary>
-/// Target-circle AoE hit test: the circle extends the action radius from the anchor's CENTER,
-/// and only the candidate's hitbox widens the ring. Regression for the Circe AoE-mode latch
-/// (Vanguard log 2026-07-02): including the anchor's hitbox made spread mobs count as a pack,
-/// so the rotation kept casting AoE that hit one target.
+/// A target-circle AoE reaches the action radius from the anchor's centre; only the candidate's hitbox widens the ring.
 /// </summary>
 public class DistanceHelperAoETests
 {
@@ -23,8 +20,7 @@ public class DistanceHelperAoETests
     [Fact]
     public void IsWithinTargetCircleAoE_AnchorHitboxDoesNotExtendCircle_ReturnsFalse()
     {
-        // Two large mobs 10y apart (both 4y hitboxes): the old math allowed 5 + 4 + 4 = 13y and
-        // counted this as a hit; the game only reaches 5 + 4 = 9y.
+        // Two mobs 10y apart with 4y hitboxes: the game reaches 5 + 4 = 9y, not 5 + 4 + 4.
         Assert.False(DistanceHelper.IsWithinTargetCircleAoE(
             Vector3.Zero, new Vector3(10f, 0, 0), radius: 5f, candidateHitboxRadius: 4f));
     }

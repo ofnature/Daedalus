@@ -21,10 +21,7 @@ using Daedalus.Services.Targeting;
 
 namespace Daedalus.Windows;
 
-/// <summary>
-/// Fullscreen transparent overlay for world-space drawing (Pictomancy or 2D fallback).
-/// Includes AoE test mode with mouse-to-world simulation and fake enemies.
-/// </summary>
+/// <summary>Fullscreen transparent overlay for world-space drawing, plus the AoE test mode.</summary>
 public sealed class DrawCanvas : Window
 {
     private readonly DrawingService _drawing;
@@ -41,16 +38,13 @@ public sealed class DrawCanvas : Window
     // Coffer BaseId → scenery model id, resolved once per coffer type.
     private readonly Dictionary<uint, uint> _sceneryIdByBaseId = [];
 
-    // AoE test mode state
     private Vector3 _simPlayerPos;
     private bool _hasSimPos;
     private float _optimalAngle;
     private int _maxHitCount;
 
-    // Fake enemies
     public readonly List<FakeEnemy> FakeEnemies = [];
 
-    // Test mode config (exposed for config UI)
     public bool TestModeEnabled;
     public bool UseRealPlayer;
     public TestShapeMode ShapeMode = TestShapeMode.Cone;
@@ -60,22 +54,21 @@ public sealed class DrawCanvas : Window
     public float RectLength = 25f;
     public float SimHitboxRadius = 0.5f;
 
-    // Melee job IDs
+    // Melee and tank ClassJob ids, base classes included.
     private static readonly HashSet<uint> MeleeJobs = [1, 2, 3, 4, 19, 20, 21, 22, 29, 30, 32, 34, 37, 39, 41];
-    // Ranged/caster job IDs
+    // Ranged and caster ClassJob ids, advanced jobs only.
     private static readonly HashSet<uint> RangedJobs = [23, 24, 25, 27, 28, 31, 33, 35, 38, 40, 42];
 
-    // Colors
     private const uint ColorSimPlayer = 0xC0FFFF00u;
     private const uint ColorFakeHitbox = 0xC000A5FFu;
     private const uint ColorShapeFill = 0x8000FF00u;
     private const uint ColorShapeOutline = 0xC000FF00u;
 
-    // Max-melee debug ring colors (ABGR). Distinct hues so the rings are easy to tell apart.
-    private const uint ColorRingHitbox = 0xC00000FFu;   // red — enemy hitbox
-    private const uint ColorRingCombined = 0xC000FFFFu; // yellow — combined hitbox (inner melee bound)
-    private const uint ColorRingMaxMelee = 0xC000FF00u; // green — max-melee stand ring (park here)
-    private const uint ColorRingGrace = 0x6000FF00u;    // faint green — grace dead-band edges
+    // Max-melee debug ring colours (ABGR).
+    private const uint ColorRingHitbox = 0xC00000FFu;
+    private const uint ColorRingCombined = 0xC000FFFFu;
+    private const uint ColorRingMaxMelee = 0xC000FF00u;
+    private const uint ColorRingGrace = 0x6000FF00u;
 
     public DrawCanvas(
         DrawingService drawing,
@@ -137,7 +130,6 @@ public sealed class DrawCanvas : Window
             var player = _objectTable.LocalPlayer;
             if (player == null) return;
 
-            // Standard drawing features
             if (Config.DrawingEnabled)
             {
                 if (Config.ShowEnemyHitboxes)
@@ -146,8 +138,6 @@ public sealed class DrawCanvas : Window
                 if (Config.ShowAstCardRange && JobRegistry.IsAstrologian(player.ClassJob.RowId))
                     DrawAstCardRange(player);
 
-                // Guide lines are a navigation aid, not a combat overlay — they clutter a fight and
-                // the loot isn't going anywhere. BOCCHI suppresses its radar in combat for the same reason.
                 var inCombat = (player.StatusFlags & StatusFlags.InCombat) != 0;
 
                 if (Config.ShowTreasureLines && !inCombat)
@@ -158,7 +148,7 @@ public sealed class DrawCanvas : Window
                     DrawGuideLines(player, WorldLineSelector.IsCarrotLineCandidate,
                         Config.CarrotLineMaxDistance, _ => Config.CarrotLineColor);
 
-                // Marked mobs draw in combat on purpose — they are the reason you're fighting.
+                // Marked mobs draw in combat on purpose.
                 if (Config.ShowMarkedMobLines)
                     DrawGuideLines(player, IsMarkedMobCandidate,
                         Config.MarkedMobLineMaxDistance, _ => Config.MarkedMobLineColor);
@@ -171,7 +161,6 @@ public sealed class DrawCanvas : Window
                 {
                     var jobId = player.ClassJob.RowId;
 
-                    // Auto-detect: melee range for melee/tank, ranged range for ranged/caster
                     if (Config.ShowMeleeRange && MeleeJobs.Contains(jobId))
                         DrawMeleeRange(player, target);
 
@@ -183,7 +172,7 @@ public sealed class DrawCanvas : Window
                 }
             }
 
-            // Max-melee debug rings (independent of the general Draw Helper toggle; driven by Nav config).
+            // Driven by Nav config, independent of the Draw Helper toggle.
             if (_configuration.Nav.MaxMeleeDebugRings)
             {
                 var ringTarget = _targetManager.Target;
@@ -191,7 +180,6 @@ public sealed class DrawCanvas : Window
                     DrawMaxMeleeRings(player, ringTarget);
             }
 
-            // AoE test mode
             if (TestModeEnabled)
                 DrawTestMode(player);
         }
@@ -206,11 +194,8 @@ public sealed class DrawCanvas : Window
         ImGui.PopStyleVar();
     }
 
-    // ── AoE Test Mode ──
-
     private void DrawTestMode(Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)
     {
-        // Get simulated player position
         if (UseRealPlayer)
         {
             _simPlayerPos = player.Position;
@@ -228,11 +213,9 @@ public sealed class DrawCanvas : Window
 
         if (!_hasSimPos) return;
 
-        // Collect enemies (real + fake)
         var enemies = CollectTestEnemies(player);
         if (enemies.Count == 0) return;
 
-        // Draw enemy hitboxes (real ones handled by standard drawing, draw fakes here)
         foreach (var e in enemies)
         {
             if (e.IsFake)
@@ -241,15 +224,12 @@ public sealed class DrawCanvas : Window
             }
             else if (!Config.DrawingEnabled || !Config.ShowEnemyHitboxes)
             {
-                // Draw real enemy hitboxes if standard drawing isn't already doing it
                 _drawing.DrawCircle(e.Position, e.HitboxRadius, Config.EnemyHitboxColor);
             }
         }
 
-        // Draw simulated player hitbox
         _drawing.DrawCircleFilled(_simPlayerPos, SimHitboxRadius, ColorSimPlayer);
 
-        // Find optimal angle and draw shape
         if (ShapeMode == TestShapeMode.Cone)
         {
             FindOptimalCone(enemies);
@@ -261,7 +241,6 @@ public sealed class DrawCanvas : Window
             DrawTestRect();
         }
 
-        // Draw hit counter above simulated player position
         var textPos = _simPlayerPos with { Y = _simPlayerPos.Y + 1.5f };
         if (_gameGui.WorldToScreen(textPos, out var screenPos))
         {
@@ -269,9 +248,7 @@ public sealed class DrawCanvas : Window
             var textSize = ImGui.CalcTextSize(text);
             var dl = ImGui.GetBackgroundDrawList();
             var pos = screenPos - textSize * 0.5f;
-            // Shadow
             dl.AddText(pos + new Vector2(1, 1), 0xFF000000, text);
-            // Text — green if hitting, blue if 0
             dl.AddText(pos, _maxHitCount > 0 ? 0xFF00FF00u : 0xFF0000FFu, text);
         }
     }
@@ -282,7 +259,6 @@ public sealed class DrawCanvas : Window
         _maxHitCount = 0;
         _optimalAngle = 0f;
 
-        // Pre-compute per-enemy angles and hitbox sizes
         var enemyAngles = new List<(float angle, float hitboxAngle)>();
         foreach (var e in enemies)
         {
@@ -295,7 +271,6 @@ public sealed class DrawCanvas : Window
             enemyAngles.Add((angle, hbAngle));
         }
 
-        // Candidate angles: per-enemy edge placements + per-pair midpoints
         var candidateAngles = new List<float>();
         foreach (var (angle, _) in enemyAngles)
         {
@@ -304,26 +279,21 @@ public sealed class DrawCanvas : Window
             candidateAngles.Add(angle + halfAngle);
         }
 
-        // For every pair: test angles that place both enemies inside the cone
         for (var i = 0; i < enemyAngles.Count; i++)
         {
             for (var j = i + 1; j < enemyAngles.Count; j++)
             {
                 var a = enemyAngles[i];
                 var b = enemyAngles[j];
-                // Place A at right edge → cone center = A - halfAngle
-                // Place B at left edge → cone center = B + halfAngle
-                // Midpoint splits the difference
                 var mid1 = (a.angle - halfAngle + b.angle + halfAngle) * 0.5f;
                 var mid2 = (b.angle - halfAngle + a.angle + halfAngle) * 0.5f;
                 candidateAngles.Add(mid1);
                 candidateAngles.Add(mid2);
-                // Simple midpoint between centers
                 candidateAngles.Add(a.angle + NormalizeAngle(b.angle - a.angle) * 0.5f);
             }
         }
 
-        // When hit counts are tied, prefer the angle that centers the most on enemies
+        // Ties prefer the angle most centred on the enemies.
         var bestCenterScore = float.MaxValue;
 
         foreach (var testAngle in candidateAngles)
@@ -343,7 +313,7 @@ public sealed class DrawCanvas : Window
                 if (MathF.Abs(diff) <= halfAngle)
                 {
                     count++;
-                    centerScore += MathF.Abs(diff); // penalize off-center hits
+                    centerScore += MathF.Abs(diff);
                 }
             }
 
@@ -362,8 +332,6 @@ public sealed class DrawCanvas : Window
         _maxHitCount = 0;
         _optimalAngle = 0f;
 
-        // Build candidate angles: for each enemy, test angles that place it at the
-        // left edge, right edge, and center of the rectangle
         var candidateAngles = new List<float>();
         foreach (var e in enemies)
         {
@@ -375,7 +343,6 @@ public sealed class DrawCanvas : Window
             var angleToCenter = MathF.Atan2(dx, dz);
             candidateAngles.Add(angleToCenter);
 
-            // Angle offset that places this enemy at the lateral edge of the rect
             if (dist > 0.1f)
             {
                 var edgeAngle = MathF.Asin(MathF.Min(1f, (halfWidth + e.HitboxRadius) / dist));
@@ -405,7 +372,7 @@ public sealed class DrawCanvas : Window
                     && MathF.Abs(lateral) <= halfWidth + e.HitboxRadius)
                 {
                     count++;
-                    centerScore += MathF.Abs(lateral); // prefer centered hits
+                    centerScore += MathF.Abs(lateral);
                 }
             }
 
@@ -432,8 +399,6 @@ public sealed class DrawCanvas : Window
         _drawing.DrawRect(_simPlayerPos, _optimalAngle, RectWidth * 0.5f, RectLength, ColorShapeFill, filled: true);
         _drawing.DrawRect(_simPlayerPos, _optimalAngle, RectWidth * 0.5f, RectLength, ColorShapeOutline, filled: false);
     }
-
-    // ── Enemy collection for test mode ──
 
     private List<TestEnemy> CollectTestEnemies(Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)
     {
@@ -462,8 +427,6 @@ public sealed class DrawCanvas : Window
         return enemies;
     }
 
-    // ── Standard drawing features ──
-
     private void DrawEnemyHitboxes(Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)
     {
         foreach (var obj in _objectTable)
@@ -484,10 +447,6 @@ public sealed class DrawCanvas : Window
         }
     }
 
-    /// <summary>
-    /// A line from the player to every object the filter accepts, plus a ring at its foot.
-    /// Both ends are lifted off the ground so the line reads against the floor rather than clipping into it.
-    /// </summary>
     private void DrawGuideLines(
         IPlayerCharacter player,
         Func<IGameObject, Vector3, float, bool> filter,
@@ -507,7 +466,6 @@ public sealed class DrawCanvas : Window
         }
     }
 
-    /// <summary>Coffer line colour by tier — bronze, silver, or purple when the model isn't recognised.</summary>
     private uint ChestLineColor(IGameObject chest) => ChestTier(chest) switch
     {
         TreasureTier.Bronze => Config.BronzeChestLineColor,
@@ -516,18 +474,12 @@ public sealed class DrawCanvas : Window
         _ => Config.UnknownChestLineColor,
     };
 
-    /// <summary>
-    /// Gold coffers are EventObj and carry no Treasure-sheet row, so they resolve by BaseId;
-    /// everything else goes through the scenery model.
-    /// </summary>
+    /// <summary>Gold coffers are EventObj with no Treasure-sheet row, so they resolve by BaseId.</summary>
     private TreasureTier ChestTier(IGameObject chest) => chest.ObjectKind == ObjectKind.EventObj
         ? WorldLineSelector.TierFromCofferBaseId(chest.BaseId)
         : WorldLineSelector.TierFromSceneryId(ResolveSceneryId(chest.BaseId));
 
-    /// <summary>
-    /// Scenery (SGB) model id for a coffer, from the Treasure sheet. Cached — this runs per
-    /// coffer per frame, and the mapping never changes within a session.
-    /// </summary>
+    /// <summary>Scenery (SGB) model id for a coffer from the Treasure sheet, cached per BaseId.</summary>
     private uint ResolveSceneryId(uint baseId)
     {
         if (_sceneryIdByBaseId.TryGetValue(baseId, out var cached)) return cached;
@@ -537,10 +489,7 @@ public sealed class DrawCanvas : Window
         return sceneryId;
     }
 
-    /// <summary>
-    /// Diagnostic: stamps ObjectKind + name over every nearby non-creature object. This is how you
-    /// find out what kind a given chest actually reports — turn it on, stand next to one, read the label.
-    /// </summary>
+    /// <summary>Diagnostic: labels nearby objects with ObjectKind, BaseId and name.</summary>
     private void DrawWorldObjectLabels(IPlayerCharacter player)
     {
         const float labelRange = 30f;
@@ -550,10 +499,7 @@ public sealed class DrawCanvas : Window
         {
             if (Vector3.DistanceSquared(player.Position, obj.Position) > labelRange * labelRange) continue;
 
-            // Creatures are only labelled when the CLIENT has marked them — the nameplate icon
-            // (quest gold icon, hunt-bill marks, and whatever that magenta triangle is). The id
-            // is the point: it is how a marker seen in the world becomes a filter in code, the
-            // same way the carrot BaseId and the Knowledge Crystal id were captured.
+            // Creatures are labelled only when the client gives them a nameplate icon.
             string text;
             if (obj.ObjectKind is ObjectKind.BattleNpc or ObjectKind.EventNpc)
             {
@@ -564,7 +510,6 @@ public sealed class DrawCanvas : Window
             else
             {
                 if (!WorldLineSelector.IsLabelCandidate(obj.ObjectKind)) continue;
-                // BaseId and targetability are what a line filter can key on, so the label carries both.
                 var targetable = obj.IsTargetable ? " [T]" : string.Empty;
                 text = $"{obj.ObjectKind}#{obj.BaseId}{targetable}: {obj.Name.TextValue}";
             }
@@ -575,11 +520,7 @@ public sealed class DrawCanvas : Window
         }
     }
 
-    /// <summary>
-    /// Max-melee positioning debug rings around the current target: enemy hitbox, combined hitbox
-    /// (inner melee bound), the max-melee stand ring (where the toon parks), plus the vNav Flex grace
-    /// dead-band edges. Purely additive — does not touch the existing range/positional ring draws.
-    /// </summary>
+    /// <summary>Rings for enemy hitbox, combined hitbox, max-melee stand distance and the vNav Flex band.</summary>
     private void DrawMaxMeleeRings(Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player, IGameObject target)
     {
         var center = SnapToFloor(target.Position);
@@ -587,7 +528,6 @@ public sealed class DrawCanvas : Window
         var standDistance = PositionalStandCalculator.MaxMeleeStandDistance(target.HitboxRadius, player.HitboxRadius);
         var flex = MathF.Max(0f, _configuration.Nav.VNavFlex);
 
-        // Grace band edges first (faint, drawn under the solid rings).
         _drawing.DrawCircle(center, MathF.Max(0.05f, standDistance - flex), ColorRingGrace, 1f);
         _drawing.DrawCircle(center, standDistance + flex, ColorRingGrace, 1f);
 
@@ -703,32 +643,27 @@ public sealed class DrawCanvas : Window
         var radius = target.HitboxRadius + 3.5f;
         var facing = target.Rotation;
         var pos = SnapToFloor(target.Position);
-        var halfAngle = 45f * MathF.PI / 180f; // 45° half-angle = 90° sector
+        var halfAngle = 45f * MathF.PI / 180f;
 
-        // Get the required positional from the active rotation (if melee)
         PositionalType? required = null;
         var activeRotation = _rotationManager.ActiveRotation;
         if (activeRotation is IHasPositionals posRotation && posRotation.Positionals.HasTarget)
             required = posRotation.Positionals.RequiredPositional;
 
-        // Check if player is at the correct positional
         var currentPos = _positionalService.GetPositional(player, target);
         var isCorrect = required == null || currentPos == required.Value;
 
         if (required != null)
         {
-            // BossMod style: only draw the required zone, green if correct, red if wrong
             var color = isCorrect ? 0x8000FF00u : 0x800000FFu;
             var outlineColor = isCorrect ? 0xC000FF00u : 0xC00000FFu;
 
             switch (required.Value)
             {
                 case PositionalType.Rear:
-                    // Rear cone centered at facing + 180°
                     DrawPositionalCone(pos, radius, facing + MathF.PI, halfAngle, color, outlineColor);
                     break;
                 case PositionalType.Flank:
-                    // Two flank cones at facing ± 90°
                     DrawPositionalCone(pos, radius, facing + MathF.PI / 2f, halfAngle, color, outlineColor);
                     DrawPositionalCone(pos, radius, facing - MathF.PI / 2f, halfAngle, color, outlineColor);
                     break;
@@ -736,7 +671,6 @@ public sealed class DrawCanvas : Window
         }
         else
         {
-            // No required positional known — show rear + flanks equally
             DrawPositionalCone(pos, radius, facing + MathF.PI, halfAngle, Config.PositionalRearColor, ApplyAlpha(Config.PositionalRearColor, 0xC0));
             DrawPositionalCone(pos, radius, facing + MathF.PI / 2f, halfAngle, Config.PositionalFlankColor, ApplyAlpha(Config.PositionalFlankColor, 0xC0));
             DrawPositionalCone(pos, radius, facing - MathF.PI / 2f, halfAngle, Config.PositionalFlankColor, ApplyAlpha(Config.PositionalFlankColor, 0xC0));
@@ -754,10 +688,7 @@ public sealed class DrawCanvas : Window
         return (alpha << 24) | (color & 0x00FFFFFFu);
     }
 
-    /// <summary>
-    /// A living, targetable mob the CLIENT has marked with a nameplate icon — quest targets,
-    /// hunt bills, the Crescent quest-drop mark. The game decides what counts; we just point.
-    /// </summary>
+    /// <summary>A living, targetable mob the client has marked with a nameplate icon.</summary>
     private bool IsMarkedMobCandidate(IGameObject obj, Vector3 origin, float maxDistance)
     {
         if (obj.ObjectKind != ObjectKind.BattleNpc) return false;
@@ -767,9 +698,7 @@ public sealed class DrawCanvas : Window
         return Vector3.DistanceSquared(origin, obj.Position) <= maxDistance * maxDistance;
     }
 
-    /// <summary>
-    /// The client's own marker over a mob — quest gold icon, hunt-bill tag, etc. Fail closed.
-    /// </summary>
+    /// <summary>Nameplate icon id over a mob (quest gold icon, hunt-bill tag); 0 when unreadable.</summary>
     private static unsafe uint ReadNamePlateIconId(IGameObject obj)
     {
         try
@@ -785,10 +714,7 @@ public sealed class DrawCanvas : Window
         }
     }
 
-    /// <summary>
-    /// Snap position Y to ground via BGCollision raycast.
-    /// Prevents rings floating in housing zones or on elevated targets.
-    /// </summary>
+    /// <summary>Snaps Y to the ground with a BGCollision raycast.</summary>
     private static unsafe Vector3 SnapToFloor(Vector3 position, float maxDistance = 10f)
     {
         try
@@ -802,16 +728,12 @@ public sealed class DrawCanvas : Window
         return position;
     }
 
-    // ── Helpers ──
-
     private static float NormalizeAngle(float angle)
     {
         while (angle > MathF.PI) angle -= 2f * MathF.PI;
         while (angle < -MathF.PI) angle += 2f * MathF.PI;
         return angle;
     }
-
-    // ── Types ──
 
     public enum TestShapeMode { Cone, Rect }
 

@@ -14,10 +14,6 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation.ThemisCore.Modules;
 
-/// <summary>
-/// Handles the Paladin defensive rotation (scheduler-driven).
-/// Manages personal mitigation, party mitigation, and invulnerability.
-/// </summary>
 public sealed class MitigationModule : IThemisModule
 {
     public int Priority => 10;
@@ -27,7 +23,6 @@ public sealed class MitigationModule : IThemisModule
 
     public void UpdateDebugState(IThemisContext context)
     {
-        // Debug state updated during CollectCandidates
     }
 
     #region CollectCandidates (scheduler path)
@@ -52,13 +47,10 @@ public sealed class MitigationModule : IThemisModule
         context.TankCooldownService.Update(hpPercent, damageRate);
         context.Debug.MitigationState = $"Monitoring ({hpPercent:P0} HP)";
 
-        // GCD-only: Clemency emergency heal
         TryPushClemency(context, scheduler);
 
-        // oGCDs
         TryPushInterrupt(context, scheduler);
 
-        // Timeline-aware proactive mit (high priority if tank buster imminent)
         TryPushTimelineAwareMitigation(context, scheduler, hpPercent);
 
         TryPushHallowedGround(context, scheduler, hpPercent);
@@ -84,10 +76,7 @@ public sealed class MitigationModule : IThemisModule
         if (player.CurrentMp < 2000) return;
         if (!context.ActionService.IsActionReady(PLDActions.Clemency.ActionId)) return;
 
-        // Clemency is a 1.5s hard cast with no instant proc (2026-07-20 move/cast-gate audit: this
-        // was the only ungated cast-time site left in the codebase). While moving, the cast would
-        // start and be cancelled every GCD at priority 1 — no heal AND a stalled rotation. The
-        // shared gate holds it while moving or when a mechanic lands before the cast finishes.
+        // Clemency is a hard cast; while moving it would start and cancel every GCD at priority 1.
         if (MechanicCastGate.ShouldBlock(context, PLDActions.Clemency.CastTime))
         {
             context.Debug.MitigationState = MechanicCastGate.FormatBlockedState(context);
@@ -168,7 +157,6 @@ public sealed class MitigationModule : IThemisModule
         var castTimeMs = (int)remainingCastTime;
         var targetName = target.Name?.TextValue;
 
-        // Interject first
         if (context.Configuration.Tank.EnableInterject &&
             context.ActionService.IsActionReady(RoleActions.Interject.ActionId))
         {
@@ -201,7 +189,6 @@ public sealed class MitigationModule : IThemisModule
             return;
         }
 
-        // Low Blow backup
         if (context.Configuration.Tank.EnableLowBlow &&
             player.Level >= 12 && context.ActionService.IsActionReady(RoleActions.LowBlow.ActionId))
         {
@@ -249,7 +236,6 @@ public sealed class MitigationModule : IThemisModule
         var reason = $"TB in {secondsUntil:F1}s";
         if (context.HasHallowedGround) return;
 
-        // Priority 1: Holy Sheltron (short CD, gauge-based)
         if (context.Configuration.Tank.EnableSheltron &&
             level >= PLDActions.Sheltron.MinLevel &&
             context.OathGauge >= 50 &&
@@ -282,7 +268,6 @@ public sealed class MitigationModule : IThemisModule
             }
         }
 
-        // Priority 2: Rampart
         if (level >= RoleActions.Rampart.MinLevel &&
             !context.HasActiveMitigation &&
             !context.StatusHelper.HasRampart(player))
@@ -310,7 +295,6 @@ public sealed class MitigationModule : IThemisModule
             }
         }
 
-        // Priority 3: Sentinel/Guardian (major CD)
         if (context.Configuration.Tank.EnableSentinel &&
             level >= PLDActions.Sentinel.MinLevel &&
             !context.StatusHelper.HasSentinel(player))
@@ -470,9 +454,7 @@ public sealed class MitigationModule : IThemisModule
         if (context.StatusHelper.HasSheltron(player)) return;
         if (context.HasHallowedGround) return;
 
-        // Two reasons to fire: (1) damage-reactive use via TankCooldownService, or (2) oath-overcap dump —
-        // in combat with the gauge at/over the configured threshold, spend it so passively-regenerated Oath
-        // isn't wasted and the physical-damage-reduction buff stays up at high uptime (RSR WhenToSheltron).
+        // Fires on incoming damage, or to dump Oath at the overcap threshold.
         var damageReactive = context.TankCooldownService.ShouldUseShortCooldown(
             hpPercent, context.OathGauge, context.Configuration.Tank.SheltronMinGauge);
         var overcapDump = context.Configuration.Tank.SheltronOathOvercapDump
@@ -484,8 +466,7 @@ public sealed class MitigationModule : IThemisModule
 
         var hp = hpPercent;
         var gauge = context.OathGauge;
-        // Overcap dumps are lower priority than damage-reactive use so they never steal a weave slot from a
-        // genuine mitigation need in the same window.
+        // A dump must not take a weave slot from damage-reactive mitigation.
         var priority = damageReactive ? 3 : 5;
         scheduler.PushOgcd(ThemisAbilities.Sheltron, player.GameObjectId, priority: priority,
             onDispatched: _ =>

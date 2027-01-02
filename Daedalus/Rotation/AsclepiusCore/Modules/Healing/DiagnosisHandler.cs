@@ -35,13 +35,11 @@ public sealed class DiagnosisHandler : IHealingHandler
         if (context.HealingCoordination.IsTargetReserved(target.EntityId, context.PartyCoordinationService)) return;
 
         var hpPercent = target.MaxHp > 0 ? (float)target.CurrentHp / target.MaxHp : 1f;
-        // HoT-aware threshold (RSR parity): relax when the target is already covered by a regen.
+        // Relax the threshold when the target is already covered by a regen.
         var diagnosisThreshold = AsclepiusStatusHelper.ApplyHotAwareness(config.DiagnosisThreshold, target);
         if (hpPercent > diagnosisThreshold) return;
 
-        // GCD-heal gating: with a co-healer covering the party, leave non-critical single-target
-        // healing to oGCDs (and the co-healer) and keep DPS uptime. Critical targets still get a
-        // GCD heal (the check below this only fires above the GCD-emergency threshold).
+        // With a co-healer, leave non-critical single-target healing to oGCDs and the co-healer.
         if (CoHealerAwarenessHelper.ShouldDeferGcdHeals(
                 context.Configuration.Healing.HealerRole,
                 config.RestrictGcdHealsWithCoHealer,
@@ -51,11 +49,8 @@ public sealed class DiagnosisHandler : IHealingHandler
             return;
         }
 
-        // Diagnosis is a damage-GCD fallback. Whenever a free, MP-restoring Addersgall oGCD
-        // (Druochole / Taurochole) can actually cover this target, defer to it: those heals are
-        // strictly better and preserve DPS uptime. Only hardcast Diagnosis once the target is
-        // critical (at/below the GCD-emergency threshold, where a weave is no longer a safe bet) or
-        // Addersgall is unavailable for this target.
+        // Defer to an Addersgall oGCD that can cover this target, unless the target is at or below the GCD-emergency
+        // threshold.
         if (hpPercent > context.Configuration.Healing.GcdEmergencyThreshold
             && OgcdWillCover(context, target, hpPercent))
         {
@@ -121,10 +116,8 @@ public sealed class DiagnosisHandler : IHealingHandler
     }
 
     /// <summary>
-    /// True when a free Addersgall oGCD heal (Druochole, or Taurochole for the tank) is enabled AND
-    /// has a spendable stack for this target. Mirrors SingleTargetOgcdHandler's spend rule: the
-    /// emergency reserve is bypassed only when the target is in the oGCD-emergency band, so we never
-    /// defer Diagnosis to an oGCD that will refuse to fire (which would leave the target unhealed).
+    /// True when Druochole (or Taurochole for the tank) is enabled and has a spendable stack for this target. Must match
+    /// SingleTargetOgcdHandler's spend rule, or Diagnosis defers to an oGCD that never fires.
     /// </summary>
     private static bool OgcdWillCover(IAsclepiusContext context, IBattleChara target, float hpPercent)
     {

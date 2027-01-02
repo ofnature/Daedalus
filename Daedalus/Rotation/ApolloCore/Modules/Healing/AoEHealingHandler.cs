@@ -13,15 +13,11 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.ApolloCore.Modules.Healing;
 
-/// <summary>
-/// Handles AoE healing (Medica, Cure III, etc.).
-/// </summary>
 public sealed class AoEHealingHandler : IHealingHandler
 {
     private const byte MedicaMinLevel = 10;
 
-    /// <summary>AoE-emergency priority: below Benediction (10), above Assize (15) and every
-    /// single-target heal — group recovery owns the queue when the whole party is critical.</summary>
+    /// <summary>After Benediction (10), ahead of Assize (15) and every single-target heal.</summary>
     private const int EmergencyPriority = 12;
 
     public HealingPriority Priority => HealingPriority.AoEHeal;
@@ -60,8 +56,7 @@ public sealed class AoEHealingHandler : IHealingHandler
         var hasEnoughSelfCenteredTargets = injuredCount >= effectiveMinTargets;
         var hasEnoughCureIIITargets = cureIIITargetCount >= effectiveMinTargets;
 
-        // AoE emergency ("everyone to 1 HP" recovery): count gates, co-healer deferral, the
-        // cross-healer reservation, and the Thin Air wait must not hold back group heals.
+        // An AoE emergency skips the count gates, co-healer deferral, cross-healer reservation and Thin Air wait.
         var emergency = AoEEmergencyHelper.IsAoEEmergency(context.PartyHelper, player, config.Healing);
 
         if (!emergency && !hasEnoughSelfCenteredTargets && !hasEnoughCureIIITargets)
@@ -79,9 +74,8 @@ public sealed class AoEHealingHandler : IHealingHandler
         if (action is null) { context.Debug.AoEStatus = "No AoE heal available"; return; }
         if (isMoving && action.CastTime > 0) { context.Debug.AoEStatus = "Moving"; return; }
 
-        // GCD-heal gating (RSR GCDHeal parity, role-aware): a Co healer leaves non-critical AoE GCD heals
-        // to the Main healer to keep DPS uptime. Never deferred when a raidwide is imminent or party
-        // average HP is critical; oGCD heals are unaffected.
+        // A co healer leaves non-critical AoE GCD heals to the main healer (as RSR GCDHeal),
+        // except before a raidwide or at critical average HP.
         if (!emergency
             && action.Category == ActionCategory.GCD
             && !raidwideImminent

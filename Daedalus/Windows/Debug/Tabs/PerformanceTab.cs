@@ -7,28 +7,22 @@ using Daedalus.Services.Debug;
 
 namespace Daedalus.Windows.Debug.Tabs;
 
-/// <summary>
-/// Performance tab: statistics, uptime, downtime tracking.
-/// </summary>
 public static class PerformanceTab
 {
     public static void Draw(DebugSnapshot snapshot, Configuration config)
     {
-        // Statistics Section
         if (IsSectionVisible(config, "Statistics"))
         {
             DrawStatistics(snapshot);
             ImGui.Spacing();
         }
 
-        // Downtime Tracking Section
         if (IsSectionVisible(config, "Downtime"))
         {
             DrawDowntimeTracking(snapshot);
             ImGui.Spacing();
         }
 
-        // Copy Button
         DrawCopyButton(snapshot);
     }
 
@@ -46,7 +40,6 @@ public static class PerformanceTab
             ImGui.TableSetupColumn("Col2", ImGuiTableColumnFlags.WidthStretch);
             ImGui.TableSetupColumn("Col3", ImGuiTableColumnFlags.WidthStretch);
 
-            // Row 1: Attempts, Success, Rate
             ImGui.TableNextRow();
 
             ImGui.TableNextColumn();
@@ -59,7 +52,6 @@ public static class PerformanceTab
             var rateColor = DebugColors.GetFFLogsColor(stats.SuccessRate);
             ImGui.TextColored(rateColor, Loc.TFormat(LocalizedStrings.Debug.RateFormat, "Rate: {0:F1}%", stats.SuccessRate));
 
-            // Row 2: GCD Uptime, Avg Gap, Top Failure
             ImGui.TableNextRow();
 
             ImGui.TableNextColumn();
@@ -78,7 +70,6 @@ public static class PerformanceTab
             ImGui.EndTable();
         }
 
-        // GCD Status Row
         var gcdColor = gcd.DebugGcdReady ? DebugColors.Failure : DebugColors.Success;
         ImGui.TextColored(gcdColor, gcd.DebugGcdReady
             ? Loc.T(LocalizedStrings.Debug.GcdReadyDowntimeLabel, "GCD: READY (downtime)")
@@ -109,14 +100,12 @@ public static class PerformanceTab
             ImGui.TableSetupColumn("Label", ImGuiTableColumnFlags.WidthFixed, 150);
             ImGui.TableSetupColumn("Value", ImGuiTableColumnFlags.WidthStretch);
 
-            // Event count
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.DowntimeEvents, "Downtime Events:"));
             ImGui.TableNextColumn();
             ImGui.TextColored(DebugColors.Warning, stats.DowntimeEventCount.ToString());
 
-            // Last occurrence
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.LastOccurrence, "Last Occurrence:"));
@@ -124,7 +113,6 @@ public static class PerformanceTab
             var ago = (DateTime.Now - stats.LastDowntimeTime).TotalSeconds;
             ImGui.Text(Loc.TFormat(LocalizedStrings.Debug.SecondsAgoFormat, "{0:F1}s ago", ago));
 
-            // Last reason
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.LastReason, "Last Reason:"));
@@ -150,7 +138,6 @@ public static class PerformanceTab
         sb.AppendLine($"Timestamp: {DateTime.Now:HH:mm:ss.fff}");
         sb.AppendLine();
 
-        // Statistics
         var stats = snapshot.Statistics;
         sb.AppendLine("--- Statistics ---");
         sb.AppendLine($"Total Attempts: {stats.TotalAttempts}");
@@ -161,7 +148,6 @@ public static class PerformanceTab
         sb.AppendLine($"Downtime Events: {stats.DowntimeEventCount}");
         sb.AppendLine();
 
-        // GCD State
         var gcd = snapshot.GcdState;
         sb.AppendLine("--- GCD State ---");
         sb.AppendLine($"State: {gcd.State}");
@@ -174,7 +160,6 @@ public static class PerformanceTab
         sb.AppendLine($"Last Action: {gcd.LastActionName}");
         sb.AppendLine();
 
-        // Rotation State
         var rotation = snapshot.Rotation;
         sb.AppendLine("--- Rotation State ---");
         sb.AppendLine($"Planning State: {rotation.PlanningState}");
@@ -183,7 +168,6 @@ public static class PerformanceTab
         sb.AppendLine($"Target Info: {rotation.TargetInfo}");
         sb.AppendLine();
 
-        // Healing State
         var healing = snapshot.Healing;
         sb.AppendLine("--- Healing State ---");
         sb.AppendLine($"AoE Status: {healing.AoEStatus}");
@@ -194,7 +178,6 @@ public static class PerformanceTab
         sb.AppendLine($"Pending Heals: {healing.PendingHeals.Count} ({healing.TotalPendingHealAmount} HP)");
         sb.AppendLine();
 
-        // Shadow HP
         if (healing.ShadowHpEntries.Count > 0)
         {
             sb.AppendLine("--- Shadow HP ---");

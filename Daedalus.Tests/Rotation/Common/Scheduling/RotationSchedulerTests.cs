@@ -24,12 +24,7 @@ public class RotationSchedulerTests
         return new RotationScheduler(actionService.Object, jobGauges.Object, config);
     }
 
-    /// <summary>
-    /// Applies GCD action-status gate defaults on custom mocks. Called at the end of
-    /// <see cref="Build"/> so individual tests can override with a later Setup.
-    /// Does not touch <see cref="IActionService.GetAdjustedActionId"/> — tests that
-    /// need non-identity mappings must set that up before dispatch.
-    /// </summary>
+    // Tests can override these with a later Setup. GetAdjustedActionId is left alone.
     private static void EnsureGcdActionStatusDefaults(Mock<IActionService> mock)
     {
         mock.Setup(x => x.CanExecuteActionId(It.IsAny<uint>())).Returns(true);
@@ -346,9 +341,7 @@ public class RotationSchedulerTests
     [Fact]
     public void Dispatch_OgcdOnCooldown_SkipsCandidateViaPreGate()
     {
-        // Non-charge oGCDs on their own cooldown are rejected by the pre-gate.
-        // GetCurrentCharges (via IsActionReady) correctly reflects oGCD own-CD state
-        // because oGCDs are on their own cooldown groups, separate from the global GCD.
+        // oGCDs have their own cooldown groups, so IsActionReady reflects their cooldown.
         var actionService = new Mock<IActionService>();
         actionService.Setup(x => x.IsActionReady(It.IsAny<uint>())).Returns(false);
         actionService.Setup(x => x.GetCooldownRemaining(It.IsAny<uint>())).Returns(3.2f);
@@ -367,11 +360,7 @@ public class RotationSchedulerTests
     [Fact]
     public void Dispatch_GcdOnOwnCooldown_SkipsViaDispatchRejected()
     {
-        // Non-charge GCDs bypass the pre-cooldown gate (because GetCurrentCharges returns
-        // 0 during the global GCD roll, which would falsely reject queue-window dispatches).
-        // A GCD that is actually on its own independent cooldown is rejected either by the
-        // action-manager pre-gate (ActionStatus) or at dispatch time when ExecuteGcd returns
-        // false (DispatchRejected).
+        // Non-charge GCDs skip the pre-cooldown gate: GetCurrentCharges reads 0 while the GCD rolls.
         var actionService = new Mock<IActionService>();
         actionService.Setup(x => x.IsActionReady(It.IsAny<uint>())).Returns(false);
         actionService.Setup(x => x.GetCooldownRemaining(It.IsAny<uint>())).Returns(3.2f);
@@ -393,12 +382,8 @@ public class RotationSchedulerTests
     [Fact]
     public void Dispatch_GcdInQueueWindow_DispatchesEvenWhenIsActionReadyFalse()
     {
-        // Regression test for the scheduler queue-window bug: during the ~0.5s queue window
-        // the global GCD (group 57) is still rolling, which makes GetCurrentCharges (and
-        // thus IsActionReady) return 0 for plain GCDs. A pre-cooldown gate using IsActionReady
-        // would incorrectly reject these dispatches even though UseAction would accept them
-        // and queue the action for rollover. The action-status gate is also skipped during
-        // the queue window (GetActionStatus returns 583); ExecuteGcd gets to decide.
+        // In the ~0.5s queue window the GCD (group 57) still rolls, so IsActionReady reads 0 and
+        // GetActionStatus returns 583, yet UseAction would queue the action.
         var actionService = new Mock<IActionService>();
         actionService.Setup(x => x.IsActionReady(It.IsAny<uint>())).Returns(false); // global GCD rolling
         actionService.Setup(x => x.ExecuteGcd(It.IsAny<ActionDefinition>(), It.IsAny<ulong>())).Returns(true); // UseAction accepts queue-window
@@ -701,15 +686,13 @@ public class RotationSchedulerTests
         var result = scheduler.DispatchOgcd(ctx);
 
         Assert.False(result.Dispatched);
-        // DispatchRejected is now described more specifically (out of range / game status / LoS-facing).
         Assert.Contains(result.GateFailReasons, r => r.Contains("rejected"));
     }
 
     [Fact]
     public void DispatchOgcd_GroundTargetedSkipsTargetIdGate()
     {
-        // Ground-targeted candidates have TargetId=0 by design — the target gate
-        // (which validates the target exists in ObjectTable) should not block them.
+        // Ground-targeted candidates have TargetId 0.
         var actionService = new Mock<IActionService>();
         actionService.Setup(x => x.IsActionReady(It.IsAny<uint>())).Returns(true);
         actionService.Setup(x => x.ExecuteGroundTargetedOgcd(
@@ -718,7 +701,6 @@ public class RotationSchedulerTests
 
         var scheduler = Build(actionService);
         var behavior = TestBehaviors.InstantOgcd(actionId: 7004);
-        // Context has ObjectTable; ground-target candidate's TargetId = 0 should bypass it.
         var ctx = CreateContextWithPlayerLevelAndTarget(level: 80, targetId: 0, targetExists: false);
 
         scheduler.PushGroundTargetedOgcd(behavior, new System.Numerics.Vector3(1f, 0f, 1f), priority: 1);
@@ -863,13 +845,10 @@ public class RotationSchedulerTests
     [Fact]
     public void Dispatch_GcdRefusedForFacing_ReportsRealStatusCodeNotGuess()
     {
-        // Regression: when UseAction refuses a dispatch for a target-dependent reason (facing/range/LoS),
-        // the reject reason must come from GetActionStatus queried WITH the target (real code 566 ->
-        // "not facing target"), not the generic "los/facing/moving?" guess from the target-less query.
+        // The reject reason comes from GetActionStatus queried with the target (566 = not facing target).
         var actionService = new Mock<IActionService>();
         actionService.Setup(x => x.GetAdjustedActionId(It.IsAny<uint>())).Returns((uint id) => id);
         actionService.Setup(x => x.ExecuteGcd(It.IsAny<ActionDefinition>(), It.IsAny<ulong>())).Returns(false);
-        // Target-less query returns 0 (the old guess path); target-aware query returns the real code.
         actionService.Setup(x => x.GetActionStatusCode(It.IsAny<uint>())).Returns(0u);
         actionService.Setup(x => x.GetActionStatusCode(It.IsAny<uint>(), It.IsAny<ulong>())).Returns(566u);
         var scheduler = Build(actionService);
@@ -893,10 +872,6 @@ public class RotationSchedulerTests
         Assert.False(result.Dispatched);
         Assert.Contains(result.GateFailReasons, r => r.Contains("not facing"));
     }
-
-    // ── range gate (field 2026-07-28: SAM at range toasted "Target is not in range."
-    //    every cycle — the melee combo submitted, the game refused, THEN Enpi won the
-    //    fall-through; the gate fails clearly-out-of-range candidates without asking) ──
 
     private static IRotationContext CreateContextWithPositionedTarget(
         ulong targetId, float targetDistance, float targetHitbox = 0f, float playerHitbox = 0f)
@@ -959,7 +934,6 @@ public class RotationSchedulerTests
         Assert.True(result.Dispatched);
         Assert.Equal(9402u, result.Winner!.Action.ActionId);
         Assert.Contains(result.GateFailReasons, r => r.Contains("OutOfRange"));
-        // The melee candidate must never reach the game — that's what makes the toast.
         actionService.Verify(
             x => x.ExecuteGcd(It.Is<ActionDefinition>(a => a.ActionId == 9401), It.IsAny<ulong>()),
             Times.Never);
@@ -968,7 +942,7 @@ public class RotationSchedulerTests
     [Fact]
     public void Dispatch_HitboxesExtendMeleeReach_Submits()
     {
-        // 5.4y center-to-center, but 2.0y target hitbox + 0.5y player hitbox → 2.9y effective ≤ 3.5y.
+        // 5.4y centre to centre minus 2.0y and 0.5y hitboxes is 2.9y, within 3.5y.
         var actionService = ExecutingActionService();
         var scheduler = Build(actionService);
         const ulong targetId = 4002UL;
@@ -983,7 +957,7 @@ public class RotationSchedulerTests
     [Fact]
     public void Dispatch_JustBeyondQueueFlex_Fails()
     {
-        // 3.6y effective vs Range 3 + 0.5 flex — past the queue-window tolerance.
+        // 3.6y effective against range 3 plus 0.5 flex.
         var actionService = ExecutingActionService();
         var scheduler = Build(actionService);
         const ulong targetId = 4003UL;
@@ -1000,7 +974,7 @@ public class RotationSchedulerTests
     [Fact]
     public void Dispatch_RangeZero_NeverRangeGated()
     {
-        // Range 0 = self/PBAoE or no sheet range data — distance must not gate it.
+        // Range 0 means self, PBAoE or no sheet range data.
         var actionService = ExecutingActionService();
         var scheduler = Build(actionService);
         const ulong targetId = 4004UL;
@@ -1011,9 +985,6 @@ public class RotationSchedulerTests
 
         Assert.True(scheduler.DispatchGcd(ctx).Dispatched);
     }
-
-    // ── full-gauge spender repeat gate (field 2026-07-28: Midare Setsugekka re-pushed while
-    //    the Sen read was stale, queue-accepted, dropped at fire with "Cannot use yet." ×5) ──
 
     [Fact]
     public void Dispatch_BlockImmediateRepeat_RefusesWhenSameActionJustFired()
@@ -1047,7 +1018,7 @@ public class RotationSchedulerTests
     [Fact]
     public void Dispatch_UnflaggedGcd_MayRepeatImmediately()
     {
-        // Glare→Glare / IR Fell Cleave ×3 / SMN Rites: immediate repeats stay legal by default.
+        // Glare, Fell Cleave under Inner Release and SMN Rites repeat legitimately.
         var actionService = ExecutingActionService();
         actionService.Setup(x => x.WasLastGcd(9503u)).Returns(true);
         var scheduler = Build(actionService);
@@ -1060,7 +1031,7 @@ public class RotationSchedulerTests
     [Fact]
     public void Dispatch_DeadTarget_FailsWithoutSubmit()
     {
-        // Dead mobs linger in the object table; submitting at one toasts "Invalid target."
+        // Dead mobs linger in the object table.
         var actionService = ExecutingActionService();
         var scheduler = Build(actionService);
         const ulong targetId = 4005UL;

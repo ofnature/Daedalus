@@ -4,12 +4,9 @@ using System.Numerics;
 namespace Daedalus.Services.Positional.Navigation;
 
 /// <summary>
-/// Decorator over <see cref="IVNavService"/> that owns the Daedalus↔BossMod movement cadence.
-/// Yield rule: BMR danger (zones live, BMR steering, or damage inside the yield window) stops any
-/// Daedalus-owned path and denies submissions until the danger clears plus a re-grab cooldown.
-/// Churn rules: minimum re-path interval, path commitment window, and minimum destination delta apply
-/// everywhere (BMR present or not). <c>Stop()</c> is never gated — telegraph aborts must always land —
-/// and foreign paths (AutoDuty, manual /vnav) are never stopped, only paths this arbiter granted.
+/// Decorator over <see cref="IVNavService"/> that yields to BossMod: BMR steering or imminent danger stops
+/// our own path and denies submissions until calm plus a regrab cooldown. Churn rules apply with or without BMR.
+/// <c>Stop()</c> is never gated, and foreign paths (AutoDuty, manual /vnav) are never stopped.
 /// </summary>
 public sealed class MovementArbiter : IMovementArbiter
 {
@@ -34,9 +31,8 @@ public sealed class MovementArbiter : IMovementArbiter
     private bool _weIssuedActivePath;
     private MovementIntent _lastGrantIntent = MovementIntent.MaxMelee;
 
-    // Adaptive regrab: staggered multi-effect mechanics have calm gaps longer than the base cooldown, so a
-    // fixed cooldown regrabs mid-sequence and freezes BMR's next dodge (BMR defers to vNav). Each grant
-    // that danger interrupts doubles the cooldown, capped; sustained calm resets it.
+    // Staggered mechanics have calm gaps longer than the base cooldown, and a regrab mid-sequence freezes BMR's
+    // next dodge (BMR defers to vNav). Each grant danger interrupts doubles it, capped; sustained calm resets it.
     private float _regrabCooldownSeconds = PositionalMovementConstants.BmrRegrabCooldownSeconds;
 
     public MovementArbiter(
@@ -57,7 +53,6 @@ public sealed class MovementArbiter : IMovementArbiter
 
     public bool IsExternalMovementActive { get; private set; }
 
-    // --- IVNavService pass-through reads ---
     public bool IsAvailable => _inner.IsAvailable;
     public bool IsNavReady => _inner.IsNavReady;
     public bool IsPathRunning => _inner.IsPathRunning;
@@ -69,7 +64,7 @@ public sealed class MovementArbiter : IMovementArbiter
     {
         var now = _utcNow();
 
-        // Ownership latch decay: once the granted path fully finishes, the next running path is foreign.
+        // Once the granted path finishes, the next running path is foreign.
         if (_weIssuedActivePath && !_inner.IsPathRunning && !_inner.IsPathfindInProgress)
             _weIssuedActivePath = false;
 
@@ -79,31 +74,23 @@ public sealed class MovementArbiter : IMovementArbiter
         var nextDamageIn = yieldActive ? _bossMod.NextDamageInSeconds : float.MaxValue;
         var forbiddenIn = yieldActive ? _bossMod.ForbiddenZoneActivationInSeconds : float.MaxValue;
 
-        // Sticky steering: the raw IsNavigating signal flickers per-frame while BMR micro-adjusts follow
-        // distance (field-logged onset→clear cycles within 300ms). Debounced over a window instead:
-        // BMR seen steering recently = BMR owns movement, don't touch the wheel at all.
+        // Raw IsNavigating flickers within ~300ms while BMR adjusts follow distance, so it is debounced.
         if (navigating)
             _lastNavigatingUtc = now;
         var bmrSteering = navigating
             || (_lastNavigatingUtc > DateTime.MinValue
                 && (now - _lastNavigatingUtc).TotalSeconds < PositionalMovementConstants.BmrSteeringStickySeconds);
 
-        // NOTE: deliberately NOT "ForbiddenZonesCount > 0" — zones appear at cast START, 5-7s before
-        // activation on trash, and yielding for whole casts parked melee out of range for most of a pull
-        // (field log 2026-07-05). Activation-imminent + steering covers the actual dodge window; the
-        // destination safety checks in PositionalMovementService already refuse pathing INTO a live zone.
-        // Real danger (zone/damage imminent) is tracked separately from steering: positional arcs may run
-        // while BMR merely steers, but never through real danger.
+        // Not ForbiddenZonesCount > 0: zones appear at cast start, 5-7s before activation on trash.
+        // Real danger is kept apart from steering because positional arcs may run while BMR merely steers.
         _realDangerThisFrame = yieldActive
             && (nextDamageIn <= PositionalMovementConstants.BmrYieldWindowSeconds
                 || forbiddenIn <= PositionalMovementConstants.BmrYieldWindowSeconds);
         _dangerThisFrame = bmrSteering || _realDangerThisFrame;
         _zonesThisFrame = zones;
 
-        // Danger onset right after we granted a path = we regrabbed inside a multi-effect sequence and froze
-        // BMR's next dodge. Back off harder before the next grab. Keyed on the RAW signals (BMR actually
-        // steering, or zone/damage imminent): a walk-in may now be granted inside the sticky window, where the
-        // sticky-inclusive danger has no new onset. Once per grant, so a flickering re-steer escalates once.
+        // Danger onset right after a grant means we regrabbed mid-sequence. Keyed on the raw signals, since a
+        // walk-in may be granted inside the sticky window; escalates once per grant.
         var rawDanger = navigating || _realDangerThisFrame;
         if (rawDanger && !_rawDangerLastFrame && !_escalatedSinceGrant
             && _lastQueuedUtc > DateTime.MinValue
@@ -127,14 +114,9 @@ public sealed class MovementArbiter : IMovementArbiter
             if (_realDangerThisFrame)
                 _lastRealDangerUtc = now;
 
-            // Cede the input pipeline: BMR skips its own steering while a vNav path runs, so a
-            // Daedalus-owned path must stop for the dodge to happen at all. Exception: an arc-intent
-            // path during steering-only danger WITH NO ZONES — the ~0.4s hop is the point of the
-            // carve-out and BMR isn't dodging anything. Steering with forbidden zones live IS a
-            // dodge in progress (field report 2026-07-26: a NIN arc path fought the dodge — the
-            // toon got 75% out of the AoE, stuttered against the vNav pull-back, and ate it), and
-            // real danger still aborts instantly. A walk-in stops the moment BMR steers again; it was only
-            // granted once BMR had been quiet past the settle, so the sticky alone doesn't stop it.
+            // BMR skips its own steering while a vNav path runs, so our path must stop for a dodge. An arc path
+            // survives steering with no zones live; steering with zones live is a dodge. A walk-in stops on raw
+            // steering only, since it was granted after the settle.
             if (_weIssuedActivePath && _inner.IsPathRunning
                 && (_realDangerThisFrame
                     || (_lastGrantIntent == MovementIntent.MaxMelee ? navigating : bmrSteering && zones > 0)))
@@ -148,7 +130,6 @@ public sealed class MovementArbiter : IMovementArbiter
             if (_dangerLastFrame)
                 LogNav($"danger cleared — regrab in {_regrabCooldownSeconds:0.00}s");
 
-            // Sustained calm: the mechanic sequence is over, drop back to the base cooldown.
             if (_regrabCooldownSeconds > PositionalMovementConstants.BmrRegrabCooldownSeconds
                 && _lastDangerUtc > DateTime.MinValue
                 && (now - _lastDangerUtc).TotalSeconds >= PositionalMovementConstants.BmrRegrabResetCalmSeconds)
@@ -160,12 +141,8 @@ public sealed class MovementArbiter : IMovementArbiter
 
         _dangerLastFrame = _dangerThisFrame;
 
-        // Cast-hold signal: BMR has a nav target, bridged over the raw signal's ~300ms per-frame
-        // flicker by a SHORT sticky (a Midare queued in a false-flicker frame mid-dodge got dropped
-        // with "Cannot use yet." — field 2026-07-28, Treno), or a forbidden-zone activation inside
-        // the yield window (the dodge is about to start even though steering hasn't — same field
-        // log, zone-in 1.5s). Deliberately NOT NextDamageIn — that also fires on raidwides nobody
-        // dodges, and holding every hard-cast before each raidwide is a straight DPS regression.
+        // Cast-hold signal: nav target with a short sticky over the flicker, or a zone activating inside the
+        // yield window. Not NextDamageIn, which also fires on raidwides nobody dodges.
         IsExternalMovementActive = navigating
             || (_lastNavigatingUtc > DateTime.MinValue
                 && (now - _lastNavigatingUtc).TotalSeconds < PositionalMovementConstants.BmrCastHoldStickySeconds)
@@ -226,11 +203,7 @@ public sealed class MovementArbiter : IMovementArbiter
 
         if (_dangerThisFrame)
         {
-            // Arc carve-out: steering-only danger doesn't block a positional hop (BMR keeps range,
-            // Daedalus owns the angle) — but ONLY while no forbidden zones exist. Steering with
-            // zones live is a dodge in progress, and an arc path fights it head-on (field report
-            // 2026-07-26: NIN 75% out of an AoE, stuttering, ate it). Real zone/damage danger
-            // blocks everything.
+            // Steering-only danger allows a positional hop, but only while no forbidden zones exist.
             if (intent != MovementIntent.PositionalArc || _zonesThisFrame > 0)
                 return _steeringThisFrame
                     ? MovementSuppression.BmrNavigating
@@ -240,8 +213,7 @@ public sealed class MovementArbiter : IMovementArbiter
                 return MovementSuppression.BmrDanger;
         }
 
-        // Regrab: arcs reference the REAL-danger clock — steering refreshes _lastDangerUtc every frame,
-        // which would otherwise permanently cooldown-block arcs whenever BMR AI is active.
+        // Arcs use the real-danger clock: steering refreshes _lastDangerUtc every frame while BMR AI is on.
         if (_bossMod.IsAvailable && _yieldEnabled()
             && _lastRealDangerUtc > DateTime.MinValue
             && (now - _lastRealDangerUtc).TotalSeconds < _regrabCooldownSeconds)
@@ -251,10 +223,8 @@ public sealed class MovementArbiter : IMovementArbiter
     }
 
     /// <summary>
-    /// The yield for a max-melee walk-in: never through real danger, and not until BMR's raw nav signal has
-    /// been quiet for <see cref="PositionalMovementConstants.BmrWalkInSettleSeconds"/> (or the escalated
-    /// regrab cooldown) — the sticky window itself doesn't hold it, since a BMR following nobody never walks
-    /// the player back in. Then the regrab cooldown off the real-danger clock.
+    /// Walk-ins wait until BMR's raw nav signal has been quiet for the settle time (or the escalated regrab
+    /// cooldown), then the regrab cooldown on the real-danger clock.
     /// </summary>
     private MovementSuppression? WalkInGate(DateTime now)
     {
@@ -275,7 +245,6 @@ public sealed class MovementArbiter : IMovementArbiter
         return null;
     }
 
-    /// <summary>The churn rules, BMR present or not.</summary>
     private MovementSuppression? Churn(Vector3 destination, DateTime now)
     {
         if (_lastQueuedUtc > DateTime.MinValue
@@ -287,11 +256,8 @@ public sealed class MovementArbiter : IMovementArbiter
             && (now - _lastQueuedUtc).TotalSeconds < PositionalMovementConstants.PathCommitmentSeconds)
             return MovementSuppression.PathCommitment;
 
-        // Destination memory: the delta rule also applies for a short window AFTER a path completes.
-        // Short hops finish inside the repath interval, which used to clear ownership and let max-melee
-        // maintenance machine-gun near-identical destinations at ~3Hz while chasing a drifting pack
-        // (field log: "granted ×14/×18/×22"). Real corrections (mob fleeing) accumulate >0.75y quickly
-        // because _lastDestination only advances on grants.
+        // The delta rule also holds for a short window after a path completes, since short hops finish inside
+        // the repath interval. _lastDestination advances only on grants, so real corrections still accumulate.
         var deltaWindowActive = ownedPathActive
             || (_lastQueuedUtc > DateTime.MinValue
                 && (now - _lastQueuedUtc).TotalSeconds < PositionalMovementConstants.DestinationMemorySeconds);

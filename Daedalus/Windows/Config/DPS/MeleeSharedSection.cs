@@ -6,9 +6,6 @@ using Daedalus.Localization;
 
 namespace Daedalus.Windows.Config.DPS;
 
-/// <summary>
-/// Renders settings that apply to all melee DPS jobs (DRG/MNK/NIN/SAM/RPR/VPR).
-/// </summary>
 public sealed class MeleeSharedSection
 {
     private readonly Configuration config;

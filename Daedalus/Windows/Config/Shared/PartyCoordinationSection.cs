@@ -5,9 +5,6 @@ using Daedalus.Localization;
 
 namespace Daedalus.Windows.Config.Shared;
 
-/// <summary>
-/// Renders the Party Coordination settings section.
-/// </summary>
 public sealed class PartyCoordinationSection
 {
     private readonly Configuration config;
@@ -41,10 +38,7 @@ public sealed class PartyCoordinationSection
         DrawConnectionSection();
     }
 
-    /// <summary>
-    /// Live LAN status for the settings UI. Set by Plugin after the coordinator is constructed;
-    /// static because this section is built inside ConfigWindow before the LAN stack exists.
-    /// </summary>
+    /// <summary>Live LAN status, set by Plugin once the coordinator exists (this section is built before it).</summary>
     public static Func<(string Status, string Detail)>? LanStatusSource;
 
     private void DrawLanSection()

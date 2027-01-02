@@ -11,9 +11,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.IrisCore.Modules;
 
-/// <summary>
-/// Portrait dispatch from the gauge flags (see IrisPortraitFlagsTests for the bit decoding).
-/// </summary>
 public class BuffModulePortraitTests
 {
     [Fact]

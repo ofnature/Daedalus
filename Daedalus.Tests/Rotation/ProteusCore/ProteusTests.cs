@@ -16,15 +16,9 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.ProteusCore;
 
-/// <summary>
-/// Blue Mage (Proteus) v1: role→archetype mapping, spellbook data integrity, and role-driven
-/// module behavior (Mighty Guard stance, role fillers).
-/// </summary>
-[Collection("BluStaticState")] // BluMimicryCommand is static — serialize with the wave-2 suite
+[Collection("BluStaticState")] // BluMimicryCommand is static, so serialize with the wave-2 suite
 public class ProteusTests
 {
-    // ── Mimicry role mapping ────────────────────────────────────────────────
-
     [Theory]
     [InlineData(JobRegistry.Paladin, BluRole.Tank, true)]
     [InlineData(JobRegistry.WhiteMage, BluRole.Healer, true)]
@@ -36,8 +30,6 @@ public class ProteusTests
     {
         Assert.Equal(expected, MimicryScanHelper.MatchesRole(jobId, role));
     }
-
-    // ── Spellbook data integrity ────────────────────────────────────────────
 
     [Fact]
     public void Spellbook_Has124UniqueSpells()
@@ -51,8 +43,7 @@ public class ProteusTests
     [Fact]
     public void Spellbook_SourceKinds_MatchGameSheets()
     {
-        // Pulled from AozActionTransient 2026-07-02: 1 unlock spell, 13 Whalaqee Totem quest
-        // rewards, and the rest split between duties and open world.
+        // From AozActionTransient: 1 unlock spell, 13 Whalaqee Totem quest rewards, the rest duties and open world.
         Assert.Equal(1, BLUSpellbook.All.Count(e => e.Source == BLUSpellSource.JobUnlock));
         Assert.Equal(13, BLUSpellbook.All.Count(e => e.Source == BLUSpellSource.WhalaqeeTotem));
         Assert.Equal(124, BLUSpellbook.All.Count(e =>
@@ -63,7 +54,7 @@ public class ProteusTests
     [Fact]
     public void Spellbook_KitIdsAgree_WithActionDefinitions()
     {
-        // The rotation kit's ids must match the sheet-generated spellbook (one source of truth).
+        // The rotation kit's ids must match the sheet-generated spellbook.
         var byName = BLUSpellbook.All.ToDictionary(e => e.Name, e => e.ActionId);
         Assert.Equal(byName["Sonic Boom"], BLUActions.SonicBoom.ActionId);
         Assert.Equal(byName["Mighty Guard"], BLUActions.MightyGuard.ActionId);
@@ -72,8 +63,6 @@ public class ProteusTests
         Assert.Equal(byName["Aetheric Mimicry"], BLUActions.AethericMimicry.ActionId);
         Assert.Equal(byName["Goblin Punch"], BLUActions.GoblinPunch.ActionId);
     }
-
-    // ── Role-driven module behavior ─────────────────────────────────────────
 
     [Fact]
     public void BuffModule_TankRole_PushesMightyGuard_WhenStanceMissing()
@@ -86,7 +75,7 @@ public class ProteusTests
     [Fact]
     public void BuffModule_DpsRole_DropsMightyGuard_WhenStanceStuckOn()
     {
-        // Mighty Guard is -40% damage dealt: leaving tank role must toggle it OFF.
+        // Mighty Guard cuts damage dealt by 40%, so leaving the tank role toggles it off.
         var (context, scheduler) = Harness(role: BluRole.Dps, hasMightyGuard: true);
         new BuffModule().CollectCandidates(context, scheduler, isMoving: false);
         Assert.Contains(scheduler.InspectGcdQueue(), c => c.Behavior == ProteusAbilities.MightyGuard);
@@ -129,13 +118,10 @@ public class ProteusTests
         Assert.Empty(scheduler.InspectGcdQueue());
     }
 
-    // ── Learned/slotted gates (unslotted spells must not be pushed at all) ──
-
     [Fact]
     public void BuffModule_MimicryNotSlotted_NoPush_NoBlacklistChurn()
     {
-        // Without the gate, an unslotted Mimicry never lands, the grace window expires, and the
-        // scan blacklists the innocent target — cycling through every valid ally.
+        // An unslotted Mimicry never lands, so its grace window would blacklist a valid target.
         var (context, scheduler) = Harness(role: BluRole.Tank, hasMightyGuard: true);
         Mock.Get(context).Setup(x => x.HasCorrectMimicry).Returns(false);
         Mock.Get(context).Setup(x => x.IsSpellUsable(BLUActions.AethericMimicry.ActionId)).Returns(false);
@@ -149,9 +135,7 @@ public class ProteusTests
     [Fact]
     public void BuffModule_NeverCastsMimicryInsideDuty()
     {
-        // Jobs are locked once inside an instance — mimicry must be grabbed BEFORE queuing. The
-        // test harness reads as in-duty (Condition service unavailable → IsInInstancedDuty()==true),
-        // so a missing mimicry must produce the "grab it before queuing" report, never a cast.
+        // Mimicry cannot be taken inside an instance. With no Condition service the harness reads as in-duty.
         var (context, scheduler) = Harness(role: BluRole.Tank, hasMightyGuard: true);
         Mock.Get(context).Setup(x => x.HasCorrectMimicry).Returns(false);
 
@@ -176,7 +160,7 @@ public class ProteusTests
     public void HealingModule_WhiteWindNotSlotted_NoPush()
     {
         var (context, scheduler) = Harness(role: BluRole.Healer, hasMightyGuard: false);
-        Mock.Get(context).Setup(x => x.PartyHealthMetrics).Returns((0.5f, 0.4f, 3)); // party hurting
+        Mock.Get(context).Setup(x => x.PartyHealthMetrics).Returns((0.5f, 0.4f, 3));
         Mock.Get(context).Setup(x => x.IsSpellUsable(BLUActions.WhiteWind.ActionId)).Returns(false);
 
         new HealingModule().CollectCandidates(context, scheduler, isMoving: false);
@@ -188,7 +172,6 @@ public class ProteusTests
     [Fact]
     public void HealingModule_WhiteWindSlotted_PushesOnHurtParty()
     {
-        // Control for the gate test: same hurt party, spell usable → the heal IS pushed.
         var (context, scheduler) = Harness(role: BluRole.Healer, hasMightyGuard: false);
         Mock.Get(context).Setup(x => x.PartyHealthMetrics).Returns((0.5f, 0.4f, 3));
 
@@ -212,7 +195,7 @@ public class ProteusTests
     [Fact]
     public void MitigationModule_HoldsDiamondbackWhileMoving()
     {
-        // 2.0s hardcast: casting while moving start-cancel loops at exactly the panic moment.
+        // Diamondback is a 2s cast.
         var (context, scheduler) = Harness(role: BluRole.Tank, hasMightyGuard: true);
 
         new MitigationModule().CollectCandidates(context, scheduler, isMoving: true);
@@ -220,8 +203,6 @@ public class ProteusTests
         Assert.DoesNotContain(scheduler.InspectGcdQueue(), c => c.Behavior == ProteusAbilities.Diamondback);
         Assert.Equal("Diamondback (waiting: moving)", context.Debug.MitigationState);
     }
-
-    // ── Harness ─────────────────────────────────────────────────────────────
 
     private static (IProteusContext context, Daedalus.Rotation.Common.Scheduling.RotationScheduler scheduler)
         Harness(BluRole role, bool hasMightyGuard, bool hasDiamondback = false)
@@ -261,15 +242,13 @@ public class ProteusTests
         mock.Setup(x => x.Role).Returns(role);
         mock.Setup(x => x.HasMightyGuard).Returns(hasMightyGuard);
         mock.Setup(x => x.HasDiamondback).Returns(hasDiamondback);
-        mock.Setup(x => x.HasCorrectMimicry).Returns(true); // mimicry not under test here
-        // Learned+slotted availability: everything usable (loadout gating has its own tests)
+        mock.Setup(x => x.HasCorrectMimicry).Returns(true);
         mock.Setup(x => x.IsSpellUsable(It.IsAny<uint>())).Returns(true);
         mock.Setup(x => x.CurrentMp).Returns(10000);
         mock.Setup(x => x.PartyHealthMetrics).Returns((1f, 1f, 0));
         mock.Setup(x => x.Debug).Returns(new ProteusDebugState());
         mock.Setup(x => x.TrainingService).Returns((Daedalus.Services.Training.ITrainingService?)null);
 
-        // Loadout wave 2 dependencies: solo party, real party helper over empty mocks, no debuffs.
         var objectTable = MockBuilders.CreateMockObjectTable();
         var partyList = MockBuilders.CreateMockPartyList(length: 0);
         mock.Setup(x => x.PartyList).Returns(partyList.Object);

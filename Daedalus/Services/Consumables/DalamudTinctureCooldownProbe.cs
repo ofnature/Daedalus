@@ -4,12 +4,8 @@ using Daedalus.Data;
 namespace Daedalus.Services.Consumables;
 
 /// <summary>
-/// Production implementation of <see cref="ITinctureCooldownProbe"/>.
-///
-/// Tinctures share a 270s recast group. We probe via any tincture's item ID using
-/// <c>ActionManager.GetRecastTime / GetRecastTimeElapsed(ActionType.Item, id)</c>;
-/// the result reflects the shared cooldown regardless of which tincture was last used.
-/// Pattern adapted from RotationSolverReborn's <c>BaseItem.ItemCooldown</c>.
+/// Tinctures share a 270s recast group, so any tincture's item id reads the shared cooldown.
+/// Adapted from RotationSolverReborn's <c>BaseItem.ItemCooldown</c>.
 /// </summary>
 public sealed class DalamudTinctureCooldownProbe : ITinctureCooldownProbe
 {

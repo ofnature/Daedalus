@@ -6,21 +6,16 @@ using LuminaItem = Lumina.Excel.Sheets.Item;
 
 namespace Daedalus.Services.Stats;
 
-/// <summary>
-/// Reads player combat stats from game memory.
-/// Uses FFXIVClientStructs to access PlayerState.
-/// </summary>
 public sealed class PlayerStatsService : IPlayerStatsService
 {
     private readonly IPluginLog log;
     private readonly IDataManager dataManager;
     private readonly IErrorMetricsService? errorMetrics;
 
-    // BaseParam IDs from the game's BaseParam Excel sheet
-    // These are used as indices into the Attributes array
+    // BaseParam sheet row ids, used as indices into PlayerState.Attributes.
     private const int AttributeMind = 5;
-    private const int AttributePhysicalDamage = 12;  // Computed physical weapon damage
-    private const int AttributeMagicDamage = 13;     // Computed magic weapon damage
+    private const int AttributePhysicalDamage = 12;
+    private const int AttributeMagicDamage = 13;
     private const int AttributeDetermination = 44;
 
     public PlayerStatsService(IPluginLog log, IDataManager dataManager, IErrorMetricsService? errorMetrics = null)
@@ -30,9 +25,6 @@ public sealed class PlayerStatsService : IPlayerStatsService
         this.errorMetrics = errorMetrics;
     }
 
-    /// <summary>
-    /// Gets the player's current Mind stat.
-    /// </summary>
     public int GetMind()
     {
         var mind = SafeGameAccess.GetPlayerAttribute(AttributeMind, errorMetrics);
@@ -43,9 +35,6 @@ public sealed class PlayerStatsService : IPlayerStatsService
         return mind;
     }
 
-    /// <summary>
-    /// Gets the player's current Determination stat.
-    /// </summary>
     public int GetDetermination()
     {
         var det = SafeGameAccess.GetPlayerAttribute(AttributeDetermination, errorMetrics);
@@ -56,26 +45,18 @@ public sealed class PlayerStatsService : IPlayerStatsService
         return det;
     }
 
-    /// <summary>
-    /// Gets the player's weapon magic damage.
-    /// Reads from PlayerState.Attributes[13] (Magic Damage) which is the synced value.
-    /// Falls back to level-based estimation if not available.
-    /// </summary>
+    /// <summary>Synced magic damage (BaseParam 13); falls back to a level estimate.</summary>
     public int GetWeaponDamage(int level)
     {
         var magicDamage = SafeGameAccess.GetPlayerAttribute(AttributeMagicDamage, errorMetrics);
         if (magicDamage > 0)
             return magicDamage;
 
-        // Fall back to estimation
         errorMetrics?.RecordError("PlayerStatsService", "Magic damage unavailable, using estimation");
         return EstimateWeaponDamage(level);
     }
 
-    /// <summary>
-    /// Weapon damage estimation based on level.
-    /// Values tuned slightly lower to account for level sync scaling.
-    /// </summary>
+    // Level estimates, set slightly low to allow for level sync scaling.
     private static int EstimateWeaponDamage(int level)
     {
         return level switch
@@ -94,19 +75,11 @@ public sealed class PlayerStatsService : IPlayerStatsService
         };
     }
 
-    /// <summary>
-    /// Gets all relevant stats for healing calculations.
-    /// </summary>
-    /// <param name="level">Player's current level (for weapon damage estimation).</param>
     public (int Mind, int Determination, int WeaponDamage) GetHealingStats(int level)
     {
         return (GetMind(), GetDetermination(), GetWeaponDamage(level));
     }
 
-    /// <summary>
-    /// Debug: Get raw attribute values to verify reading works.
-    /// Shows computed magic damage from PlayerState if available.
-    /// </summary>
     public unsafe string GetDebugInfo(int level)
     {
         var playerState = SafeGameAccess.GetPlayerState(errorMetrics);
@@ -120,12 +93,10 @@ public sealed class PlayerStatsService : IPlayerStatsService
             var computedMagDmg = SafeGameAccess.GetPlayerAttribute(AttributeMagicDamage, errorMetrics);
             var estimatedWd = EstimateWeaponDamage(level);
 
-            // Show computed magic damage from PlayerState (this should be synced!)
             var wdInfo = computedMagDmg > 0
                 ? $"WD:{computedMagDmg}"
                 : $"WD:{estimatedWd}";
 
-            // Show calibration factor
             var factor = HealingCalculator.GetCorrectionFactor();
             return $"MND:{mind} DET:{det} {wdInfo} Cal:{factor:F2} (Lv{level})";
         }
@@ -136,10 +107,7 @@ public sealed class PlayerStatsService : IPlayerStatsService
         }
     }
 
-    /// <summary>
-    /// Gets the actual weapon damage from equipped item (unsync'd).
-    /// Used for debug display only.
-    /// </summary>
+    /// <summary>Unsynced weapon damage of the equipped main hand, for debug display.</summary>
     private unsafe int GetActualItemWeaponDamage()
     {
         var inventoryManager = SafeGameAccess.GetInventoryManager(errorMetrics);

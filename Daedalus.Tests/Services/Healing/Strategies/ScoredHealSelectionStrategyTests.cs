@@ -11,11 +11,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Healing.Strategies;
 
-/// <summary>
-/// Tests for ScoredHealSelectionStrategy.
-/// Verifies the strategy name and basic structure.
-/// Full integration testing requires Dalamud runtime.
-/// </summary>
 public class ScoredHealSelectionStrategyTests
 {
     [Fact]
@@ -34,9 +29,7 @@ public class ScoredHealSelectionStrategyTests
         Assert.IsAssignableFrom<IHealSelectionStrategy>(strategy);
     }
 
-    // ── Cure I fallback must be level AND learned (Cure II is a Lv30 quest unlock and syncs out) ──
-    // A raw level check skipped Cure I whenever Cure II's MinLevel was met, so with Cure II unusable and no
-    // lilies the strategy returned "No valid candidates" and the target went unhealed.
+    // Cure II is a Lv30 quest unlock and syncs out, so the Cure I fallback checks level and learned, not level alone.
 
     [Fact]
     public void SingleHeal_CureIINotLearned_SelectsCure()

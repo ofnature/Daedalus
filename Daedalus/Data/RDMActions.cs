@@ -3,19 +3,10 @@ using Daedalus.Services.Action;
 
 namespace Daedalus.Data;
 
-/// <summary>
-/// Red Mage (RDM) action definitions.
-/// Action IDs and data sourced from FFXIV game data.
-/// Named after Circe, the Greek goddess of sorcery who transformed her enemies.
-/// </summary>
 public static class RDMActions
 {
     #region Filler GCDs (Hardcast)
 
-    /// <summary>
-    /// Jolt - Basic hardcast filler (Lv.2)
-    /// Triggers Dualcast proc
-    /// </summary>
     public static readonly ActionDefinition Jolt = new()
     {
         ActionId = 7503,
@@ -31,10 +22,6 @@ public static class RDMActions
         DamagePotency = 170
     };
 
-    /// <summary>
-    /// Jolt II - Enhanced hardcast filler (Lv.62)
-    /// Upgrades Jolt
-    /// </summary>
     public static readonly ActionDefinition Jolt2 = new()
     {
         ActionId = 7524,
@@ -50,10 +37,6 @@ public static class RDMActions
         DamagePotency = 280
     };
 
-    /// <summary>
-    /// Jolt III - Maximum potency hardcast filler (Lv.84)
-    /// Upgrades Jolt II
-    /// </summary>
     public static readonly ActionDefinition Jolt3 = new()
     {
         ActionId = 37004,
@@ -73,10 +56,6 @@ public static class RDMActions
 
     #region Long Spells (Dualcast Consumers)
 
-    /// <summary>
-    /// Verthunder - Black mana generator (Lv.4)
-    /// +6 Black Mana, 5s cast (instant with Dualcast)
-    /// </summary>
     public static readonly ActionDefinition Verthunder = new()
     {
         ActionId = 7505,
@@ -92,10 +71,6 @@ public static class RDMActions
         DamagePotency = 360
     };
 
-    /// <summary>
-    /// Veraero - White mana generator (Lv.10)
-    /// +6 White Mana, 5s cast (instant with Dualcast)
-    /// </summary>
     public static readonly ActionDefinition Veraero = new()
     {
         ActionId = 7507,
@@ -111,10 +86,6 @@ public static class RDMActions
         DamagePotency = 360
     };
 
-    /// <summary>
-    /// Verthunder III - Enhanced black mana generator (Lv.82)
-    /// Upgrades Verthunder
-    /// </summary>
     public static readonly ActionDefinition Verthunder3 = new()
     {
         ActionId = 25855,
@@ -130,10 +101,6 @@ public static class RDMActions
         DamagePotency = 440
     };
 
-    /// <summary>
-    /// Veraero III - Enhanced white mana generator (Lv.82)
-    /// Upgrades Veraero
-    /// </summary>
     public static readonly ActionDefinition Veraero3 = new()
     {
         ActionId = 25856,
@@ -153,10 +120,6 @@ public static class RDMActions
 
     #region Proc Spells (Instant)
 
-    /// <summary>
-    /// Verfire - Black mana proc spell (Lv.26)
-    /// +5 Black Mana, instant, requires Verfire Ready
-    /// </summary>
     public static readonly ActionDefinition Verfire = new()
     {
         ActionId = 7510,
@@ -172,10 +135,6 @@ public static class RDMActions
         DamagePotency = 380
     };
 
-    /// <summary>
-    /// Verstone - White mana proc spell (Lv.30)
-    /// +5 White Mana, instant, requires Verstone Ready
-    /// </summary>
     public static readonly ActionDefinition Verstone = new()
     {
         ActionId = 7511,
@@ -195,10 +154,6 @@ public static class RDMActions
 
     #region Melee Combo GCDs
 
-    /// <summary>
-    /// Riposte - Melee combo starter (Lv.1)
-    /// Enchanted version requires mana
-    /// </summary>
     public static readonly ActionDefinition Riposte = new()
     {
         ActionId = 7504,
@@ -214,10 +169,6 @@ public static class RDMActions
         DamagePotency = 130
     };
 
-    /// <summary>
-    /// Enchanted Riposte - Melee combo starter with mana (Lv.1)
-    /// Requires 20|20 mana, consumes 20 of each
-    /// </summary>
     public static readonly ActionDefinition EnchantedRiposte = new()
     {
         ActionId = 7527,
@@ -233,9 +184,6 @@ public static class RDMActions
         DamagePotency = 300
     };
 
-    /// <summary>
-    /// Zwerchhau - Melee combo second hit (Lv.35)
-    /// </summary>
     public static readonly ActionDefinition Zwerchhau = new()
     {
         ActionId = 7512,
@@ -251,10 +199,6 @@ public static class RDMActions
         DamagePotency = 100
     };
 
-    /// <summary>
-    /// Enchanted Zwerchhau - Melee combo second hit with mana (Lv.35)
-    /// Requires 15|15 mana, consumes 15 of each
-    /// </summary>
     public static readonly ActionDefinition EnchantedZwerchhau = new()
     {
         ActionId = 7528,
@@ -270,9 +214,6 @@ public static class RDMActions
         DamagePotency = 360
     };
 
-    /// <summary>
-    /// Redoublement - Melee combo finisher (Lv.50)
-    /// </summary>
     public static readonly ActionDefinition Redoublement = new()
     {
         ActionId = 7516,
@@ -288,10 +229,6 @@ public static class RDMActions
         DamagePotency = 100
     };
 
-    /// <summary>
-    /// Enchanted Redoublement - Melee combo finisher with mana (Lv.50)
-    /// Requires 15|15 mana, consumes 15 of each
-    /// </summary>
     public static readonly ActionDefinition EnchantedRedoublement = new()
     {
         ActionId = 7529,
@@ -311,11 +248,6 @@ public static class RDMActions
 
     #region Finisher GCDs
 
-    /// <summary>
-    /// Verflare - Black mana finisher (Lv.68)
-    /// +21 Black Mana, guaranteed Verfire proc
-    /// Use when Black < White
-    /// </summary>
     public static readonly ActionDefinition Verflare = new()
     {
         ActionId = 7525,
@@ -332,11 +264,6 @@ public static class RDMActions
         DamagePotency = 620
     };
 
-    /// <summary>
-    /// Verholy - White mana finisher (Lv.70)
-    /// +21 White Mana, guaranteed Verstone proc
-    /// Use when White < Black
-    /// </summary>
     public static readonly ActionDefinition Verholy = new()
     {
         ActionId = 7526,
@@ -353,10 +280,6 @@ public static class RDMActions
         DamagePotency = 620
     };
 
-    /// <summary>
-    /// Scorch - Follow-up after Verflare/Verholy (Lv.80)
-    /// +4 Black and White Mana
-    /// </summary>
     public static readonly ActionDefinition Scorch = new()
     {
         ActionId = 16530,
@@ -373,10 +296,6 @@ public static class RDMActions
         DamagePotency = 700
     };
 
-    /// <summary>
-    /// Resolution - Final finisher after Scorch (Lv.90)
-    /// +4 Black and White Mana
-    /// </summary>
     public static readonly ActionDefinition Resolution = new()
     {
         ActionId = 25858,
@@ -393,10 +312,6 @@ public static class RDMActions
         DamagePotency = 800
     };
 
-    /// <summary>
-    /// Grand Impact - Powerful instant GCD (Lv.96)
-    /// Available after Resolution or via Acceleration
-    /// </summary>
     public static readonly ActionDefinition GrandImpact = new()
     {
         ActionId = 37006,
@@ -417,10 +332,6 @@ public static class RDMActions
 
     #region AoE GCDs
 
-    /// <summary>
-    /// Verthunder II - AoE black mana generator (Lv.18)
-    /// +7 Black Mana
-    /// </summary>
     public static readonly ActionDefinition Verthunder2 = new()
     {
         ActionId = 16524,
@@ -437,10 +348,6 @@ public static class RDMActions
         DamagePotency = 140
     };
 
-    /// <summary>
-    /// Veraero II - AoE white mana generator (Lv.22)
-    /// +7 White Mana
-    /// </summary>
     public static readonly ActionDefinition Veraero2 = new()
     {
         ActionId = 16525,
@@ -457,10 +364,6 @@ public static class RDMActions
         DamagePotency = 140
     };
 
-    /// <summary>
-    /// Impact - AoE instant damage (Lv.66)
-    /// Consumes Dualcast
-    /// </summary>
     public static readonly ActionDefinition Impact = new()
     {
         ActionId = 16526,
@@ -478,16 +381,11 @@ public static class RDMActions
     };
 
     /// <summary>
-    /// The BASE hotbar button (Moulinet). Only this id morphs via GetAdjustedActionId —
-    /// 7513 → 7530 (mana ≥20|20) → 37002 (Deux) → 37003 (Trois). Probing 7530 always returns
-    /// itself, which silently reads "not in chain".
+    /// Base Moulinet hotbar id. Only this id morphs via GetAdjustedActionId (7513, then 7530 at
+    /// 20|20 mana, 37002 Deux, 37003 Trois); probing 7530 always returns itself.
     /// </summary>
     public const uint MoulinetHotbarBaseId = 7513;
 
-    /// <summary>
-    /// Enchanted Moulinet - AoE melee (Lv.52)
-    /// Requires 20|20 mana
-    /// </summary>
     public static readonly ActionDefinition EnchantedMoulinet = new()
     {
         ActionId = 7530,
@@ -503,9 +401,6 @@ public static class RDMActions
         DamagePotency = 130
     };
 
-    /// <summary>
-    /// Enchanted Moulinet Deux - AoE melee second hit (Lv.96)
-    /// </summary>
     public static readonly ActionDefinition EnchantedMoulinetDeux = new()
     {
         ActionId = 37002,
@@ -521,9 +416,6 @@ public static class RDMActions
         DamagePotency = 140
     };
 
-    /// <summary>
-    /// Enchanted Moulinet Trois - AoE melee third hit (Lv.96)
-    /// </summary>
     public static readonly ActionDefinition EnchantedMoulinetTrois = new()
     {
         ActionId = 37003,
@@ -543,10 +435,6 @@ public static class RDMActions
 
     #region oGCDs - Damage
 
-    /// <summary>
-    /// Fleche - Single target oGCD (Lv.45)
-    /// 25s recast
-    /// </summary>
     public static readonly ActionDefinition Fleche = new()
     {
         ActionId = 7517,
@@ -562,10 +450,6 @@ public static class RDMActions
         DamagePotency = 480
     };
 
-    /// <summary>
-    /// Contre Sixte - AoE oGCD (Lv.56)
-    /// 45s recast
-    /// </summary>
     public static readonly ActionDefinition ContreSixte = new()
     {
         ActionId = 7519,
@@ -582,10 +466,6 @@ public static class RDMActions
         DamagePotency = 420
     };
 
-    /// <summary>
-    /// Corps-a-corps - Gap closer (Lv.6)
-    /// 2 charges
-    /// </summary>
     public static readonly ActionDefinition CorpsACorps = new()
     {
         ActionId = 7506,
@@ -601,10 +481,6 @@ public static class RDMActions
         DamagePotency = 130
     };
 
-    /// <summary>
-    /// Engagement - Melee oGCD (Lv.40)
-    /// 2 charges, shares cooldown with Displacement
-    /// </summary>
     public static readonly ActionDefinition Engagement = new()
     {
         ActionId = 16527,
@@ -620,10 +496,6 @@ public static class RDMActions
         DamagePotency = 180
     };
 
-    /// <summary>
-    /// Displacement - Backstep oGCD (Lv.40)
-    /// Same damage as Engagement, but moves backward
-    /// </summary>
     public static readonly ActionDefinition Displacement = new()
     {
         ActionId = 7515,
@@ -639,10 +511,6 @@ public static class RDMActions
         DamagePotency = 180
     };
 
-    /// <summary>
-    /// Vice of Thorns - Thorns oGCD (Lv.92)
-    /// Available during Thorned Flourish
-    /// </summary>
     public static readonly ActionDefinition ViceOfThorns = new()
     {
         ActionId = 37005,
@@ -659,10 +527,6 @@ public static class RDMActions
         DamagePotency = 700
     };
 
-    /// <summary>
-    /// Prefulgence - Powerful oGCD during burst (Lv.100)
-    /// Available during Prefulgence Ready
-    /// </summary>
     public static readonly ActionDefinition Prefulgence = new()
     {
         ActionId = 37007,
@@ -683,10 +547,6 @@ public static class RDMActions
 
     #region oGCDs - Buffs
 
-    /// <summary>
-    /// Embolden - Party damage buff (Lv.58)
-    /// 5% magic damage for 20s
-    /// </summary>
     public static readonly ActionDefinition Embolden = new()
     {
         ActionId = 7520,
@@ -702,10 +562,6 @@ public static class RDMActions
         AppliedStatusDuration = 20f
     };
 
-    /// <summary>
-    /// Manafication - Mana doubler and reset (Lv.60)
-    /// Doubles current mana (up to 50|50), grants Manafication stacks
-    /// </summary>
     public static readonly ActionDefinition Manafication = new()
     {
         ActionId = 7521,
@@ -721,10 +577,6 @@ public static class RDMActions
         AppliedStatusDuration = 30f
     };
 
-    /// <summary>
-    /// Acceleration - Instant cast proc (Lv.50)
-    /// Guarantees Verfire/Verstone procs, enables Grand Impact at Lv.96
-    /// </summary>
     public static readonly ActionDefinition Acceleration = new()
     {
         ActionId = 7518,
@@ -744,9 +596,6 @@ public static class RDMActions
 
     #region Utility
 
-    /// <summary>
-    /// Vercure - Single target heal (Lv.54)
-    /// </summary>
     public static readonly ActionDefinition Vercure = new()
     {
         ActionId = 7514,
@@ -762,9 +611,6 @@ public static class RDMActions
         HealPotency = 350
     };
 
-    /// <summary>
-    /// Verraise - Resurrection (Lv.64)
-    /// </summary>
     public static readonly ActionDefinition Verraise = new()
     {
         CanTargetDead = true,
@@ -780,10 +626,6 @@ public static class RDMActions
         MpCost = 2400
     };
 
-    /// <summary>
-    /// Magick Barrier - Party mitigation (Lv.86)
-    /// 10% magic damage reduction + 5% healing increase
-    /// </summary>
     public static readonly ActionDefinition MagickBarrier = new()
     {
         ActionId = 25857,
@@ -804,33 +646,26 @@ public static class RDMActions
 
     #region Status IDs
 
-    /// <summary>
-    /// Status IDs for buff/debuff tracking.
-    /// </summary>
     public static class StatusIds
     {
-        // Role buffs
         public const uint Swiftcast = 167;
         public const uint LucidDreaming = 1204;
         public const uint Surecast = 160;
 
-        // Red Mage core
-        public const uint Dualcast = 1249;          // Enables instant cast
-        public const uint VerfireReady = 1234;      // Verfire proc
-        public const uint VerstoneReady = 1235;     // Verstone proc
-        public const uint Acceleration = 1238;      // Guaranteed procs + Grand Impact
-        public const uint Embolden = 1239;          // Party damage buff (self)
-        public const uint EmboldenParty = 1297;     // Party damage buff (others)
-        public const uint Manafication = 1971;      // Mana boost + damage buff
-        public const uint MagickBarrier = 2707;     // Party mitigation
+        public const uint Dualcast = 1249;
+        public const uint VerfireReady = 1234;
+        public const uint VerstoneReady = 1235;
+        public const uint Acceleration = 1238;
+        public const uint Embolden = 1239;          // self
+        public const uint EmboldenParty = 1297;     // party members
+        public const uint Manafication = 1971;
+        public const uint MagickBarrier = 2707;
 
-        // Finisher state tracking
-        public const uint MagickedSwordplay = 3875; // Manafication: 3 free enchanted melee GCDs
-        public const uint ThornedFlourish = 3876;   // Vice of Thorns ready
-        public const uint GrandImpactReady = 3877;  // Grand Impact ready
-        public const uint PrefulgenceReady = 3878;  // Prefulgence ready (4322 is the PvP row)
+        public const uint MagickedSwordplay = 3875; // 3 free enchanted melee GCDs from Manafication
+        public const uint ThornedFlourish = 3876;
+        public const uint GrandImpactReady = 3877;
+        public const uint PrefulgenceReady = 3878;  // 4322 is the PvP row
 
-        // Debuffs
         public const uint Addle = 1203;
     }
 
@@ -838,116 +673,80 @@ public static class RDMActions
 
     #region Lookup Helpers
 
-    /// <summary>
-    /// All RDM Jolt spells in level order (highest first).
-    /// </summary>
+    /// <summary>Highest level first.</summary>
     public static readonly ActionDefinition[] JoltGcds =
     {
         Jolt3, Jolt2, Jolt
     };
 
-    /// <summary>
-    /// Gets the best Jolt spell for the player's level.
-    /// </summary>
     public static ActionDefinition GetJoltSpell(byte level, IActionService? actionService = null)
         => ActionAvailability.FirstAvailable(level, actionService, JoltGcds, Jolt);
 
-    /// <summary>
-    /// Gets the Verthunder spell for the player's level.
-    /// </summary>
     public static ActionDefinition GetVerthunderSpell(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, Verthunder3, Verthunder);
 
-    /// <summary>
-    /// Gets the Veraero spell for the player's level.
-    /// </summary>
     public static ActionDefinition GetVeraeroSpell(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, Veraero3, Veraero);
 
-    /// <summary>
-    /// Gets the appropriate long spell to balance mana.
-    /// Returns Verthunder if need more Black, Veraero if need more White.
-    /// </summary>
     public static ActionDefinition GetBalancedLongSpell(byte level, int blackMana, int whiteMana)
     {
-        // If imbalanced by 30+, use the one that generates LOWER mana type
         var imbalance = blackMana - whiteMana;
         if (imbalance >= 25)
-            return GetVeraeroSpell(level); // Need White
+            return GetVeraeroSpell(level);
         if (imbalance <= -25)
-            return GetVerthunderSpell(level); // Need Black
+            return GetVerthunderSpell(level);
 
-        // Otherwise, alternate or use the lower one
         if (blackMana <= whiteMana)
             return GetVerthunderSpell(level);
         return GetVeraeroSpell(level);
     }
 
-    /// <summary>
-    /// Gets the appropriate proc spell to use.
-    /// Prioritizes expiring procs and mana balance.
-    /// </summary>
     public static ActionDefinition? GetProcSpell(byte level, bool hasVerfire, bool hasVerstone,
         float verfireRemaining, float verstoneRemaining, int blackMana, int whiteMana)
     {
         if (!hasVerfire && !hasVerstone)
             return null;
 
-        // Only have one proc
         if (hasVerfire && !hasVerstone && level >= Verfire.MinLevel)
             return Verfire;
         if (hasVerstone && !hasVerfire && level >= Verstone.MinLevel)
             return Verstone;
 
-        // Both procs - use expiring one first
         if (verfireRemaining < verstoneRemaining && verfireRemaining < 5f && level >= Verfire.MinLevel)
             return Verfire;
         if (verstoneRemaining < verfireRemaining && verstoneRemaining < 5f && level >= Verstone.MinLevel)
             return Verstone;
 
-        // Both procs available - use to balance mana
         var imbalance = blackMana - whiteMana;
         if (imbalance >= 0 && level >= Verstone.MinLevel)
-            return Verstone; // Need White
+            return Verstone;
         if (level >= Verfire.MinLevel)
-            return Verfire; // Need Black
+            return Verfire;
 
         return null;
     }
 
-    /// <summary>
-    /// Gets the finisher to use after Redoublement.
-    /// Returns Verflare if Black <= White, Verholy otherwise.
-    /// </summary>
     public static ActionDefinition GetFinisher(byte level, int blackMana, int whiteMana)
     {
-        // Below Lv.70, only Verflare is available
         if (level < Verholy.MinLevel)
             return Verflare;
 
-        // Use the finisher that generates the LOWER mana type
         if (blackMana <= whiteMana)
-            return Verflare; // +21 Black
-        return Verholy; // +21 White
+            return Verflare;
+        return Verholy;
     }
 
-    /// <summary>
-    /// Gets the AoE hardcast spell to balance mana.
-    /// </summary>
     public static ActionDefinition GetAoeHardcast(byte level, int blackMana, int whiteMana)
     {
         if (level < Verthunder2.MinLevel)
-            return GetJoltSpell(level); // Fallback
+            return GetJoltSpell(level);
 
         var imbalance = blackMana - whiteMana;
         if (imbalance >= 0 && level >= Veraero2.MinLevel)
-            return Veraero2; // Need White
-        return Verthunder2; // Need Black
+            return Veraero2;
+        return Verthunder2;
     }
 
-    /// <summary>
-    /// Checks if mana is within safe balance (within 30 difference).
-    /// </summary>
     public static bool IsManaBalanced(int blackMana, int whiteMana)
     {
         var imbalance = System.Math.Abs(blackMana - whiteMana);

@@ -10,13 +10,8 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.Common;
 
 /// <summary>
-/// Melee audit 2026-07-18 (generalizing the MNK Henchman lesson to every melee DPS):
-/// (1) beyond melee, a PASSIVE automation hard target must keep the combo starter queued —
-/// every module used to bail with "No target" and the driver waited forever;
-/// (2) positional enforce-holds against Dawntrail-REMOVED positionals are deleted
-/// (DRG: all removed in 7.0; VPR finisher family: removed in 7.05 — RSR-verified), and
-/// RPR's holds (Gibbet/Gallows are REAL) never fire solo, where the positional mover is
-/// disabled by design.
+/// Beyond melee, a passive automation hard target keeps the combo starter queued. DRG and the VPR
+/// finishers have no positionals; RPR's Gibbet/Gallows holds never fire solo.
 /// </summary>
 [Collection("ExternalCombatOverrideState")]
 public class MeleeAutomationEngageTests
@@ -130,7 +125,6 @@ public class MeleeAutomationEngageTests
     [Fact]
     public void AllMelee_OutOfMelee_NoOverride_PushNothingAtPassiveMobs()
     {
-        // Manual play unchanged: without the override, no module opens on a passive mob.
         var targeting = MockBuilders.CreateMockTargetingService();
         targeting.Setup(x => x.FindEnemyForAction(
                 It.IsAny<EnemyTargetingStrategy>(), It.IsAny<uint>(), It.IsAny<IPlayerCharacter>()))

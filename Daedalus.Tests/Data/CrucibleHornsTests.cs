@@ -4,7 +4,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Data;
 
-/// <summary>Setting the Battlehorns before each Crucible battle, and the roster to bring.</summary>
 public class CrucibleHornsTests
 {
     private static CrucibleEnemy Enemy(uint nameId, string name, int battle, CrucibleElement weakness) =>
@@ -36,7 +35,6 @@ public class CrucibleHornsTests
     // Coblyn (lightning), Vulture (wind).
     private static readonly CrucibleTeamMember[] Team = [M(30), M(26), M(5), M(7), M(11)];
 
-    /// <summary>The bone knight is blunt-weak: the three blunt members, by position.</summary>
     [Fact]
     public void TheBattlesWeaknessGetsTheHorns()
     {
@@ -45,7 +43,6 @@ public class CrucibleHornsTests
         Assert.All(picks, p => Assert.Equal(CrucibleElement.Blunt, BstFamiliarAttacks.Of(Team[p].PetId)));
     }
 
-    /// <summary>The arch demon is lightning-weak: Coblyn first; the other two horns still get filled.</summary>
     [Fact]
     public void TheMatchGoesFirstAndTheHornsAreStillFilled()
     {
@@ -54,7 +51,6 @@ public class CrucibleHornsTests
         Assert.Equal(3, picks.Count);
     }
 
-    /// <summary>A fallen familiar cannot go on a horn.</summary>
     [Fact]
     public void AFallenFamiliarIsSkipped()
     {
@@ -66,7 +62,6 @@ public class CrucibleHornsTests
     public void NobodyLeftMeansNoPicks()
         => Assert.Empty(CrucibleHornPlan.Pick(Index, Board, 1, [M(30, false), M(26, false)]));
 
-    /// <summary>The final boss gets the Bug team when all three are on the team and standing, in horn order.</summary>
     [Fact]
     public void TheFinalBossGetsTheBugTeamInHornOrder()
     {
@@ -74,7 +69,6 @@ public class CrucibleHornsTests
         Assert.Equal([2, 3, 0], CrucibleHornPlan.Pick(Index, Board, 6, team)); // Damselfly > Mantis > Wespe
     }
 
-    /// <summary>With Mantis fallen there is no Bug team: the boss's weakness decides instead (Wespe hits piercing).</summary>
     [Fact]
     public void WithoutTheWholeBugTeamTheWeaknessDecides()
     {
@@ -82,12 +76,7 @@ public class CrucibleHornsTests
         Assert.Equal(0, CrucibleHornPlan.Pick(Index, Board, 6, team)[0]);
     }
 
-    // --- filling horns the weakness cannot ---
-
-    /// <summary>
-    /// Field 2026-10-24: one beast hit the weakness, and the other two horns went to the newest-caught (Antling, Drake,
-    /// rank 1) while rank-8 Damselfly sat out. The match goes first; the rest by rank.
-    /// </summary>
+    // The weakness match goes first, the rest by rank.
     [Fact]
     public void HornsTheWeaknessCannotFillGoToTheHighestRanks()
     {
@@ -95,10 +84,7 @@ public class CrucibleHornsTests
         Assert.Equal([3, 2, 4], CrucibleHornPlan.Pick(Index, Board, 2, team)); // Coblyn (lightning), Damselfly 8, Goobbue 5
     }
 
-    /// <summary>
-    /// Between two of the same rank, the one with more HP left — HP does not refill between battles. And one worn under
-    /// 35% goes behind every healthy familiar, even a lower-rank one (it cannot be Snarled for long).
-    /// </summary>
+    // HP does not refill between battles. A familiar under 35% goes behind every healthy one, even a lower-rank one.
     [Fact]
     public void AmongEqualRanksTheHealthierGoesFirst()
     {
@@ -106,15 +92,12 @@ public class CrucibleHornsTests
         Assert.Equal([0, 2, 3], CrucibleHornPlan.Pick(Index, Board, 2, team));
     }
 
-    /// <summary>A matching beast still beats a stronger one that does not match.</summary>
     [Fact]
     public void TheWeaknessStillComesBeforeRank()
     {
         CrucibleTeamMember[] team = [M(44, rank: 25), M(7, rank: 1)];
         Assert.Equal(1, CrucibleHornPlan.Pick(Index, Board, 2, team)[0]);
     }
-
-    // --- the first horn tanks ---
 
     private static readonly CrucibleBoard Board2Like = Board with { RankCap = 10 }; // recommended rank 6
 
@@ -126,10 +109,7 @@ public class CrucibleHornsTests
         Assert.Equal(0, Board.RecommendedRank);
     }
 
-    /// <summary>
-    /// Field 2026-10-25: rank-4 Rotting Goobbue led the Voidmancer (board 2, rank 6+) and fell; rank-9 Damselfly sat
-    /// behind it. An under-rank weakness match moves to horn two behind the strongest beast.
-    /// </summary>
+    // The first horn tanks: an under-rank weakness match moves to horn two behind the strongest beast.
     [Fact]
     public void AnUnderRankMatchGivesTheFirstHornToTheStrongest()
     {
@@ -137,7 +117,6 @@ public class CrucibleHornsTests
         Assert.Equal([1, 0, 2], CrucibleHornPlan.Pick(Index, Board2Like, 2, team));
     }
 
-    /// <summary>A match one rank short of the recommendation still leads.</summary>
     [Fact]
     public void AMatchNearTheRecommendedRankKeepsTheFirstHorn()
     {
@@ -145,7 +124,6 @@ public class CrucibleHornsTests
         Assert.Equal(0, CrucibleHornPlan.Pick(Index, Board2Like, 2, team)[0]);
     }
 
-    /// <summary>Between equally under-rank beasts the weakness still decides.</summary>
     [Fact]
     public void NoStrongerBeastMeansTheMatchLeads()
     {
@@ -153,7 +131,7 @@ public class CrucibleHornsTests
         Assert.Equal(0, CrucibleHornPlan.Pick(Index, Board2Like, 2, team)[0]);
     }
 
-    /// <summary>A board syncs ranks to its cap: on board 1 a rank-9 and a rank-5 beast are equals.</summary>
+    // Ranks sync to the board's cap: on board 1 a rank-9 and a rank-5 beast are equals.
     [Fact]
     public void RanksAreComparedAsTheBoardSyncsThem()
     {
@@ -163,10 +141,6 @@ public class CrucibleHornsTests
         Assert.Equal(0, CrucibleHornPlan.Pick(Index, board1Like, 2, team)[0]); // equal at 5: the healthier leads
     }
 
-    /// <summary>
-    /// Field 2026-10-25: the same worn Damselfly led every battle of a board. A familiar that starts a battle under 35%
-    /// goes behind the healthy ones, even when it hits the weakness.
-    /// </summary>
     [Fact]
     public void AWornFamiliarGoesBehindTheHealthyOnes()
     {
@@ -183,7 +157,6 @@ public class CrucibleHornsTests
         Assert.Equal(2, CrucibleHornPlan.Pick(Index, Board2Like, 2, team)[0]); // Goobbue 7, not the worn Damselfly 9
     }
 
-    /// <summary>Unknown ranks change nothing.</summary>
     [Fact]
     public void UnknownRanksLeaveTheWeaknessFirst()
     {
@@ -191,14 +164,10 @@ public class CrucibleHornsTests
         Assert.Equal(0, CrucibleHornPlan.Pick(Index, Board2Like, 2, team)[0]);
     }
 
-    // --- the player's own picks ---
-
-    /// <summary>The player's picks go on the horns first, in their order, ahead of the weakness match.</summary>
     [Fact]
     public void ThePlayersPicksGoFirst()
         => Assert.Equal([4, 3], CrucibleHornPlan.Pick(Index, Board, 1, Team, [11, 7]).Take(2));
 
-    /// <summary>A horn left on Auto is filled with the recommendation, never left empty.</summary>
     [Fact]
     public void AutoHornsAreFilledWithTheRecommendation()
     {
@@ -208,7 +177,6 @@ public class CrucibleHornsTests
         Assert.All(picks.Skip(1), p => Assert.Equal(CrucibleElement.Blunt, BstFamiliarAttacks.Of(Team[p].PetId)));
     }
 
-    /// <summary>A pick that has fallen, or is not on this board's team, is passed over for the recommendation.</summary>
     [Fact]
     public void AFallenOrMissingPickIsPassedOver()
     {
@@ -218,7 +186,6 @@ public class CrucibleHornsTests
         Assert.DoesNotContain(4, picks);
     }
 
-    /// <summary>The same beast picked twice takes one horn.</summary>
     [Fact]
     public void ADuplicatePickTakesOneHorn()
         => Assert.Equal(3, CrucibleHornPlan.Pick(Index, Board, 1, Team, [7, 7, 7]).Distinct().Count());
@@ -227,9 +194,6 @@ public class CrucibleHornsTests
     public void NoPicksIsTheRecommendation()
         => Assert.Equal(CrucibleHornPlan.Recommend(Index, Board, 2, Team), CrucibleHornPlan.Pick(Index, Board, 2, Team, [0, 0, 0]));
 
-    // --- worn picks (field 2026-10-30, Third Board, Level run: the worn core on every horn while 11 beasts sat full) ---
-
-    /// <summary>Every pick worn and healthy beasts standing: the healthy ones take the horns.</summary>
     [Fact]
     public void WornPicksGiveWayToHealthyBeasts()
     {
@@ -239,7 +203,6 @@ public class CrucibleHornsTests
         Assert.All(picks, p => Assert.True(team[p].Health >= CrucibleHornPlan.WornHealthPct));
     }
 
-    /// <summary>A healthy pick keeps its horn and goes first; only the worn picks are replaced.</summary>
     [Fact]
     public void AHealthyPickStaysAndOnlyTheWornAreReplaced()
     {
@@ -250,7 +213,6 @@ public class CrucibleHornsTests
         Assert.DoesNotContain(2, picks);
     }
 
-    /// <summary>With nobody healthy to swap in, the worn picks still take the horns (a horn left empty is a beast lost).</summary>
     [Fact]
     public void WithNoHealthySparesTheWornPicksStay()
     {
@@ -258,12 +220,10 @@ public class CrucibleHornsTests
         Assert.Equal([0, 1, 2], CrucibleHornPlan.Pick(Index, Board, 1, team, [44, 16, 30]));
     }
 
-    /// <summary>Healthy picks keep the player's order.</summary>
     [Fact]
     public void HealthyPicksKeepTheirOrder()
         => Assert.Equal([4, 3], CrucibleHornPlan.Pick(Index, Board, 1, Team, [11, 7]).Take(2));
 
-    /// <summary>One worn pick among three healthy ones moves behind them only when a healthy spare exists.</summary>
     [Fact]
     public void OneWornPickIsSwappedForAHealthySpare()
     {
@@ -278,9 +238,7 @@ public class CrucibleHornsTests
     public void PicksAreKeptPerBoardAndBattle()
         => Assert.NotEqual(CrucibleHornPlan.PickKey(Board, 1), CrucibleHornPlan.PickKey(Board with { Index = 2 }, 1));
 
-    // --- who sets the horns ---
-
-    /// <summary>AutoDuty runs the whole board and picks its own horns: two pickers would undo each other.</summary>
+    // AutoDuty picks its own horns; two pickers would undo each other.
     [Theory]
     [InlineData(true, "", true)]
     [InlineData(true, "Odysseus", true)]
@@ -289,30 +247,23 @@ public class CrucibleHornsTests
     public void HornsYieldToAutoDuty(bool enabled, string source, bool expected)
         => Assert.Equal(expected, CrucibleHornPlan.ShouldSetHorns(enabled, source));
 
-    // --- clicks ---
-
     [Fact]
     public void NothingToDoWhenTheHornsAlreadyMatch() => Assert.Empty(CrucibleHornPlan.Toggles([0, 1, 2], [0, 1, 2]));
 
-    /// <summary>Horn order is selection order: a wrong selection is taken off from the last, then picked in order.</summary>
+    // Horn order is selection order.
     [Fact]
     public void AWrongSelectionIsClearedThenPickedInOrder()
         => Assert.Equal([0, 1, 2, 3, 4], CrucibleHornPlan.Toggles([1, 0], [2, 3, 4]));
 
-    /// <summary>
-    /// Field bug 2026-10-24: with the first horn already right ([6] of [6, 2, 3]) the setter clicked 6 again — taking it
-    /// off — and so toggled Damselfly on and off twelve times. A correct start is kept and the rest added.
-    /// </summary>
+    // Clicking a horn that is already selected takes it off.
     [Fact]
     public void ACorrectFirstHornIsKept()
         => Assert.Equal([2, 3], CrucibleHornPlan.Toggles([6], [6, 2, 3]));
 
-    /// <summary>Only what goes wrong after the matching start is taken off.</summary>
     [Fact]
     public void OnlyTheWrongTailIsTakenOff()
         => Assert.Equal([5, 2, 3], CrucibleHornPlan.Toggles([6, 5], [6, 2, 3]));
 
-    /// <summary>Following the toggles click by click always ends on the wanted horns — never a loop.</summary>
     [Theory]
     [InlineData(new int[0], new[] { 6, 2, 3 })]
     [InlineData(new[] { 6 }, new[] { 6, 2, 3 })]
@@ -338,9 +289,6 @@ public class CrucibleHornsTests
     [Fact]
     public void FromNothingItJustPicks() => Assert.Equal([3, 0, 1], CrucibleHornPlan.Toggles([], [3, 0, 1]));
 
-    // --- roster ---
-
-    /// <summary>The final boss's team leads the roster, then what the route's battles call for, up to the cap.</summary>
     [Fact]
     public void TheRosterLeadsWithTheFinalBossTeam()
     {
@@ -351,11 +299,7 @@ public class CrucibleHornsTests
         Assert.True(roster.Count <= Board.RosterCap);
     }
 
-    /// <summary>
-    /// Every battle's best match comes before any battle's second: with room for two after the final boss's team, the
-    /// bone knight and the arch demon get one beast each instead of the bone knight getting both — and the ogre needs
-    /// none, as the final team's Damselfly already hits its wind.
-    /// </summary>
+    // Every battle's best match comes before any battle's second. The ogre needs none: the final team's Damselfly hits its wind.
     [Fact]
     public void TheRosterCoversEveryBattleBeforeGoingDeep()
     {
@@ -367,7 +311,6 @@ public class CrucibleHornsTests
         Assert.DoesNotContain(extra, b => b.Name == "Vulture");
     }
 
-    /// <summary>Once every battle is covered, the room left goes to second beasts for them.</summary>
     [Fact]
     public void SpareRoomGoesToSecondBeasts()
     {
@@ -385,21 +328,16 @@ public class CrucibleHornsTests
         Assert.Equal(4, CrucibleHornPlan.Roster(Index, small, captured.Contains).Count);
     }
 
-    // --- Recommend: edges ---
-
     [Fact]
     public void AnEmptyTeamGetsNoRecommendation() => Assert.Empty(CrucibleHornPlan.Recommend(Index, Board, 1, []));
 
-    /// <summary>Fewer than three standing: every one of them goes on a horn, and no fallen one fills the gap.</summary>
     [Fact]
     public void FewerThanThreeStandingAllGoOn()
         => Assert.Equal([0], CrucibleHornPlan.Recommend(Index, Board, 1, [M(30), M(26, alive: false)]));
 
-    /// <summary>Three horns at most, however big the team.</summary>
     [Fact]
     public void NeverMoreThanThreeHorns() => Assert.Equal(3, CrucibleHornPlan.Recommend(Index, Board, 1, Team).Count);
 
-    /// <summary>A battle the index has no lineup for still fills the horns, by rank.</summary>
     [Fact]
     public void AnUnknownBattleIsFilledByRank()
     {
@@ -407,17 +345,15 @@ public class CrucibleHornsTests
         Assert.Equal([1, 2, 3], CrucibleHornPlan.Recommend(Index, Board, 99, team));
     }
 
-    /// <summary>Same rank, same HP: the later-caught beast (the stronger base) goes first — Goobbue (Lv12) over Buffalo (Lv9).</summary>
+    // The later-caught beast has the stronger base: Goobbue (Lv12) over Buffalo (Lv9).
     [Fact]
     public void OnEqualRankAndHpTheLaterCaughtGoesFirst()
         => Assert.Equal([1, 0], CrucibleHornPlan.Recommend(Index, Board, 99, [M(26, rank: 5), M(30, rank: 5)]));
 
-    /// <summary>Nothing to tell them apart: team order.</summary>
     [Fact]
     public void IdenticalMembersKeepTeamOrder()
         => Assert.Equal([0, 1], CrucibleHornPlan.Recommend(Index, Board, 99, [M(30), M(30)]));
 
-    /// <summary>Worn means strictly under 35%: a match at exactly 35% keeps its place.</summary>
     [Fact]
     public void ExactlyThirtyFivePercentIsNotWorn()
     {
@@ -425,7 +361,6 @@ public class CrucibleHornsTests
         Assert.Equal(0, CrucibleHornPlan.Recommend(Index, Board, 2, team)[0]);
     }
 
-    /// <summary>A board with no rank band (no cap read) never moves an under-rank match off the first horn.</summary>
     [Fact]
     public void NoRankBandMeansNoFirstHornSwap()
     {
@@ -433,7 +368,6 @@ public class CrucibleHornsTests
         Assert.Equal([0, 1], CrucibleHornPlan.Recommend(Index, Board, 2, team));
     }
 
-    /// <summary>With every beast worn, the strongest still takes the first horn from an under-rank match.</summary>
     [Fact]
     public void WithEveryoneWornTheStrongestStillTanks()
     {
@@ -441,21 +375,16 @@ public class CrucibleHornsTests
         Assert.Equal([1, 0, 2], CrucibleHornPlan.Recommend(Index, Board2Like, 2, team));
     }
 
-    /// <summary>The first-horn rank is the board-synced one: on a cap-10 board a rank-25 beast is a 10.</summary>
     [Fact]
     public void ARankAboveTheCapCountsAsTheCap()
         => Assert.Equal(10, CrucibleHornPlan.EffectiveRank(Board2Like, M(44, rank: 25)));
 
-    /// <summary>A board without a cap leaves ranks as read.</summary>
     [Fact]
     public void NoCapLeavesTheRankAlone() => Assert.Equal(25, CrucibleHornPlan.EffectiveRank(Board, M(44, rank: 25)));
-
-    // --- Roster: edges ---
 
     [Fact]
     public void NothingCapturedMeansAnEmptyRoster() => Assert.Empty(CrucibleHornPlan.Roster(Index, Board, _ => false));
 
-    /// <summary>A board whose cap was not read (0) brings at most ten, and never the same beast twice.</summary>
     [Fact]
     public void AnUnreadCapIsTenAndNoBeastTwice()
     {
@@ -464,7 +393,6 @@ public class CrucibleHornsTests
         Assert.Equal(roster.Count, roster.Select(b => b.BestiaryNo).Distinct().Count());
     }
 
-    /// <summary>A battle reachable only through a random space is still covered (Coblyn for the arch demon).</summary>
     [Fact]
     public void ARandomSpacesBattleIsCovered()
     {
@@ -482,11 +410,8 @@ public class CrucibleHornsTests
         Assert.Contains(CrucibleHornPlan.Roster(Index, board, captured.Contains), b => b.Name == "Coblyn");
     }
 
-    // --- CrucibleLevelPlan.ClearRoster (built on Roster, so it shares this file's board) ---
-
     private static readonly System.Collections.Generic.HashSet<int> AllCaptured = [44, 16, 10, 30, 26, 5, 7, 11, 4];
 
-    /// <summary>The core leads, then the coverage picks, with no beast twice.</summary>
     [Fact]
     public void TheClearRosterIsTheCoreThenCoverage()
     {
@@ -497,7 +422,6 @@ public class CrucibleHornsTests
         Assert.Contains(7, roster); // Coblyn, from the coverage picks
     }
 
-    /// <summary>On a degree the documented clear's beasts go ahead of the core, and the cap still holds.</summary>
     [Fact]
     public void OnADegreeTheDocumentedTeamLeadsTheRoster()
     {
@@ -513,17 +437,14 @@ public class CrucibleHornsTests
         Assert.Equal(4, roster.Count);
     }
 
-    /// <summary>A cap smaller than the core keeps the core's first picks only.</summary>
     [Fact]
     public void ACapUnderTheCoreKeepsItsFirstPicks()
         => Assert.Equal([26, 5], CrucibleLevelPlan.ClearRoster(Index, Board with { RosterCap = 2 }, [26, 5, 44], AllCaptured.Contains));
 
-    /// <summary>An unread cap (0) is ten.</summary>
     [Fact]
     public void AnUnreadClearCapIsTen()
         => Assert.InRange(CrucibleLevelPlan.ClearRoster(Index, Board with { RosterCap = 0 }, [26, 5, 44], _ => true).Count, 4, 10);
 
-    /// <summary>With no core the roster is just the coverage picks.</summary>
     [Fact]
     public void NoCoreIsJustTheCoverage()
         => Assert.Equal(

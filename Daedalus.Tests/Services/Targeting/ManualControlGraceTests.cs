@@ -5,10 +5,8 @@ using Xunit;
 namespace Daedalus.Tests.Services.Targeting;
 
 /// <summary>
-/// Manual-click grace (field 2026-07-30): left-clicking a target made the positional anchor and
-/// the BMR GoToPositional transient re-pulse against the pick, stutter-stepping under the
-/// player's hands. A target change no Daedalus writer registered is manual — movement holds.
-/// Static state: tests run serialized in one collection and reset around each.
+/// A target change no Daedalus writer registered is manual, and movement holds. Static state: tests run
+/// serialized in one collection and reset around each.
 /// </summary>
 [Collection("ManualControlGraceState")]
 public class ManualControlGraceTests : IDisposable
@@ -67,10 +65,7 @@ public class ManualControlGraceTests : IDisposable
     [Fact]
     public void ExternallyRegisteredWrite_DoesNotArmGrace()
     {
-        // What Daedalus.Targeting.RecordExternalWrite buys: call gates are per-process, so a
-        // companion plugin (Theseus) driving our character cannot reach RecordOwnWrite directly.
-        // Unregistered, its retarget reads as a user click and silently suppresses our movement
-        // pulses for the full grace — the failure is a stutter, not an error.
+        // Another plugin cannot call RecordOwnWrite, so it registers through Daedalus.Targeting.RecordExternalWrite.
         ManualControlGrace.NoteFrame(0);
         ManualControlGrace.RecordOwnWrite(4321); // arrives over IPC from the driving plugin
         ManualControlGrace.NoteFrame(4321);
@@ -81,8 +76,7 @@ public class ManualControlGraceTests : IDisposable
     [Fact]
     public void ExternalWriteClaimedTooEarly_StillReadsAsManual()
     {
-        // Attribution is deliberately short-lived, so a caller that claims a write and then takes
-        // its time cannot launder a genuine click that lands afterwards.
+        // Attribution is short-lived, so a click that lands after a claimed write still counts as manual.
         ManualControlGrace.RecordOwnWrite(4321);
         Advance(1.5);
         ManualControlGrace.NoteFrame(4321);
@@ -93,7 +87,6 @@ public class ManualControlGraceTests : IDisposable
     [Fact]
     public void StaleOwnWrite_NoLongerAttributes()
     {
-        // Our write from long ago must not launder a much-later manual click to the same mob.
         ManualControlGrace.RecordOwnWrite(1234);
         ManualControlGrace.NoteFrame(1234);
         ManualControlGrace.NoteFrame(0);

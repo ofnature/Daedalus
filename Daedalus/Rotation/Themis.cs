@@ -26,28 +26,17 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation;
 
-/// <summary>
-/// Paladin rotation module (scheduler-driven execution).
-/// Named after Themis, the Greek goddess of divine law and order.
-/// </summary>
 [Rotation("Themis", JobRegistry.Paladin, JobRegistry.Gladiator, Role = RotationRole.Tank)]
 public sealed class Themis : BaseTankRotation<IThemisContext, IThemisModule>
 {
-    /// <inheritdoc />
     public override string Name => "Themis";
 
-    /// <inheritdoc />
     public override uint[] SupportedJobIds => [JobRegistry.Paladin, JobRegistry.Gladiator];
 
-    /// <inheritdoc />
     public override DebugState DebugState => _debugState;
 
-    /// <inheritdoc />
     protected override List<IThemisModule> Modules => _modules;
 
-    /// <summary>
-    /// Gets the Themis-specific debug state.
-    /// </summary>
     public ThemisDebugState ThemisDebug => _themisDebugState;
 
     private readonly ThemisDebugState _themisDebugState = new();
@@ -59,7 +48,6 @@ public sealed class Themis : BaseTankRotation<IThemisContext, IThemisModule>
     private readonly ITimeToKillService? _timeToKillService;
     private readonly List<IThemisModule> _modules;
 
-    // Scheduler (per-rotation, per-frame priority queue)
     private readonly RotationScheduler _scheduler;
 
     public Themis(
@@ -138,16 +126,13 @@ public sealed class Themis : BaseTankRotation<IThemisContext, IThemisModule>
 
     #region Abstract Implementation
 
-    /// <inheritdoc />
     protected override Daedalus.Models.Action.ActionDefinition? RangedGcdAction => PLDActions.ShieldLob;
 
-    /// <inheritdoc />
     protected override int ReadGaugeValue()
     {
         return SafeGameAccess.GetPldOathGauge(ErrorMetrics);
     }
 
-    /// <inheritdoc />
     protected override int DetermineComboStep(uint comboAction, float comboTimer)
         => ComputeComboStep(comboAction, comboTimer);
 
@@ -168,10 +153,7 @@ public sealed class Themis : BaseTankRotation<IThemisContext, IThemisModule>
         return 0;
     }
 
-    /// <summary>
-    /// True when Prominence is unlocked (level + job quest). Mid-combo, Total Eclipse
-    /// hotbar replacement is authoritative; otherwise defers to action-manager learn status.
-    /// </summary>
+    /// <summary>Mid-combo the Total Eclipse button replacement decides; otherwise the learned status does.</summary>
     internal static bool IsProminenceAvailable(IActionService actionService, byte level)
     {
         if (actionService.GetAdjustedActionId(PLDActions.TotalEclipse.ActionId) == PLDActions.Prominence.ActionId)
@@ -181,12 +163,8 @@ public sealed class Themis : BaseTankRotation<IThemisContext, IThemisModule>
     }
 
     /// <summary>
-    /// True while the AoE combo is unfinished (Total Eclipse cast, Prominence pending).
-    /// PLD's AoE 1-2 is a combo-gated pair of SEPARATE actions (NOT a button-replacement combo —
-    /// confirmed against RSR, which uses ProminencePvE / TotalEclipsePvE as distinct actions), so
-    /// GetAdjustedActionId(TotalEclipse) never resolves to Prominence in-game. Detect via combo state:
-    /// the last combo move was Total Eclipse and the window is still open. The WasLastGcd(Prominence)
-    /// guard closes the combo the instant Prominence fires, preventing infinite Prominence re-selection.
+    /// Total Eclipse cast, Prominence pending. Prominence is a separate action, not a button replacement,
+    /// so this reads combo state; the WasLastGcd check stops Prominence being picked again once it fires.
     /// </summary>
     internal static bool IsInAoECombo(IActionService actionService, uint lastComboAction, float comboTimeRemaining)
     {
@@ -196,30 +174,19 @@ public sealed class Themis : BaseTankRotation<IThemisContext, IThemisModule>
         return !actionService.WasLastGcd(PLDActions.Prominence.ActionId);
     }
 
-    /// <summary>
-    /// True while the single-target combo is unfinished (Fast Blade or Riot Blade cast).
-    /// </summary>
     internal static bool IsInSingleTargetCombo(uint lastComboAction, float comboTimeRemaining) =>
         comboTimeRemaining > 0 &&
         (lastComboAction == PLDActions.FastBlade.ActionId ||
          lastComboAction == PLDActions.RiotBlade.ActionId);
 
-    /// <summary>
-    /// True when a filler proc would be overwritten by Royal Authority or Total Eclipse.
-    /// Covers Atonement chain steps and Divine Might.
-    /// </summary>
+    /// <summary>Atonement chain or Divine Might is up, which Royal Authority or Total Eclipse would overwrite.</summary>
     internal static bool HasUnspentFillerProcs(IThemisContext context) =>
         context.AtonementStep > 0 || context.HasDivineMight;
 
-    /// <summary>
-    /// Resolves Requiescat → Imperator at L96+ via the action manager.
-    /// </summary>
+    /// <summary>Requiescat becomes Imperator at Lv96.</summary>
     internal static uint ResolveMagicPhaseActionId(IActionService actionService) =>
         actionService.GetAdjustedActionId(PLDActions.Requiescat.ActionId);
 
-    /// <summary>
-    /// True when Requiescat/Imperator is off cooldown and enabled.
-    /// </summary>
     internal static bool IsMagicPhaseActionReady(IThemisContext context)
     {
         if (!context.Configuration.Tank.EnableRequiescat) return false;
@@ -227,10 +194,7 @@ public sealed class Themis : BaseTankRotation<IThemisContext, IThemisModule>
         return context.ActionService.IsActionReady(ResolveMagicPhaseActionId(context.ActionService));
     }
 
-    /// <summary>
-    /// GCD priority for Atonement chain steps: Sepulchre &gt; Supplication &gt; Atonement.
-    /// Divine Might Holy Spirit uses priority 4 (between Supplication and Atonement).
-    /// </summary>
+    /// <summary>Sepulchre &gt; Supplication &gt; Atonement; Divine Might Holy Spirit uses 4, between the last two.</summary>
     internal static int AtonementChainPriority(int atonementStep) => atonementStep switch
     {
         3 => 2,
@@ -239,10 +203,7 @@ public sealed class Themis : BaseTankRotation<IThemisContext, IThemisModule>
         _ => 6,
     };
 
-    /// <summary>
-    /// Resolves Atonement chain step from button replacement and Atonement Ready proc (Dawntrail).
-    /// 1 = Atonement, 2 = Supplication, 3 = Sepulchre, 0 = no proc active.
-    /// </summary>
+    /// <summary>From the button replacement and Atonement Ready: 1 = Atonement, 2 = Supplication, 3 = Sepulchre, 0 = none.</summary>
     internal static int ComputeAtonementStep(
         IActionService actionService,
         ThemisStatusHelper statusHelper,
@@ -266,7 +227,6 @@ public sealed class Themis : BaseTankRotation<IThemisContext, IThemisModule>
         return 0;
     }
 
-    /// <inheritdoc />
     protected override void UpdateMpForecast(IPlayerCharacter player)
     {
         MpForecastService.Update(
@@ -275,7 +235,6 @@ public sealed class Themis : BaseTankRotation<IThemisContext, IThemisModule>
             hasLucidDreaming: false);
     }
 
-    /// <inheritdoc />
     protected override IThemisContext CreateContext(IPlayerCharacter player, bool inCombat, bool isMoving)
     {
         return new ThemisContext(
@@ -314,14 +273,11 @@ public sealed class Themis : BaseTankRotation<IThemisContext, IThemisModule>
             log: Log);
     }
 
-    /// <inheritdoc />
     protected override void ExecuteModules(IThemisContext context, bool isMoving, bool inCombat)
     {
-        // Capture WHY the whole rotation stops, so a stall is self-diagnosing in the Why Stuck panel
-        // instead of just looking idle. Cleared each frame the rotation actually runs.
+        // Read by the Why Stuck panel.
         context.Debug.PauseReason = "";
 
-        // Preserve BaseRotation's safety pauses.
         if (Configuration.Targeting.PauseAllOnStandStillPunisher
             && PlayerSafetyHelper.IsStandStillPunisherActive(context.Player))
         {
@@ -338,8 +294,7 @@ public sealed class Themis : BaseTankRotation<IThemisContext, IThemisModule>
         if (!inCombat)
         {
             context.Debug.PauseReason = "Not in combat (rotation idle)";
-            // Not an early return on its own — modules already self-gate on InCombat — but record it so a
-            // combat-detection drop while enemies are engaged is visible as the stall cause.
+            // No return: modules gate on InCombat themselves.
         }
 
         if (TryDispatchTincture(context, inCombat)) return;
@@ -350,10 +305,8 @@ public sealed class Themis : BaseTankRotation<IThemisContext, IThemisModule>
             module.CollectCandidates(context, _scheduler, isMoving);
         }
 
-        // Out of combat the only oGCD candidate is the tank stance (duty-pop stance-on). Two blockers
-        // had to fall: the old `inCombat &&` gate discarded the candidate outright, and CanExecuteOgcd
-        // (weave math) returns 0 slots when the GCD is fully idle — always the case out of combat — so
-        // OOC dispatch bypasses it entirely. In combat, behavior is unchanged.
+        // Out of combat the only oGCD candidate is the tank stance, and CanExecuteOgcd reports no weave
+        // slots while the GCD is idle, so it is skipped there.
         if (!inCombat || ActionService.CanExecuteOgcd)
         {
             _scheduler.DispatchOgcd(context);
@@ -366,7 +319,6 @@ public sealed class Themis : BaseTankRotation<IThemisContext, IThemisModule>
         }
     }
 
-    /// <inheritdoc />
     protected override void SyncDebugState(IThemisContext context)
     {
         _debugState.PlanningState = $"GCD:{_themisDebugState.GcdState} Rem:{_themisDebugState.GcdRemaining:F2}s Combat:{_themisDebugState.InCombat} CanGCD:{_themisDebugState.CanExecuteGcd} Tgt:{_themisDebugState.CurrentTarget}";

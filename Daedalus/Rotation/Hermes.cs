@@ -28,65 +28,46 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation;
 
-/// <summary>
-/// Ninja rotation module (RSR-style reactive execution).
-/// Orchestrates modular execution: each module handles a specific concern.
-/// Named after Hermes, the Greek god of speed and trickery.
-/// </summary>
+/// <summary>Ninja rotation.</summary>
 [Rotation("Hermes", JobRegistry.Ninja, JobRegistry.Rogue, Role = RotationRole.MeleeDps)]
 public sealed class Hermes : BaseMeleeDpsRotation<IHermesContext, IHermesModule>
 {
-    /// <inheritdoc />
     public override string Name => "Hermes";
 
-    /// <inheritdoc />
     public override uint[] SupportedJobIds => [JobRegistry.Ninja, JobRegistry.Rogue];
 
-    /// <inheritdoc />
     public override DebugState DebugState => _debugState;
 
-    /// <inheritdoc />
     protected override List<IHermesModule> Modules => _modules;
 
-    /// <summary>
-    /// Gets the Hermes-specific debug state. Used for Ninja-specific debug display.
-    /// </summary>
     public HermesDebugState HermesDebug => _hermesDebugState;
 
-    // Persistent debug state
     private readonly HermesDebugState _hermesDebugState = new();
 
-    // IRotation-compatible debug state (for common debug interface)
     private readonly DebugState _debugState = new();
 
-    // Helpers (shared across modules)
     private readonly HermesStatusHelper _statusHelper;
     private readonly MeleeDpsPartyHelper _partyHelper;
     private readonly MudraHelper _mudraHelper;
     private readonly HermesNinjutsuExecutor _ninjutsuExecutor;
 
-    // Modules (sorted by priority - lower = higher priority)
+    // Sorted by priority, lower runs first.
     private readonly List<IHermesModule> _modules;
 
-    // Timeline service for fight-aware rotation (optional)
     private readonly ITimelineService? _timelineService;
 
-    // Party coordination service for burst alignment (optional)
     private readonly IPartyCoordinationService? _partyCoordinationService;
 
-    // Training service for decision explanations (optional)
     private readonly ITrainingService? _trainingService;
 
-    // Gauge values (read each frame)
     private int _ninki;
     private int _kazematoi;
 
-    // Scheduler
     private readonly RotationScheduler _scheduler;
 
     private readonly NinjaPositionalAnticipationProvider _positionalAnticipationProvider;
 
-    // Downtime probe — session accumulators reset on combat entry
+    // Downtime probe: session accumulators reset on combat entry.
     private bool _wasInCombatLastFrame;
     private DateTime _lastDowntimeProbeTime;
     private float _sessionMudraReservationSeconds;
@@ -145,62 +126,48 @@ public sealed class Hermes : BaseMeleeDpsRotation<IHermesContext, IHermesModule>
 
         _scheduler = new RotationScheduler(actionService, jobGauges, configuration, timelineService, errorMetrics);
 
-        // Initialize helpers
         _statusHelper = new HermesStatusHelper();
         _partyHelper = new MeleeDpsPartyHelper(objectTable, partyList);
         _mudraHelper = new MudraHelper();
         _ninjutsuExecutor = new HermesNinjutsuExecutor();
 
-        // Initialize modules (ordered by priority - lower = executed first)
         _modules = new List<IHermesModule>
         {
-            new NinjutsuModule(_ninjutsuExecutor),  // Priority 10 - Mudra sequences (highest priority)
-            new BuffModule(BurstWindowService),      // Priority 20 - Buff management
-            new DamageModule(BurstWindowService, SmartAoEService, _ninjutsuExecutor),    // Priority 30 - DPS rotation
+            new NinjutsuModule(_ninjutsuExecutor),
+            new BuffModule(BurstWindowService),
+            new DamageModule(BurstWindowService, SmartAoEService, _ninjutsuExecutor),
         };
 
-        // Sort by priority
         _modules.Sort((a, b) => a.Priority.CompareTo(b.Priority));
     }
 
     #region Abstract Implementation
 
-    /// <inheritdoc />
     protected override void ReadGaugeValues()
     {
         _ninki = SafeGameAccess.GetNinNinki(ErrorMetrics);
         _kazematoi = SafeGameAccess.GetNinKazematoi(ErrorMetrics);
     }
 
-    /// <inheritdoc />
     protected override uint GetMeleeRangeActionId() => NINActions.SpinningEdge.ActionId;
 
-    /// <inheritdoc />
     protected override IPositionalAnticipationProvider? GetPositionalAnticipationProvider()
         => _positionalAnticipationProvider;
 
-    /// <summary>
-    /// Shukuchi return (field request 2026-07-26): after a dodge parks the NIN outside the
-    /// ring, teleport back to the safety-checked stand point instead of walking.
-    /// </summary>
+    /// <summary>Shukuchi back to the safety-checked stand point after a dodge leaves the ring.</summary>
     protected override Daedalus.Models.Action.ActionDefinition? GetReturnGapCloser()
         => Configuration.Ninja.EnableShukuchiReturn
            && ActionService.IsActionLearned(NINActions.Shukuchi.ActionId)
             ? NINActions.Shukuchi
             : null;
 
-    /// <inheritdoc />
     protected override bool IsPositionalMovementEnabled()
         => Configuration.Ninja.EnablePositionalMovement || Configuration.Ninja.EnforcePositionals;
 
-    /// <summary>NIN is the boundary-camping pilot: Armor Crush(flank)/Aeolian Edge(rear) swaps are
-    /// back-to-back with no filler GCD to travel in. Other melee flip their gate after validation.</summary>
+    // Armor Crush (flank) and Aeolian Edge (rear) swaps come back to back with no filler GCD to travel in.
     protected override bool IsPositionalArcRolloutEnabled => true;
 
-    /// <summary>
-    /// NIN positionals: Aeolian Edge = rear, Armor Crush = flank.
-    /// After Gust Slash, pick based on Kazematoi stacks.
-    /// </summary>
+    // Aeolian Edge is rear, Armor Crush is flank; after Gust Slash the pick depends on Kazematoi.
     protected override PositionalType? GetNextRequiredPositional()
     {
         if (LastComboAction == NINActions.GustSlash.ActionId)
@@ -208,7 +175,6 @@ public sealed class Hermes : BaseMeleeDpsRotation<IHermesContext, IHermesModule>
         return null;
     }
 
-    /// <inheritdoc />
     protected override PositionalAnticipationContext CreatePositionalAnticipationContext(IPlayerCharacter player)
         => base.CreatePositionalAnticipationContext(player) with { Kazematoi = _kazematoi };
 
@@ -218,44 +184,34 @@ public sealed class Hermes : BaseMeleeDpsRotation<IHermesContext, IHermesModule>
         _hermesDebugState.PositionalMovementSkipReason = PositionalMovementService?.State.SkipReason ?? "";
     }
 
-    /// <inheritdoc />
     protected override int DetermineComboStep(uint comboAction, float comboTimer)
         => ComputeComboStep(comboAction, comboTimer);
 
     internal static int ComputeComboStep(uint comboAction, float comboTimer)
     {
-        // Ninja combo: Spinning Edge -> Gust Slash -> Aeolian Edge/Armor Crush
-        // AoE combo: Death Blossom -> Hakke Mujinsatsu
         if (comboTimer <= 0)
             return 0;
 
         return comboAction switch
         {
-            // Single target combo
             2240 => 1, // Spinning Edge
             2242 => 2, // Gust Slash
 
-            // AoE combo
             2254 => 1, // Death Blossom
-            16488 => 2, // Hakke Mujinsatsu (finisher)
+            16488 => 2, // Hakke Mujinsatsu
 
             _ => 0
         };
     }
 
-    /// <summary>
-    /// Updates MP forecast. Ninjas don't use MP for abilities.
-    /// </summary>
     protected override void UpdateMpForecast(IPlayerCharacter player)
     {
-        // Ninjas don't use MP for any abilities
         MpForecastService.Update(
             (int)player.CurrentMp,
             (int)player.MaxMp,
             hasLucidDreaming: false);
     }
 
-    /// <inheritdoc />
     protected override void UpdateCombatState(bool inCombat)
     {
         if (inCombat && !_wasInCombatLastFrame)
@@ -269,10 +225,7 @@ public sealed class Hermes : BaseMeleeDpsRotation<IHermesContext, IHermesModule>
         base.UpdateCombatState(inCombat);
     }
 
-    /// <summary>
-    /// Mudra/ninjutsu reservation windows keep the GCD open while the game slot catches up.
-    /// Treat those as active rotation time, not unexplained downtime.
-    /// </summary>
+    // Mudra reservation windows keep the GCD open while the game slot catches up; they count as active time.
     protected override void TrackGcdState(IPlayerCharacter player)
     {
         var canAct = true;
@@ -340,7 +293,6 @@ public sealed class Hermes : BaseMeleeDpsRotation<IHermesContext, IHermesModule>
         return false;
     }
 
-    /// <inheritdoc />
     protected override IHermesContext CreateContext(IPlayerCharacter player, bool inCombat, bool isMoving)
     {
         return new HermesContext(
@@ -382,7 +334,6 @@ public sealed class Hermes : BaseMeleeDpsRotation<IHermesContext, IHermesModule>
             log: Log);
     }
 
-    /// <inheritdoc />
     protected override void SyncDebugState(IHermesContext context)
     {
         _debugState.PlannedAction = string.IsNullOrEmpty(_hermesDebugState.PlannedAction)
@@ -418,7 +369,6 @@ public sealed class Hermes : BaseMeleeDpsRotation<IHermesContext, IHermesModule>
         SyncMovementDebugState();
     }
 
-    /// <inheritdoc />
     protected override void ExecuteModules(IHermesContext context, bool isMoving, bool inCombat)
     {
         if (Configuration.Targeting.PauseAllOnStandStillPunisher

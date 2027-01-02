@@ -4,9 +4,7 @@ using Daedalus.Services.Action;
 
 namespace Daedalus.Rotation.HermesCore.Helpers;
 
-/// <summary>
-/// RSR AdjustId(Ninjutsu) slot probes — progress is game slot state, not MudraHelper counters.
-/// </summary>
+/// <summary>Reads ninjutsu progress from the adjusted Ninjutsu slot id (RSR AdjustId), not from MudraHelper counters.</summary>
 internal static class HermesNinjutsuSlotProbe
 {
     public static uint GetSlotAdjustedId(IActionService actionService)
@@ -50,7 +48,6 @@ internal static class HermesNinjutsuSlotProbe
         return $"Unknown({slotId})";
     }
 
-    /// <summary>RSR branch label for Suiton-path slot probes (NoActive/Fuma/Raiton/Suiton/etc.).</summary>
     public static string GetMatchedSlotBranch(uint slotId)
     {
         if (IsNoActiveNinjutsu(slotId)) return "NoActive";
@@ -78,7 +75,7 @@ internal static class HermesNinjutsuSlotProbe
         }
     }
 
-    /// <summary>Prefer ActionManager slot when present — matches mudra executor probes.</summary>
+    /// <summary>Prefers the ActionManager slot, as the mudra executor does.</summary>
     public static uint GetEffectiveSlotId(IActionService actionService)
     {
         var fromManager = GetSlotFromActionManager();

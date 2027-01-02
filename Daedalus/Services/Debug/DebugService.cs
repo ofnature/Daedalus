@@ -42,11 +42,7 @@ using LuminaAction = Lumina.Excel.Sheets.Action;
 
 namespace Daedalus.Services.Debug;
 
-/// <summary>
-/// Central debug data aggregation service.
-/// Collects data from active rotation, ActionTracker, ActionService, CombatEventService, and HpPredictionService
-/// into a single snapshot for the debug window.
-/// </summary>
+/// <summary>Builds the debug window's per-frame snapshot.</summary>
 public sealed class DebugService
 {
     private readonly IActionTracker _actionTracker;
@@ -65,7 +61,6 @@ public sealed class DebugService
     private readonly Daedalus.Services.Positional.Navigation.IMovementArbiter? _movementArbiter;
     private readonly DebugLogService? _debugLog;
 
-    // Cached snapshot - updated on demand
     private DebugSnapshot? _cachedSnapshot;
     private int _lastSnapshotFrame;
     private int _currentFrame;
@@ -104,10 +99,7 @@ public sealed class DebugService
         _debugLog = debugLog;
     }
 
-    /// <summary>
-    /// vNav line for Why-Stuck: raw path state, plus the movement-arbiter verdict when it is
-    /// suppressing Daedalus movement (yielded to BossMod / cadence cooldowns).
-    /// </summary>
+    /// <summary>Path state, plus the movement arbiter's verdict when it is suppressing movement.</summary>
     private string FormatVNavState()
     {
         var baseState = _vNav.IsPathRunning ? "Pathing (moving)"
@@ -134,12 +126,10 @@ public sealed class DebugService
     private static string FormatSeconds(float seconds)
         => seconds >= float.MaxValue * 0.5f ? "—" : $"{seconds:0.0}s";
 
-    /// <summary>Idle seconds (in combat, enemies engaged) before a no-dispatch stall is logged. Tunable.</summary>
+    /// <summary>Idle seconds with enemies engaged before a stall is logged.</summary>
     private const double StallLogThresholdSeconds = 4.0;
 
-    /// <summary>
-    /// Call once per frame to increment frame counter and detect no-dispatch stalls.
-    /// </summary>
+    /// <summary>Once per frame.</summary>
     public void Update()
     {
         _currentFrame++;
@@ -147,12 +137,8 @@ public sealed class DebugService
     }
 
     /// <summary>
-    /// Logs a genuine stall — in combat with enemies engaged but nothing has fired for a while — to the
-    /// curated debug log. Complements the per-cast refusal lines: this catches the "never even tried to
-    /// cast" gaps (no castable target in range) that produce no UseAction refusal. Travel between packs
-    /// (no enemies nearby) and intentional safety pauses (Pyretic / channel) are deliberately excluded, so
-    /// only real stalls log. The message is stable so coalescing collapses the whole stall into one line
-    /// whose span shows how long it lasted.
+    /// Logs gaps where nothing was even tried while enemies are engaged, which leave no UseAction refusal. The
+    /// message is fixed so the log coalesces a whole stall into one line.
     /// </summary>
     private void DetectAndLogStall()
     {
@@ -162,14 +148,11 @@ public sealed class DebugService
         if (player == null)
             return;
 
-        // Travel / repositioning, not a stall: a real rotation stall is stationary (the 12s facing bug had
-        // vNav Idle). While vNav is actively pathing, the bot is running to the next pack — an engaged mob
-        // it's approaching trips the wide "engaged" scan below, so suppress to avoid false positives.
+        // Pathing to the next pack is not a stall, though a mob ahead counts as engaged below.
         if (_vNav.IsPathRunning)
             return;
 
         var cfg = _configuration.Targeting;
-        // Intentional safety pauses are correct behaviour, not stalls.
         if (cfg.PauseAllOnStandStillPunisher && PlayerSafetyHelper.IsStandStillPunisherActive(player))
             return;
         if (cfg.PauseOnPlayerChannel && PlayerSafetyHelper.IsPlayerIntentChannelActive(player))
@@ -179,7 +162,7 @@ public sealed class DebugService
         if (idle <= StallLogThresholdSeconds || idle >= 600.0)
             return;
         if (_targetingService.CountEnemyPack(5f, player).Engaged <= 0)
-            return; // travel between packs — no enemies, not a stall
+            return;
 
         var inCombat = (Daedalus.Rotation.Base.RotationServices.Condition?[
                             Dalamud.Game.ClientState.Conditions.ConditionFlag.InCombat] ?? false)
@@ -192,13 +175,9 @@ public sealed class DebugService
         _debugLog.Log(DebugLogCategory.Targeting, DebugLogSeverity.Warning, reason);
     }
 
-    /// <summary>
-    /// Gets the current debug snapshot.
-    /// Cached per frame to avoid redundant data collection.
-    /// </summary>
+    /// <summary>Cached per frame.</summary>
     public DebugSnapshot GetSnapshot()
     {
-        // Return cached if same frame
         if (_cachedSnapshot != null && _lastSnapshotFrame == _currentFrame)
             return _cachedSnapshot;
 
@@ -261,10 +240,8 @@ public sealed class DebugService
     }
 
     /// <summary>
-    /// Computes the global "whole rotation is paused" reason for any job, mirroring the gates every
-    /// rotation's ExecuteModules applies. Surfaced as the Why Stuck PAUSED banner so a full stall is
-    /// self-diagnosing on every class, not just tanks. "Not in combat" is only flagged when enemies are
-    /// actually engaged nearby (otherwise it's normal downtime, not a stall).
+    /// The Why Stuck PAUSED banner; mirrors the gates every rotation's ExecuteModules applies. "Not in combat" only
+    /// counts when enemies are engaged nearby.
     /// </summary>
     private string ComputeGlobalPauseReason(IPlayerCharacter? player)
     {
@@ -287,9 +264,7 @@ public sealed class DebugService
             return "";
         }
 
-        // Generic stall detector (all classes): in combat but nothing has fired for a while. Catches the
-        // cases the per-module/per-candidate reasons miss — e.g. no castable target in range during
-        // AutoDuty travel between packs. ~5s is well past normal GCD pacing and weave windows.
+        // 5s is well past normal GCD pacing.
         var idle = _actionService.SecondsSinceLastAction;
         if (idle is > 5.0 and < 600.0)
             return $"No action for {idle:F0}s in combat — no castable target in range?";
@@ -299,11 +274,9 @@ public sealed class DebugService
 
     private DebugRotationState BuildRotationState()
     {
-        // Use active rotation's debug state (supports all jobs)
         var activeRotation = _rotationManager.ActiveRotation;
         var debug = activeRotation?.DebugState;
 
-        // Return empty state if no rotation is active
         if (debug == null)
         {
             return new DebugRotationState
@@ -323,7 +296,6 @@ public sealed class DebugService
 
         return new DebugRotationState
         {
-            // Core state
             PlanningState = debug.PlanningState,
             PlannedAction = debug.PlannedAction,
             DpsState = debug.DpsState,
@@ -336,15 +308,12 @@ public sealed class DebugService
             EnemiesInLineOfSight = losCount,
             EnemiesFacing = facingCount,
 
-            // Resurrection
             RaiseState = debug.RaiseState,
             RaiseTarget = debug.RaiseTarget,
 
-            // Esuna
             EsunaState = debug.EsunaState,
             EsunaTarget = debug.EsunaTarget,
 
-            // oGCD States
             ThinAirState = debug.ThinAirState,
             AsylumState = debug.AsylumState,
             AsylumTarget = debug.AsylumTarget,
@@ -352,14 +321,12 @@ public sealed class DebugService
             TemperanceState = debug.TemperanceState,
             SurecastState = debug.SurecastState,
 
-            // DPS Details
             AoEDpsState = debug.AoEDpsState,
             AoEDpsEnemyCount = debug.AoEDpsEnemyCount,
             AoEDpsEngagedCount = debug.AoEDpsEngagedCount,
             AoEDpsRadiusYalms = debug.AoEDpsRadiusYalms,
             MiseryState = debug.MiseryState,
 
-            // Resources
             LilyCount = debug.LilyCount,
             BloodLilyCount = debug.BloodLilyCount,
             LilyStrategy = debug.LilyStrategy,
@@ -538,7 +505,6 @@ public sealed class DebugService
         var shadowHpEntries = BuildShadowHpEntries();
         var healingAbilityLastUsed = BuildHealingAbilityLastUsed();
 
-        // Get debug state from active rotation (if it's a healer)
         var activeRotation = _rotationManager.ActiveRotation;
         var debug = activeRotation?.DebugState;
         var sageDebug = GetAsclepiusDebugState();
@@ -702,7 +668,6 @@ public sealed class DebugService
         var stats = _combatEventService.GetOverhealStatistics();
         var actionSheet = _dataManager.GetExcelSheet<LuminaAction>();
 
-        // Convert per-spell stats with resolved names
         var bySpell = stats.BySpell.Select(s => new DebugSpellOverheal
         {
             ActionId = s.ActionId,
@@ -712,7 +677,6 @@ public sealed class DebugService
             CastCount = s.CastCount
         }).OrderByDescending(s => s.TotalHealing).ToList();
 
-        // Convert per-target stats
         var byTarget = stats.ByTarget.Select(t => new DebugTargetOverheal
         {
             TargetId = t.TargetId,
@@ -722,7 +686,6 @@ public sealed class DebugService
             HealCount = t.HealCount
         }).OrderByDescending(t => t.TotalHealing).ToList();
 
-        // Convert recent overheal events with resolved spell names
         var recentOverheals = stats.RecentOverhealEvents.Select(e => new DebugOverhealEvent
         {
             Timestamp = e.Timestamp,
@@ -747,7 +710,7 @@ public sealed class DebugService
 
     private static string ResolveOverhealSpellName(string spellName, Lumina.Excel.ExcelSheet<LuminaAction>? actionSheet)
     {
-        // SpellName format is "Action{actionId}" - extract the ID and resolve
+        // Format is "Action{actionId}".
         if (spellName.StartsWith("Action") && uint.TryParse(spellName.AsSpan(6), out var actionId))
         {
             return actionSheet?.GetRowOrDefault(actionId)?.Name.ToString() ?? spellName;
@@ -755,25 +718,16 @@ public sealed class DebugService
         return spellName;
     }
 
-    /// <summary>
-    /// Clears action tracker data.
-    /// </summary>
     public void ClearHistory()
     {
         _actionTracker.Clear();
     }
 
-    /// <summary>
-    /// Resets all overheal statistics for a new tracking session.
-    /// </summary>
     public void ResetOverhealStatistics()
     {
         _combatEventService.ResetOverhealStatistics();
     }
 
-    /// <summary>
-    /// Gets the action name from Lumina data.
-    /// </summary>
     public string GetActionName(uint actionId)
     {
         var actionSheet = _dataManager.GetExcelSheet<LuminaAction>();
@@ -781,9 +735,6 @@ public sealed class DebugService
         return row?.Name.ToString() ?? $"Action {actionId}";
     }
 
-    /// <summary>
-    /// Gets player stats debug info.
-    /// </summary>
     public string GetPlayerStatsDebugInfo()
     {
         var player = _objectTable.LocalPlayer;
@@ -793,22 +744,19 @@ public sealed class DebugService
         return _playerStatsService.GetDebugInfo(player.Level);
     }
 
-    /// <summary>
-    /// Gets the current player level, or 0 if not logged in.
-    /// </summary>
+    /// <summary>0 when not logged in.</summary>
     public byte GetPlayerLevel()
     {
         return _objectTable.LocalPlayer?.Level ?? 0;
     }
 
-    /// <summary>Returns the local player's current job ID, or 0 if unavailable.</summary>
+    /// <summary>0 when not logged in.</summary>
     public uint GetJobId()
         => _objectTable.LocalPlayer?.ClassJob.RowId ?? 0;
 
     /// <summary>
-    /// Reports unlock status for every ability the current job's checklist expects at the current
-    /// level. An entry with <see cref="AbilityUnlockStatus.Learned"/> == false is level-met but not
-    /// usable — almost always an uncompleted job quest. Empty for jobs with no checklist.
+    /// Abilities the job's checklist expects at the current level. Learned == false means level-met but unusable,
+    /// usually an unfinished job quest. Empty for jobs with no checklist.
     /// </summary>
     public System.Collections.Generic.IReadOnlyList<AbilityUnlockStatus> GetAbilityUnlockStatus()
     {
@@ -826,7 +774,7 @@ public sealed class DebugService
                 var learned = _actionService.IsActionLearned(action.ActionId);
                 var (quest, questDone) = UnlockQuestFor(action.ActionId);
 
-                // Learned, but not through its own quest: its level-learned upgrade is what the game is using.
+                // Learned through its level-learned upgrade, not its own quest.
                 string? upgradeName = null;
                 byte upgradeLevel = 0;
                 if (learned && quest != null && !questDone)
@@ -847,10 +795,7 @@ public sealed class DebugService
         return result;
     }
 
-    /// <summary>
-    /// The quest named by the action's unlock link (ids above 0x10000 are quests), and whether it is done.
-    /// (null, true) when no quest gates it.
-    /// </summary>
+    /// <summary>Unlock link ids above 0x10000 are quests. (null, true) when no quest gates the action.</summary>
     private (string? Quest, bool Done) UnlockQuestFor(uint actionId)
     {
         try
@@ -870,125 +815,76 @@ public sealed class DebugService
         }
     }
 
-    /// <summary>Resets spell usage counts without affecting history or GCD uptime data.</summary>
+    /// <summary>Leaves history and GCD uptime alone.</summary>
     public void ClearSpellUsageCounts()
         => _actionTracker.ClearSpellUsageCounts();
 
-    /// <summary>
-    /// Gets the last spell selection decision for debugging.
-    /// </summary>
     public SpellSelectionDebug? GetLastSpellSelection()
     {
         return _healingSpellSelector.LastSelection;
     }
 
-    /// <summary>
-    /// Gets real-time spell status for a role debug tab (Healing/Damage/Mitigation).
-    /// </summary>
     public SpellStatusSnapshot GetSpellStatus(byte playerLevel, RoleDebugTab tab)
     {
         var jobId = SpellChecklistRegistry.NormalizeJobId(GetJobId());
         return _spellStatusService.GetSnapshot(jobId, playerLevel, tab);
     }
 
-    // ========== Tank Debug States ==========
-
-    /// <summary>
-    /// Gets the Ares (Warrior) debug state, if the active rotation is Warrior.
-    /// </summary>
     public AresDebugState? GetAresDebugState()
     {
         return (_rotationManager.ActiveRotation as Ares)?.AresDebug;
     }
 
-    /// <summary>
-    /// Gets the Nyx (Dark Knight) debug state, if the active rotation is Dark Knight.
-    /// </summary>
     public NyxDebugState? GetNyxDebugState()
     {
         return (_rotationManager.ActiveRotation as Nyx)?.NyxDebug;
     }
 
-    /// <summary>
-    /// Gets the Themis (Paladin) debug state, if the active rotation is Paladin.
-    /// </summary>
     public ThemisDebugState? GetThemisDebugState()
     {
         return (_rotationManager.ActiveRotation as Themis)?.ThemisDebug;
     }
 
-    /// <summary>
-    /// Gets the Hephaestus (Gunbreaker) debug state, if the active rotation is Gunbreaker.
-    /// </summary>
     public HephaestusDebugState? GetHephaestusDebugState()
     {
         return (_rotationManager.ActiveRotation as Hephaestus)?.HephaestusDebug;
     }
 
-    /// <summary>
-    /// Gets the Apollo (White Mage) debug state, if the active rotation is White Mage.
-    /// </summary>
     public CommonDebugState? GetApolloDebugState()
     {
         return (_rotationManager.ActiveRotation as Apollo)?.DebugState;
     }
 
-    /// <summary>
-    /// Gets the Asclepius (Sage) debug state, if the active rotation is Sage.
-    /// </summary>
     public AsclepiusDebugState? GetAsclepiusDebugState()
     {
         return (_rotationManager.ActiveRotation as Asclepius)?.AsclepiusDebug;
     }
 
-    /// <summary>
-    /// Gets the Athena (Scholar) debug state, if the active rotation is Scholar.
-    /// </summary>
     public AthenaDebugState? GetAthenaDebugState()
     {
         return (_rotationManager.ActiveRotation as Athena)?.AthenaDebug;
     }
 
-    /// <summary>
-    /// Gets the Astraea (Astrologian) debug state, if the active rotation is Astrologian.
-    /// </summary>
     public AstraeaDebugState? GetAstraeaDebugState()
     {
         return (_rotationManager.ActiveRotation as Astraea)?.AstraeaDebug;
     }
 
-    // ========== Melee DPS Debug States ==========
-
-    /// <summary>
-    /// Gets the Zeus (Dragoon) debug state, if the active rotation is Dragoon.
-    /// </summary>
     public ZeusDebugState? GetZeusDebugState()
     {
         return (_rotationManager.ActiveRotation as Zeus)?.ZeusDebug;
     }
 
-    /// <summary>
-    /// Gets the Hermes (Ninja) debug state, if the active rotation is Ninja.
-    /// </summary>
     public HermesDebugState? GetHermesDebugState()
     {
         return (_rotationManager.ActiveRotation as Hermes)?.HermesDebug;
     }
 
-    /// <summary>
-    /// Gets the Nike (Samurai) debug state, if the active rotation is Samurai.
-    /// </summary>
     public NikeDebugState? GetNikeDebugState()
     {
         return (_rotationManager.ActiveRotation as Nike)?.NikeDebug;
     }
 
-    /// <summary>
-    /// Gets the Kratos (Monk) debug state, if the active rotation is Monk.
-    /// </summary>
-    /// <summary>
-    /// Gets the Proteus (Blue Mage) debug state, if the active rotation is Blue Mage.
-    /// </summary>
     public Daedalus.Rotation.ProteusCore.Context.ProteusDebugState? GetProteusDebugState()
     {
         return (_rotationManager.ActiveRotation as Proteus)?.ProteusDebug;
@@ -999,77 +895,46 @@ public sealed class DebugService
         return (_rotationManager.ActiveRotation as Kratos)?.KratosDebug;
     }
 
-    /// <summary>
-    /// Gets the Thanatos (Reaper) debug state, if the active rotation is Reaper.
-    /// </summary>
     public ThanatosDebugState? GetThanatosDebugState()
     {
         return (_rotationManager.ActiveRotation as Thanatos)?.ThanatosDebug;
     }
 
-    /// <summary>
-    /// Gets the Echidna (Viper) debug state, if the active rotation is Viper.
-    /// </summary>
     public EchidnaDebugState? GetEchidnaDebugState()
     {
         return (_rotationManager.ActiveRotation as Echidna)?.EchidnaDebug;
     }
 
-    // ========== Ranged Physical DPS Debug States ==========
-
-    /// <summary>
-    /// Gets the Prometheus (Machinist) debug state, if the active rotation is Machinist.
-    /// </summary>
     public PrometheusDebugState? GetPrometheusDebugState()
     {
         return (_rotationManager.ActiveRotation as Prometheus)?.PrometheusDebug;
     }
 
-    /// <summary>
-    /// Gets the Calliope (Bard) debug state, if the active rotation is Bard.
-    /// </summary>
     public CalliopeDebugState? GetCalliopeDebugState()
     {
         return (_rotationManager.ActiveRotation as Calliope)?.CalliopeDebug;
     }
 
-    /// <summary>
-    /// Gets the Terpsichore (Dancer) debug state, if the active rotation is Dancer.
-    /// </summary>
     public TerpsichoreDebugState? GetTerpsichoreDebugState()
     {
         return (_rotationManager.ActiveRotation as Terpsichore)?.TerpsichoreDebug;
     }
 
-    // ========== Caster DPS Debug States ==========
-
-    /// <summary>
-    /// Gets the Hecate (Black Mage) debug state, if the active rotation is Black Mage.
-    /// </summary>
     public HecateDebugState? GetHecateDebugState()
     {
         return (_rotationManager.ActiveRotation as Hecate)?.HecateDebug;
     }
 
-    /// <summary>
-    /// Gets the Persephone (Summoner) debug state, if the active rotation is Summoner.
-    /// </summary>
     public PersephoneDebugState? GetPersephoneDebugState()
     {
         return (_rotationManager.ActiveRotation as Persephone)?.PersephoneDebug;
     }
 
-    /// <summary>
-    /// Gets the Circe (Red Mage) debug state, if the active rotation is Red Mage.
-    /// </summary>
     public CirceDebugState? GetCirceDebugState()
     {
         return (_rotationManager.ActiveRotation as Circe)?.CirceDebug;
     }
 
-    /// <summary>
-    /// Gets the Iris (Pictomancer) debug state, if the active rotation is Pictomancer.
-    /// </summary>
     public IrisDebugState? GetIrisDebugState()
     {
         return (_rotationManager.ActiveRotation as Iris)?.IrisDebug;

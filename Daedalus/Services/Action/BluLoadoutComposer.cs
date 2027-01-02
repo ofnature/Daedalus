@@ -5,9 +5,8 @@ using Daedalus.Data;
 namespace Daedalus.Services.Action;
 
 /// <summary>
-/// Turns a reference <see cref="BluLoadout"/> into a concrete 24-slot array for
-/// <c>ActionManager.SetBlueMageActions</c>: learned Core spells first, then learned Flex,
-/// unlearned spells skipped, remaining slots left empty (0). Pure — fully testable.
+/// Builds the 24-slot array for <c>ActionManager.SetBlueMageActions</c>: learned Core spells, then learned Flex,
+/// remaining slots 0.
 /// </summary>
 public static class BluLoadoutComposer
 {
@@ -32,7 +31,6 @@ public static class BluLoadoutComposer
         return slots.ToArray();
     }
 
-    /// <summary>The reference loadout for a role dropdown value.</summary>
     public static BluLoadout ForRole(Daedalus.Config.DPS.BluRole role) => role switch
     {
         Daedalus.Config.DPS.BluRole.Tank => BLULoadouts.Tank,

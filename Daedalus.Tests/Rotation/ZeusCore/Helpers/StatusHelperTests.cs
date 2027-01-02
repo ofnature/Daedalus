@@ -4,11 +4,7 @@ using Daedalus.Tests.Mocks;
 
 namespace Daedalus.Tests.Rotation.ZeusCore.Helpers;
 
-/// <summary>
-/// Tests for ZeusStatusHelper utility methods.
-/// ZeusStatusHelper is sealed — status behavior is controlled via StatusList on mock characters.
-/// Null-guard tests exercise the BaseStatusHelper null-safe path.
-/// </summary>
+// ZeusStatusHelper is sealed, so statuses are controlled through StatusList on mock characters.
 public class StatusHelperTests
 {
     private readonly ZeusStatusHelper _helper = new();
@@ -250,10 +246,10 @@ public class StatusHelperTests
     #region DRGActions Lookup Helpers
 
     [Theory]
-    [InlineData(100, 25771u)] // HeavensThrust at level 100
-    [InlineData(86, 25771u)]  // HeavensThrust at level 86
-    [InlineData(85, 84u)]     // FullThrust before level 86
-    [InlineData(26, 84u)]     // FullThrust at level 26
+    [InlineData(100, 25771u)] // Heavens' Thrust
+    [InlineData(86, 25771u)]
+    [InlineData(85, 84u)]     // Full Thrust
+    [InlineData(26, 84u)]
     public void GetVorpalFinisher_ReturnsCorrectActionForLevel(byte level, uint expectedActionId)
     {
         var action = DRGActions.GetVorpalFinisher(level);
@@ -261,10 +257,10 @@ public class StatusHelperTests
     }
 
     [Theory]
-    [InlineData(100, 25772u)] // ChaoticSpring at level 100
-    [InlineData(86, 25772u)]  // ChaoticSpring at level 86
-    [InlineData(85, 88u)]     // ChaosThrust before level 86
-    [InlineData(50, 88u)]     // ChaosThrust at level 50
+    [InlineData(100, 25772u)] // Chaotic Spring
+    [InlineData(86, 25772u)]
+    [InlineData(85, 88u)]     // Chaos Thrust
+    [InlineData(50, 88u)]
     public void GetDisembowelFinisher_ReturnsCorrectActionForLevel(byte level, uint expectedActionId)
     {
         var action = DRGActions.GetDisembowelFinisher(level);
@@ -272,11 +268,11 @@ public class StatusHelperTests
     }
 
     [Theory]
-    [InlineData(100, 36952u)] // Drakesbane at level 100
-    [InlineData(64, 36952u)]  // Drakesbane at level 64 (new MinLevel)
-    [InlineData(63, 3556u)]   // WheelingThrust below Drakesbane
-    [InlineData(58, 3556u)]   // WheelingThrust at level 58
-    [InlineData(56, 3554u)]   // FangAndClaw at level 56
+    [InlineData(100, 36952u)] // Drakesbane
+    [InlineData(64, 36952u)]
+    [InlineData(63, 3556u)]   // Wheeling Thrust
+    [InlineData(58, 3556u)]
+    [InlineData(56, 3554u)]   // Fang and Claw
     public void GetPositionalFinisher_ReturnsCorrectActionForLevel(byte level, uint expectedActionId)
     {
         var action = DRGActions.GetPositionalFinisher(level);
@@ -284,9 +280,9 @@ public class StatusHelperTests
     }
 
     [Theory]
-    [InlineData(100, 16478u)] // HighJump at level 100
-    [InlineData(74, 16478u)]  // HighJump at level 74
-    [InlineData(73, 92u)]     // Jump before level 74
+    [InlineData(100, 16478u)] // High Jump
+    [InlineData(74, 16478u)]
+    [InlineData(73, 92u)]     // Jump
     public void GetJumpAction_ReturnsCorrectActionForLevel(byte level, uint expectedActionId)
     {
         var action = DRGActions.GetJumpAction(level);
@@ -294,11 +290,11 @@ public class StatusHelperTests
     }
 
     [Theory]
-    [InlineData(100, 16477u)] // CoerthanTorment at level 100
-    [InlineData(72, 16477u)]  // CoerthanTorment at level 72
-    [InlineData(71, 7397u)]   // SonicThrust before level 72
-    [InlineData(62, 7397u)]   // SonicThrust at level 62
-    [InlineData(40, 86u)]     // DoomSpike at level 40
+    [InlineData(100, 16477u)] // Coerthan Torment
+    [InlineData(72, 16477u)]
+    [InlineData(71, 7397u)]   // Sonic Thrust
+    [InlineData(62, 7397u)]
+    [InlineData(40, 86u)]     // Doom Spike
     public void GetAoeFinisher_ReturnsCorrectActionForLevel(byte level, uint expectedActionId)
     {
         var action = DRGActions.GetAoeFinisher(level);

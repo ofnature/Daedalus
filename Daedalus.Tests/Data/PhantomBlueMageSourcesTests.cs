@@ -4,11 +4,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Data;
 
-/// <summary>
-/// The Blue Mage learn table is reference data, so the thing worth testing is that it stays in
-/// step with the action catalog — a spell renamed or re-levelled in one place and not the other
-/// would send someone hunting the wrong enemy, which is the entire point of the table.
-/// </summary>
+/// <summary>The Blue Mage learn table must stay in step with the action catalog.</summary>
 public sealed class PhantomBlueMageSourcesTests
 {
     [Fact]
@@ -22,7 +18,6 @@ public sealed class PhantomBlueMageSourcesTests
         }
     }
 
-    /// <summary>Levels must match the catalog, or the greying-out in the UI lies.</summary>
     [Fact]
     public void RequiredLevels_MatchTheCatalog()
     {
@@ -33,7 +28,6 @@ public sealed class PhantomBlueMageSourcesTests
         }
     }
 
-    /// <summary>Names must match too — the table is useless if it calls a spell something else.</summary>
     [Fact]
     public void SpellNames_MatchTheCatalog()
     {
@@ -44,7 +38,6 @@ public sealed class PhantomBlueMageSourcesTests
         }
     }
 
-    /// <summary>Every Blue Mage action in the catalog needs an entry, or the list has a hole.</summary>
     [Fact]
     public void EveryCatalogSpell_HasASource()
     {
@@ -68,10 +61,7 @@ public sealed class PhantomBlueMageSourcesTests
             Assert.False(string.IsNullOrWhiteSpace(s.Enemy), $"{s.Spell} has no source enemy");
     }
 
-    /// <summary>
-    /// Occult Aero is the one spell with no hunt attached; everything else must name a location
-    /// or the critical encounter that spawns the teacher.
-    /// </summary>
+    // Occult Aero is the one spell with no hunt attached.
     [Fact]
     public void OnlyTheDefaultSpell_HasNoLocation()
     {
@@ -88,6 +78,6 @@ public sealed class PhantomBlueMageSourcesTests
     public void For_ResolvesAKnownSpell_AndNothingElse()
     {
         Assert.Equal("Crescent Flame", PhantomBlueMageSources.For(49090)?.Enemy);
-        Assert.Null(PhantomBlueMageSources.For(41621)); // Occult Slowga — a Time Mage action
+        Assert.Null(PhantomBlueMageSources.For(41621)); // Occult Slowga, a Time Mage action
     }
 }

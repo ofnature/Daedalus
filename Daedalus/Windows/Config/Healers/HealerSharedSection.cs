@@ -6,9 +6,6 @@ using Daedalus.Localization;
 
 namespace Daedalus.Windows.Config.Healers;
 
-/// <summary>
-/// Renders settings that apply to all healer jobs (WHM/SCH/AST/SGE).
-/// </summary>
 public sealed class HealerSharedSection
 {
     private readonly Configuration config;

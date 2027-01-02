@@ -5,9 +5,8 @@ using static Daedalus.Services.Beastmaster.CrucibleAddons;
 namespace Daedalus.Services.Beastmaster;
 
 /// <summary>
-/// Reads beast ranks and EXP from the Master's Bestiary detail panel (<see cref="CrucibleBestiaryDetail"/>): whenever
-/// the panel shows a beast, and — on request — by clicking through both Bestiary pages beast by beast. Its rank is synced
-/// to the board like the team screens, but its EXP is true (see <see cref="CrucibleBestiaryDetail.Merge"/>).
+/// Reads beast ranks and EXP from the Master's Bestiary detail panel whenever it shows a beast, and on request clicks
+/// through both Bestiary pages. The rank is synced to the board like the team screens, but the EXP is true.
 /// </summary>
 public sealed unsafe class CrucibleBestiaryScanner
 {
@@ -27,19 +26,18 @@ public sealed unsafe class CrucibleBestiaryScanner
     private DateTime _nextStepUtc;
     private DateTime _startedUtc;
 
-    /// <param name="rankRead">Called with (Bestiary number, rank as shown, EXP — null when none or rank 25) for each beast the panel shows.</param>
+    /// <param name="rankRead">(Bestiary number, rank as shown, EXP or null when none or at rank 25).</param>
     public CrucibleBestiaryScanner(Action<string> log, Action<int, int, int?> rankRead)
     {
         _log = log;
         _rankRead = rankRead;
     }
 
-    /// <summary>What it did last, for the team window.</summary>
     public string Status { get; private set; } = "";
 
     public bool Scanning => _scanning;
 
-    /// <summary>Click through every beast in the Master's Bestiary (opening it from Team Composition if needed).</summary>
+    /// <summary>Clicks through every beast, opening the Bestiary from Team Composition if needed.</summary>
     public void StartScan()
     {
         _scanning = true;
@@ -97,7 +95,7 @@ public sealed unsafe class CrucibleBestiaryScanner
         if (now < _nextStepUtc)
             return;
 
-        // One step after the last click, so its panel is read (and counted) before the total is posted.
+        // One step after the last click, so its panel is counted.
         if (_lastClicked)
         {
             Finish($"Read the Bestiary: {_seen.Count} beasts.");
@@ -107,7 +105,7 @@ public sealed unsafe class CrucibleBestiaryScanner
         var notebook = Visible(CrucibleBestiaryDetail.Notebook);
         if (notebook == null)
         {
-            // Open it from Team Composition (its "Master's Bestiary" button), once.
+            // Team Composition's "Master's Bestiary" button, once.
             var party = Visible("XBMPetParty");
             if (!_openedBestiary && party != null)
             {

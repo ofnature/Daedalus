@@ -8,10 +8,6 @@ using GameObject = FFXIVClientStructs.FFXIV.Client.Game.Object.GameObject;
 
 namespace Daedalus.Services.Interaction;
 
-/// <summary>
-/// Clicks the object the boss engine says the fight needs clicked, once the toon is in the game's own interact range.
-/// See <see cref="MechanicInteractPolicy"/> for when; this only gathers the facts and makes the call.
-/// </summary>
 public sealed unsafe class MechanicInteractService
 {
     private readonly IObjectTable _objectTable;
@@ -21,11 +17,9 @@ public sealed unsafe class MechanicInteractService
 
     private DateTime _lastAttempt = DateTime.MinValue;
 
-    /// <summary>Called as the click goes out: asks the engine to stop uptime steering for a moment, since moving
-    /// cancels most interactions. Danger still moves the toon.</summary>
+    /// <summary>Seconds to pause uptime steering, since moving cancels most interactions.</summary>
     public Action<double>? RequestHold { get; set; }
 
-    /// <summary>The last decision, for the debug readout.</summary>
     public MechanicInteractDecision LastDecision { get; private set; } = MechanicInteractDecision.NoTarget;
 
     public MechanicInteractService(IObjectTable objectTable, Func<bool> enabled, Func<ulong> targetId, IPluginLog? log = null)

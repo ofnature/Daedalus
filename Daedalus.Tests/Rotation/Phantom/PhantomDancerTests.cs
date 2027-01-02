@@ -5,11 +5,8 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.Phantom;
 
-/// <summary>
-/// Phantom Dancer's last two actions. From the game's own tooltips (read 2026-10-11): Mesmerize puts Mesmerized on
-/// the target for 100s — 10% less damage dealt, 5% more taken — on a 90s recast, and does not stack with Cannoneer's
-/// Silver Sickness; Steadfast Stance is a 10%-max-HP barrier that, cast on a party member, rushes you to them.
-/// </summary>
+// From the tooltips: Mesmerized lasts 100s on a 90s recast and does not stack with Cannoneer's Silver
+// Sickness. Steadfast Stance is a 10%-max-HP barrier that rushes you to a party member it is cast on.
 public class PhantomDancerTests
 {
     [Fact]
@@ -21,7 +18,6 @@ public class PhantomDancerTests
     public void Mesmerize_NotWhileItIsStillUp()
         => Assert.False(PhantomBandRules.ShouldMesmerize(true, targetHasMesmerized: true, false, 120f));
 
-    /// <summary>The tooltip: "Effect cannot be stacked with Phantom Cannoneer's Silver Sickness."</summary>
     [Fact]
     public void Mesmerize_NotOnTopOfSilverSickness()
         => Assert.False(PhantomBandRules.ShouldMesmerize(true, false, targetHasSilverSickness: true, 120f));
@@ -31,7 +27,6 @@ public class PhantomDancerTests
         => Assert.False(PhantomBandRules.ShouldMesmerize(true, false, false,
             PhantomBandRules.MesmerizeMinTtkSeconds - 1f));
 
-    /// <summary>No estimate yet (a fresh pull, a boss) reads as long-lived.</summary>
     [Fact]
     public void Mesmerize_UnknownTimeToKillCountsAsLong()
         => Assert.True(PhantomBandRules.ShouldMesmerize(true, false, false, float.MaxValue));
@@ -40,10 +35,7 @@ public class PhantomDancerTests
     public void Mesmerize_NotOutOfCombat()
         => Assert.False(PhantomBandRules.ShouldMesmerize(inCombat: false, false, false, 120f));
 
-    /// <summary>
-    /// Field 2026-11-19 (Korha, Warrior, Arbatel): every step went out with no target, the game said
-    /// "Invalid target", and the refused step held the GCD for 13-25s after each Dance.
-    /// </summary>
+    // A step with no target is refused with "Invalid target" and holds the GCD.
     [Fact]
     public void AStep_NeedsALivingEnemy()
         => Assert.False(PhantomBandRules.ShouldDanceStep(hasProc: true, enemyAlive: false));

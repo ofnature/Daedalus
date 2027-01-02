@@ -13,10 +13,6 @@ using ThemisRotation = Daedalus.Rotation.Themis;
 
 namespace Daedalus.Rotation.ThemisCore.Modules;
 
-/// <summary>
-/// Handles the Paladin DPS rotation.
-/// Scheduler-driven: pushes candidates with priorities; scheduler evaluates gates and dispatches.
-/// </summary>
 public sealed class DamageModule : IThemisModule
 {
     public int Priority => 30;
@@ -26,7 +22,6 @@ public sealed class DamageModule : IThemisModule
 
     public void UpdateDebugState(IThemisContext context)
     {
-        // Debug state updated during CollectCandidates
     }
 
     #region CollectCandidates (scheduler path)
@@ -47,7 +42,7 @@ public sealed class DamageModule : IThemisModule
             return;
         }
 
-        // A mob on a healer or DPS comes first: before the no-target pause, and ahead of every other GCD.
+        // A mob on a healer or DPS comes before the no-target pause and every other GCD.
         _loosePickup.TryPush(context, scheduler, ThemisAbilities.ShieldLob,
             context.PartyHelper?.FindCoTank(context.Player) != null,
             () =>
@@ -58,7 +53,6 @@ public sealed class DamageModule : IThemisModule
 
         if (context.TargetingService.IsDamageTargetingPaused())
         {
-            // W2W transit: mobs still chasing us get the ranged filler (see TryPushTransitRangedFiller).
             TryPushTransitRangedFiller(context, scheduler);
             context.Debug.DamageState = "Paused (no target)";
             return;
@@ -79,9 +73,8 @@ public sealed class DamageModule : IThemisModule
             PLDActions.FastBlade.ActionId,
             player);
 
-        // FindEnemyForAction can return a sticky/hard target far outside melee (W2W transit stuck
-        // state — the module then pushes combo GCDs that fail range at dispatch forever). Demote
-        // beyond-melee targets to the out-of-melee branch so gap-close + Shield Lob run instead.
+        // FindEnemyForAction can return a hard target far outside melee; combo GCDs on it would fail
+        // range forever, so it goes to the out-of-melee branch instead.
         if (target != null && !TankTargetingHelper.IsWithinMeleeReach(player, target))
             target = null;
 
@@ -97,12 +90,9 @@ public sealed class DamageModule : IThemisModule
             return;
         }
 
-        // Out-of-melee branch: push Intervene (oGCD gap close) + Shield Lob (ranged filler)
         if (target == null)
         {
-            // Gap closer ONLY to snap aggro back (mob peeled to someone else) — never as a travel
-            // tool: dashing at far targets mid-W2W fights AutoDuty's pathing (user rule; DRK run
-            // showed Shadowstride x3 during the gather). Shield Lob covers the damage at range.
+            // The gap closer is only for taking aggro back; as a travel tool it fights AutoDuty's pathing.
             var lostToOther = context.EnmityService?.HasLostAggroToOther(engageTarget, player.EntityId) == true;
             if (lostToOther && !context.Configuration.Tank.SuppressGapCloserOnLostMob)
             {
@@ -113,28 +103,21 @@ public sealed class DamageModule : IThemisModule
                     TryPushIntervene(context, scheduler, engageTarget.GameObjectId);
             }
             TryPushShieldLob(context, scheduler, engageTarget.GameObjectId);
-            // Without Shield Lob (Lv15, pre-PLD Gladiator — level+learned, matching the base
-            // rotation's walk-in gate) there is nothing to push here — the pre-ranged walk-in
-            // closes the distance instead. Name the state so the empty GCD doesn't read as a stall.
+            // Without Shield Lob the base rotation's walk-in closes the distance.
             if (!ActionAvailability.MeetsLevelAndLearned(player.Level, context.ActionService, PLDActions.ShieldLob))
                 context.Debug.DamageState = "Out of melee — walking in (no ranged GCD until Lv15)";
             return;
         }
 
-        // PLD's AoE (Total Eclipse / Prominence / Holy Circle) is a player-centered PBAoE, so count
-        // enemies around the PLAYER, not the hard target. Counting around the target undercounts when
-        // the pack is spread around the player (e.g. a third mob behind you), which made the rotation
-        // stay single-target with adds clearly in PBAoE range.
+        // PLD's AoE is centred on the player, so enemies are counted around the player.
         var enemyCount = context.TargetingService.CountEnemiesInRange(5f, player);
 
-        // oGCD pushes
         TryPushCircleOfScorn(context, scheduler, player.GameObjectId, target.GameObjectId);
         TryPushExpiacion(context, scheduler, target.GameObjectId);
         TryPushBladeOfHonor(context, scheduler, target.GameObjectId);
         if (!context.TargetingService.GapCloserSafety.ShouldBlockGapCloser(target, player))
             TryPushIntervene(context, scheduler, target.GameObjectId);
 
-        // GCD pushes — magic phase and burst spenders fire over basic combo
         TryPushConfiteorChain(context, scheduler, target.GameObjectId);
         TryPushHolyPhaseSpenders(context, scheduler, target.GameObjectId, player.GameObjectId, enemyCount);
         TryPushDivineMightSpenders(context, scheduler, target.GameObjectId, player.GameObjectId, enemyCount);
@@ -154,8 +137,7 @@ public sealed class DamageModule : IThemisModule
         if (context.Player.Level < PLDActions.Intervene.MinLevel) return;
         if (!context.ActionService.IsActionReady(PLDActions.Intervene.ActionId)) return;
 
-        // RSR parity (PLD_Reborn.AttackAbility): Intervene is a forward dash — don't fire it while
-        // moving, since the dash can throw you out of position (RSR gate: !IsMoving).
+        // Intervene is a dash and can throw the player out of position while moving.
         if (context.IsMoving) return;
 
         scheduler.PushOgcd(ThemisAbilities.Intervene, targetId, priority: 4,
@@ -178,11 +160,7 @@ public sealed class DamageModule : IThemisModule
             });
     }
 
-    /// <summary>
-    /// Wall-to-wall add tag: while moving in a duty, ranged-pull the nearest mob within 25y that isn't on
-    /// us yet (including not-yet-aggroed packs we're walking toward) so the pull gathers and nothing is
-    /// left behind. Only fires while moving, in an instanced duty, and between combos (never breaks one).
-    /// </summary>
+    /// <summary>While moving in a duty and between combos, ranged-pulls the nearest mob within 25y not yet on us.</summary>
     private void TryPushMovingAddTag(IThemisContext context, RotationScheduler scheduler, bool isMoving, IPlayerCharacter player)
     {
         if (!isMoving) return;
@@ -191,7 +169,6 @@ public sealed class DamageModule : IThemisModule
         if (player.Level < PLDActions.ShieldLob.MinLevel) return;
         if (!context.ActionService.IsActionReady(PLDActions.ShieldLob.ActionId)) return;
 
-        // Never interrupt a combo in progress — only tag between combos (no active combo timer).
         if (context.ComboTimeRemaining > 0f)
             return;
 
@@ -218,11 +195,7 @@ public sealed class DamageModule : IThemisModule
             });
     }
 
-    /// <summary>
-    /// W2W transit filler: ranged GCD at the nearest in-combat enemy (chasing pack) while we have no
-    /// hard target / nothing in engage range. FindNearbyEnemy bypasses the no-target damage pause by
-    /// design and only returns enemies already fighting us.
-    /// </summary>
+    /// <summary>Ranged GCD at the nearest enemy already fighting us while nothing is in engage range.</summary>
     private void TryPushTransitRangedFiller(IThemisContext context, RotationScheduler scheduler)
     {
         if (!context.Configuration.Tank.TransitRangedFiller) return;
@@ -267,13 +240,8 @@ public sealed class DamageModule : IThemisModule
         if (!context.Configuration.Tank.EnableCircleOfScorn) return;
         if (context.Player.Level < PLDActions.CircleOfScorn.MinLevel) return;
         if (!context.ActionService.IsActionReady(PLDActions.CircleOfScorn.ActionId)) return;
-        // RSR parity (ActionConfig.TimeToKill): don't apply the AoE DoT to a target about to die.
         if (ShouldSkipForTtk(context, targetId)) return;
 
-        // RSR parity (PLD_Reborn.AttackAbility): Circle of Scorn only fires once Fight or
-        // Flight AND Requiescat/Imperator are on cooldown, so the FoF -> Requiescat opener
-        // double-weave is never robbed of a weave slot. RSR gate:
-        //   FightOrFlightPvE.Cooldown.IsCoolingDown && Imperator.Cooldown.IsCoolingDown
         if (!BurstOpenerCommitted(context)) return;
 
         scheduler.PushOgcd(ThemisAbilities.CircleOfScorn, selfId, priority: 3,
@@ -307,9 +275,6 @@ public sealed class DamageModule : IThemisModule
         if (level < action.MinLevel) return;
         if (!context.ActionService.IsActionReady(action.ActionId)) return;
 
-        // RSR parity (PLD_Reborn.AttackAbility): Expiacion/Spirits Within are held until the
-        // FoF -> Requiescat opener oGCDs are committed, matching RSR's
-        //   FightOrFlightPvE.Cooldown.IsCoolingDown && Imperator.Cooldown.IsCoolingDown gate.
         if (!BurstOpenerCommitted(context)) return;
 
         var hasFof = context.HasFightOrFlight;
@@ -335,11 +300,8 @@ public sealed class DamageModule : IThemisModule
     }
 
     /// <summary>
-    /// True once the Fight or Flight → Requiescat/Imperator burst-opener oGCDs are committed
-    /// (on cooldown) or simply unavailable (disabled / under level). Mirrors RSR's
-    /// "FightOrFlightPvE.Cooldown.IsCoolingDown && Imperator.Cooldown.IsCoolingDown"
-    /// gate that stops Circle of Scorn / Expiacion stealing an opener weave slot.
-    /// Requiescat resolves to Imperator at L96+ via GetAdjustedActionId.
+    /// True once Fight or Flight and Requiescat/Imperator are on cooldown or unavailable, so other oGCDs
+    /// do not take the opener's weave slots.
     /// </summary>
     private static bool BurstOpenerCommitted(IThemisContext context)
     {
@@ -360,10 +322,8 @@ public sealed class DamageModule : IThemisModule
     }
 
     /// <summary>
-    /// RSR-style time-to-kill gate. When enabled, suppresses DoT (re)application on
-    /// targets whose estimated TTK is below the configured threshold. Defaults to
-    /// inert: off by config, and never skips until enough HP samples exist
-    /// (GetTtkSeconds returns float.MaxValue while data is insufficient).
+    /// True when the target's time to kill is below the configured threshold. GetTtkSeconds returns
+    /// float.MaxValue until it has enough HP samples.
     /// </summary>
     private static bool ShouldSkipForTtk(IThemisContext context, ulong targetId)
     {
@@ -426,12 +386,10 @@ public sealed class DamageModule : IThemisModule
         var level = context.Player.Level;
         var minAoE = context.Configuration.Tank.GetEffectiveAoEMinTargets(JobRegistry.Paladin);
 
-        // Holy Circle (AoE) if threshold met and L72+
         if (level >= PLDActions.HolyCircle.MinLevel &&
             enemyCount >= minAoE &&
             context.Configuration.Tank.EnableAoEDamage)
         {
-            // Cast-time gate: instant when Requiescat stacks > 0 or Swiftcast
             var holyCircleCastTime = context.RequiescatStacks > 0 || context.HasSwiftcast
                 ? 0f
                 : PLDActions.HolyCircle.CastTime;
@@ -460,7 +418,6 @@ public sealed class DamageModule : IThemisModule
             }
         }
 
-        // Holy Spirit (single target) L64+
         if (level >= PLDActions.HolySpirit.MinLevel)
         {
             var holySpiritCastTime = context.RequiescatStacks > 0 || context.HasDivineMight || context.HasSwiftcast
@@ -490,10 +447,7 @@ public sealed class DamageModule : IThemisModule
         }
     }
 
-    /// <summary>
-    /// Holy Spirit/Circle during filler when Divine Might is active but Requiescat is not.
-    /// RSR parity (PLD_Reborn GeneralGCD ~401–419).
-    /// </summary>
+    /// <summary>Holy Spirit/Circle when Divine Might is active and Requiescat is not.</summary>
     private void TryPushDivineMightSpenders(IThemisContext context, RotationScheduler scheduler, ulong targetId, ulong selfId, int enemyCount)
     {
         if (!context.HasDivineMight || context.HasRequiescat) return;
@@ -562,7 +516,7 @@ public sealed class DamageModule : IThemisModule
         var level = context.Player.Level;
         if (level < PLDActions.Atonement.MinLevel) return;
 
-        // Finish Total Eclipse → Prominence before spending Atonement (Dawntrail AoE combo lock-in).
+        // Finish Total Eclipse then Prominence before spending Atonement.
         if (ThemisRotation.IsInAoECombo(context.ActionService, context.LastComboAction, context.ComboTimeRemaining))
             return;
 
@@ -629,8 +583,7 @@ public sealed class DamageModule : IThemisModule
     {
         if (!context.Configuration.Tank.EnableDamage) return;
         if (context.Player.Level < PLDActions.BladeOfHonor.MinLevel) return;
-        // Proc gate (RSR parity): only when "Blade of Honor Ready" is active, detected via button
-        // replacement in ThemisContext.HasBladeOfHonor. This is the fix for the per-frame requeue spam.
+        // Blade of Honor Ready is detected by button replacement in ThemisContext; without it the push requeues every frame.
         if (!context.HasBladeOfHonor) return;
 
         scheduler.PushOgcd(ThemisAbilities.BladeOfHonor, targetId, priority: 1,
@@ -661,10 +614,7 @@ public sealed class DamageModule : IThemisModule
         if (ThemisRotation.IsInAoECombo(context.ActionService, context.LastComboAction, context.ComboTimeRemaining))
             return;
 
-        // RSR parity (PaladinRotation.ModifyGoringBladePvE: StatusNeed = GoringBladeReady).
-        // Dawntrail removed the Goring Blade DoT/combo — it is now a Fight-or-Flight proc weaponskill,
-        // so gate purely on the proc. (No DoT-remaining refresh and no TimeToKill skip: it is direct
-        // damage, always worth spending while the proc is up.)
+        // Goring Blade is direct damage off the Fight or Flight proc, so it has no DoT refresh or TTK gate.
         if (!context.HasGoringBladeReady) return;
 
         var hasFof = context.HasFightOrFlight;
@@ -704,11 +654,8 @@ public sealed class DamageModule : IThemisModule
             && context.ComboTimeRemaining > 0
             && !prominenceAvailable;
 
-        // A real pack (>= minAoE in PBAoE range) breaks an in-progress single-target combo to AoE
-        // immediately. The old !inSingleTargetCombo guard delayed AoE by up to 2 GCDs while finishing the
-        // 1-2-3 — fine normally, but in wall-to-wall pulls AutoDuty only parks on each pack for ~2 GCDs,
-        // so that delay meant the pack was never tagged before it moved on. At 2+ targets AoE is the
-        // breakeven gain anyway (RSR parity), so interrupting ST is correct, not just convenient.
+        // A pack of minAoE or more breaks an in-progress single-target combo at once: AutoDuty stays on a
+        // pack for about two GCDs, so finishing the 1-2-3 first would leave it untagged.
         var useFullAoECombo = context.Configuration.Tank.EnableAoEDamage
                               && level >= PLDActions.TotalEclipse.MinLevel
                               && prominenceAvailable
@@ -739,7 +686,7 @@ public sealed class DamageModule : IThemisModule
     {
         var level = context.Player.Level;
 
-        // Mid-combo: only Prominence is valid — do not fall through to Total Eclipse (ActionStatus deadlocks).
+        // Mid-combo only Prominence is valid; falling through to Total Eclipse deadlocks ActionStatus.
         if (ThemisRotation.IsInAoECombo(context.ActionService, context.LastComboAction, context.ComboTimeRemaining))
         {
             if (level >= PLDActions.Prominence.MinLevel)
@@ -772,9 +719,7 @@ public sealed class DamageModule : IThemisModule
         PushTotalEclipse(context, scheduler, selfId, enemyCount, minAoE, comboStepLabel: "AoE 1/2");
     }
 
-    /// <summary>
-    /// Total Eclipse without Prominence (job quest not done): standalone AoE filler only.
-    /// </summary>
+    /// <summary>Total Eclipse as a standalone filler while Prominence is not unlocked.</summary>
     private void TryPushTotalEclipseFiller(IThemisContext context, RotationScheduler scheduler, ulong selfId, int enemyCount, int minAoE)
     {
         if (ThemisRotation.HasUnspentFillerProcs(context))
@@ -821,8 +766,7 @@ public sealed class DamageModule : IThemisModule
     {
         var level = context.Player.Level;
 
-        // Step 3: Royal Authority / Rage of Halone.
-        // Do not return — fall through to Fast Blade at priority 7 as ActionStatus fallback.
+        // No return after steps 3 and 2: Fast Blade at priority 7 is the ActionStatus fallback.
         if (context.ComboStep == 3 &&
             context.LastComboAction == PLDActions.RiotBlade.ActionId &&
             !ThemisRotation.HasUnspentFillerProcs(context))
@@ -852,8 +796,6 @@ public sealed class DamageModule : IThemisModule
                 });
         }
 
-        // Step 2: Riot Blade.
-        // Do not return — fall through to Fast Blade at priority 7 as ActionStatus fallback.
         if (context.ComboStep == 2 &&
             context.LastComboAction == PLDActions.FastBlade.ActionId &&
             level >= PLDActions.RiotBlade.MinLevel)
@@ -878,7 +820,6 @@ public sealed class DamageModule : IThemisModule
                 });
         }
 
-        // Starter / fallback: Fast Blade
         scheduler.PushGcd(ThemisAbilities.FastBlade, targetId, priority: 7,
             onDispatched: _ =>
             {

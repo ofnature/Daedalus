@@ -6,8 +6,8 @@ using Step = Daedalus.Rotation.ArtemisCore.Helpers.ArtemisFamiliarKeeper.PreBorr
 namespace Daedalus.Tests.Rotation.ArtemisCore;
 
 /// <summary>
-/// The pre-fight Borrow on a Crucible board (user, 2026-11-08): a skin borrowed from a beast on the horns before the
-/// pull, then the fight opens on the first horn. The pick must match BMRV's / fuurie's documented D3 pre-pull Borrows.
+/// The pre-fight Borrow on a Crucible board: a skin borrowed from a beast on the horns before the pull, then the fight
+/// opens on the first horn. The picks match the documented Third Degree pre-pull Borrows.
 /// </summary>
 public sealed class ArtemisPreBorrowTests
 {
@@ -26,7 +26,7 @@ public sealed class ArtemisPreBorrowTests
     [Theory]
     [InlineData(new[] { Mandragora, Wespe, OpoOpo }, 2)]     // Bone pair: Opo-opo Beastskin
     [InlineData(new[] { Wespe, IceGolem, Coeurl }, 2)]       // Arch Demon: Coeurl Beastskin
-    [InlineData(new[] { Wespe, Geshunpest, Behemoth }, 2)]   // Banemite: the Behemoth by kin — but nothing is borrowed before that fight (CrucibleDegreeTeams.CardBeast)
+    [InlineData(new[] { Wespe, Geshunpest, Behemoth }, 2)]   // Banemite: the Behemoth by kin, though nothing is borrowed before that fight (CrucibleDegreeTeams.CardBeast)
     [InlineData(new[] { Wespe, Damselfly, Megalocrab }, 1)]  // Ogre: Damselfly Vileskin
     [InlineData(new[] { Wespe, Behemoth, Colibri }, 1)]      // Pas de Seul: Behemoth Beastskin
     [InlineData(new[] { Wespe, IceGolem, Diremite }, 2)]     // Ymir: Diremite Vileskin
@@ -68,7 +68,7 @@ public sealed class ArtemisPreBorrowTests
         Assert.False(ArtemisFamiliarKeeper.HoldsCardWorthKeeping(BSTActions.BeastMode.ActionId));
     }
 
-    // The sequence: no familiar → call the beast → Borrow → call the first horn back → done.
+    // No familiar, call the beast, Borrow, call the first horn back, done.
     [Fact]
     public void TheStepsRunInOrder()
     {

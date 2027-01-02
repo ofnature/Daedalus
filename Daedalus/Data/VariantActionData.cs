@@ -14,11 +14,7 @@ public enum VariantAction : byte
     EagleEyeShot,
 }
 
-/// <summary>
-/// One variant action: the instance grants its Set status when the player selected it in
-/// the V&amp;C Dungeon Finder; the action ID differs per dungeon tier (the duty-bar slot
-/// resolves which). IsGcd tooltip-verified: Cure/Raise are Spells, the rest Abilities.
-/// </summary>
+/// <summary>SetStatusId is granted when the action was picked in the V&amp;C Dungeon Finder; the duty-bar slot resolves the tier's action id.</summary>
 public sealed record VariantActionDef(
     VariantAction Kind,
     string Name,
@@ -27,11 +23,7 @@ public sealed record VariantActionDef(
     string SelectableBy,
     bool IsGcd);
 
-/// <summary>
-/// Variant dungeon duty-action data (docs/variant-actions-plan.md). Action/status IDs
-/// verified against the RSR generated tables; role availability against the V&amp;C wiki;
-/// cast/recast behavior against in-game tooltips (2026-07-25).
-/// </summary>
+/// <summary>Variant dungeon duty actions; action and status ids from RSR's generated tables.</summary>
 public static class VariantActionData
 {
     /// <summary>Variant/Criterion territories: Sil'dihn, Mount Rokkon, Aloalo Island,
@@ -41,7 +33,7 @@ public static class VariantActionData
         1069, 1137, 1176, 1315, 1316,
     };
 
-    // Debuffs/buffs the actions apply (variant-specific status rows, per RSR).
+    // Variant-specific status rows, per RSR.
     public const uint SustainedDamageStatusId = 3359;   // Spirit Dart DoT (30s)
     public const uint RehabilitationStatusId = 3367;    // Cure regen (doubles the next Cure)
     public const uint VulnerabilityDownStatusId = 3360; // Rampart (60s)
@@ -77,7 +69,6 @@ public static class VariantActionData
             "All roles", IsGcd: false),
     ];
 
-    /// <summary>Definition lookup by logical action.</summary>
     public static VariantActionDef Get(VariantAction kind)
     {
         foreach (var def in All)

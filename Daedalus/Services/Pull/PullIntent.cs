@@ -1,16 +1,12 @@
 namespace Daedalus.Services.Pull;
 
-/// <summary>
-/// Player pull-intent state. Drives <c>PrePullModule</c> dispatch gating.
-/// </summary>
 public enum PullIntent
 {
-    /// <summary>Idle. No pull is happening or imminent.</summary>
     None = 0,
 
-    /// <summary>Player intent detected, combat has not yet started.</summary>
+    /// <summary>The player means to pull; combat has not started.</summary>
     Imminent = 1,
 
-    /// <summary>Combat started; opener phase. Duration controlled by the implementation.</summary>
+    /// <summary>The first moments of combat.</summary>
     Active = 2,
 }

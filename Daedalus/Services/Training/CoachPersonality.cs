@@ -1,43 +1,20 @@
 namespace Daedalus.Services.Training;
 
-/// <summary>
-/// Coaching personality types that control the tone and style of feedback.
-/// </summary>
 public enum CoachingPersonality
 {
-    /// <summary>
-    /// Positive reinforcement, gentle corrections, supportive tone.
-    /// Default personality for most players.
-    /// </summary>
+    /// <summary>Default.</summary>
     Encouraging,
 
-    /// <summary>
-    /// Data-focused, minimal emotion, just facts and numbers.
-    /// For players who prefer objective feedback.
-    /// </summary>
     Analytical,
 
-    /// <summary>
-    /// Direct corrections, high standards, no sugarcoating.
-    /// For experienced players seeking improvement.
-    /// </summary>
     Strict,
 
-    /// <summary>
-    /// Minimal feedback, only critical errors shown.
-    /// For players who want minimal distraction.
-    /// </summary>
+    /// <summary>Only critical feedback.</summary>
     Silent,
 }
 
-/// <summary>
-/// Generates coaching messages with personality-appropriate tone.
-/// </summary>
 public static class PersonalityTextGenerator
 {
-    /// <summary>
-    /// Generates a positive message for optimal decisions.
-    /// </summary>
     public static string GetOptimalMessage(CoachingPersonality personality, string actionName) => personality switch
     {
         CoachingPersonality.Encouraging => $"Nice! {actionName} was the right call.",
@@ -47,9 +24,6 @@ public static class PersonalityTextGenerator
         _ => $"{actionName} was optimal.",
     };
 
-    /// <summary>
-    /// Generates a message for acceptable decisions.
-    /// </summary>
     public static string GetAcceptableMessage(
         CoachingPersonality personality,
         string actionName,
@@ -62,9 +36,6 @@ public static class PersonalityTextGenerator
         _ => $"{actionName} acceptable; {optimalAction} preferred.",
     };
 
-    /// <summary>
-    /// Generates a message for suboptimal decisions.
-    /// </summary>
     public static string GetSuboptimalMessage(
         CoachingPersonality personality,
         string actionName,
@@ -78,9 +49,6 @@ public static class PersonalityTextGenerator
         _ => $"{actionName} suboptimal; use {optimalAction}.",
     };
 
-    /// <summary>
-    /// Generates a coaching hint message.
-    /// </summary>
     public static string GetHintMessage(
         CoachingPersonality personality,
         string conceptName,
@@ -93,9 +61,6 @@ public static class PersonalityTextGenerator
         _ => tip,
     };
 
-    /// <summary>
-    /// Generates a recommended action message.
-    /// </summary>
     public static string GetRecommendedActionMessage(
         CoachingPersonality personality,
         string action) => personality switch
@@ -107,9 +72,6 @@ public static class PersonalityTextGenerator
         _ => action,
     };
 
-    /// <summary>
-    /// Generates a success celebration message.
-    /// </summary>
     public static string GetSuccessMessage(
         CoachingPersonality personality,
         string conceptName) => personality switch
@@ -121,9 +83,6 @@ public static class PersonalityTextGenerator
         _ => $"{conceptName} executed successfully.",
     };
 
-    /// <summary>
-    /// Generates a struggle detection message.
-    /// </summary>
     public static string GetStruggleMessage(
         CoachingPersonality personality,
         string conceptName,
@@ -136,9 +95,6 @@ public static class PersonalityTextGenerator
         _ => $"{conceptName}: {successRate:P0}",
     };
 
-    /// <summary>
-    /// Generates a mastery achievement message.
-    /// </summary>
     public static string GetMasteryMessage(
         CoachingPersonality personality,
         string conceptName) => personality switch
@@ -150,24 +106,17 @@ public static class PersonalityTextGenerator
         _ => $"{conceptName} mastered.",
     };
 
-    /// <summary>
-    /// Determines whether feedback should be shown based on personality and outcome.
-    /// Silent personality suppresses non-critical feedback.
-    /// </summary>
+    /// <summary>Silent shows only suboptimal decisions.</summary>
     public static bool ShouldShowFeedback(CoachingPersonality personality, ValidationOutcome outcome)
     {
         if (personality == CoachingPersonality.Silent)
         {
-            // Silent only shows suboptimal decisions
             return outcome == ValidationOutcome.Suboptimal;
         }
 
         return true;
     }
 
-    /// <summary>
-    /// Determines whether a hint should be shown based on personality and priority.
-    /// </summary>
     public static bool ShouldShowHint(CoachingPersonality personality, HintPriority priority)
     {
         return personality switch

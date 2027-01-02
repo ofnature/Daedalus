@@ -24,60 +24,43 @@ using Daedalus.Timeline;
 namespace Daedalus.Rotation;
 
 /// <summary>
-/// Bard rotation module (RSR-style reactive execution).
-/// Orchestrates modular execution: each module handles a specific concern.
-/// Named after Calliope, the Greek muse of epic poetry.
+/// Bard rotation.
 /// </summary>
 [Rotation("Calliope", JobRegistry.Bard, JobRegistry.Archer, Role = RotationRole.RangedDps)]
 public sealed class Calliope : BaseRangedDpsRotation<ICalliopeContext, ICalliopeModule>
 {
-    /// <inheritdoc />
     public override string Name => "Calliope";
 
-    /// <inheritdoc />
     public override uint[] SupportedJobIds => [JobRegistry.Bard, JobRegistry.Archer];
 
-    /// <inheritdoc />
     public override DebugState DebugState => _debugState;
 
-    /// <inheritdoc />
     protected override List<ICalliopeModule> Modules => _modules;
 
-    /// <summary>
-    /// Gets the Calliope-specific debug state. Used for Bard-specific debug display.
-    /// </summary>
     public CalliopeDebugState CalliopeDebug => _calliopeDebugState;
 
-    // Persistent debug state
     private readonly CalliopeDebugState _calliopeDebugState = new();
 
-    // IRotation-compatible debug state (for common debug interface)
     private readonly DebugState _debugState = new();
 
-    // Helpers (shared across modules)
     private readonly CalliopeStatusHelper _statusHelper;
     private readonly RangedDpsPartyHelper _partyHelper;
 
-    // Modules (sorted by priority - lower = higher priority)
     private readonly List<ICalliopeModule> _modules;
 
-    // Timeline service for fight-aware rotation (optional)
     private readonly ITimelineService? _timelineService;
 
-    // Party coordination service for raid buff synchronization (optional)
     private readonly IPartyCoordinationService? _partyCoordinationService;
 
-    // Training service for explaining rotation decisions (optional)
     private readonly ITrainingService? _trainingService;
 
-    // Gauge values (read each frame)
+    // Read each frame.
     private int _soulVoice;
     private float _songTimer;
     private int _repertoire;
     private byte _currentSong;
     private int _codaCount;
 
-    // Scheduler
     private readonly RotationScheduler _scheduler;
 
     public Calliope(
@@ -127,24 +110,20 @@ public sealed class Calliope : BaseRangedDpsRotation<ICalliopeContext, ICalliope
 
         _scheduler = new RotationScheduler(actionService, jobGauges, configuration, timelineService, errorMetrics);
 
-        // Initialize helpers
         _statusHelper = new CalliopeStatusHelper();
         _partyHelper = new RangedDpsPartyHelper(objectTable, partyList);
 
-        // Initialize modules (ordered by priority - lower = executed first)
         _modules = new List<ICalliopeModule>
         {
-            new BuffModule(BurstWindowService),    // Priority 20 - Song rotation, buffs, oGCDs
-            new DamageModule(BurstWindowService, SmartAoEService),  // Priority 30 - GCD rotation
+            new BuffModule(BurstWindowService),
+            new DamageModule(BurstWindowService, SmartAoEService),
         };
 
-        // Sort by priority
         _modules.Sort((a, b) => a.Priority.CompareTo(b.Priority));
     }
 
     #region Abstract Implementation
 
-    /// <inheritdoc />
     protected override void ReadGaugeValues()
     {
         _soulVoice = SafeGameAccess.GetBrdSoulVoice(ErrorMetrics);
@@ -154,29 +133,23 @@ public sealed class Calliope : BaseRangedDpsRotation<ICalliopeContext, ICalliope
         _codaCount = SafeGameAccess.GetBrdCodaCount(ErrorMetrics);
     }
 
-    /// <inheritdoc />
     protected override int DetermineComboStep(uint comboAction, float comboTimer)
         => ComputeComboStep(comboAction, comboTimer);
 
     internal static int ComputeComboStep(uint comboAction, float comboTimer)
     {
-        // Bard has no strict combo system - all GCDs are standalone
+        // Bard has no combo GCDs.
         return 0;
     }
 
-    /// <summary>
-    /// Updates MP forecast. Bards don't use MP for abilities.
-    /// </summary>
     protected override void UpdateMpForecast(IPlayerCharacter player)
     {
-        // Bards don't use MP for any abilities
         MpForecastService.Update(
             (int)player.CurrentMp,
             (int)player.MaxMp,
             hasLucidDreaming: false);
     }
 
-    /// <inheritdoc />
     protected override ICalliopeContext CreateContext(IPlayerCharacter player, bool inCombat, bool isMoving)
     {
         return new CalliopeContext(
@@ -216,24 +189,19 @@ public sealed class Calliope : BaseRangedDpsRotation<ICalliopeContext, ICalliope
             log: Log);
     }
 
-    /// <inheritdoc />
     protected override void SyncDebugState(ICalliopeContext context)
     {
-        // Map Bard debug state to common debug state fields
         _debugState.PlanningState = _calliopeDebugState.PlanningState;
         _debugState.PlannedAction = _calliopeDebugState.PlannedAction;
         _debugState.DpsState = _calliopeDebugState.DamageState;
-        // Note: BuffState is tracked in CalliopeDebugState but not in common DebugState
 
         EnemyPackDebugHelper.SyncAoEDps(_debugState, _calliopeDebugState, context.Configuration.Bard.AoEMinTargets, JobAoERadiusYalms.PhysicalRanged);
 
-        // Party/player info
         _debugState.PlayerHpPercent = (float)context.Player.CurrentHp / context.Player.MaxHp;
         _debugState.PartyListCount = context.PartyList.Length;
         _debugState.TargetInfo = TargetingDebugHelper.FormatTargetInfo(null, context.TargetingService);
     }
 
-    /// <inheritdoc />
     protected override void ExecuteModules(ICalliopeContext context, bool isMoving, bool inCombat)
     {
         if (Configuration.Targeting.PauseAllOnStandStillPunisher

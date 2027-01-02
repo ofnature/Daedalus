@@ -6,9 +6,6 @@ using Daedalus.Localization;
 
 namespace Daedalus.Windows.Config.Tanks;
 
-/// <summary>
-/// Renders the Warrior (Ares) settings section.
-/// </summary>
 public sealed class WarriorSection
 {
     private readonly Configuration config;

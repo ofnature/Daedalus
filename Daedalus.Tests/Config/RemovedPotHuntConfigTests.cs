@@ -4,10 +4,8 @@ using Xunit;
 namespace Daedalus.Tests.Config;
 
 /// <summary>
-/// The pot hunt moved to Mercury, and its calibration lists went with it. Saved configs still hold
-/// those lists, with a <c>$type</c> naming a class that no longer exists. Dalamud loads plugin configs
-/// with type names on, so this pins that such a config still loads: a config that fails to load is
-/// replaced with defaults, which would wipe every setting.
+/// Saved configs can hold a <c>$type</c> naming a removed class. Dalamud loads configs with type names on and
+/// replaces one that fails with defaults, so such a config must still load.
 /// </summary>
 public sealed class RemovedPotHuntConfigTests
 {

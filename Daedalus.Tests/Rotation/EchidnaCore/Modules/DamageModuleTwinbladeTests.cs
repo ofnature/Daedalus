@@ -14,10 +14,8 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.EchidnaCore.Modules;
 
 /// <summary>
-/// The twinblade step comes from the raw gauge byte. The game (ClientStructs/Dalamud DreadCombo) stores the LAST
-/// twinblade action: 1 Dreadwinder (Vicewinder), 2 Hunter's Coil, 3 Swiftskin's Coil, 4 Pit of Dread (Vicepit),
-/// 5 Hunter's Den, 6 Swiftskin's Den. RSR reads it the same way (ViperRotation: "has HuntersCoil" →
-/// SwiftskinsCoilOnly). The raw casts below pin the game's values, not our enum names.
+/// The DreadCombo gauge byte is the last twinblade action: 1 Vicewinder, 2 Hunter's Coil, 3 Swiftskin's Coil,
+/// 4 Vicepit, 5 Hunter's Den, 6 Swiftskin's Den. The raw casts pin the game's values, not the enum names.
 /// </summary>
 public class DamageModuleTwinbladeTests
 {

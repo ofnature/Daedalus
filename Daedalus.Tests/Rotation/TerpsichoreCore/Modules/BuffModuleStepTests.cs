@@ -11,11 +11,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.TerpsichoreCore.Modules;
 
-/// <summary>
-/// Regression tests from the first DNC live run (Porta Decumana, 2026-07-02): Standard and
-/// Technical Step are WEAPONSKILLS (own recast group + roll the global) but were pushed as
-/// oGCDs behind an IsActionReady gate — the combination meant NEITHER step ever fired.
-/// </summary>
+// Standard and Technical Step are weaponskills with their own recast group that also roll the GCD.
 public class BuffModuleStepTests
 {
     private readonly BuffModule _module = new();
@@ -53,8 +49,7 @@ public class BuffModuleStepTests
     [Fact]
     public void WhileDancing_NoOgcdsArePushed()
     {
-        // Dancing locks every other weaponskill/ability game-side — pushing them just spams
-        // dispatch rejections.
+        // The game locks every other weaponskill and ability while dancing.
         var (context, scheduler) = Setup(isDancing: true);
 
         _module.CollectCandidates(context, scheduler, isMoving: false);
@@ -65,8 +60,7 @@ public class BuffModuleStepTests
     [Fact]
     public void GetJobPriority_UnknownJob_IsStillSelectable()
     {
-        // int.MaxValue could never win the `< bestPriority` scan — unknown jobs left the
-        // dancer partnerless instead of being a last-resort partner.
+        // int.MaxValue could never win the `< bestPriority` scan.
         Assert.True(TerpsichorePartyHelper.GetJobPriority(9999) < int.MaxValue);
     }
 

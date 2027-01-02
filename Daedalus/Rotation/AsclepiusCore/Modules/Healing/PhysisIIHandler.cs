@@ -33,8 +33,7 @@ public sealed class PhysisIIHandler : IHealingHandler
 
         var (avgHp, _, injuredCount) = AsclepiusPartyMetrics.GetAoEHealMetrics(context.PartyHelper, player);
 
-        // AoE emergency ("everyone to 1 HP" recovery): regen + 10% healing-received buff should
-        // land immediately under every incoming group heal — bypass the normal gates.
+        // In an AoE emergency the buff goes first, under every group heal that follows.
         var emergency = AsclepiusPartyMetrics.IsAoEEmergency(
             context.PartyHelper, player, context.Configuration.Healing);
         if (!emergency)

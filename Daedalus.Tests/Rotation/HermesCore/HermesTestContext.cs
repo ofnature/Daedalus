@@ -14,14 +14,8 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Tests.Rotation.HermesCore;
 
-/// <summary>
-/// Factory for creating IHermesContext mocks for use in Hermes module tests.
-/// </summary>
 public static class HermesTestContext
 {
-    /// <summary>
-    /// Creates an IHermesContext mock with configurable state for module tests.
-    /// </summary>
     public static IHermesContext Create(
         Configuration? config = null,
         Mock<IActionService>? actionService = null,
@@ -40,14 +34,12 @@ public static class HermesTestContext
         bool isAtRear = false,
         bool isAtFlank = false,
         bool targetHasPositionalImmunity = false,
-        // Mudra state
         bool hasGameMudraStatus = false,
         bool isMudraSequenceActive = false,
         int mudraCount = 0,
         NINActions.MudraType mudra1 = NINActions.MudraType.None,
         NINActions.MudraType mudra2 = NINActions.MudraType.None,
         NINActions.MudraType mudra3 = NINActions.MudraType.None,
-        // Buff state
         bool hasKassatsu = false,
         bool hasTenChiJin = false,
         int tenChiJinStacks = 0,
@@ -60,7 +52,6 @@ public static class HermesTestContext
         int raijuStacks = 0,
         bool hasMeisui = false,
         bool hasTenriJindoReady = false,
-        // Debuff state
         bool hasKunaisBaneOnTarget = false,
         float kunaisBaneRemaining = 0f,
         bool hasDokumoriOnTarget = false,
@@ -108,11 +99,9 @@ public static class HermesTestContext
         mock.Setup(x => x.MudraHelper).Returns(helper);
         mock.Setup(x => x.PartyList).Returns(partyList.Object);
 
-        // Gauge state
         mock.Setup(x => x.Ninki).Returns(ninki);
         mock.Setup(x => x.Kazematoi).Returns(kazematoi);
 
-        // Mudra state
         mock.Setup(x => x.HasGameMudraStatus).Returns(hasGameMudraStatus);
         mock.Setup(x => x.IsMudraSequenceActive).Returns(isMudraSequenceActive || helper.IsSequenceActive);
         mock.Setup(x => x.IsMudraActive).Returns(hasGameMudraStatus || isMudraSequenceActive || helper.IsSequenceActive);
@@ -121,7 +110,6 @@ public static class HermesTestContext
         mock.Setup(x => x.Mudra2).Returns(mudra2 != NINActions.MudraType.None ? mudra2 : helper.Mudra2);
         mock.Setup(x => x.Mudra3).Returns(mudra3 != NINActions.MudraType.None ? mudra3 : helper.Mudra3);
 
-        // Buff state
         mock.Setup(x => x.HasKassatsu).Returns(hasKassatsu);
         mock.Setup(x => x.HasTenChiJin).Returns(hasTenChiJin);
         mock.Setup(x => x.TenChiJinStacks).Returns(tenChiJinStacks);
@@ -136,7 +124,6 @@ public static class HermesTestContext
         mock.Setup(x => x.HasTenriJindoReady).Returns(hasTenriJindoReady);
         mock.Setup(x => x.HasTrueNorth).Returns(false);
 
-        // Debuff state
         mock.Setup(x => x.HasKunaisBaneOnTarget).Returns(hasKunaisBaneOnTarget);
         mock.Setup(x => x.KunaisBaneRemaining).Returns(kunaisBaneRemaining);
         mock.Setup(x => x.HasDokumoriOnTarget).Returns(hasDokumoriOnTarget);
@@ -144,12 +131,10 @@ public static class HermesTestContext
         mock.Setup(x => x.InMug).Returns(inMug);
         mock.Setup(x => x.InTrickAttack).Returns(inTrickAttack);
 
-        // Combo state
         mock.Setup(x => x.ComboStep).Returns(comboStep);
         mock.Setup(x => x.LastComboAction).Returns(lastComboAction);
         mock.Setup(x => x.ComboTimeRemaining).Returns(comboTimeRemaining);
 
-        // Positional state
         mock.Setup(x => x.IsAtRear).Returns(isAtRear);
         mock.Setup(x => x.IsAtFlank).Returns(isAtFlank);
         mock.Setup(x => x.TargetHasPositionalImmunity).Returns(targetHasPositionalImmunity);
@@ -159,9 +144,6 @@ public static class HermesTestContext
         return mock.Object;
     }
 
-    /// <summary>
-    /// Creates a default Configuration for Ninja tests.
-    /// </summary>
     public static Configuration CreateDefaultNinjaConfiguration()
     {
         return new Configuration

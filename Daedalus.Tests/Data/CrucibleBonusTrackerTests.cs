@@ -5,7 +5,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Data;
 
-/// <summary>The live Crucible bonus tracker: every bonus row, the exclusive groups, death, and two real Board 1 runs.</summary>
 public class CrucibleBonusTrackerTests
 {
     private static readonly BeastClassification[] BugTeam = [BeastClassification.Vilekin, BeastClassification.Vilekin, BeastClassification.Vilekin];
@@ -31,7 +30,7 @@ public class CrucibleBonusTrackerTests
         (CrucibleBonus.SeedkinGambit, 750), (CrucibleBonus.WavekinGambit, 750), (CrucibleBonus.ScalekinGambit, 750),
         (CrucibleBonus.SoulkinGambit, 750), (CrucibleBonus.AshkinGambit, 750));
 
-    // Board 1's route (CrucibleRouteTests): 1 enemy, 2 enemy | enemy, 3 campsite | treasure, 4 enemy, 5 treasure,
+    // Board 1's route: 1 enemy, 2 enemy | enemy, 3 campsite | treasure, 4 enemy, 5 treasure,
     // 6 elite, 7 treasure | campsite, 8 shop, 9 boss.
     private static readonly IReadOnlyList<CrucibleStage> Board1Route = CrucibleRouteBuilder.Build(
         [
@@ -69,8 +68,6 @@ public class CrucibleBonusTrackerTests
         t.SpaceCleared(CrucibleStageType.Boss, 9);
     }
 
-    // --- listing ---
-
     [Fact]
     public void ABonusTheBoardDoesNotPayIsNotListed()
     {
@@ -93,7 +90,7 @@ public class CrucibleBonusTrackerTests
         Assert.Equal(CrucibleBonusRules.CompletionPoints, s.PerformanceIfFinished); // no route: completion only
     }
 
-    /// <summary>At the start of an ascetic Bug-team run on Board 1: Beast Squad III + Vilekin Gambit are sure, everything is in play.</summary>
+    // Start of an ascetic Bug-team run on Board 1: Beast Squad III and Vilekin Gambit are sure.
     [Fact]
     public void AtTheStartOnlyTheRosterBonusesAreSure()
     {
@@ -107,8 +104,6 @@ public class CrucibleBonusTrackerTests
         Assert.Equal(17_500 - (7550 + 12_250), s.GapIfKept);
         Assert.Equal(17_500 - (7550 + 5000), s.GapSure);
     }
-
-    // --- Beast Squad ---
 
     [Fact]
     public void BeastSquadIIIIsEarnedWithThreeBeastsOrFewer()
@@ -134,8 +129,6 @@ public class CrucibleBonusTrackerTests
             l => Assert.Equal(CrucibleBonusState.Lost, l.State));
     }
 
-    // --- Kin Gambit ---
-
     [Fact]
     public void AOneKinRosterEarnsItsGambitOnly()
     {
@@ -155,15 +148,13 @@ public class CrucibleBonusTrackerTests
         Assert.All(gambits, l => Assert.Equal(CrucibleBonusReason.MixedKin, l.Reason));
     }
 
-    /// <summary>GambitFor reads an unknown kin as Ashkin; three unknowns must not earn Ashkin Gambit.</summary>
+    // GambitFor reads an unknown kin as Ashkin.
     [Fact]
     public void AnUnknownKinEarnsNoGambit()
     {
         var t = new CrucibleBonusTracker(Board1, [BeastClassification.Unknown, BeastClassification.Unknown]);
         Assert.Equal(CrucibleBonusState.Lost, State(t, CrucibleBonus.AshkinGambit));
     }
-
-    // --- No Beast Left Behind / Willing Sacrifice ---
 
     [Fact]
     public void AKnockOutLosesNoBeastLeftBehindForWillingSacrificeI()
@@ -197,8 +188,6 @@ public class CrucibleBonusTrackerTests
         Assert.Equal(12_250 - 1000 + 750, s.IfKept);
     }
 
-    // --- Unbeastable ---
-
     [Theory]
     [InlineData("Damage Down")]
     [InlineData("Vulnerability Up")]
@@ -218,8 +207,6 @@ public class CrucibleBonusTrackerTests
         t.BeastmasterStatusGained("Damage Up");
         Assert.Equal(CrucibleBonusState.Intact, State(t, CrucibleBonus.Unbeastable));
     }
-
-    // --- Selfless / Self-preservation ---
 
     [Fact]
     public void SelflessIsAtRiskWhileAFamiliarIsHurtAndSettlesAtTheEnd()
@@ -251,8 +238,6 @@ public class CrucibleBonusTrackerTests
         Assert.Equal(CrucibleBonusState.Earned, State(t, CrucibleBonus.SelfPreservation));
     }
 
-    // --- Sleepless Survival ---
-
     [Fact]
     public void RestingLosesSleeplessSurvival()
     {
@@ -261,7 +246,7 @@ public class CrucibleBonusTrackerTests
         Assert.Equal(CrucibleBonusReason.Rested, Line(t.Snapshot(), CrucibleBonus.SleeplessSurvival).Reason);
     }
 
-    /// <summary>Past Board 1's last campsite (7R) nothing can cost Sleepless Survival any more: it is sure.</summary>
+    // Board 1's last campsite is 7R.
     [Fact]
     public void SleeplessSurvivalIsSurePastTheLastCampsite()
     {
@@ -281,8 +266,6 @@ public class CrucibleBonusTrackerTests
         Assert.True(CrucibleBonusRules.CanRest(random));
         Assert.Equal(0, CrucibleBonusRules.LeastPoints(random));
     }
-
-    // --- Starve the Fever / Feed the Bold ---
 
     [Fact]
     public void FeedingLosesStarveTheFever()
@@ -306,8 +289,6 @@ public class CrucibleBonusTrackerTests
         Assert.Equal(CrucibleBonusState.Lost, Line(s, CrucibleBonus.StarveTheFever).State);
         Assert.Equal(1000, s.Sure);
     }
-
-    // --- Nameday Attire / Walking Armory ---
 
     [Fact]
     public void AcquiringGearLosesNamedayAttire()
@@ -333,8 +314,6 @@ public class CrucibleBonusTrackerTests
         Assert.Equal(CrucibleBonusState.Lost, Line(s, CrucibleBonus.NamedayAttire).State);
     }
 
-    // --- Economic Ethos / Habitual Hoarder ---
-
     [Fact]
     public void UsingAnItemLosesEconomicEthos()
     {
@@ -354,8 +333,6 @@ public class CrucibleBonusTrackerTests
         t.SetHeld(0, CrucibleBonusRules.HabitualHoarderMinItems, 0);
         Assert.Equal(CrucibleBonusState.DecidedAtEnd, State(t, CrucibleBonus.HabitualHoarder));
     }
-
-    // --- Coin Clutcher / Rolling in Riches ---
 
     [Fact]
     public void SpendingTokensLosesCoinClutcher()
@@ -378,8 +355,6 @@ public class CrucibleBonusTrackerTests
         Assert.Equal(CrucibleBonusState.Earned, State(t, CrucibleBonus.RollingInRiches));
     }
 
-    // --- not tracked ---
-
     [Fact]
     public void InfinityAndTheDegreesAreNotTrackedAndNeverCounted()
     {
@@ -394,8 +369,6 @@ public class CrucibleBonusTrackerTests
         Assert.Equal(750, t.Snapshot().Sure);
     }
 
-    // --- exclusive groups ---
-
     [Fact]
     public void EveryBonusIsInAtMostOneExclusiveGroup()
     {
@@ -404,7 +377,6 @@ public class CrucibleBonusTrackerTests
         Assert.Equal(7, CrucibleBonusRules.ExclusiveGroups.Count);
     }
 
-    /// <summary>Nameday Attire intact and Walking Armory reachable: if-kept counts the better of the two, never both.</summary>
     [Fact]
     public void AnExclusiveGroupCountsItsMostValuableMemberOnly()
     {
@@ -416,7 +388,7 @@ public class CrucibleBonusTrackerTests
         Assert.Equal(1000 + 1000 + 500 + 500 + 750 + 500, s.IfKept);
     }
 
-    /// <summary>Gear held without a GearAcquired event (an adapter slip) still pays one of the pair, not both.</summary>
+    // Gear held without a GearAcquired event still pays only one of the pair.
     [Fact]
     public void SureNeverDoubleCountsAGroup()
     {
@@ -429,8 +401,6 @@ public class CrucibleBonusTrackerTests
         Assert.Equal(CrucibleBonusState.Earned, Line(s, CrucibleBonus.WalkingArmory).State);
         Assert.Equal(1000 + 1000 + 750 + 500, s.Sure); // Armory, Feed the Bold, Ethos, Coin
     }
-
-    // --- performance and death ---
 
     [Fact]
     public void PerformanceCountsClearedSpacesAndTheLeastStillAhead()
@@ -494,14 +464,8 @@ public class CrucibleBonusTrackerTests
         Assert.Null(s.GapIfKept);
     }
 
-    // --- real runs, 2026-10-27 ---
-
-    /// <summary>
-    /// Board 1, Bug team (three vilekin): no KO, no rest, no gear, no feed, no token spent, one Crucible item used. Real
-    /// result: performance 7,550 + bonuses 9,000 = 16,550, 950 short of Legendary. The result paid no Unbeastable,
-    /// Selfless or Self-preservation, so the run took a Damage Down / Vulnerability Up and ended below full HP (which
-    /// status and how much HP is not recorded; these stand in).
-    /// </summary>
+    // Board 1, Bug team, one Crucible item used: the game scored 7,550 + 9,000 = 16,550. Unbeastable, Selfless and
+    // Self-preservation were not paid; the status and HP used here stand in for what was not recorded.
     [Fact]
     public void ReplayBoard1BugTeamMissesLegendaryBy950()
     {
@@ -546,11 +510,8 @@ public class CrucibleBonusTrackerTests
         Assert.Equal(950, s.GapSure);
     }
 
-    /// <summary>
-    /// Board 1, beastkin team: one familiar KO'd and an item used. Willing Sacrifice I (250) is paid instead of No Beast
-    /// Left Behind (1,000). Real result 16,197, 1,303 short. The other conditions are taken as in the Bug run; the tracker
-    /// then pays 8,250, and the 397 between its 15,800 and the real score is the HP share it leaves out.
-    /// </summary>
+    // Board 1, beastkin team, one familiar KO'd and an item used: the game scored 16,197. Willing Sacrifice I (250)
+    // replaces No Beast Left Behind (1,000); the tracker's 15,800 leaves out the HP share.
     [Fact]
     public void ReplayBoard1BeastkinTeamTradesNoBeastLeftBehindForWillingSacrificeI()
     {
@@ -581,7 +542,7 @@ public class CrucibleBonusTrackerTests
     public void ZeroHpInCombatWithNoRetreat_IsAKnockOut() =>
         Assert.True(CrucibleBonusRules.IsKnockOut(hpZero: true, inCombat: true, secondsSinceRetreat: null));
 
-    /// <summary>2026-10-30 14:16:09: Wespe read 0 HP 0.3 s after Tempered Release (Final Sting) — out for the battle, not KO'd.</summary>
+    // Wespe reads 0 HP right after Tempered Release (Final Sting): out for the battle, not KO'd.
     [Fact]
     public void ZeroHpRightAfterFinalSting_IsNotAKnockOut() =>
         Assert.False(CrucibleBonusRules.IsKnockOut(hpZero: true, inCombat: true, secondsSinceRetreat: 0.3f));

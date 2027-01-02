@@ -10,18 +10,8 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.AstraeaCore.Helpers;
 
 /// <summary>
-/// Confirms AST support cards actually resolve to a party ally — Trust NPC *or* real player — rather
-/// than being dropped. These finders key off HP / MP / tank-stance, not ClassJob, so they are the part
-/// of card targeting that is unit-testable.
-///
-/// NOTE ON DPS CARDS (The Balance / The Spear): their target search classifies allies by role via
-/// <see cref="Daedalus.Rotation.Common.Helpers.TrustPartyRoleHelper"/>, which reads
-/// <c>IBattleChara.ClassJob.RowId</c>. That is real Excel-sheet data (a Lumina <c>RowRef</c>) and cannot
-/// be constructed or mocked from this test assembly, so role-based selection is NOT covered here. It is
-/// covered instead by (a) TrustPartyRoleHelperTests — JobRegistry role classification + the documented
-/// fact that Trust WAR/RDM/PCT expose ClassJob on IBattleChara in-game — and (b) in-game Trust validation.
-/// A "Trust NPC" ally is modelled below as a plain IBattleChara mock (not IPlayerCharacter); a "player"
-/// ally as an IPlayerCharacter mock — the only distinction the finders actually branch on (MP reads).
+/// DPS card targeting reads ClassJob.RowId, a Lumina RowRef that cannot be mocked, so it is not covered
+/// here. A Trust NPC is a plain IBattleChara mock; a player is an IPlayerCharacter mock (only players expose MP).
 /// </summary>
 public sealed class AstraeaCardTargetingTests
 {
@@ -32,7 +22,7 @@ public sealed class AstraeaCardTargetingTests
 
     private static IPlayerCharacter Caster()
     {
-        // Entity 1 — the Sage/Astrologian casting the card; kept out of the members list.
+        // Entity 1 is the caster, kept out of the members list.
         var m = MockBuilders.CreateMockPlayerCharacter(level: 100);
         m.Setup(x => x.EntityId).Returns(1u);
         m.Setup(x => x.GameObjectId).Returns(1ul);
@@ -71,8 +61,6 @@ public sealed class AstraeaCardTargetingTests
     [Fact]
     public void HealingCard_AllHealthy_ReturnsNull()
     {
-        // No injured ally → finder returns null; the module then holds or self-dumps (config-driven),
-        // rather than force-landing a heal card on a full-HP target.
         var caster = Caster();
         var a = MockBuilders.CreateMockBattleChara(entityId: 2, currentHp: 50000, maxHp: 50000).Object;
         var b = MockBuilders.CreateMockBattleChara(entityId: 3, currentHp: 49000, maxHp: 50000).Object;
@@ -84,7 +72,7 @@ public sealed class AstraeaCardTargetingTests
     [Fact]
     public void BoleCard_NoTank_LandsOnInjuredAlly()
     {
-        // No tank resolvable (no ClassJob, no stance, no aggro) → The Bole falls back to the injured ally.
+        // No tank resolvable: no ClassJob, no stance, no aggro.
         var caster = Caster();
         var healthy = MockBuilders.CreateMockBattleChara(entityId: 2, currentHp: 49000, maxHp: 50000).Object;
         var injured = MockBuilders.CreateMockBattleChara(entityId: 3, currentHp: 30000, maxHp: 50000).Object; // 60%
@@ -98,7 +86,6 @@ public sealed class AstraeaCardTargetingTests
     [Fact]
     public void SpireCard_LandsOnLowMpPlayer()
     {
-        // The Spire prefers a low-MP ally. Only real players expose MP, so this is the player-specific path.
         var caster = Caster();
         var healthy = MockBuilders.CreateMockBattleChara(entityId: 2, currentHp: 50000, maxHp: 50000).Object;
         var lowMpMock = MockBuilders.CreateMockPlayerCharacter(level: 100, currentMp: 3000, maxMp: 10000); // 30% MP, full HP
@@ -115,8 +102,6 @@ public sealed class AstraeaCardTargetingTests
     [Fact]
     public void SpireCard_TrustNpcNoMp_FallsBackToInjuredHp()
     {
-        // Trust NPCs are not IPlayerCharacter, so the MP branch is skipped; The Spire falls back to the
-        // lowest-HP ally so the card still lands on the Trust NPC rather than defaulting to self.
         var caster = Caster();
         var healthy = MockBuilders.CreateMockBattleChara(entityId: 2, currentHp: 49000, maxHp: 50000).Object;
         var injuredNpc = MockBuilders.CreateMockBattleChara(entityId: 3, currentHp: 20000, maxHp: 50000).Object; // 40%
@@ -130,7 +115,6 @@ public sealed class AstraeaCardTargetingTests
     [Fact]
     public void ResolveCardTarget_RoutesSupportCardsToInjuredAlly()
     {
-        // Dispatch mapping: Arrow / Ewer / Bole / Spire all resolve onto the injured ally (Trust NPC here).
         var caster = Caster();
         var config = Config();
         var healthy = MockBuilders.CreateMockBattleChara(entityId: 2, currentHp: 49000, maxHp: 50000).Object;

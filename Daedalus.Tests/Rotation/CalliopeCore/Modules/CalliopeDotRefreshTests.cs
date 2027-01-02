@@ -10,18 +10,14 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.CalliopeCore.Modules;
 
 /// <summary>
-/// BRD field regression (2026-07-04, Lv49 Aurum Vale): below Iron Jaws (Lv56) DoTs were only
-/// reapplied once the status fully dropped, costing 3-8s of DoT downtime every 45s cycle
-/// (status-poll latency + GCD queue position). The hardcast IS the refresh sub-56 — it must
-/// start while the DoT is about to expire (&lt;= <see cref="DamageModule.HardcastDotRefreshSeconds"/>),
-/// while 56+ keeps apply-when-missing only (Iron Jaws owns refresh there).
+/// Below Iron Jaws (Lv56) the hardcast is the refresh, within
+/// <see cref="DamageModule.HardcastDotRefreshSeconds"/> of expiry; from 56 Iron Jaws refreshes.
 /// </summary>
 public class CalliopeDotRefreshTests
 {
     [Fact]
     public void Sub56_DotsExpiring_RefreshesEarly()
     {
-        // Both DoTs at 2s remaining — the hardcast refresh must already be queued.
         var (context, scheduler) = Setup(level: 49, dotRemaining: 2f);
 
         new DamageModule().CollectCandidates(context, scheduler, isMoving: false);
@@ -32,7 +28,6 @@ public class CalliopeDotRefreshTests
     [Fact]
     public void Sub56_DotsHealthy_NoRefreshChurn()
     {
-        // Plenty of duration left — recasting now would waste the remaining ticks.
         var (context, scheduler) = Setup(level: 49, dotRemaining: 20f);
 
         var gcds = CollectGcds(context, scheduler);
@@ -43,7 +38,6 @@ public class CalliopeDotRefreshTests
     [Fact]
     public void Sub56_DotMissing_StillApplies()
     {
-        // The original apply-when-missing behavior is preserved.
         var (context, scheduler) = Setup(level: 49, dotRemaining: 0f, dotsPresent: false);
 
         new DamageModule().CollectCandidates(context, scheduler, isMoving: false);
@@ -54,7 +48,6 @@ public class CalliopeDotRefreshTests
     [Fact]
     public void Sub56_OnlyCausticExpiring_RefreshesVenomousBiteNotWindbite()
     {
-        // Stormbite healthy, Caustic at 2s — only the poison DoT recasts.
         var (context, scheduler) = Setup(level: 49, dotRemaining: 20f, causticRemaining: 2f);
 
         var gcds = CollectGcds(context, scheduler);
@@ -65,7 +58,6 @@ public class CalliopeDotRefreshTests
     [Fact]
     public void IronJawsLevel_DotsExpiring_NoHardcastRefresh()
     {
-        // 56+: Iron Jaws owns refresh — the hardcast path must not clip in front of it.
         var (context, scheduler) = Setup(level: 60, dotRemaining: 2f);
 
         var gcds = CollectGcds(context, scheduler);
@@ -74,13 +66,10 @@ public class CalliopeDotRefreshTests
             || c.Behavior == CalliopeAbilities.VenomousBite || c.Behavior == CalliopeAbilities.CausticBite);
     }
 
-    // ── Iron Jaws priority (2026-07-20 RSR-parity audit) ──
-
     [Fact]
     public void IronJaws_TopGcdPriority_WhenRefreshNeeded()
     {
-        // RSR: Iron Jaws is the FIRST GCD priority. At its old priority 6 the Hawk's Eye proc
-        // parade (1-4) plus Apex (5) could starve a ≤3s refresh past expiry mid-burst.
+        // Iron Jaws is the first GCD priority (as in RSR), so procs cannot starve the refresh.
         var (context, scheduler) = Setup(level: 100, dotRemaining: 2f);
 
         new DamageModule().CollectCandidates(context, scheduler, isMoving: false);
@@ -100,15 +89,11 @@ public class CalliopeDotRefreshTests
         Assert.DoesNotContain(scheduler.InspectGcdQueue(), c => c.Behavior == CalliopeAbilities.IronJaws);
     }
 
-    // ── Buffed re-snapshot (2026-07-22 top-parse audit, 7.3 M5S rank 1) ──
-    // The old condition (RS up && dots < 20s) was a no-op in openers: dots applied at the pull
-    // still have ~30s left when Raging Strikes expires. RSR/top-parse behavior: re-snapshot in
-    // the LAST seconds of RS so ~40s of ticks carry the +15%.
-
+    // Iron Jaws re-snapshots in the last seconds of Raging Strikes so the new DoTs carry the buff.
     [Fact]
     public void IronJaws_SnapshotsBuffs_InLastSecondsOfRagingStrikes()
     {
-        // Opener shape: dots at ~30s, RS about to fall off — Iron Jaws must re-snapshot NOW.
+        // Opener: DoTs at ~30s, Raging Strikes about to expire.
         var (context, scheduler) = Setup(level: 100, dotRemaining: 30f,
             hasRagingStrikes: true, ragingStrikesRemaining: 3f);
 
@@ -120,7 +105,6 @@ public class CalliopeDotRefreshTests
     [Fact]
     public void IronJaws_NoEarlySnapshot_WhileRagingStrikesFresh()
     {
-        // RS just applied (18s left), dots healthy — snapshotting now wastes the later refresh.
         var (context, scheduler) = Setup(level: 100, dotRemaining: 30f,
             hasRagingStrikes: true, ragingStrikesRemaining: 18f);
 
@@ -132,7 +116,6 @@ public class CalliopeDotRefreshTests
     [Fact]
     public void IronJaws_NoDoubleSnapshot_WhenDotsJustReapplied()
     {
-        // Dots re-applied seconds ago (42s left, already buff-snapshotted) — don't burn another GCD.
         var (context, scheduler) = Setup(level: 100, dotRemaining: 42f,
             hasRagingStrikes: true, ragingStrikesRemaining: 3f);
 
@@ -140,8 +123,6 @@ public class CalliopeDotRefreshTests
 
         Assert.DoesNotContain(scheduler.InspectGcdQueue(), c => c.Behavior == CalliopeAbilities.IronJaws);
     }
-
-    // ── Setup ──
 
     private static System.Collections.Generic.IReadOnlyList<
         Daedalus.Rotation.Common.Scheduling.AbilityCandidate> CollectGcds(

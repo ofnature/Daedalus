@@ -12,12 +12,8 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.HermesCore.Modules;
 
-/// <summary>
-/// End-of-pack Trick waste (Xelphatol Lv60 logs 2026-07-05/06): four occurrences of Trick Attack
-/// landing on sub-10%-HP mobs as combat ended — a +10% debuff on a dying pack burns the 60s
-/// cooldown for nothing, while Shadow Walker (20s) could ride the transit and open the NEXT pack
-/// at full value. The MCH Queen pack-TTK estimator now gates the Trick/Kunai's Bane push.
-/// </summary>
+// The pack-TTK estimator holds Trick Attack / Kunai's Bane on a dying pack, so the 60s cooldown
+// opens the next pack instead.
 [Collection("HermesMudraStaticState")] // HermesNinjutsuMudraExecutor holds per-frame statics
 public class HermesTrickTtkHoldTests
 {
@@ -68,7 +64,7 @@ public class HermesTrickTtkHoldTests
     [Fact]
     public void DyingPack_HoldsTrickAttack()
     {
-        // 100k -> 10k over 4s = pack dead in ~0.4s: exactly the field waste. Hold.
+        // 100k -> 10k over 4s: pack dead in about 0.4s.
         var (module, context, scheduler) = Setup(FedEstimator(100_000, 10_000), currentPackHp: 10_000);
 
         module.CollectCandidates(context, scheduler, isMoving: false);
@@ -80,7 +76,6 @@ public class HermesTrickTtkHoldTests
     [Fact]
     public void HealthyPack_FiresTrickAttack()
     {
-        // Slow kill rate = long TTK: burst normally.
         var (module, context, scheduler) = Setup(FedEstimator(100_000, 99_000), currentPackHp: 99_000);
 
         module.CollectCandidates(context, scheduler, isMoving: false);
@@ -91,7 +86,7 @@ public class HermesTrickTtkHoldTests
     [Fact]
     public void FreshPull_NoEstimate_FiresTrickAttack()
     {
-        // No samples yet (fresh pull) → estimator returns null → never hold the opener burst.
+        // No samples yet, so the estimator returns null.
         var (module, context, scheduler) = Setup(new PackTtkEstimator(), currentPackHp: 500_000);
 
         module.CollectCandidates(context, scheduler, isMoving: false);
@@ -118,9 +113,7 @@ public class HermesTrickTtkHoldTests
     [Fact]
     public void DyingTarget_HeldEvenWithoutTtkEstimate()
     {
-        // Xelphatol turret phase: the boss wasn't being damaged during the add phase, so the
-        // rate window read flat (no estimate, no TTK hold) — and Trick landed on a 0.25% boss
-        // one second before the kill. The target-HP floor must catch what the rate can't.
+        // A boss not damaged for a while gives no rate estimate; the target-HP floor still holds.
         var (module, context, scheduler) = Setup(new PackTtkEstimator(), currentPackHp: 500_000);
         SetTargetHp(context, currentHp: 1_500, maxHp: 600_000);
 

@@ -9,12 +9,7 @@ namespace Daedalus.Tests.Rotation.HermesCore.Helpers;
 
 public class HermesMudraGateTests
 {
-    /// <summary>
-    /// Tracks RSR's base-layer NIN gate. Upstream `cb2e8fbc` moved it from `&gt;= 0.625f` to
-    /// `&gt; 0.6f`, widening the protected band by ~25ms — the sliver where a combo weaponskill
-    /// used to slip through and could invalidate the chain into Rabbit Medium. The 0.61/0.624
-    /// rows are the ones that flipped.
-    /// </summary>
+    // Matches RSR's NIN gate (> 0.6f): a combo weaponskill inside it can turn the chain into Rabbit Medium.
     [Theory]
     [InlineData(false, 0f, false)]
     [InlineData(false, 1f, false)]

@@ -6,12 +6,7 @@ using Daedalus.Services.Prediction;
 
 namespace Daedalus.Rotation.Common.Helpers;
 
-/// <summary>
-/// Minimal party-helper surface consumed by shared healer detection helpers
-/// (currently <see cref="PreemptiveSpikeDetectionHelper"/>). Implemented by
-/// <see cref="HealerPartyHelper"/> and inherited by each healer's party
-/// helper interface so shared code works against Moq proxies too.
-/// </summary>
+/// <summary>Party-helper surface the shared healer helpers use, so they also work against mocks.</summary>
 public interface ISpikeTargetSource
 {
     IEnumerable<IBattleChara> GetAllPartyMembers(IPlayerCharacter player, bool includeDead = false);

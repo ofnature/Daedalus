@@ -6,10 +6,7 @@ using Dalamud.Plugin.Services;
 
 namespace Daedalus.Services.Pull;
 
-/// <summary>
-/// Targets the boss the boss engine says nobody else will pull, so the rotation opens on it (see
-/// <see cref="BossPullPolicy"/>). This only gathers the facts and sets the target.
-/// </summary>
+/// <summary>Gathers the facts for <see cref="BossPullPolicy"/> and sets the target.</summary>
 public sealed class BossPullService
 {
     private readonly IObjectTable _objectTable;

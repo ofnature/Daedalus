@@ -39,12 +39,7 @@ public class FightSummaryCalloutEngineTests
     [Fact]
     public void ComputeGrade_NearUpperBound_IncludesPlus()
     {
-        // Target: score in A range (85-92), near upper bound (90-92 for "+")
-        // 95% uptime * 0.40 = 38, 0 drift => 25, 80% burst => 16, 1 death => 10 = 89
-        // 89 is in A range. upper = 92, 92-89 = 3 which is NOT < 3.
-        // Need score ~91: uptime=97 * 0.40 = 38.8, drift=0 => 25, burst=85% => 17, deaths=0 => 15 = 95.8 => S
-        // Try: 95% * 0.40 = 38, drift=1 => 22.5, burst=80% => 16, deaths=1 => 10 = 86.5 => A-, not A+
-        // For A+: need ~91: 95% * 0.40 = 38, drift=0 => 25, burst=90% => 18, deaths=1 => 10 = 91 => A+
+        // A is 85-92, "+" within 3 of the top: 95% * 0.40 = 38, 0 drift => 25, 90% burst => 18, 1 death => 10 = 91
         var grade = FightSummaryCalloutEngine.ComputeGrade(95f, 0f, 90f, 1);
         Assert.Equal("A+", grade);
     }
@@ -52,9 +47,7 @@ public class FightSummaryCalloutEngineTests
     [Fact]
     public void ComputeGrade_NearLowerBound_IncludesMinus()
     {
-        // A range is 85-92, near lower bound (85-87) = A-
-        // Need score ~86: 90% * 0.40 = 36, drift=2 => 20, burst=75% => 15, deaths=0 => 15 = 86 => A-?
-        // 86 - 85 = 1 < 3, so A-
+        // "-" within 3 of the bottom: 90% * 0.40 = 36, 2s drift => 20, 75% burst => 15, 0 deaths => 15 = 86
         var grade = FightSummaryCalloutEngine.ComputeGrade(90f, 2f, 75f, 0);
         Assert.Equal("A-", grade);
     }
@@ -66,7 +59,7 @@ public class FightSummaryCalloutEngineTests
         var grade = FightSummaryCalloutEngine.ComputeGrade(100f, 0f, 100f, 0);
         Assert.Equal("S", grade);
 
-        // Score 95: 98% * 0.40 = 39.2, drift=0 => 25, burst=100% => 20, deaths=1 => 10 = 94.2
+        // 98% * 0.40 = 39.2, 0 drift => 25, 100% burst => 20, 1 death => 10 = 94.2
         var grade2 = FightSummaryCalloutEngine.ComputeGrade(98f, 0f, 100f, 1);
         Assert.Equal("S", grade2);
     }

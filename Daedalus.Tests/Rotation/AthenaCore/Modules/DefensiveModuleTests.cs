@@ -8,10 +8,6 @@ using Daedalus.Tests.Rotation.AthenaCore;
 
 namespace Daedalus.Tests.Rotation.AthenaCore.Modules;
 
-/// <summary>
-/// Tests for Scholar DefensiveModule logic.
-/// Covers Expedient (party mitigation + sprint) and Deployment Tactics (shield spreading).
-/// </summary>
 public class DefensiveModuleTests
 {
     private readonly DefensiveModule _module;
@@ -46,7 +42,6 @@ public class DefensiveModuleTests
         config.Scholar.EnableExpedient = false;
         config.Scholar.EnableDeploymentTactics = false;
 
-        // Party at low HP to trigger Expedient if it were enabled
         var partyHelper = AthenaTestContext.CreatePartyWithInjured(
             healthyCount: 1, injuredCount: 5, config: config);
 
@@ -74,12 +69,11 @@ public class DefensiveModuleTests
     [Fact]
     public void TryExecute_Expedient_PartyHealthy_DoesNotFire()
     {
-        // Party avg HP is above ExpedientThreshold — should not fire
         var config = AthenaTestContext.CreateDefaultScholarConfiguration();
         config.Scholar.EnableExpedient = true;
         config.Scholar.ExpedientThreshold = 0.60f;
 
-        // All healthy: avg HP = 96%, above 60% threshold
+        // Average HP 96%, above the 60% threshold.
         var partyHelper = AthenaTestContext.CreatePartyWithInjured(
             healthyCount: 8, injuredCount: 0, config: config);
 
@@ -120,7 +114,7 @@ public class DefensiveModuleTests
             canExecuteOgcd: true);
         actionService.Setup(a => a.IsActionReady(SCHActions.Expedient.ActionId)).Returns(true);
 
-        // Level 89 — below Expedient's level 90 requirement
+        // Expedient is Lv90.
         var context = AthenaTestContext.Create(
             config: config,
             partyHelper: partyHelper,
@@ -172,7 +166,6 @@ public class DefensiveModuleTests
     [Fact]
     public void TryExecute_DefensiveNotInCombat_ReturnsFalse()
     {
-        // BaseDefensiveModule only fires in combat for SCH
         var config = AthenaTestContext.CreateDefaultScholarConfiguration();
         config.Scholar.EnableExpedient = true;
         config.Scholar.EnableDeploymentTactics = true;

@@ -6,9 +6,6 @@ using Daedalus.Localization;
 
 namespace Daedalus.Windows.Config.Healers;
 
-/// <summary>
-/// Renders the Astrologian (Astraea) settings section.
-/// </summary>
 public sealed class AstrologianSection
 {
     private readonly Configuration config;

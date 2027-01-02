@@ -11,14 +11,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.ZeusCore.Modules;
 
-/// <summary>
-/// Regression tests from the open-world Lancer log (2026-07-03): a Lv6 toon with combo state
-/// at "step 3 pending" pushed the unlearned Full Thrust forever (IsActionReady is cooldown-only
-/// and passes for unlearned actions), and the early return meant no starter existed to restart
-/// the 1-2-3 — the rotation sat dead until the mob died (23-45% uptime pulls). Every combo step
-/// push is now backed by the starter at a lower priority (the Echidna pattern), and finishers
-/// are level-gated.
-/// </summary>
+/// <summary>Every combo step is backed by the starter at a lower priority, and finishers are level-gated.</summary>
 public class DamageModuleComboFallbackTests
 {
     private readonly DamageModule _module = new();
@@ -66,7 +59,7 @@ public class DamageModuleComboFallbackTests
     [Fact]
     public void LowLevel_AoePack_FallsBackToSingleTargetCombo()
     {
-        // Below Doom Spike (Lv40) there is no AoE chain — a 3+ pack must still run the ST combo.
+        // Doom Spike is Lv40.
         var (context, scheduler) = Setup(level: 6, enemiesInRange: 4);
 
         _module.CollectCandidates(context, scheduler, isMoving: false);
@@ -91,8 +84,7 @@ public class DamageModuleComboFallbackTests
     [Fact]
     public void MidLevel_PowerSurgeHealthy_PicksVorpalLine_NotDisembowel()
     {
-        // Lv18-49 has no DoT (Chaos Thrust is Lv50): "DoT missing" must not force Disembowel
-        // every combo — with Power Surge healthy, step 2 belongs to the Vorpal damage line.
+        // Chaos Thrust is Lv50, so below it a missing DoT must not force Disembowel.
         var (context, scheduler) = Setup(
             level: 30, lastComboAction: DRGActions.TrueThrust.ActionId, comboTimeRemaining: 20f,
             hasPowerSurge: true, powerSurgeRemaining: 25f);
@@ -119,7 +111,6 @@ public class DamageModuleComboFallbackTests
     [Fact]
     public void MaxLevel_DotMissing_StillPicksDisembowel()
     {
-        // At 50+ the DoT is real — missing DoT keeps forcing the Disembowel line.
         var (context, scheduler) = Setup(
             level: 100, lastComboAction: DRGActions.TrueThrust.ActionId, comboTimeRemaining: 20f,
             hasPowerSurge: true, powerSurgeRemaining: 25f);
@@ -162,9 +153,7 @@ public class DamageModuleComboFallbackTests
     [Fact]
     public void QuestLockedDoomSpike_AoePack_RunsSingleTargetCombo()
     {
-        // Regression (Lv41 DRG field log, 2026-07-03): Doom Spike was LEVEL-met but job-quest
-        // locked — the AoE branch pushed the uncastable id every cycle with no fallback and the
-        // pack stalled for 35s+. Learned check must gate the branch, not just level.
+        // Level met but job quest not done: the AoE branch must check learned, not just level.
         var (context, scheduler) = Setup(
             level: 41, enemiesInRange: 4,
             unlearnedActionId: DRGActions.DoomSpike.ActionId);

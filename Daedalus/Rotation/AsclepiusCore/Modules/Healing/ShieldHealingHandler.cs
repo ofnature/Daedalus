@@ -13,10 +13,8 @@ using Daedalus.Services.Training;
 namespace Daedalus.Rotation.AsclepiusCore.Modules.Healing;
 
 /// <summary>
-/// Handles Eukrasian shield healing for Sage: E.Diagnosis and E.Prognosis.
-/// Eukrasia activation bypasses the scheduler (direct dispatch) because the original
-/// pattern fires Eukrasia (oGCD) during the GCD pass, which the scheduler's
-/// CanExecuteOgcd gate would block. See CLAUDE.md "SGE Eukrasia timing".
+/// Eukrasian Diagnosis and Prognosis. Eukrasia is dispatched directly, since it fires during the GCD pass and the
+/// scheduler's CanExecuteOgcd gate would block it.
 /// </summary>
 public sealed class ShieldHealingHandler : IHealingHandler
 {
@@ -32,9 +30,8 @@ public sealed class ShieldHealingHandler : IHealingHandler
 
         if (player.Level < SGEActions.Eukrasia.MinLevel) return;
 
-        // RSR: do not press Eukrasia for E.Diagnosis when Addersting is already full — the shield
-        // break would waste a proc. Gate at MaxStacks (not just IsAtMax) so we stop at 2→3 edge too
-        // when the gauge reads one frame late.
+        // No Eukrasia at full Addersting: the shield break would be wasted. Reads the raw stacks, since the gauge can
+        // lag a frame.
         if (context.AdderstingService.CurrentStacks >= AdderstingTrackingService.MaxStacks)
         {
             context.Debug.EukrasiaState = "Yield (Addersting cap)";
@@ -49,19 +46,15 @@ public sealed class ShieldHealingHandler : IHealingHandler
 
         if (context.HasEukrasia)
         {
-            // DoT maintenance takes priority — don't spend Eukrasia on shields while the
-            // strategy target still needs Eukrasian Dosis apply/refresh.
+            // The DoT goes first while an enemy still needs Eukrasian Dosis.
             if (EnemyNeedsEukrasianDosis(context))
             {
                 context.Debug.EukrasiaState = "Reserved for DoT";
                 return;
             }
 
-            // Eukrasia is already up — but only spend it on a shield when one is actually warranted.
-            // Otherwise leave the Eukrasia for the DoT (DamageModule presses Eukrasia for Eukrasian
-            // Dosis) or another Eukrasian spell. Without this gate the shield hijacks every Eukrasia,
-            // looping Eukrasia → E.Diagnosis, eating the weave slot (starving Druochole) and never
-            // letting the DoT apply.
+            // Spend an Eukrasia that is already up only when a shield is warranted, or the shield takes every Eukrasia
+            // and the DoT never lands.
             if (!shouldActivateForAoE && !shouldActivateForSt)
             {
                 context.Debug.EukrasiaState = "Idle (no shield needed)";
@@ -74,18 +67,14 @@ public sealed class ShieldHealingHandler : IHealingHandler
 
         if (!shouldActivateForAoE && !shouldActivateForSt) return;
 
-        // Let DamageModule activate Eukrasia for DoT when uptime is missing.
+        // DamageModule presses Eukrasia for the DoT when uptime is missing.
         if (EnemyNeedsEukrasianDosis(context))
         {
             context.Debug.EukrasiaState = "Yield (DoT refresh)";
             return;
         }
 
-        // Yield the single weave slot to a life-saving oGCD heal. Direct-dispatching Eukrasia consumes
-        // the weave, so when someone is in the oGCD-emergency band AND we actually have an Addersgall
-        // heal to weave (Druochole/Taurochole), let that heal land first — the shield can follow on the
-        // next weave. When no Addersgall heal is available the shield is the best protection we have, so
-        // do not yield.
+        // Eukrasia takes the weave slot, so yield it to an Addersgall heal when someone is in the oGCD-emergency band.
         if (lowestHp <= context.Configuration.Healing.OgcdEmergencyThreshold
             && context.AddersgallStacks >= 1
             && (config.EnableDruochole || config.EnableTaurochole))
@@ -94,9 +83,7 @@ public sealed class ShieldHealingHandler : IHealingHandler
             return;
         }
 
-        // Direct-dispatch Eukrasia. The scheduler can't dispatch oGCDs during the GCD pass
-        // (CanExecuteOgcd is false), but the game accepts ExecuteOgcd called directly because
-        // Eukrasia has its own animation timing. See CLAUDE.md "SGE Eukrasia timing" note.
+        // CanExecuteOgcd is false during the GCD pass, but the game accepts Eukrasia through ExecuteOgcd directly.
         if (context.ActionService.ExecuteOgcd(SGEActions.Eukrasia, player.GameObjectId))
         {
             context.Debug.PlannedAction = SGEActions.Eukrasia.Name;
@@ -106,22 +93,16 @@ public sealed class ShieldHealingHandler : IHealingHandler
     }
 
     /// <summary>
-    /// Decides whether an Eukrasian shield is currently warranted, split into AoE (E.Prognosis) and
-    /// single-target (E.Diagnosis) need. In mitigation mode shields are gated on an incoming
-    /// raidwide/tankbuster (plus a low-HP backstop); in reactive mode they fall back to the legacy HP
-    /// thresholds. Shared by both the activation path and the "Eukrasia already up" path so the shield
-    /// never consumes an Eukrasia that was pressed for something else (e.g. the DoT).
+    /// Whether an AoE or single-target shield is warranted: in mitigation mode for an incoming raidwide or tankbuster
+    /// (plus a low-HP backstop), otherwise on HP thresholds.
     /// </summary>
     private static (bool aoe, bool st) EvaluateShieldNeed(
         IAsclepiusContext context, SageConfig config, float avgHp, float lowestHp, int injuredCount, int minAoETargets)
     {
         if (config.EukrasianShieldsForMitigation)
         {
-            // Only a TIMELINE-confirmed mechanic drives a proactive shield. Pattern-based prediction is
-            // too noisy in dungeon/trust content (routine tank melee reads as "tankbusters"), and a
-            // false positive here loops Eukrasia → E.Diagnosis, capping Addersting and starving the
-            // Druochole cap-dump. Dungeons (no timeline) therefore shield only on the HP backstop,
-            // matching the auto-duty-content model (dungeons reactive, raids/trials proactive).
+            // Only a timeline-confirmed mechanic drives a proactive shield: pattern prediction reads routine tank melee
+            // as tankbusters. Without a timeline only the HP backstop applies.
             var raidwideImminent = TimelineHelper.IsRaidwideImminent(
                 context.TimelineService, context.BossMechanicDetector, context.Configuration, out var raidwideSource)
                 && raidwideSource == "Timeline";
@@ -137,7 +118,6 @@ public sealed class ShieldHealingHandler : IHealingHandler
             return (aoe, st);
         }
 
-        // Reactive model (legacy): shield whenever HP dips below the shield threshold.
         var aoeReactive = config.EnableEukrasianPrognosis &&
                           injuredCount >= minAoETargets &&
                           avgHp < config.AoEHealThreshold;
@@ -146,9 +126,7 @@ public sealed class ShieldHealingHandler : IHealingHandler
         return (aoeReactive, stReactive);
     }
 
-    /// <summary>
-    /// True when DoT is enabled and no in-range enemy (or recent cast) has healthy Eukrasian Dosis uptime.
-    /// </summary>
+    /// <summary>True when the DoT is enabled and its uptime is not healthy.</summary>
     private static bool EnemyNeedsEukrasianDosis(IAsclepiusContext context)
     {
         if (!AsclepiusDotHelper.IsEnabled(context)) return false;
@@ -167,7 +145,6 @@ public sealed class ShieldHealingHandler : IHealingHandler
 
         var (avgHp, lowestHp, injuredCount) = AsclepiusPartyMetrics.GetAoEHealMetrics(context.PartyHelper, player);
 
-        // Prefer AoE shield when the AoE condition triggered; otherwise fall through to single-target.
         if (preferAoE && config.EnableEukrasianPrognosis)
         {
             var aoeAction = player.Level >= SGEActions.EukrasianPrognosisII.MinLevel
@@ -229,7 +206,7 @@ public sealed class ShieldHealingHandler : IHealingHandler
             return;
         }
 
-        // Single-target shield — RSR: Addersting < 3 before E.Diagnosis (shield break generates a stack).
+        // E.Diagnosis only below 3 Addersting, since its shield break adds a stack.
         if (config.EnableEukrasianDiagnosis)
         {
             if (context.AdderstingService.CurrentStacks >= AdderstingTrackingService.MaxStacks)

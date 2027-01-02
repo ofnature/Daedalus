@@ -25,64 +25,43 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation;
 
-/// <summary>
-/// Viper rotation module (RSR-style reactive execution).
-/// Orchestrates modular execution: each module handles a specific concern.
-/// Named after Echidna, the Greek mother of serpents.
-/// </summary>
+/// <summary>Viper rotation.</summary>
 [Rotation("Echidna", JobRegistry.Viper, Role = RotationRole.MeleeDps)]
 public sealed class Echidna : BaseMeleeDpsRotation<IEchidnaContext, IEchidnaModule>
 {
-    /// <inheritdoc />
     public override string Name => "Echidna";
 
-    /// <inheritdoc />
     public override uint[] SupportedJobIds => [JobRegistry.Viper];
 
-    /// <inheritdoc />
     public override DebugState DebugState => _debugState;
 
-    /// <inheritdoc />
     protected override List<IEchidnaModule> Modules => _modules;
 
-    /// <summary>
-    /// Gets the Echidna-specific debug state. Used for Viper-specific debug display.
-    /// </summary>
     public EchidnaDebugState EchidnaDebug => _echidnaDebugState;
 
-    // Persistent debug state
     private readonly EchidnaDebugState _echidnaDebugState = new();
 
-    // IRotation-compatible debug state (for common debug interface)
     private readonly DebugState _debugState = new();
 
-    // Helpers (shared across modules)
     private readonly EchidnaStatusHelper _statusHelper;
     private readonly MeleeDpsPartyHelper _partyHelper;
 
-    // Modules (sorted by priority - lower = higher priority)
     private readonly List<IEchidnaModule> _modules;
 
-    // Timeline service for fight-aware rotation (optional)
     private readonly ITimelineService? _timelineService;
 
-    // Party coordination service for raid buff synchronization (optional)
     private readonly IPartyCoordinationService? _partyCoordinationService;
 
-    // Training service for explaining rotation decisions (optional)
     private readonly ITrainingService? _trainingService;
 
-    // Gauge values (read each frame)
     private int _serpentOffering;
     private int _anguineTribute;
     private int _rattlingCoils;
     private VPRActions.DreadCombo _dreadCombo;
     private VPRActions.SerpentCombo _serpentCombo;
 
-    // Positional anticipation
     private readonly DelegatePositionalAnticipationProvider _positionalAnticipationProvider;
 
-    // Scheduler
     private readonly RotationScheduler _scheduler;
 
     public Echidna(
@@ -141,24 +120,20 @@ public sealed class Echidna : BaseMeleeDpsRotation<IEchidnaContext, IEchidnaModu
         });
         _scheduler = new RotationScheduler(actionService, jobGauges, configuration, timelineService, errorMetrics);
 
-        // Initialize helpers
         _statusHelper = new EchidnaStatusHelper();
         _partyHelper = new MeleeDpsPartyHelper(objectTable, partyList);
 
-        // Initialize modules (ordered by priority - lower = executed first)
         _modules = new List<IEchidnaModule>
         {
-            new BuffModule(BurstWindowService),    // Priority 20 - Buff management (Serpent's Ire)
-            new DamageModule(BurstWindowService, SmartAoEService),  // Priority 30 - DPS rotation
+            new BuffModule(BurstWindowService),
+            new DamageModule(BurstWindowService, SmartAoEService),
         };
 
-        // Sort by priority
         _modules.Sort((a, b) => a.Priority.CompareTo(b.Priority));
     }
 
     #region Abstract Implementation
 
-    /// <inheritdoc />
     protected override void ReadGaugeValues()
     {
         _serpentOffering = SafeGameAccess.GetVprSerpentOffering(ErrorMetrics);
@@ -169,12 +144,8 @@ public sealed class Echidna : BaseMeleeDpsRotation<IEchidnaContext, IEchidnaModu
     }
 
     /// <summary>
-    /// VPR positionals — LIVE-SHEET facts (verified 2026-07-20): the coils AND the finisher family
-    /// both carry positionals. Hunter's Coil = FLANK / Swiftskin's Coil = REAR (630→680);
-    /// Flanksting Strike + Flanksbane Fang = FLANK / Hindsting Strike + Hindsbane Fang = REAR
-    /// (340→400 — the earlier "finishers lost their positionals in 7.05" note came from the stale
-    /// RSR snapshot; the same re-add patch as MNK/DRG restored them).
-    /// Twinblade chain outranks the dual-wield step, mirroring TryPushTwinbladeCombo's push order.
+    /// Hunter's Coil is flank and Swiftskin's Coil rear; Flanksting/Flanksbane are flank, Hindsting/Hindsbane rear.
+    /// The twinblade chain outranks the dual-wield step, as in TryPushTwinbladeCombo.
     /// </summary>
     protected override PositionalType? GetNextRequiredPositional()
     {
@@ -200,8 +171,6 @@ public sealed class Echidna : BaseMeleeDpsRotation<IEchidnaContext, IEchidnaModu
         bool hasRearVenom,
         bool hasFlankVenom)
     {
-        // Twinblade (dread) chain: mirrors TryPushTwinbladeCombo — Hunter's Coil (flank) is the
-        // primary pick in the Ready states, Swiftskin's Coil (rear) completes the pair.
         switch (dreadCombo)
         {
             case VPRActions.DreadCombo.DreadwindyReady:
@@ -211,50 +180,38 @@ public sealed class Echidna : BaseMeleeDpsRotation<IEchidnaContext, IEchidnaModu
                 return PositionalType.Rear;  // Swiftskin's Coil next
         }
 
-        // Dual-wield finisher step (after Hunter's/Swiftskin's Sting 34608/34609): venom decides.
+        // Finisher step after Hunter's Sting (34608) or Swiftskin's Sting (34609): the venom decides.
         if (lastComboAction is not (34608 or 34609)) return null;
         if (hasRearVenom) return PositionalType.Rear;
         if (hasFlankVenom) return PositionalType.Flank;
-        return PositionalType.Flank; // no venom → Flanksting default
+        return PositionalType.Flank; // no venom: Flanksting
     }
 
-    /// <inheritdoc />
     protected override IPositionalAnticipationProvider? GetPositionalAnticipationProvider()
         => _positionalAnticipationProvider;
 
-    /// <inheritdoc />
     protected override bool IsPositionalMovementEnabled()
         => Configuration.Viper.EnablePositionalMovement || Configuration.Viper.EnforcePositionals;
 
-    /// <inheritdoc />
     protected override int DetermineComboStep(uint comboAction, float comboTimer)
         => ComputeComboStep(comboAction, comboTimer);
 
     internal static int ComputeComboStep(uint comboAction, float comboTimer)
     {
-        // Viper dual wield combos (2.5s GCD):
-        // ST: Steel Fangs → Hunter's Sting → Positional Finisher
-        //     Reaving Fangs → Swiftskin's Sting → Positional Finisher
-        // AoE: Steel Maw → Hunter's Bite → Jagged Maw
-        //      Reaving Maw → Swiftskin's Bite → Bloodied Maw
         if (comboTimer <= 0)
             return 0;
 
         return comboAction switch
         {
-            // Single target combo starters
             34606 => 1, // Steel Fangs
             34607 => 1, // Reaving Fangs
 
-            // Single target second hits
             34608 => 2, // Hunter's Sting
             34609 => 2, // Swiftskin's Sting
 
-            // AoE combo starters
             34614 => 1, // Steel Maw
             34615 => 1, // Reaving Maw
 
-            // AoE second hits
             34616 => 2, // Hunter's Bite
             34617 => 2, // Swiftskin's Bite
 
@@ -262,19 +219,14 @@ public sealed class Echidna : BaseMeleeDpsRotation<IEchidnaContext, IEchidnaModu
         };
     }
 
-    /// <summary>
-    /// Updates MP forecast. Vipers don't use MP for abilities.
-    /// </summary>
     protected override void UpdateMpForecast(IPlayerCharacter player)
     {
-        // Vipers don't use MP for any abilities
         MpForecastService.Update(
             (int)player.CurrentMp,
             (int)player.MaxMp,
             hasLucidDreaming: false);
     }
 
-    /// <inheritdoc />
     protected override IEchidnaContext CreateContext(IPlayerCharacter player, bool inCombat, bool isMoving)
     {
         return new EchidnaContext(
@@ -318,24 +270,19 @@ public sealed class Echidna : BaseMeleeDpsRotation<IEchidnaContext, IEchidnaModu
             log: Log);
     }
 
-    /// <inheritdoc />
     protected override void SyncDebugState(IEchidnaContext context)
     {
-        // Map Viper debug state to common debug state fields
         _debugState.PlanningState = _echidnaDebugState.PlanningState;
         _debugState.PlannedAction = _echidnaDebugState.PlannedAction;
         _debugState.DpsState = _echidnaDebugState.DamageState;
-        // Note: BuffState is tracked in EchidnaDebugState but not in common DebugState
 
         EnemyPackDebugHelper.SyncAoEDps(_debugState, _echidnaDebugState, context.Configuration.Viper.AoEMinTargets, JobAoERadiusYalms.Melee);
 
-        // Party/player info
         _debugState.PlayerHpPercent = (float)context.Player.CurrentHp / context.Player.MaxHp;
         _debugState.PartyListCount = context.PartyList.Length;
         _debugState.TargetInfo = TargetingDebugHelper.FormatTargetInfo(null, context.TargetingService);
     }
 
-    /// <inheritdoc />
     protected override void ExecuteModules(IEchidnaContext context, bool isMoving, bool inCombat)
     {
         if (Configuration.Targeting.PauseAllOnStandStillPunisher

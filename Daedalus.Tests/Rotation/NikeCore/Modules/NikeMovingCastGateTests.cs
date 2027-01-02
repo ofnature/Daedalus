@@ -12,12 +12,8 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.NikeCore.Modules;
 
-/// <summary>
-/// Field report 2026-07-20 (first live anchor run): SAM started Midare/Ogi cast bars mid-step and
-/// movement cancelled them. Cast-time GCDs must never be pushed while moving (RSR blocks moving
-/// casts the same way); isMoving includes Daedalus's own vNav anchor hops. Instant GCDs (combo,
-/// Tsubame) keep the GCD rolling meanwhile.
-/// </summary>
+// Cast-time GCDs are never pushed while moving (isMoving includes our own vNav hops); instant GCDs
+// keep rolling.
 public class NikeMovingCastGateTests
 {
     private readonly DamageModule _module = new();
@@ -85,7 +81,6 @@ public class NikeMovingCastGateTests
     [Fact]
     public void InstantGcds_StillPushed_WhileMoving()
     {
-        // The GCD must keep rolling during a hop — only the cast-time GCDs are held.
         var scheduler = Collect(isMoving: true,
             sen: SAMActions.SenType.Setsu | SAMActions.SenType.Getsu | SAMActions.SenType.Ka);
         Assert.NotEmpty(scheduler.InspectGcdQueue());

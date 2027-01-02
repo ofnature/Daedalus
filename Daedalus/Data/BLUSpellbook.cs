@@ -3,16 +3,16 @@
 /// <summary>Where a Blue Mage spell is learned.</summary>
 public enum BLUSpellSource
 {
-    /// <summary>Granted automatically at job unlock (Water Cannon).</summary>
+    /// <summary>Granted at job unlock (Water Cannon).</summary>
     JobUnlock,
 
     /// <summary>Learned from an open-world mob in the named zone.</summary>
     OpenWorld,
 
-    /// <summary>Bought with a Whalaqee Totem — Blue Mage job-quest reward.</summary>
+    /// <summary>Bought with a Whalaqee Totem, a Blue Mage job-quest reward.</summary>
     WhalaqeeTotem,
 
-    /// <summary>Learned inside the named duty (synced clears guarantee the learn).</summary>
+    /// <summary>Learned inside the named duty.</summary>
     Duty,
 }
 
@@ -20,10 +20,8 @@ public enum BLUSpellSource
 public sealed record BLUSpellEntry(int Number, string Name, uint ActionId, BLUSpellSource Source, string SourceName);
 
 /// <summary>
-/// The complete Blue Mage spellbook — all 124 spells with learn sources, generated from the game's
-/// AozAction/AozActionTransient sheets via XIVAPI (pulled 2026-07-02). Feeds the Checklist tab's
-/// "missing spells + where to farm them" view. Open-world entries name the ZONE; the specific mob
-/// is in the in-game spellbook hint. Regenerate after game patches that add BLU spells.
+/// All 124 Blue Mage spells with learn sources, from the AozAction and AozActionTransient sheets.
+/// Open-world entries name the zone, not the mob.
 /// </summary>
 public static class BLUSpellbook
 {

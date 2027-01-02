@@ -22,10 +22,6 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation.ThemisCore.Context;
 
-/// <summary>
-/// Paladin-specific context implementation.
-/// Provides all state needed for Themis rotation modules.
-/// </summary>
 public sealed class ThemisContext : IThemisContext
 {
     #region IRotationContext Implementation
@@ -171,16 +167,13 @@ public sealed class ThemisContext : IThemisContext
         LastComboAction = lastComboAction;
         ComboTimeRemaining = comboTimeRemaining;
 
-        // Calculate party health metrics
         PartyHealthMetrics = CalculatePartyHealth(player);
 
-        // Get current target using game API range check for accuracy
         CurrentTarget = targetingService.FindEnemyForAction(
             configuration.Targeting.EnemyStrategy,
             PLDActions.FastBlade.ActionId,
             player);
 
-        // Check main tank status
         IsMainTank = TankRoleHelper.ResolveIsMainTank(
             configuration.Tank.IsMainTankOverride,
             CurrentTarget,
@@ -188,7 +181,6 @@ public sealed class ThemisContext : IThemisContext
             partyHelper.FindCoTank(player) != null,
             enmityService);
 
-        // Status checks
         HasTankStance = statusHelper.HasIronWill(player);
         HasFightOrFlight = statusHelper.HasFightOrFlight(player);
         HasGoringBladeReady = statusHelper.HasGoringBladeReady(player);
@@ -201,37 +193,29 @@ public sealed class ThemisContext : IThemisContext
         HasActiveMitigation = statusHelper.HasActiveMitigation(player);
         HasHallowedGround = statusHelper.HasHallowedGround(player);
 
-        // DoT tracking
         GoringBladeRemaining = statusHelper.GetGoringBladeRemaining(CurrentTarget, player.EntityId);
 
         var level = player.Level;
-        // Blade of Honor Ready (after Blade of Valor) replaces the Imperator slot. RSR parity
-        // (PaladinRotation.BladeOfHonorReady). The old IsActionReady check used cooldown readiness,
-        // which is always true for this no-recast proc oGCD and caused per-frame requeue spam.
+        // Blade of Honor replaces Imperator after Blade of Valor. It has no recast, so IsActionReady is always true.
         HasBladeOfHonor = level >= PLDActions.BladeOfHonor.MinLevel &&
                          actionService.GetAdjustedActionId(PLDActions.Imperator.ActionId) == PLDActions.BladeOfHonor.ActionId;
 
-        // Atonement chain: button replacement (Supplication/Sepulchre) + Atonement Ready proc (RSR parity)
         AtonementStep = Daedalus.Rotation.Themis.ComputeAtonementStep(actionService, statusHelper, player, level);
 
-        // Confiteor chain advances by button replacement, detected via GetAdjustedActionId(Confiteor)
-        // — RSR parity (PaladinRotation.BladeOf{Faith,Truth,Valor}Ready). The old IsActionReady checks
-        // were ~always true (combo GCDs have no independent recast), so the step was effectively pinned.
-        // Step values are 1-based to match the module switch (1=Confiteor, 2=Faith, 3=Truth, 4=Valor;
-        // 0=not in chain). The previous 0-based values were off-by-one vs that switch.
+        // The Confiteor chain advances by button replacement; its GCDs have no recast of their own.
+        // 1 = Confiteor, 2 = Faith, 3 = Truth, 4 = Valor, 0 = not in chain.
         var confiteorAdjusted = actionService.GetAdjustedActionId(PLDActions.Confiteor.ActionId);
         if (level >= PLDActions.BladeOfValor.MinLevel && confiteorAdjusted == PLDActions.BladeOfValor.ActionId)
-            ConfiteorStep = 4;  // Blade of Valor ready
+            ConfiteorStep = 4;
         else if (level >= PLDActions.BladeOfTruth.MinLevel && confiteorAdjusted == PLDActions.BladeOfTruth.ActionId)
-            ConfiteorStep = 3;  // Blade of Truth ready
+            ConfiteorStep = 3;
         else if (level >= PLDActions.BladeOfFaith.MinLevel && confiteorAdjusted == PLDActions.BladeOfFaith.ActionId)
-            ConfiteorStep = 2;  // Blade of Faith ready
+            ConfiteorStep = 2;
         else if (HasRequiescat && level >= PLDActions.Confiteor.MinLevel)
-            ConfiteorStep = 1;  // Confiteor ready (chain entry)
+            ConfiteorStep = 1;
         else
-            ConfiteorStep = 0;  // Not in chain
+            ConfiteorStep = 0;
 
-        // Update debug state
         UpdateDebugState();
     }
 
@@ -261,7 +245,6 @@ public sealed class ThemisContext : IThemisContext
 
     private void UpdateDebugState()
     {
-        // Execution flow debug info (critical for diagnosing issues)
         Debug.InCombat = InCombat;
         Debug.CanExecuteGcd = CanExecuteGcd;
         Debug.CanExecuteOgcd = CanExecuteOgcd;

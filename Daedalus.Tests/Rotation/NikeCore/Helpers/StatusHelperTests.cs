@@ -4,11 +4,7 @@ using Daedalus.Tests.Mocks;
 
 namespace Daedalus.Tests.Rotation.NikeCore.Helpers;
 
-/// <summary>
-/// Tests for NikeStatusHelper utility methods.
-/// NikeStatusHelper is sealed — status behavior is controlled via StatusList on mock characters.
-/// Null-guard tests exercise the BaseStatusHelper null-safe path.
-/// </summary>
+// NikeStatusHelper is sealed, so status is set through StatusList on mock characters.
 public class StatusHelperTests
 {
     private readonly NikeStatusHelper _helper = new();
@@ -236,9 +232,9 @@ public class StatusHelperTests
     }
 
     [Theory]
-    [InlineData(SAMActions.IaijutsuType.Higanbana, 16484u)]      // Kaeshi: Higanbana
-    [InlineData(SAMActions.IaijutsuType.TenkaGoken, 16485u)]     // Kaeshi: Goken
-    [InlineData(SAMActions.IaijutsuType.MidareSetsugekka, 16486u)] // Kaeshi: Setsugekka
+    [InlineData(SAMActions.IaijutsuType.Higanbana, 16484u)]
+    [InlineData(SAMActions.IaijutsuType.TenkaGoken, 16485u)]
+    [InlineData(SAMActions.IaijutsuType.MidareSetsugekka, 16486u)]
     public void GetKaeshiAction_ReturnsCorrectFollowUp(SAMActions.IaijutsuType lastIaijutsu, uint expectedActionId)
     {
         var action = SAMActions.GetKaeshiAction(lastIaijutsu);
@@ -246,8 +242,8 @@ public class StatusHelperTests
     }
 
     [Theory]
-    [InlineData(92, 36963u)] // Gyofu at level 92+
-    [InlineData(91, 7477u)]  // Hakaze before level 92
+    [InlineData(92, 36963u)] // Gyofu
+    [InlineData(91, 7477u)]  // Hakaze
     public void GetComboStarter_ReturnsCorrectActionForLevel(byte level, uint expectedActionId)
     {
         var action = SAMActions.GetComboStarter(level);
@@ -255,8 +251,8 @@ public class StatusHelperTests
     }
 
     [Theory]
-    [InlineData(86, 25780u)] // Fuko at level 86+
-    [InlineData(85, 7483u)]  // Fuga before level 86
+    [InlineData(86, 25780u)] // Fuko
+    [InlineData(85, 7483u)]  // Fuga
     public void GetAoeComboStarter_ReturnsCorrectActionForLevel(byte level, uint expectedActionId)
     {
         var action = SAMActions.GetAoeComboStarter(level);

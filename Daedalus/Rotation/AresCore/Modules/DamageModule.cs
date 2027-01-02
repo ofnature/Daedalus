@@ -9,9 +9,6 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.AresCore.Modules;
 
-/// <summary>
-/// Handles the Warrior damage rotation (scheduler-driven).
-/// </summary>
 public sealed class DamageModule : IAresModule
 {
     public int Priority => 30;
@@ -37,7 +34,7 @@ public sealed class DamageModule : IAresModule
             return;
         }
 
-        // A mob on a healer or DPS comes first: before the no-target pause, and ahead of every other GCD.
+        // Loose-mob pickup runs before the no-target pause and ahead of every other GCD.
         _loosePickup.TryPush(context, scheduler, AresAbilities.Tomahawk,
             context.PartyHelper?.FindCoTank(context.Player) != null,
             () =>
@@ -48,9 +45,7 @@ public sealed class DamageModule : IAresModule
 
         if (context.TargetingService.IsDamageTargetingPaused())
         {
-            // No hard target = damage paused. During W2W transit the mobs are still ON us — give
-            // them the ranged filler (FindNearbyEnemy only returns in-combat enemies, so nothing new
-            // is ever pulled). This pause was a 12-14% uptime hole on tank W2W validation runs.
+            // Mobs already on us still get the ranged filler; FindNearbyEnemy returns only in-combat enemies.
             TryPushTransitRangedFiller(context, scheduler);
             context.Debug.DamageState = "Paused (no target)";
             return;
@@ -68,9 +63,8 @@ public sealed class DamageModule : IAresModule
             WARActions.HeavySwing.ActionId,
             player);
 
-        // FindEnemyForAction can return a sticky/hard target far outside melee (W2W transit stuck
-        // state — the module then pushes combo GCDs that fail range at dispatch forever). Demote
-        // beyond-melee targets to the out-of-melee branch so gap-close + Tomahawk run instead.
+        // FindEnemyForAction can return a sticky target far outside melee; treat it as out of melee
+        // so gap close and Tomahawk run instead of combo GCDs that fail range.
         if (target != null && !TankTargetingHelper.IsWithinMeleeReach(player, target))
             target = null;
 
@@ -81,25 +75,19 @@ public sealed class DamageModule : IAresModule
 
         if (engageTarget == null)
         {
-            // Nothing within engage range — mobs chasing from further out still get the filler.
             TryPushTransitRangedFiller(context, scheduler);
             context.Debug.DamageState = "No target";
             return;
         }
 
-        // Out-of-melee: Onslaught (gap close) + Tomahawk (ranged filler)
         if (target == null)
         {
-            // Gap closer ONLY to snap aggro back (mob peeled to someone else) — never as a travel
-            // tool: dashing at far targets mid-W2W fights AutoDuty's pathing (user rule; DRK run
-            // showed Shadowstride x3 during the gather). Tomahawk covers the damage at range.
+            // Gap close only to win back a mob that went to someone else, never for travel (it fights AutoDuty pathing).
             var lostToOther = context.EnmityService?.HasLostAggroToOther(engageTarget, player.EntityId) == true;
             if (lostToOther && !context.Configuration.Tank.SuppressGapCloserOnLostMob)
                 TryPushOnslaughtGapClose(context, scheduler, engageTarget.GameObjectId, engageTarget);
             TryPushTomahawk(context, scheduler, engageTarget.GameObjectId, engageTarget);
-            // Without Tomahawk (Lv15, pre-WAR Marauder — level+learned, matching the base
-            // rotation's walk-in gate) there is nothing to push here — the pre-ranged walk-in
-            // closes the distance instead. Name the state so the empty GCD doesn't read as a stall.
+            // Without Tomahawk (level 15) there is no ranged GCD; the base rotation walks in.
             if (!ActionAvailability.MeetsLevelAndLearned(player.Level, context.ActionService, WARActions.Tomahawk))
                 context.Debug.DamageState = "Out of melee — walking in (no ranged GCD until Lv15)";
             return;
@@ -109,13 +97,11 @@ public sealed class DamageModule : IAresModule
         EnemyPackDebugHelper.Apply(context.Debug, pack);
         var enemyCount = pack.AoeRange;
 
-        // oGCD pushes
         TryPushPrimalWrath(context, scheduler, target.GameObjectId, enemyCount);
         TryPushUpheaval(context, scheduler, target.GameObjectId, enemyCount);
         TryPushOrogeny(context, scheduler, target.GameObjectId, enemyCount);
         TryPushOnslaughtWeave(context, scheduler, target.GameObjectId, target);
 
-        // GCD pushes — burst procs before IR spenders, Primal chain after stacks spent, combo fallback last
         TryPushInnerChaos(context, scheduler, target.GameObjectId, enemyCount);
         TryPushGaugeSpender(context, scheduler, target.GameObjectId, enemyCount);
         TryPushPrimalRend(context, scheduler, target.GameObjectId);
@@ -124,11 +110,7 @@ public sealed class DamageModule : IAresModule
         TryPushCombo(context, scheduler, target.GameObjectId, enemyCount);
     }
 
-    /// <summary>
-    /// Wall-to-wall add tag: while moving in a duty, ranged-pull (Tomahawk) the nearest mob within 25y
-    /// that isn't on us yet — including idle packs we're walking toward — so the pull gathers. Only fires
-    /// while moving, in an instanced duty, and between combos (never breaks one).
-    /// </summary>
+    /// <summary>While moving in a duty, Tomahawk the nearest untagged mob within 25y so the pull gathers; never mid-combo.</summary>
     private void TryPushMovingAddTag(IAresContext context, RotationScheduler scheduler, bool isMoving)
     {
         if (!isMoving) return;
@@ -173,11 +155,7 @@ public sealed class DamageModule : IAresModule
             });
     }
 
-    /// <summary>
-    /// W2W transit filler: ranged GCD at the nearest in-combat enemy (chasing pack) while we have no
-    /// hard target / nothing in engage range. FindNearbyEnemy bypasses the no-target damage pause by
-    /// design and only returns enemies already fighting us.
-    /// </summary>
+    /// <summary>With no target in engage range, Tomahawk the nearest enemy already fighting us.</summary>
     private void TryPushTransitRangedFiller(IAresContext context, RotationScheduler scheduler)
     {
         if (!context.Configuration.Tank.TransitRangedFiller) return;
@@ -229,7 +207,6 @@ public sealed class DamageModule : IAresModule
         if (level < WARActions.Upheaval.MinLevel) return;
         if (!context.HasSurgingTempest) return;
 
-        // Prefer Orogeny for AoE
         if (context.Configuration.Tank.EnableAoEDamage &&
             enemyCount >= context.Configuration.Tank.GetEffectiveAoEMinTargets(JobRegistry.Warrior) &&
             level >= WARActions.Orogeny.MinLevel) return;
@@ -288,12 +265,11 @@ public sealed class DamageModule : IAresModule
         if (!context.Configuration.Tank.AutoOnslaught) return;
         var player = context.Player;
         if (player.Level < WARActions.Onslaught.MinLevel) return;
-        // Don't dash mid-movement (RSR YEET !moving) — keeps Onslaught from yanking you out of position.
+        // No dash while moving, as in RSR.
         if (context.IsMoving) return;
         if (!context.ActionService.IsActionReady(WARActions.Onslaught.ActionId)) return;
 
-        // Burst-align (RSR YEETBurst): weave during Inner Release; otherwise hold a charge and only
-        // spend when about to overcap (2+ charges banked).
+        // As in RSR: spend during Inner Release, otherwise only with 2+ charges.
         var charges = (int)context.ActionService.GetCurrentCharges(WARActions.Onslaught.ActionId);
         if (!context.HasInnerRelease && charges < 2) return;
 
@@ -332,10 +308,9 @@ public sealed class DamageModule : IAresModule
         if (!context.Configuration.Tank.AutoPrimalRend) return;
         var level = context.Player.Level;
         if (level < WARActions.PrimalRend.MinLevel) return;
-        // RSR: spend all Inner Release stacks on Fell Cleave before Primal Rend
+        // Spend all Inner Release stacks before Primal Rend, as in RSR.
         if (context.InnerReleaseStacks > 0) return;
         if (!context.HasPrimalRendReady) return;
-        // RSR parity: the Primal chain is Surging Tempest-guarded too (700+ potency unbuffed is a loss).
         if (ShouldRefreshSurgingTempestFirst(context)) return;
 
         scheduler.PushGcd(AresAbilities.PrimalRend, targetId, priority: 4,
@@ -363,7 +338,6 @@ public sealed class DamageModule : IAresModule
         if (level < WARActions.PrimalRuination.MinLevel) return;
         if (context.InnerReleaseStacks > 0) return;
         if (!context.PrimalRuinationReady) return;
-        // RSR parity: Surging Tempest-guarded like Primal Rend.
         if (ShouldRefreshSurgingTempestFirst(context)) return;
 
         scheduler.PushGcd(AresAbilities.PrimalRuination, targetId, priority: 4,
@@ -392,12 +366,8 @@ public sealed class DamageModule : IAresModule
     {
         var level = context.Player.Level;
 
-        // RSR parity: the Nascent Chaos spenders are also wrapped in the Surging Tempest 3-GCD
-        // guard — burning Inner Chaos while the +10% buff lapses both loses the buff on a
-        // 660-potency cast and delays the Storm's Eye refresh for everything after it.
         if (ShouldRefreshSurgingTempestFirst(context)) return;
 
-        // AoE path
         if (context.Configuration.Tank.EnableAoEDamage &&
             enemyCount >= context.Configuration.Tank.GetEffectiveAoEMinTargets(JobRegistry.Warrior) &&
             level >= WARActions.ChaoticCyclone.MinLevel &&
@@ -421,7 +391,7 @@ public sealed class DamageModule : IAresModule
                 });
         }
 
-        // ST path — push alongside AoE candidate; scheduler picks first valid
+        // Pushed alongside the AoE candidate; the scheduler takes the first valid one.
         if (level >= WARActions.InnerChaos.MinLevel && context.InnerChaosReady)
         {
             scheduler.PushGcd(AresAbilities.InnerChaos, targetId, priority: 2,
@@ -448,14 +418,12 @@ public sealed class DamageModule : IAresModule
     #region Gauge spenders
 
     /// <summary>
-    /// Surging Tempest guard (RSR parity): outside Inner Release, don't dump Beast Gauge if Surging
-    /// Tempest is down or about to fall off — the gauge spender (p3) outranks the Storm's Eye combo
-    /// finisher (p6), so without this the rotation can spend forever and let the +damage buff lapse.
-    /// Blocking the spender lets the combo run and refresh Surging Tempest via Storm's Eye.
+    /// Outside Inner Release, hold spenders while Surging Tempest is down or ends within 3 GCDs, so the
+    /// lower-priority Storm's Eye combo can refresh it (as in RSR).
     /// </summary>
     private static bool ShouldRefreshSurgingTempestFirst(IAresContext context)
     {
-        if (context.HasInnerRelease) return false; // inside IR we spend stacks; ST was refreshed pre-burst
+        if (context.HasInnerRelease) return false;
         if (context.Player.Level < WARActions.StormsEye.MinLevel) return false;
         return !context.HasSurgingTempest
                || BaseStatusHelper.WillStatusEndInGcds(
@@ -470,12 +438,10 @@ public sealed class DamageModule : IAresModule
                         || atCap;
         if (!canSpend) return;
 
-        // Refresh Surging Tempest before dumping gauge when it's about to drop (filler only).
         if (ShouldRefreshSurgingTempestFirst(context)) return;
 
         var level = context.Player.Level;
 
-        // AoE: Decimate
         if (context.Configuration.Tank.EnableAoEDamage &&
             enemyCount >= context.Configuration.Tank.GetEffectiveAoEMinTargets(JobRegistry.Warrior))
         {
@@ -524,7 +490,6 @@ public sealed class DamageModule : IAresModule
             return;
         }
 
-        // ST: Fell Cleave (or Inner Beast pre-54)
         var fellCleaveAction = WARActions.GetFellCleaveAction(level, context.ActionService);
         if (level < WARActions.FellCleave.MinLevel)
         {
@@ -598,16 +563,14 @@ public sealed class DamageModule : IAresModule
         var level = context.Player.Level;
         var skipFinisher = context.HasInnerRelease && context.InnerReleaseStacks > 0;
 
-        // Step 3: finisher at p6 — no early return; Heavy Swing at p7 is ActionStatus fallback (PLD parity)
+        // Heavy Swing at p7 is the fallback if the finisher is rejected.
         if (!skipFinisher &&
             context.ComboStep == 2 &&
             context.LastComboAction == WARActions.Maim.ActionId)
         {
             bool needsSurgingTempest = !context.HasSurgingTempest || context.SurgingTempestRemaining < 10f;
             var finisher = WARActions.GetComboFinisher(level, needsSurgingTempest, context.ActionService);
-            // Below Storm's Path (Lv26) the resolver falls back to Maim — there IS no step 3;
-            // pushing the finisher behavior then dispatches an unlearned id every chain (Heavy
-            // Swing caught it, but the candidate was pure rejection noise).
+            // Below Storm's Path (level 26) the resolver returns Maim: there is no step 3.
             var hasRealFinisher = finisher.ActionId != WARActions.Maim.ActionId;
             if (hasRealFinisher && level >= finisher.MinLevel)
             {
@@ -639,7 +602,6 @@ public sealed class DamageModule : IAresModule
             }
         }
 
-        // Step 2: Maim at p6
         if (context.ComboStep == 1 &&
             context.LastComboAction == WARActions.HeavySwing.ActionId &&
             level >= WARActions.Maim.MinLevel)
@@ -662,7 +624,6 @@ public sealed class DamageModule : IAresModule
                 });
         }
 
-        // Step 1 / restart / fallback: Heavy Swing at p7
         if (level >= WARActions.HeavySwing.MinLevel)
         {
             scheduler.PushGcd(AresAbilities.HeavySwing, targetId, priority: 7,
@@ -689,7 +650,7 @@ public sealed class DamageModule : IAresModule
         var level = context.Player.Level;
         var skipFinisher = context.HasInnerRelease && context.InnerReleaseStacks > 0;
 
-        // Step 2: Mythril Tempest at p6 — no early return; Overpower at p7 is fallback (PLD parity)
+        // Overpower at p7 is the fallback if Mythril Tempest is rejected.
         if (!skipFinisher &&
             context.ComboStep == 1 &&
             context.LastComboAction == WARActions.Overpower.ActionId &&
@@ -714,7 +675,6 @@ public sealed class DamageModule : IAresModule
                 });
         }
 
-        // Step 1 / starter / fallback: Overpower at p7
         if (level < WARActions.Overpower.MinLevel)
         {
             TryPushSingleTargetCombo(context, scheduler, targetId);

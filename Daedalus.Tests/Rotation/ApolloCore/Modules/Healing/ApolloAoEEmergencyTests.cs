@@ -13,9 +13,8 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.ApolloCore.Modules.Healing;
 
 /// <summary>
-/// WHM half of the AoE-emergency regression suite (party reduced to 1 HP — see
-/// AoEEmergencyRecoveryTests for the SGE origin story): the emergency must punch through the
-/// count gate and the cross-healer AoE reservation, and outrank single-target triage.
+/// With the party at 1 HP the AoE emergency goes through the count gate and another healer's AoE reservation, and
+/// outranks single-target triage. AoEEmergencyRecoveryTests covers SGE.
 /// </summary>
 public class ApolloAoEEmergencyTests
 {
@@ -48,7 +47,7 @@ public class ApolloAoEEmergencyTests
     [Fact]
     public void AoEHeal_Emergency_BypassesCountGateAndReservation_PushesEmergencyPriority()
     {
-        var partyHelper = PartyAtOneHp(); // CountPartyMembersNeedingAoEHeal mock reports 0 — the count gate would starve
+        var partyHelper = PartyAtOneHp(); // CountPartyMembersNeedingAoEHeal reports 0, so the count gate alone would hold
         var actionService = MockBuilders.CreateMockActionService(canExecuteOgcd: true);
 
         var context = ApolloTestContext.Create(
@@ -59,7 +58,7 @@ public class ApolloAoEEmergencyTests
             canExecuteGcd: true,
             canExecuteOgcd: true);
 
-        // Another healer's reservation holds the frame — emergency must fire through it.
+        // Another healer's reservation holds the frame.
         Assert.True(context.HealingCoordination.TryReserveAoEHeal(null, 999u, 100, 0));
 
         var scheduler = SchedulerFactory.CreateForTest(actionService);
@@ -74,7 +73,7 @@ public class ApolloAoEEmergencyTests
     [Fact]
     public void AoEHeal_NoEmergency_CountGateStillApplies()
     {
-        // Healthy party: no emergency, and the count mock reports 0 injured → the gate holds.
+        // Healthy party and 0 injured counted: the gate holds.
         var members = new List<IBattleChara>
         {
             MockBuilders.CreateMockBattleChara(entityId: 2, currentHp: 50000, maxHp: 50000).Object,

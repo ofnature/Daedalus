@@ -12,11 +12,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.NikeCore.Modules;
 
-/// <summary>
-/// 2026-07-20 RSR-parity audit: Ogi Namikiri (1000p) and Higanbana (60s DoT snapshot) must only
-/// fire with BOTH Fugetsu and Fuka up (RSR HasFugetsuAndFuka). Without the gates, a post-downtime
-/// Ogi lost Fugetsu's +13% and a badly timed Higanbana locked in a full minute of unbuffed ticks.
-/// </summary>
+// Ogi Namikiri and Higanbana (a 60s DoT that snapshots) fire only with both Fugetsu and Fuka up, as in RSR.
 public class NikeBuffGateTests
 {
     private readonly DamageModule _module = new();

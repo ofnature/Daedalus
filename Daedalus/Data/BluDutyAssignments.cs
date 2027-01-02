@@ -4,7 +4,7 @@ using Daedalus.Services.Blu;
 
 namespace Daedalus.Data;
 
-/// <summary>One per-duty utility slot the party must cover (checklist + assignment — never automated).</summary>
+/// <summary>One per-duty utility slot the party must cover; assigned, never cast automatically.</summary>
 public sealed record BluDutyRequirement(
     uint TerritoryId,
     string DutyName,
@@ -21,18 +21,15 @@ public sealed record BluDutyAssignmentResult(
 }
 
 /// <summary>
-/// Coil of Bahamut per-duty utility assignments (data: burn-reference/blu-loadouts.md §3 +
-/// proteus-plan.md Coil notes). The capability election assigns carriers deterministically;
-/// the LAN Party window shows a red warning pre-pull when fewer capable toons than required.
-/// Mechanic execution stays MANUAL — the LAN spec's do-not-implement list stands (no fight
-/// timeline sync, no mechanic solving).
+/// Coil of Bahamut per-duty utility assignments. Carriers are elected deterministically; the
+/// mechanics themselves stay manual.
 /// </summary>
 public static class BluDutyAssignments
 {
-    // TerritoryType row ids — XIVAPI ContentFinderCondition-verified 2026-07-15.
-    public const uint BindingCoilTurn5 = 245;  // T5 — Twintania
-    public const uint SecondCoilTurn4 = 358;   // T9 — Nael deus Darnus
-    public const uint FinalCoilTurn4 = 196;    // T13 — Bahamut Prime
+    // TerritoryType row ids.
+    public const uint BindingCoilTurn5 = 245;  // T5, Twintania
+    public const uint SecondCoilTurn4 = 358;   // T9, Nael deus Darnus
+    public const uint FinalCoilTurn4 = 196;    // T13, Bahamut Prime
 
     public static readonly BluDutyRequirement[] All =
     [
@@ -46,16 +43,14 @@ public static class BluDutyAssignments
             "Level 5 Death carrier (P2 adds)"),
     ];
 
-    /// <summary>True when the territory has BLU utility slots to cover (a Coil turn we track).</summary>
+    /// <summary>True when the territory has BLU utility slots to cover.</summary>
     public static bool HasRequirements(uint territoryId) => All.Any(r => r.TerritoryId == territoryId);
 
     /// <summary>T13 is the only duty with Moon Flute stagger groups (Gigaflare pushes at 76%/52%).</summary>
     public static bool UsesMoonFluteStagger(uint territoryId) => territoryId == FinalCoilTurn4;
 
     /// <summary>
-    /// Auto fleet-sting boss HP%% threshold per Coil turn (blu-loadouts.md: T5 ~25%%, T9 ~15%%).
-    /// Null = no auto trigger (T13 is phase-dependent — manual button only). The auto trigger is
-    /// additionally gated on the operator's fleet-sting opt-in.
+    /// Boss HP percent that triggers the automatic fleet sting, or null for none (T13 is manual only).
     /// </summary>
     public static float? FleetStingHpPercent(uint territoryId) => territoryId switch
     {
@@ -64,10 +59,7 @@ public static class BluDutyAssignments
         _ => null,
     };
 
-    /// <summary>
-    /// Evaluate every requirement of the territory against the live BLU roster: deterministic
-    /// carrier assignment (capability filter + SenderId sort) plus a satisfied/short verdict.
-    /// </summary>
+    /// <summary>Elects carriers for each requirement of the territory from the live BLU roster.</summary>
     public static List<BluDutyAssignmentResult> Evaluate(
         uint territoryId, IReadOnlyList<BluPeerCapability> bluRoster)
         => All.Where(r => r.TerritoryId == territoryId)

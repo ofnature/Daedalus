@@ -3,10 +3,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.NyxCore.Modules;
 
-/// <summary>
-/// Shadowstride filler-weave is opt-in: it must default off so the gap-closer isn't woven as melee
-/// filler (which darts the tank around the pack and starves other oGCD weaves like Salted Earth).
-/// </summary>
+// Weaving Shadowstride as filler darts the tank around the pack, so it is opt-in.
 public sealed class NyxShadowstrideToggleTests
 {
     [Fact]
@@ -18,7 +15,6 @@ public sealed class NyxShadowstrideToggleTests
     [Fact]
     public void EnableShadowstride_StaysOn_ForGapClose()
     {
-        // The gap-close use stays enabled by default; only the filler-weave is opt-in.
         Assert.True(new TankConfig().EnableShadowstride);
     }
 }

@@ -9,64 +9,44 @@ using Daedalus.Config;
 using Daedalus.Localization;
 using Daedalus.Services.Training;
 
-/// <summary>
-/// Skill Progress tab: displays skill level detection results and adaptive explanation controls.
-/// </summary>
 public static class SkillProgressTab
 {
-    // Colors for UI elements
     private static readonly Vector4 GoodColor = new(0.3f, 0.9f, 0.3f, 1.0f);
     private static readonly Vector4 WarningColor = new(0.9f, 0.9f, 0.3f, 1.0f);
     private static readonly Vector4 NeutralColor = new(0.7f, 0.7f, 0.7f, 1.0f);
     private static readonly Vector4 InfoColor = new(0.4f, 0.7f, 1.0f, 1.0f);
     private static readonly Vector4 UrgentColor = new(0.9f, 0.4f, 0.3f, 1.0f);
 
-    // Skill level colors
     private static readonly Vector4 BeginnerColor = new(0.4f, 0.7f, 1.0f, 1.0f);
     private static readonly Vector4 IntermediateColor = new(0.9f, 0.7f, 0.3f, 1.0f);
     private static readonly Vector4 AdvancedColor = new(0.3f, 0.9f, 0.3f, 1.0f);
 
-    // Retention status colors (v3.52.0)
     private static readonly Vector4 FreshColor = new(0.3f, 0.9f, 0.3f, 1.0f);
     private static readonly Vector4 DecayingColor = new(0.9f, 0.6f, 0.2f, 1.0f);
     private static readonly Vector4 NeedsReviewColor = new(0.9f, 0.3f, 0.3f, 1.0f);
 
-    // State for lesson navigation
     private static string? pendingLessonNavigation;
 
-    // All supported job prefixes
     private static readonly string[] AllJobPrefixes =
     {
-        // Healers
         "whm", "sch", "ast", "sge",
-        // Tanks
         "pld", "war", "drk", "gnb",
-        // Melee DPS
         "drg", "nin", "sam", "mnk", "rpr", "vpr",
-        // Ranged Physical DPS
         "mch", "brd", "dnc",
-        // Casters
         "blm", "smn", "rdm", "pct",
     };
 
+    // Index-aligned with AllJobPrefixes.
     private static readonly string[] JobDisplayNames =
     {
-        // Healers
         "White Mage", "Scholar", "Astrologian", "Sage",
-        // Tanks
         "Paladin", "Warrior", "Dark Knight", "Gunbreaker",
-        // Melee DPS
         "Dragoon", "Ninja", "Samurai", "Monk", "Reaper", "Viper",
-        // Ranged Physical DPS
         "Machinist", "Bard", "Dancer",
-        // Casters
         "Black Mage", "Summoner", "Red Mage", "Pictomancer",
     };
 
-    /// <summary>
-    /// Gets the pending lesson navigation request (set by "Study This" button).
-    /// Called by TrainingWindow to switch tabs.
-    /// </summary>
+    /// <summary>Returns and clears the lesson a Study or Review button asked for.</summary>
     public static string? GetPendingLessonNavigation()
     {
         var lesson = pendingLessonNavigation;
@@ -81,14 +61,12 @@ public static class SkillProgressTab
 
     public static void Draw(ITrainingService trainingService, TrainingConfig config, SpacedRepetitionService? spacedRepetition)
     {
-        // Adaptive explanations toggle
         DrawAdaptiveSettings(config);
 
         ImGui.Spacing();
         ImGui.Separator();
         ImGui.Spacing();
 
-        // Spaced repetition / retention section (v3.52.0)
         if (spacedRepetition?.IsEnabled == true)
         {
             DrawRetentionSection(spacedRepetition, trainingService, config);
@@ -97,7 +75,6 @@ public static class SkillProgressTab
             ImGui.Spacing();
         }
 
-        // Focus Areas summary (v3.29.0) - show struggling/mastered concepts prominently
         if (config.EnableAdaptiveExplanations)
         {
             DrawFocusAreas(trainingService, config);
@@ -106,13 +83,11 @@ public static class SkillProgressTab
             ImGui.Spacing();
         }
 
-        // Per-job skill level display
         DrawJobSkillLevels(trainingService, config);
     }
 
     private static void DrawFocusAreas(ITrainingService trainingService, TrainingConfig config)
     {
-        // Gather struggling and mastered concepts across all jobs with progress
         var strugglingByJob = new List<(string JobPrefix, string JobName, string ConceptId, float SuccessRate)>();
         var masteredByJob = new List<(string JobPrefix, string JobName, string ConceptId, float SuccessRate)>();
 
@@ -122,7 +97,6 @@ public static class SkillProgressTab
             var name = JobDisplayNames[i];
             var mastery = trainingService.GetConceptMastery(prefix);
 
-            // Get mastery data with success rates
             foreach (var conceptId in mastery.StrugglingConcepts)
             {
                 var rate = GetConceptSuccessRate(config, conceptId);
@@ -136,25 +110,21 @@ public static class SkillProgressTab
             }
         }
 
-        // Sort struggling by worst success rate first
         strugglingByJob = strugglingByJob.OrderBy(x => x.SuccessRate).ToList();
 
-        // Sort mastered by most recent (highest rate first as proxy)
+        // No mastery date is stored, so "recent" is ordered by rate.
         masteredByJob = masteredByJob.OrderByDescending(x => x.SuccessRate).ToList();
 
-        // Draw Focus Areas section
         if (strugglingByJob.Count > 0)
         {
             ImGui.TextColored(UrgentColor, Loc.TFormat(LocalizedStrings.Training.FocusAreasFormat, "\u26A0 Focus Areas ({0} concepts need practice)", strugglingByJob.Count.ToString()));
 
-            // Show top 5 struggling concepts
             foreach (var (jobPrefix, jobName, conceptId, rate) in strugglingByJob.Take(5))
             {
                 ImGui.TextColored(WarningColor, Loc.TFormat(LocalizedStrings.Training.ConceptSuccessFormat, "  \u251C\u2500 {0}: {1} ({2} success)", jobPrefix.ToUpperInvariant(), FormatConceptName(conceptId), rate.ToString("P0")));
                 ImGui.SameLine();
                 if (ImGui.SmallButton(Loc.T(LocalizedStrings.Training.Study, "Study") + $"##{conceptId}"))
                 {
-                    // Find a lesson that covers this concept
                     var lessons = trainingService.GetLessonsForJob(jobPrefix);
                     var lesson = lessons.FirstOrDefault(l => l.ConceptsCovered.Contains(conceptId));
                     if (lesson != null)
@@ -177,12 +147,10 @@ public static class SkillProgressTab
             ImGui.Spacing();
         }
 
-        // Draw Recently Mastered section
         if (masteredByJob.Count > 0)
         {
             ImGui.TextColored(GoodColor, Loc.TFormat(LocalizedStrings.Training.RecentlyMasteredFormat, "\u2713 Recently Mastered ({0} concepts)", masteredByJob.Count.ToString()));
 
-            // Show top 3 mastered concepts
             foreach (var (jobPrefix, jobName, conceptId, rate) in masteredByJob.Take(3))
             {
                 ImGui.TextColored(GoodColor, Loc.TFormat(LocalizedStrings.Training.ConceptSuccessFormat, "  \u251C\u2500 {0}: {1} ({2} success)", jobPrefix.ToUpperInvariant(), FormatConceptName(conceptId), rate.ToString("P0")));
@@ -234,7 +202,6 @@ public static class SkillProgressTab
         {
             ImGui.Spacing();
 
-            // Override dropdown
             ImGui.Text(Loc.T(LocalizedStrings.Training.SkillLevelOverride, "Skill Level Override:"));
             ImGui.SameLine();
 
@@ -282,7 +249,6 @@ public static class SkillProgressTab
             return;
         }
 
-        // Find jobs with any progress (including mastery data)
         var jobsWithProgress = AllJobPrefixes
             .Select((prefix, index) => (
                 Prefix: prefix,
@@ -300,14 +266,12 @@ public static class SkillProgressTab
             return;
         }
 
-        // Display each job with progress
         foreach (var job in jobsWithProgress)
         {
             DrawJobSkillLevel(job.Prefix, job.Name, job.Result, job.Mastery, trainingService, config);
             ImGui.Spacing();
         }
 
-        // Show hint for other jobs
         var jobsWithoutProgress = AllJobPrefixes.Length - jobsWithProgress.Length;
         if (jobsWithoutProgress > 0)
         {
@@ -318,7 +282,6 @@ public static class SkillProgressTab
 
     private static void DrawJobSkillLevel(string jobPrefix, string jobName, SkillLevelResult result, ConceptMasteryResult mastery, ITrainingService trainingService, TrainingConfig config)
     {
-        // Job header with level badge
         var levelColor = result.Level switch
         {
             SkillLevel.Beginner => BeginnerColor,
@@ -329,36 +292,28 @@ public static class SkillProgressTab
 
         if (ImGui.TreeNode($"{jobName} ({jobPrefix.ToUpperInvariant()})##{jobPrefix}"))
         {
-            // Skill level and score
             ImGui.TextColored(levelColor, Loc.TFormat(LocalizedStrings.Training.LevelFormat, "Level: {0}", result.Level.ToString()));
             ImGui.SameLine();
             ImGui.TextColored(NeutralColor, Loc.TFormat(LocalizedStrings.Training.ScoreValueFormat, "(Score: {0}/100)", result.CompositeScore.ToString("F0")));
 
-            // Score breakdown
             ImGui.Spacing();
             ImGui.Text(Loc.T(LocalizedStrings.Training.ScoreBreakdown, "Score Breakdown:"));
 
-            // Quiz pass rate (30%)
             DrawScoreComponent(Loc.T(LocalizedStrings.Training.QuizPassRate, "Quiz Pass Rate"), result.QuizPassRate, 30,
                 Loc.TFormat(LocalizedStrings.Training.QuizPassRateTooltip, "{0}/{1} quizzes passed", result.PassedQuizzes.ToString(), result.TotalQuizzes.ToString()));
 
-            // Quiz quality (20%)
             DrawScoreComponent(Loc.T(LocalizedStrings.Training.QuizQuality, "Quiz Quality"), result.QuizQuality, 20,
                 Loc.T(LocalizedStrings.Training.QuizQualityTooltip, "Average score on passed quizzes"));
 
-            // Lessons completed (20%)
             DrawScoreComponent(Loc.T(LocalizedStrings.Training.LessonsCompletedScore, "Lessons Completed"), result.LessonsCompleted, 20,
                 Loc.TFormat(LocalizedStrings.Training.LessonsCompletedTooltip, "{0}/{1} lessons done", result.CompletedLessonsCount.ToString(), result.TotalLessons.ToString()));
 
-            // Concepts learned (5%)
             DrawScoreComponent(Loc.T(LocalizedStrings.Training.ConceptsLearnedScore, "Concepts Learned"), result.ConceptsLearned, 5,
                 Loc.T(LocalizedStrings.Training.ConceptsLearnedTooltip, "Marked as learned"));
 
-            // Concept Mastery (25%) - NEW in v3.28.0
             DrawScoreComponent(Loc.T(LocalizedStrings.Training.ConceptMasteryScore, "Concept Mastery"), result.ConceptMastery, 25,
                 Loc.T(LocalizedStrings.Training.ConceptMasteryTooltip, "Success rate when applying concepts in combat"));
 
-            // Engagement penalty warning
             if (result.EngagementPenaltyApplied)
             {
                 ImGui.Spacing();
@@ -369,20 +324,17 @@ public static class SkillProgressTab
                 }
             }
 
-            // Concept Mastery Details (v3.28.0, enhanced in v3.29.0)
             DrawMasteryDetails(mastery, jobPrefix, trainingService, config);
 
             ImGui.TreePop();
         }
         else
         {
-            // Compact display when collapsed - now includes struggling indicator (v3.29.0)
             ImGui.SameLine();
             ImGui.TextColored(levelColor, $"[{result.Level}]");
             ImGui.SameLine();
             ImGui.TextColored(NeutralColor, $"Score: {result.CompositeScore:F0}");
 
-            // Show struggling count if any (v3.29.0)
             if (mastery.StrugglingConcepts.Length > 0)
             {
                 ImGui.SameLine();
@@ -405,7 +357,6 @@ public static class SkillProgressTab
         ImGui.Separator();
         ImGui.Text(Loc.T(LocalizedStrings.Training.ConceptMasteryDetails, "Concept Mastery Details:"));
 
-        // Mastered concepts
         if (mastery.MasteredConcepts.Length > 0)
         {
             ImGui.TextColored(GoodColor, Loc.TFormat(LocalizedStrings.Training.MasteredCountFormat, "  Mastered ({0}):", mastery.MasteredConcepts.Length.ToString()));
@@ -421,7 +372,6 @@ public static class SkillProgressTab
             }
         }
 
-        // Struggling concepts with "Study This" button (v3.29.0)
         if (mastery.StrugglingConcepts.Length > 0)
         {
             ImGui.TextColored(WarningColor, Loc.TFormat(LocalizedStrings.Training.NeedsPracticeCountFormat, "  Needs Practice ({0}):", mastery.StrugglingConcepts.Length.ToString()));
@@ -432,7 +382,6 @@ public static class SkillProgressTab
                 ImGui.SameLine();
                 if (ImGui.SmallButton(Loc.T(LocalizedStrings.Training.StudyThis, "Study This") + $"##{concept}"))
                 {
-                    // Find a lesson that covers this concept
                     var lessons = trainingService.GetLessonsForJob(jobPrefix);
                     var lesson = lessons.FirstOrDefault(l => l.ConceptsCovered.Contains(concept));
                     if (lesson != null)
@@ -453,7 +402,6 @@ public static class SkillProgressTab
             }
         }
 
-        // Developing concepts (only show count)
         if (mastery.DevelopingConcepts.Length > 0)
         {
             ImGui.TextColored(InfoColor, Loc.TFormat(LocalizedStrings.Training.DevelopingFormat, "  Developing: {0} concepts (need more practice)", mastery.DevelopingConcepts.Length.ToString()));
@@ -463,7 +411,6 @@ public static class SkillProgressTab
             }
         }
 
-        // Summary
         if (mastery.MasteredConcepts.Length == 0 && mastery.StrugglingConcepts.Length == 0)
         {
             ImGui.TextColored(NeutralColor, Loc.T(LocalizedStrings.Training.PlayMoreToBuildMastery, "  Play more to build mastery data!"));
@@ -486,7 +433,6 @@ public static class SkillProgressTab
         ImGui.Text(Loc.T(LocalizedStrings.Training.KnowledgeRetention, "Knowledge Retention"));
         ImGui.Separator();
 
-        // Retention toggle
         var enableRetention = config.EnableSpacedRepetition;
         if (ImGui.Checkbox(Loc.T(LocalizedStrings.Training.TrackKnowledgeRetention, "Track Knowledge Retention"), ref enableRetention))
         {
@@ -505,13 +451,11 @@ public static class SkillProgressTab
 
         ImGui.Spacing();
 
-        // Overall status message
         var statusMessage = spacedRepetition.GetReviewStatusMessage();
         var hasUrgent = spacedRepetition.HasUrgentReviews();
         var statusColor = hasUrgent ? NeedsReviewColor : (statusMessage.Contains("due") ? DecayingColor : FreshColor);
         ImGui.TextColored(statusColor, statusMessage);
 
-        // Show concepts needing review
         var needsReview = spacedRepetition.GetConceptsNeedingReview().ToList();
         var needsRelearning = spacedRepetition.GetConceptsNeedingRelearning().ToList();
 
@@ -525,7 +469,6 @@ public static class SkillProgressTab
                 ImGui.TextColored(NeedsReviewColor, Loc.TFormat(LocalizedStrings.Training.RetentionFormat, "  \u2718 {0} ({1} retention)", FormatConceptName(data.ConceptId), data.RetentionScore.ToString("P0")));
                 ImGui.SameLine();
 
-                // Find and suggest quiz
                 var jobPrefix = data.ConceptId.Split('.').FirstOrDefault() ?? string.Empty;
                 if (!string.IsNullOrEmpty(jobPrefix) && ImGui.SmallButton(Loc.T(LocalizedStrings.Training.Review, "Review") + $"##{data.ConceptId}"))
                 {
@@ -552,7 +495,6 @@ public static class SkillProgressTab
 
         if (needsReview.Count > 0 && needsReview.Count != needsRelearning.Count)
         {
-            // Filter out the ones already shown in relearning
             var reviewOnly = needsReview.Where(r => !needsRelearning.Any(rl => rl.ConceptId == r.ConceptId)).ToList();
             if (reviewOnly.Count > 0)
             {
@@ -588,7 +530,6 @@ public static class SkillProgressTab
             }
         }
 
-        // Show strongest concepts (fresh)
         var strongestConcepts = spacedRepetition.GetStrongestConcepts(count: 3).ToList();
         if (strongestConcepts.Count > 0)
         {
@@ -605,7 +546,6 @@ public static class SkillProgressTab
             }
         }
 
-        // Suggested quizzes
         var suggestedQuizzes = spacedRepetition.SuggestReviewQuizzes(maxQuizzes: 2).ToList();
         if (suggestedQuizzes.Count > 0)
         {
@@ -624,7 +564,6 @@ public static class SkillProgressTab
                 ImGui.SameLine();
                 if (ImGui.SmallButton(Loc.T(LocalizedStrings.Training.TakeQuiz, "Take Quiz") + $"##{quizId}"))
                 {
-                    // Navigate to quiz - set pending navigation
                     pendingLessonNavigation = quizId;
                 }
             }
@@ -638,7 +577,6 @@ public static class SkillProgressTab
         ImGui.Text($"  {label}:");
         ImGui.SameLine(180);
 
-        // Progress bar
         var barColor = value switch
         {
             >= 75 => GoodColor,

@@ -6,29 +6,22 @@ using Daedalus.Models;
 
 namespace Daedalus.Services.Party;
 
-/// <summary>
-/// Tracks shields and mitigation buffs on all party members.
-/// Scans party member status effects each frame to maintain current state.
-/// </summary>
+/// <summary>Rescans party status lists each frame for shields and mitigation buffs.</summary>
 public sealed class ShieldTrackingService : IShieldTrackingService
 {
     private readonly IObjectTable _objectTable;
     private readonly IPartyList _partyList;
     private readonly IPluginLog _log;
 
-    // Shield tracking: targetId -> list of active shields
+    // Keyed by entity id.
     private readonly Dictionary<uint, List<ShieldInfo>> _shields = new();
 
-    // Mitigation tracking: targetId -> list of active mitigations
     private readonly Dictionary<uint, List<MitigationBuff>> _mitigations = new();
 
-    // Reusable set to track current party entity IDs each frame
     private readonly HashSet<uint> _currentPartyIds = new(8);
 
-    // Reusable list for collecting stale dictionary keys to remove
     private readonly List<uint> _staleKeys = new(8);
 
-    // Known shield status IDs for quick lookup
     private static readonly HashSet<uint> ShieldStatusIdSet = new()
     {
         ShieldStatusIds.DivineBenison,
@@ -45,7 +38,6 @@ public sealed class ShieldTrackingService : IShieldTrackingService
         ShieldStatusIds.HeartOfCorundum,
     };
 
-    // Known mitigation status IDs for quick lookup
     private static readonly HashSet<uint> MitigationStatusIdSet = new()
     {
         MitigationStatusIds.Rampart,
@@ -78,7 +70,6 @@ public sealed class ShieldTrackingService : IShieldTrackingService
         MitigationStatusIds.Bloodwhetting,
     };
 
-    // Invulnerability status IDs
     private static readonly HashSet<uint> InvulnStatusIdSet = new()
     {
         MitigationStatusIds.HallowedGround,
@@ -95,12 +86,8 @@ public sealed class ShieldTrackingService : IShieldTrackingService
         _log = log;
     }
 
-    /// <summary>
-    /// Updates shield and mitigation tracking for all party members.
-    /// </summary>
     public void Update()
     {
-        // Collect the set of current party entity IDs
         _currentPartyIds.Clear();
         foreach (var partyMember in _partyList)
         {
@@ -108,12 +95,11 @@ public sealed class ShieldTrackingService : IShieldTrackingService
                 _currentPartyIds.Add(chara.EntityId);
         }
 
-        // Also include the local player when not in a party
+        // Solo: the party list is empty, so the local player is tracked directly.
         var localPlayer = _objectTable.LocalPlayer;
         if (localPlayer != null && _partyList.Length == 0)
             _currentPartyIds.Add(localPlayer.EntityId);
 
-        // Remove stale entries for entity IDs no longer in the party
         _staleKeys.Clear();
         foreach (var key in _shields.Keys)
         {
@@ -126,7 +112,6 @@ public sealed class ShieldTrackingService : IShieldTrackingService
             _mitigations.Remove(key);
         }
 
-        // Ensure lists exist for all current members and clear them for reuse
         foreach (var entityId in _currentPartyIds)
         {
             if (_shields.TryGetValue(entityId, out var shieldList))
@@ -140,7 +125,6 @@ public sealed class ShieldTrackingService : IShieldTrackingService
                 _mitigations[entityId] = new List<MitigationBuff>();
         }
 
-        // Scan party members
         foreach (var partyMember in _partyList)
         {
             if (partyMember?.GameObject is not IBattleChara chara)
@@ -148,7 +132,6 @@ public sealed class ShieldTrackingService : IShieldTrackingService
 
             var entityId = chara.EntityId;
 
-            // Scan status effects
             if (chara.StatusList == null)
                 continue;
 
@@ -156,7 +139,6 @@ public sealed class ShieldTrackingService : IShieldTrackingService
             {
                 var statusId = status.StatusId;
 
-                // Check if this is a shield
                 if (ShieldStatusIdSet.Contains(statusId))
                 {
                     var shieldValue = EstimateShieldValue(statusId, chara);
@@ -172,7 +154,6 @@ public sealed class ShieldTrackingService : IShieldTrackingService
                     });
                 }
 
-                // Check if this is a mitigation
                 if (MitigationStatusIdSet.Contains(statusId))
                 {
                     var mitigationPercent = MitigationValues.GetMitigationPercent(statusId);
@@ -193,7 +174,6 @@ public sealed class ShieldTrackingService : IShieldTrackingService
             }
         }
 
-        // Also scan the local player if not in party
         if (localPlayer != null && _partyList.Length == 0)
         {
             var entityId = localPlayer.EntityId;
@@ -241,44 +221,33 @@ public sealed class ShieldTrackingService : IShieldTrackingService
         }
     }
 
-    /// <summary>
-    /// Estimates the shield value for a given shield status.
-    /// Some shields are percentage-based (Divine Benison = 15% max HP),
-    /// others are potency-based (Galvanize).
-    /// </summary>
+    // Divine Benison and The Blackest Night are true max-HP fractions; the potency-based shields are rough estimates.
     private int EstimateShieldValue(uint statusId, IBattleChara target)
     {
         var maxHp = (int)target.MaxHp;
 
         return statusId switch
         {
-            // WHM shields
-            ShieldStatusIds.DivineBenison => (int)(maxHp * 0.15f),  // 15% max HP
+            ShieldStatusIds.DivineBenison => (int)(maxHp * 0.15f),
 
-            // SCH shields - potency based, estimate at ~180% of heal potency for crit Adlo
-            ShieldStatusIds.Galvanize => (int)(maxHp * 0.10f),      // Rough estimate
-            ShieldStatusIds.Catalyze => (int)(maxHp * 0.20f),       // Crit Adlo shield
-            ShieldStatusIds.SeraphicVeil => (int)(maxHp * 0.08f),   // Seraph shield
+            ShieldStatusIds.Galvanize => (int)(maxHp * 0.10f),
+            ShieldStatusIds.Catalyze => (int)(maxHp * 0.20f),
+            ShieldStatusIds.SeraphicVeil => (int)(maxHp * 0.08f),
 
-            // SGE shields
-            ShieldStatusIds.EukrasianDiagnosis => (int)(maxHp * 0.18f),  // 180% potency shield
-            ShieldStatusIds.EukrasianPrognosis => (int)(maxHp * 0.10f),  // Smaller AoE shield
+            ShieldStatusIds.EukrasianDiagnosis => (int)(maxHp * 0.18f),
+            ShieldStatusIds.EukrasianPrognosis => (int)(maxHp * 0.10f),
 
-            // Tank shields
-            ShieldStatusIds.TheBlackestNight => (int)(maxHp * 0.25f),    // 25% max HP
-            ShieldStatusIds.Bloodwhetting => (int)(maxHp * 0.04f),       // Small shield per hit
+            ShieldStatusIds.TheBlackestNight => (int)(maxHp * 0.25f),
+            ShieldStatusIds.Bloodwhetting => (int)(maxHp * 0.04f),
             ShieldStatusIds.StemTheFlow => (int)(maxHp * 0.04f),
-            ShieldStatusIds.Sheltron => (int)(maxHp * 0.10f),            // Block-based, estimate
+            ShieldStatusIds.Sheltron => (int)(maxHp * 0.10f),
             ShieldStatusIds.HolySheltron => (int)(maxHp * 0.15f),
             ShieldStatusIds.HeartOfCorundum => (int)(maxHp * 0.10f),
 
-            _ => (int)(maxHp * 0.10f)  // Default estimate
+            _ => (int)(maxHp * 0.10f)
         };
     }
 
-    /// <summary>
-    /// Gets the display name for a shield status.
-    /// </summary>
     private static string GetShieldName(uint statusId) => statusId switch
     {
         ShieldStatusIds.DivineBenison => "Divine Benison",
@@ -296,9 +265,6 @@ public sealed class ShieldTrackingService : IShieldTrackingService
         _ => $"Shield ({statusId})"
     };
 
-    /// <summary>
-    /// Returns true if the shield is percentage-based (scales with max HP).
-    /// </summary>
     private static bool IsPercentageBasedShield(uint statusId) => statusId switch
     {
         ShieldStatusIds.DivineBenison => true,
@@ -306,9 +272,6 @@ public sealed class ShieldTrackingService : IShieldTrackingService
         _ => false
     };
 
-    /// <summary>
-    /// Returns true if the mitigation only affects the target (not party-wide).
-    /// </summary>
     private static bool IsSelfOnlyMitigation(uint statusId) => statusId switch
     {
         MitigationStatusIds.Rampart => true,
@@ -324,7 +287,7 @@ public sealed class ShieldTrackingService : IShieldTrackingService
         MitigationStatusIds.Holmgang => true,
         MitigationStatusIds.Superbolide => true,
         MitigationStatusIds.LivingDead => true,
-        _ => false  // Party-wide mitigations
+        _ => false
     };
 
     public IReadOnlyList<ShieldInfo> GetShields(uint targetId)
@@ -357,8 +320,7 @@ public sealed class ShieldTrackingService : IShieldTrackingService
         if (!_mitigations.TryGetValue(targetId, out var mitigations) || mitigations.Count == 0)
             return 0f;
 
-        // Mitigations stack multiplicatively
-        // e.g., 20% + 10% = 1 - (0.8 * 0.9) = 0.28 (28% total)
+        // Mitigations stack multiplicatively.
         var remainingDamage = 1f;
         foreach (var mit in mitigations)
         {
@@ -406,8 +368,7 @@ public sealed class ShieldTrackingService : IShieldTrackingService
         if (!_mitigations.TryGetValue(targetId, out var mitigations))
             return false;
 
-        // Holmgang and Superbolide stop counting in their last seconds: they end with the tank at 1 HP, and a tank
-        // scored as "invulnerable, full health" until then is never picked as the one to heal
+        // Holmgang and Superbolide stop counting in their last seconds because they end with the tank at 1 HP.
         foreach (var m in mitigations)
             if (InvulnStatusIdSet.Contains(m.StatusId) && InvulnerabilityHealRule.StillSparesHealing(m.StatusId, m.RemainingDuration))
                 return true;
@@ -416,8 +377,7 @@ public sealed class ShieldTrackingService : IShieldTrackingService
 
     public IReadOnlyDictionary<uint, IReadOnlyList<ShieldInfo>> GetAllShields()
     {
-        // Return a snapshot so callers holding the reference across frames
-        // are not affected by mutations in subsequent frames.
+        // Snapshot: the live lists are cleared and refilled every frame.
         var snapshot = new Dictionary<uint, IReadOnlyList<ShieldInfo>>(_shields.Count);
         foreach (var kvp in _shields)
         {
@@ -428,8 +388,6 @@ public sealed class ShieldTrackingService : IShieldTrackingService
 
     public IReadOnlyDictionary<uint, IReadOnlyList<MitigationBuff>> GetAllMitigations()
     {
-        // Return a snapshot so callers holding the reference across frames
-        // are not affected by mutations in subsequent frames.
         var snapshot = new Dictionary<uint, IReadOnlyList<MitigationBuff>>(_mitigations.Count);
         foreach (var kvp in _mitigations)
         {

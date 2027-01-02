@@ -19,7 +19,6 @@ public class MitigationModuleCollectCandidatesTests
 {
     private readonly MitigationModule _module = new();
 
-    // Test 1: EnableMitigation=false pushes nothing
     [Fact]
     public void CollectCandidates_MitigationDisabled_PushesNothing()
     {
@@ -35,7 +34,6 @@ public class MitigationModuleCollectCandidatesTests
         Assert.Equal("Disabled", context.Debug.MitigationState);
     }
 
-    // Test 2: Not in combat pushes nothing
     [Fact]
     public void CollectCandidates_NotInCombat_PushesNothing()
     {
@@ -48,12 +46,10 @@ public class MitigationModuleCollectCandidatesTests
         Assert.Equal("Not in combat", context.Debug.MitigationState);
     }
 
-    // Test 3: Superbolide fires at critical HP (priority 2)
     [Fact]
     public void CollectCandidates_CriticallyLowHp_PushesSuperbolideAtPriority2()
     {
         var scheduler = SchedulerFactory.CreateForTest();
-        // HP at 10% of 50000 = 5000
         var context = CreateContext(inCombat: true, currentHp: 5000, maxHp: 50000);
 
         _module.CollectCandidates(context, scheduler, isMoving: false);
@@ -62,12 +58,11 @@ public class MitigationModuleCollectCandidatesTests
         Assert.Contains(queue, c => c.Behavior == GnbAbilities.Superbolide && c.Priority == 2);
     }
 
-    // Test 4: Superbolide not pushed when HP is healthy
     [Fact]
     public void CollectCandidates_HealthyHp_SuperbolideNotPushed()
     {
         var scheduler = SchedulerFactory.CreateForTest();
-        // HP at 50% — above 15% threshold
+        // 50% HP, above the 15% threshold.
         var context = CreateContext(inCombat: true, currentHp: 25000, maxHp: 50000);
 
         _module.CollectCandidates(context, scheduler, isMoving: false);
@@ -75,7 +70,6 @@ public class MitigationModuleCollectCandidatesTests
         Assert.DoesNotContain(scheduler.InspectOgcdQueue(), c => c.Behavior == GnbAbilities.Superbolide);
     }
 
-    // Test 5: HoC not pushed when target is under Superbolide (module early-returns on HasSuperbolide)
     [Fact]
     public void CollectCandidates_SuperbolideActive_PushesNothing()
     {
@@ -88,7 +82,6 @@ public class MitigationModuleCollectCandidatesTests
         Assert.Equal("Superbolide active", context.Debug.MitigationState);
     }
 
-    // Test 6: Nebula pushed when ShouldUseMajorCooldown is true
     [Fact]
     public void CollectCandidates_ShouldUseMajorCooldown_PushesNebulaAtPriority4()
     {
@@ -104,11 +97,10 @@ public class MitigationModuleCollectCandidatesTests
         Assert.Contains(scheduler.InspectOgcdQueue(), c => c.Behavior == GnbAbilities.Nebula && c.Priority == 4);
     }
 
-    // Test 7: HeartOfLight not pushed when party is healthy
     [Fact]
     public void CollectCandidates_PartyHealthy_HeartOfLightNotPushed()
     {
-        // avgHp > 0.85 and injuredCount < 3 means no Heart of Light
+        // Average HP above 0.85 and fewer than 3 injured.
         var scheduler = SchedulerFactory.CreateForTest();
         var context = CreateContext(
             inCombat: true,
@@ -120,11 +112,9 @@ public class MitigationModuleCollectCandidatesTests
         Assert.DoesNotContain(scheduler.InspectOgcdQueue(), c => c.Behavior == GnbAbilities.HeartOfLight);
     }
 
-    // Test 8: HeartOfLight pushed when party is injured
     [Fact]
     public void CollectCandidates_PartyInjured_PushesHeartOfLightAtPriority8()
     {
-        // 4 injured members and avg HP below 0.85 triggers HeartOfLight
         var scheduler = SchedulerFactory.CreateForTest();
         var context = CreateContext(
             inCombat: true,
@@ -136,7 +126,6 @@ public class MitigationModuleCollectCandidatesTests
         Assert.Contains(scheduler.InspectOgcdQueue(), c => c.Behavior == GnbAbilities.HeartOfLight && c.Priority == 8);
     }
 
-    // Test 9: Reprisal pushed when party is injured and there is a current target
     [Fact]
     public void CollectCandidates_PartyInjuredWithTarget_PushesReprisalAtPriority9()
     {
@@ -156,7 +145,6 @@ public class MitigationModuleCollectCandidatesTests
         Assert.Contains(scheduler.InspectOgcdQueue(), c => c.Behavior == GnbAbilities.Reprisal && c.Priority == 9);
     }
 
-    // Test 10: Reprisal not pushed when no current target
     [Fact]
     public void CollectCandidates_PartyInjuredNoTarget_ReprisalNotPushed()
     {
@@ -172,11 +160,9 @@ public class MitigationModuleCollectCandidatesTests
         Assert.DoesNotContain(scheduler.InspectOgcdQueue(), c => c.Behavior == GnbAbilities.Reprisal);
     }
 
-    // Test 11: Camouflage fires proactively on a wall-to-wall pull even at healthy HP.
     [Fact]
     public void CollectCandidates_BigPullHealthyHp_PushesCamouflageProactively()
     {
-        // HP healthy (100%) — the reactive HP gate would NOT fire Camouflage. A 5-mob pull should.
         var scheduler = SchedulerFactory.CreateForTest();
         var context = CreateContext(inCombat: true, currentHp: 50000, maxHp: 50000, enemyPackCount: 5);
 
@@ -185,11 +171,10 @@ public class MitigationModuleCollectCandidatesTests
         Assert.Contains(scheduler.InspectOgcdQueue(), c => c.Behavior == GnbAbilities.Camouflage);
     }
 
-    // Test 12: Camouflage NOT fired at healthy HP on a small pull (proactive trigger respects min targets).
     [Fact]
     public void CollectCandidates_SmallPullHealthyHp_CamouflageNotPushed()
     {
-        // 2 mobs is below the default ProactiveMitMinTargets of 3, and HP is healthy.
+        // 2 mobs is below the default ProactiveMitMinTargets of 3.
         var scheduler = SchedulerFactory.CreateForTest();
         var context = CreateContext(inCombat: true, currentHp: 50000, maxHp: 50000, enemyPackCount: 2);
 
@@ -198,11 +183,10 @@ public class MitigationModuleCollectCandidatesTests
         Assert.DoesNotContain(scheduler.InspectOgcdQueue(), c => c.Behavior == GnbAbilities.Camouflage);
     }
 
-    // Test 13: Nebula fires proactively on a wall-to-wall pull even when the reactive major-CD gate is false.
     [Fact]
     public void CollectCandidates_BigPull_PushesNebulaProactively()
     {
-        // tankCooldownService defaults ShouldUseMajorCooldown=false, so only the pull trigger can fire Nebula.
+        // ShouldUseMajorCooldown defaults to false, so only the pull trigger can fire Nebula.
         var scheduler = SchedulerFactory.CreateForTest();
         var context = CreateContext(inCombat: true, currentHp: 50000, maxHp: 50000, enemyPackCount: 5);
 
@@ -211,7 +195,6 @@ public class MitigationModuleCollectCandidatesTests
         Assert.Contains(scheduler.InspectOgcdQueue(), c => c.Behavior == GnbAbilities.Nebula && c.Priority == 4);
     }
 
-    // Test 14: Rampart fires proactively on a wall-to-wall pull when no mitigation is active.
     [Fact]
     public void CollectCandidates_BigPullNoActiveMit_PushesRampartProactively()
     {

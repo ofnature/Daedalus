@@ -8,11 +8,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Occult;
 
-/// <summary>
-/// The chest ledger collects evidence rather than predicting from it — so the merge rules are
-/// the whole feature. Getting them wrong means either a ledger full of duplicates or one that
-/// quietly forgets a tier it had already identified.
-/// </summary>
 public sealed class ChestLedgerTests
 {
     private const ushort Zone = 1252;
@@ -31,7 +26,7 @@ public sealed class ChestLedgerTests
         Assert.Equal(Zone, entry.Zone);
     }
 
-    /// <summary>A chest sits there for minutes and Update runs every frame — no duplicates.</summary>
+    /// <summary>A chest sits there for minutes and Update runs every frame.</summary>
     [Fact]
     public void Record_MergesSightingsAtTheSameSpot()
     {
@@ -42,7 +37,6 @@ public sealed class ChestLedgerTests
         Assert.Single(ledger);
     }
 
-    /// <summary>Re-counting every frame would make TimesSeen a frame counter, not a sample count.</summary>
     [Fact]
     public void Record_DoesNotRecountWithinTheSameMinute()
     {
@@ -83,10 +77,7 @@ public sealed class ChestLedgerTests
         Assert.Equal(2, ledger.Count);
     }
 
-    /// <summary>
-    /// An unrecognised model reads as Unknown. It must never overwrite a tier we already
-    /// identified, or one bad read erases good evidence.
-    /// </summary>
+    /// <summary>An unrecognised model reads as Unknown.</summary>
     [Fact]
     public void Record_UnknownNeverOverwritesAKnownTier()
     {
@@ -107,12 +98,7 @@ public sealed class ChestLedgerTests
         Assert.Equal("Silver", ledger[0].Tier);
     }
 
-    // ── A spot that produces more than one tier ──
-
-    /// <summary>
-    /// Field-observed: the same location reporting different qualities. Overwriting the tier
-    /// hid that entirely — the distribution is the whole point.
-    /// </summary>
+    /// <summary>One location can produce different tiers.</summary>
     [Fact]
     public void Record_KeepsEveryTierSeenAtASpot()
     {
@@ -139,15 +125,8 @@ public sealed class ChestLedgerTests
     }
 
     /// <summary>
-    /// A tier observation belongs to a SIGHTING. Counting it on the open event too made every
-    /// looted spot read "Bronze: 2" off one chest while an unlooted one read "Bronze: 1" —
-    /// a distribution skewed by exactly the open count (caught in field data 2026-08-01).
-    /// </summary>
-    /// <summary>
-    /// World chests are rolled per player on instance entry, so a chest cannot change tier while
-    /// you stand in the instance that spawned it. The caller counts a spot ONCE per visit and
-    /// passes countTier:false for every later sighting — otherwise one roll masquerades as a
-    /// dozen independent samples and every spot looks rock-solid consistent.
+    /// World chests are rolled per player on instance entry, so the caller counts a tier once per visit and
+    /// passes countTier:false for later sightings and for the open.
     /// </summary>
     [Fact]
     public void Record_CountsOneTierObservationPerVisit()
@@ -178,8 +157,6 @@ public sealed class ChestLedgerTests
         Assert.True(ChestLedger.IsMixedTier(entry));
     }
 
-    // ── Source and hunt tagging ──
-
     [Fact]
     public void Record_TagsTheCofferSource()
     {
@@ -189,10 +166,7 @@ public sealed class ChestLedgerTests
         Assert.Equal("EventObj", ledger[0].Source);
     }
 
-    /// <summary>
-    /// The discriminator the pot-coffer question turns on — a hunt coffer is otherwise identical
-    /// to a world coffer. Sticky, because a spot that has ever produced one stays a candidate.
-    /// </summary>
+    /// <summary>Sticky, because a spot that has ever produced a hunt coffer stays a candidate.</summary>
     [Fact]
     public void Record_HuntTagIsStickyOnceSet()
     {
@@ -205,11 +179,7 @@ public sealed class ChestLedgerTests
         Assert.True(ledger[0].FoundDuringTreasureHunt);
     }
 
-    /// <summary>
-    /// The trap: the hunt flag lands on ANY coffer seen while the hunt is up, so an ordinary
-    /// per-player chest walked past mid-hunt looks like a candidate. Both halves are required, or
-    /// the location predictor gets seeded with spawns that can never be the answer.
-    /// </summary>
+    /// <summary>The hunt flag lands on any coffer seen while the hunt is up, so the source must match too.</summary>
     [Fact]
     public void IsPotHuntCandidate_RejectsANormalChestFoundMidHunt()
     {
@@ -250,11 +220,7 @@ public sealed class ChestLedgerTests
         Assert.False(ChestLedger.IsPotHuntCandidate(null));
     }
 
-    /// <summary>
-    /// Carrot chests are expected to be EventObj as well, so kind and hunt flag alone will not
-    /// tell them apart from a pot coffer. The BaseId is recorded now so that separation is
-    /// possible later from data already gathered.
-    /// </summary>
+    /// <summary>Carrot chests are EventObj too, so the BaseId is what tells them from a pot coffer.</summary>
     [Fact]
     public void Record_KeepsTheBaseIdSoCofferTypesStaySeparable()
     {
@@ -280,10 +246,7 @@ public sealed class ChestLedgerTests
         Assert.Equal(2014741u, mine[0].BaseId);
     }
 
-    /// <summary>
-    /// Carrot spots share the ledger's plumbing but are not chests — and must never be mistaken
-    /// for pot-hunt candidates, even when logged mid-hunt.
-    /// </summary>
+    /// <summary>Carrot spots share the ledger but are never pot-hunt candidates, even when logged mid-hunt.</summary>
     [Fact]
     public void IsPotHuntCandidate_RejectsACarrotSpot()
     {
@@ -361,7 +324,6 @@ public sealed class ChestLedgerTests
         Assert.False(ChestLedger.IsMixedTier(ledger[0]));
     }
 
-    /// <summary>Two toons disagreeing about a spot is evidence, not a conflict to resolve.</summary>
     [Fact]
     public void Merge_SumsTierDistributionsAcrossToons()
     {
@@ -395,8 +357,6 @@ public sealed class ChestLedgerTests
     {
         Assert.False(ChestLedger.Record(null!, Zone, Vector3.Zero, TreasureTier.Bronze, T0));
     }
-
-    // ── Merging two toons' ledgers ──
 
     private static ChestLedgerEntry Entry(float x, string tier, int seen, int opened, long first, long last) =>
         new() { Zone = Zone, X = x, Y = 0, Z = 0, Tier = tier, TimesSeen = seen, TimesOpened = opened,
@@ -440,7 +400,6 @@ public sealed class ChestLedgerTests
         Assert.Equal(2, mine.Count);
     }
 
-    /// <summary>One toon may never have identified the model. A known tier must win.</summary>
     [Fact]
     public void Merge_LetsAKnownTierFillAnUnknownOne()
     {
@@ -473,11 +432,9 @@ public sealed class ChestLedgerTests
     [Fact]
     public void SanitizeForFileName_MakesACharacterNameSafe()
     {
-        Assert.Equal("Aria_Ishere", ChestLedger.SanitizeForFileName("Aria Ishere"));
+        Assert.Equal("Alfa_India", ChestLedger.SanitizeForFileName("Alfa India"));
         Assert.DoesNotContain('/', ChestLedger.SanitizeForFileName("A/B"));
     }
-
-    // ── Pickup detection ──
 
     [Fact]
     public void Record_CountsAnOpenSeparatelyFromASighting()
@@ -501,10 +458,7 @@ public sealed class ChestLedgerTests
         Assert.Equal(1, ledger[0].TimesOpened);
     }
 
-    /// <summary>
-    /// A coffer reads Opened for as long as it lingers, so counting the state rather than the
-    /// transition would count one pickup once per frame.
-    /// </summary>
+    /// <summary>A coffer reads Opened for as long as it lingers, so only the transition counts.</summary>
     [Theory]
     [InlineData(false, true, true)]   // just opened
     [InlineData(false, false, false)] // still shut
@@ -525,7 +479,7 @@ public sealed class ChestLedgerTests
         Assert.Equal(expected, ChestLedger.DespawnedIntoPickup(distance));
     }
 
-    // ── Name-based tiering (pot coffers are EventObj and name themselves) ──
+    // Pot coffers are EventObj and carry their tier in their name.
 
     [Theory]
     [InlineData("Gold Coffer", TreasureTier.Gold)]

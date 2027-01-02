@@ -11,12 +11,8 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.KratosCore.Modules;
 
-/// <summary>
-/// RSR MNK_Reborn (6b52e1df): outside Brotherhood, The Forbidden Chakra waits only while Brotherhood is
-/// cooling down and back within one GCD; it is used when Brotherhood is ready, further away, or not
-/// learned. The AoE spender (Enlightenment) is never held. The old 8s party-burst hold and the
-/// Chakra &lt; 5 Brotherhood hold are gone.
-/// </summary>
+// As in RSR: outside Brotherhood, The Forbidden Chakra waits only while Brotherhood is back within
+// one GCD. Enlightenment is never held.
 public class DamageModuleBrotherhoodChakraHoldTests
 {
     private static readonly uint ForbiddenChakra = MNKActions.TheForbiddenChakra.ActionId;
@@ -35,8 +31,7 @@ public class DamageModuleBrotherhoodChakraHoldTests
     [Fact]
     public void BrotherhoodMoreThanOneGcdAway_SpendsForbiddenChakra()
     {
-        // GCD is 2.5s. The old hold kept Chakra 1-4 for up to 10s (reachable only with a lower
-        // ChakraMinGauge); RSR's hold is one GCD.
+        // GCD is 2.5s.
         var (module, context, scheduler) = Setup(brotherhoodCooldown: 5f, chakra: 4, chakraMinGauge: 4);
 
         module.CollectCandidates(context, scheduler, isMoving: false);
@@ -47,7 +42,6 @@ public class DamageModuleBrotherhoodChakraHoldTests
     [Fact]
     public void BrotherhoodReady_SpendsForbiddenChakra()
     {
-        // RSR spends when Brotherhood isn't cooling down.
         var (module, context, scheduler) = Setup(brotherhoodCooldown: 0f);
 
         module.CollectCandidates(context, scheduler, isMoving: false);
@@ -58,8 +52,7 @@ public class DamageModuleBrotherhoodChakraHoldTests
     [Fact]
     public void BrotherhoodNotLearned_SpendsForbiddenChakra()
     {
-        // Level 100 but Brotherhood's quest isn't done: nothing to wait for. The old level-only check
-        // held here (with ChakraMinGauge 4).
+        // Level 100 but Brotherhood's quest is not done.
         var (module, context, scheduler) = Setup(
             brotherhoodCooldown: 2f, chakra: 4, chakraMinGauge: 4, brotherhoodLearned: false);
 
@@ -82,7 +75,6 @@ public class DamageModuleBrotherhoodChakraHoldTests
     [Fact]
     public void AoE_EnlightenmentNotHeldForBrotherhood()
     {
-        // RSR's Enlightenment has no Brotherhood hold.
         var (module, context, scheduler) = Setup(brotherhoodCooldown: 2f, chakra: 4, chakraMinGauge: 4, enemies: 3);
 
         module.CollectCandidates(context, scheduler, isMoving: false);
@@ -93,7 +85,6 @@ public class DamageModuleBrotherhoodChakraHoldTests
     [Fact]
     public void PartyBurstIn8s_NoLongerHoldsForbiddenChakra()
     {
-        // The removed hold: its "Chakra < 45" never failed, so a full gauge sat for 8s before every burst.
         var burst = new Mock<IBurstWindowService>();
         burst.Setup(x => x.IsBurstImminent(It.IsAny<float>())).Returns(true);
         burst.Setup(x => x.IsInBurstWindow).Returns(false);

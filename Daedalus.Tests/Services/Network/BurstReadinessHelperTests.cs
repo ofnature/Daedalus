@@ -4,17 +4,12 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Network;
 
-/// <summary>
-/// Burst-readiness rules for the LAN readiness pips / auto-fire (2026-07-20 field report: pips
-/// were ALWAYS red — BroadcastBurstReady's only caller was the BLU Moon Flute path, so non-BLU
-/// jobs never reported ready and the all-ready auto-fire could never trigger).
-/// </summary>
+/// <summary>Burst-readiness rules for the LAN readiness pips and the all-ready auto-fire.</summary>
 public class BurstReadinessHelperTests
 {
     [Fact]
     public void RaidBuffJob_ReadyOnlyWhenBuffOffCooldown()
     {
-        // PCT with Starry Muse ready → ready; on cooldown → not ready.
         Assert.True(BurstReadinessHelper.IsBurstReady(
             JobRegistry.Pictomancer, inCombat: true, _ => true, _ => true));
         Assert.False(BurstReadinessHelper.IsBurstReady(
@@ -24,7 +19,7 @@ public class BurstReadinessHelperTests
     [Fact]
     public void NoRaidBuffJob_ReadyWheneverInCombat()
     {
-        // WAR/SGE bring no 2-min party buff — nothing to wait on.
+        // WAR and SGE bring no 2-min party buff, so there is nothing to wait on.
         Assert.True(BurstReadinessHelper.IsBurstReady(
             JobRegistry.Warrior, inCombat: true, _ => false, _ => false));
     }
@@ -41,7 +36,7 @@ public class BurstReadinessHelperTests
     [Fact]
     public void RaidBuffNotLearned_ReadyInCombat()
     {
-        // Low-level DRG below Battle Litany: nothing to align yet.
+        // DRG below Battle Litany's level.
         Assert.True(BurstReadinessHelper.IsBurstReady(
             JobRegistry.Dragoon, inCombat: true, _ => false, _ => false));
     }
@@ -51,7 +46,7 @@ public class BurstReadinessHelperTests
     {
         Assert.False(BurstReadinessHelper.IsBurstReady(
             JobRegistry.BlueMage, inCombat: true, _ => true, _ => true));
-        // But BLU still counts as alignable so BLU fleets auto-fire their Moon Flute sync.
+        // BLU still counts as alignable, so BLU fleets auto-fire their Moon Flute sync.
         Assert.True(BurstReadinessHelper.HasAlignableRaidBuff(JobRegistry.BlueMage));
     }
 

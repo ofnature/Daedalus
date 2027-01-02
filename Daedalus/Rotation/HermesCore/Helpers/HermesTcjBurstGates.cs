@@ -4,9 +4,7 @@ using Daedalus.Services.Action;
 
 namespace Daedalus.Rotation.HermesCore.Helpers;
 
-/// <summary>
-/// RSR AttackAbility Ten Chi Jin oGCD gates (Reborn + Beiruta parity).
-/// </summary>
+/// <summary>Ten Chi Jin oGCD gates, as in RSR AttackAbility.</summary>
 internal static class HermesTcjBurstGates
 {
     public const float TenRecastGuardSeconds = 30f;
@@ -32,7 +30,7 @@ internal static class HermesTcjBurstGates
             && context.ActionService.GetCooldownRemaining(burstAction.ActionId) > BurstPhaseRecastRemainSeconds;
     }
 
-    /// <summary>RSR !TenPvE.Cooldown.ElapsedAfter(30).</summary>
+    /// <summary>RSR !TenPvE.Cooldown.ElapsedAfter(30): Ten is ready or recharged under 30s ago.</summary>
     public static bool PassesTenChargeGuard(IActionService actionService)
     {
         if (actionService.IsActionReady(NINActions.Ten.ActionId)) return true;

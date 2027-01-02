@@ -4,15 +4,8 @@ using Xunit;
 namespace Daedalus.Tests.Services.Analytics;
 
 /// <summary>
-/// H1 of the heal parser: direct heals, HoT ticks and the overheal split, accumulated on the
-/// same encounter object as damage (one fight, two views).
-///
-/// <para>
-/// The load-bearing invariant is that healing and damage never leak into each other. HoT ticks
-/// arrive on ActorControl category 1540, one number away from the DoT channel at 1541 — routing
-/// one into the other would silently inflate every healer's damage row, which is exactly why
-/// 1540 was left unconsumed until this feature existed.
-/// </para>
+/// Healing and damage share one encounter and must never mix: HoT ticks arrive on ActorControl
+/// category 1540, the DoT ticks on 1541.
 /// </summary>
 public class HealParserTests
 {
@@ -24,8 +17,6 @@ public class HealParserTests
 
     private static DpsEncounter Fight(float seconds = 100f)
         => new() { DurationSeconds = seconds };
-
-    // ── the overheal split ──────────────────────────────────────────────────────────────
 
     [Fact]
     public void Effective_healing_excludes_overheal()
@@ -43,8 +34,7 @@ public class HealParserTests
     [Fact]
     public void Ranking_uses_effective_healing_not_raw()
     {
-        // The whole reason overheal is tracked: a big wasteful heal must not outrank a smaller
-        // efficient one. 20k at 80% waste is 4k effective; 6k at zero waste beats it.
+        // 20k at 80% waste is 4k effective; 6k at zero waste beats it.
         var f = Fight();
         f.AddHeal(Healer(1, "Wasteful"), amount: 20_000, overheal: 16_000, isCrit: false);
         f.AddHeal(Healer(2, "Efficient"), amount: 6_000, overheal: 0, isCrit: false);
@@ -68,13 +58,10 @@ public class HealParserTests
         Assert.True(stats.EffectiveHealing >= 0);
     }
 
-    // ── HoT ticks ───────────────────────────────────────────────────────────────────────
-
     [Fact]
     public void Hot_ticks_count_toward_healing_but_not_toward_heal_casts()
     {
-        // Ticks carry no crit flag, so folding them into HealCount would dilute the crit rate —
-        // the same reasoning that keeps DoT ticks out of HitCount.
+        // Ticks carry no crit flag, so counting them in HealCount would dilute the crit rate.
         var f = Fight();
         f.AddHeal(Healer(), amount: 4_000, overheal: 0, isCrit: true);
         f.AddHotTick(Healer(), amount: 1_500);
@@ -90,8 +77,6 @@ public class HealParserTests
     [Fact]
     public void Hot_ticks_never_touch_damage()
     {
-        // Category 1540 is one digit from the DoT channel. If it were ever routed to the damage
-        // path, healers would silently gain DPS.
         var f = Fight();
         f.AddHotTick(Healer(), amount: 50_000);
 
@@ -108,8 +93,6 @@ public class HealParserTests
         Assert.Equal(0, f.TotalHealing);
         Assert.Empty(f.GetRankedByHealing());
     }
-
-    // ── one fight, two views ────────────────────────────────────────────────────────────
 
     [Fact]
     public void A_combatant_who_both_damages_and_heals_is_one_row_in_each_tab()
@@ -129,8 +112,7 @@ public class HealParserTests
     [Fact]
     public void Healing_a_party_member_never_renames_the_fight()
     {
-        // The encounter is titled by what was damaged. AddHeal takes no target name for exactly
-        // this reason — healing the tank must not retitle the fight to the tank.
+        // The encounter is titled by what was damaged, so AddHeal takes no target name.
         var f = Fight();
         f.AddDamage(Dps(), "Honey B. Lovely", amount: 10_000, isCrit: false, isDirectHit: false);
         f.AddHeal(Healer(), amount: 9_000, overheal: 0, isCrit: false);
@@ -148,8 +130,6 @@ public class HealParserTests
         Assert.Equal(2, f.GetRanked().Count);
         Assert.Equal("Asclepia Morn", Assert.Single(f.GetRankedByHealing()).Name);
     }
-
-    // ── rates and shares ────────────────────────────────────────────────────────────────
 
     [Fact]
     public void Effective_and_raw_hps_differ_by_exactly_the_overheal()

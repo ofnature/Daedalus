@@ -9,10 +9,8 @@ using Xunit;
 namespace Daedalus.Tests.Services.Occult;
 
 /// <summary>
-/// The countdown is derived from observation, so the sighting history has to survive a plugin
-/// reload while you stay in the Horn — and must NOT survive leaving it, since the zone is
-/// instanced. Field-reported 2026-07-31: two pot FATEs were missed because every Debug rebuild
-/// silently reset the clock.
+/// The countdown is derived from observation, so the sighting history survives a plugin reload while you
+/// stay in the Horn, but not leaving it, since the zone is instanced.
 /// </summary>
 public sealed class PotFateHistoryTests
 {
@@ -56,7 +54,6 @@ public sealed class PotFateHistoryTests
         Assert.Equal(now.AddMinutes(-10), tracker.LastSeenUtc(NorthPot));
     }
 
-    /// <summary>The regression: without persistence this is null after a reload and the HUD goes quiet.</summary>
     [Fact]
     public void StoredSighting_ProducesACountdownAfterReload()
     {
@@ -89,7 +86,7 @@ public sealed class PotFateHistoryTests
     {
         var config = ConfigWithSighting(new DateTime(2026, 7, 31, 11, 50, 0, DateTimeKind.Utc));
 
-        // Limsa — not an Occult territory.
+        // 129 is Limsa, not an Occult territory.
         var tracker = Tracker(config, 129, out _);
         tracker.Update();
 
@@ -108,10 +105,7 @@ public sealed class PotFateHistoryTests
         Assert.Single(config.PotFateHistory);
     }
 
-    /// <summary>
-    /// Update runs every framework tick. Clearing must be a guarded no-op once the history is
-    /// already empty, or standing in Limsa rewrites the config file continuously.
-    /// </summary>
+    /// <summary>Update runs every framework tick, so clearing an empty history must not save.</summary>
     [Fact]
     public void ClearingAnEmptyHistory_DoesNotSave()
     {

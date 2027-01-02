@@ -1,17 +1,12 @@
 namespace Daedalus.Services.Rescue;
 
 /// <summary>
-/// Everything the sender-side broadcast decision needs, sampled each frame from the toon's OWN
-/// BossMod hints (docs/rescue-plan.md). Own-hints is the tower/soak correctness rule: a zone
-/// this toon is assigned to soak is not forbidden in its own hints, so a deliberate soaker
-/// never broadcasts. Pure data so the policy is unit-testable.
+/// Sender-side state, read each frame from the toon's own BossMod hints. Only its own hints leave out
+/// a tower it is assigned to soak, so a deliberate soaker never broadcasts.
 /// </summary>
-/// <param name="UnsafeStreakFrames">Consecutive frames (including this one) with the toon's
-/// position unsafe — debounces single-frame hint flickers.</param>
-/// <param name="ActivationInSeconds">Soonest forbidden-zone activation per the toon's own
-/// BossMod (<c>ForbiddenZoneActivationInSeconds</c>; MaxValue when none).</param>
-/// <param name="DashActive">The toon is mid-dash/forced movement — the dash resolves the
-/// position before a pull could.</param>
+/// <param name="UnsafeStreakFrames">Consecutive unsafe frames including this one.</param>
+/// <param name="ActivationInSeconds">Soonest forbidden-zone activation; MaxValue when none.</param>
+/// <param name="DashActive">Mid-dash or forced movement, which settles the position before a pull could.</param>
 public readonly record struct RescueBroadcastSituation(
     bool BroadcastEnabled,
     bool SelfAlive,
@@ -23,21 +18,18 @@ public readonly record struct RescueBroadcastSituation(
     bool DashActive);
 
 /// <summary>
-/// Pure gating for the "I won't make it" broadcast (rescue-plan Phase 0). BMR steering
-/// normally clears zones with seconds to spare — a toon still standing in the bad inside the
-/// panic window IS the won't-make-it signal; no pathfinding introspection needed. Ordered so
-/// the returned reason names the FIRST thing that would have to change, like
-/// <c>PhoenixDownPolicy</c>.
+/// The "I won't make it" broadcast: BMR normally clears a zone with seconds to spare, so still standing in it
+/// inside the panic window is the signal. The reason names the first check that failed.
 /// </summary>
 public static class RescueBroadcastPolicy
 {
-    /// <summary>Still unsafe with this long (or less) to activation = broadcast.</summary>
+    /// <summary>Still unsafe with this long or less to activation means broadcast.</summary>
     public const float PanicSeconds = 2.0f;
 
-    /// <summary>Consecutive unsafe frames required before panicking — hint-flicker debounce.</summary>
+    /// <summary>Debounces single-frame hint flicker.</summary>
     public const int MinUnsafeSamples = 3;
 
-    /// <summary>Re-broadcast cadence while the condition holds (receivers key on freshness).</summary>
+    /// <summary>Receivers expire requests by age, so the sender repeats while the condition holds.</summary>
     public const float RebroadcastIntervalSeconds = 0.25f;
 
     public static (bool Broadcast, string Reason) Decide(in RescueBroadcastSituation s)

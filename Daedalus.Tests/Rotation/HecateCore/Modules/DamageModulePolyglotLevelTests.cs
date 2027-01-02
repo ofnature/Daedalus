@@ -5,10 +5,8 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.HecateCore.Modules;
 
 /// <summary>
-/// Polyglot cap by level (Trait sheet: Enhanced Polyglot Lv80 → 2 stacks, Enhanced Polyglot II Lv98 → 3;
-/// 1 below 80 — RSR IsPolyglotStacksMaxed). The old "level >= 98 ? 3 : 2" never saw the cap at Lv70-79,
-/// and the only other spend path needed Xenoglossy (Lv80) or an AoE pack, so Foul was never cast single
-/// target (RSR UsePolyglot: Foul skips the AoE check while Xenoglossy isn't learned).
+/// Polyglot cap: 1 below Lv80, 2 from Lv80, 3 from Lv98. Foul is cast single target while Xenoglossy
+/// is not learned.
 /// </summary>
 public class DamageModulePolyglotLevelTests
 {

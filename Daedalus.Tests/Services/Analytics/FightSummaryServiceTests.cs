@@ -62,10 +62,6 @@ public class FightSummaryServiceTests
         };
     }
 
-    // -------------------------------------------------------------------------
-    // Long fight fires OnSummaryReady
-    // -------------------------------------------------------------------------
-
     [Fact]
     public void OnSessionCompleted_LongFight_FiresOnSummaryReady()
     {
@@ -84,10 +80,6 @@ public class FightSummaryServiceTests
         Assert.Single(service.RecentSummaries);
     }
 
-    // -------------------------------------------------------------------------
-    // Short fight does NOT fire
-    // -------------------------------------------------------------------------
-
     [Fact]
     public void OnSessionCompleted_ShortFight_DoesNotFire()
     {
@@ -101,10 +93,6 @@ public class FightSummaryServiceTests
         Assert.Null(received);
         Assert.Empty(service.RecentSummaries);
     }
-
-    // -------------------------------------------------------------------------
-    // History capped at MaxStoredSummaries
-    // -------------------------------------------------------------------------
 
     [Fact]
     public void RecentSummaries_CappedAtMaxStoredSummaries()
@@ -120,10 +108,6 @@ public class FightSummaryServiceTests
 
         Assert.Equal(5, service.RecentSummaries.Count);
     }
-
-    // -------------------------------------------------------------------------
-    // Most recent summary is first in list
-    // -------------------------------------------------------------------------
 
     [Fact]
     public void RecentSummaries_MostRecentIsFirst()
@@ -141,10 +125,6 @@ public class FightSummaryServiceTests
         Assert.Equal(24u, service.RecentSummaries[1].JobId);
     }
 
-    // -------------------------------------------------------------------------
-    // Dispose unsubscribes from event
-    // -------------------------------------------------------------------------
-
     [Fact]
     public void Dispose_UnsubscribesFromEvent()
     {
@@ -160,10 +140,6 @@ public class FightSummaryServiceTests
         Assert.Null(received);
     }
 
-    // -------------------------------------------------------------------------
-    // FFLogs percentile is null (deferred)
-    // -------------------------------------------------------------------------
-
     [Fact]
     public void OnSessionCompleted_FflogsPercentile_IsNull()
     {
@@ -177,10 +153,6 @@ public class FightSummaryServiceTests
         Assert.NotNull(received);
         Assert.Null(received!.FflogsPercentile);
     }
-
-    // -------------------------------------------------------------------------
-    // Deaths are propagated from FinalMetrics
-    // -------------------------------------------------------------------------
 
     [Fact]
     public void OnSessionCompleted_PropagatesDeathCount()

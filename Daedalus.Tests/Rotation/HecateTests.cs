@@ -10,10 +10,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation;
 
-/// <summary>
-/// Integration tests for Hecate (Black Mage) rotation orchestrator.
-/// Tests module priority ordering, debug state management, and execution flow.
-/// </summary>
 public class HecateTests
 {
     #region Module Priority Tests

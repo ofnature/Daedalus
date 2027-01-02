@@ -8,83 +8,42 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.ApolloCore.Context;
 
-/// <summary>
-/// Interface for Apollo (White Mage) context.
-/// Extends the healer rotation context with WHM-specific properties.
-/// </summary>
 public interface IApolloContext : IHealerRotationContext
 {
-    // WHM-specific helpers
     StatusHelper StatusHelper { get; }
     IPartyHelper PartyHelper { get; }
 
-    // Debug state
     DebugState Debug { get; }
 
-    // Healing coordination
-    /// <summary>
-    /// Frame-scoped coordination state to prevent multiple handlers from targeting the same entity.
-    /// </summary>
+    /// <summary>Frame-scoped; stops two handlers from picking the same target.</summary>
     HealingCoordinationState HealingCoordination { get; }
 
-    // Smart healing services
-    /// <summary>
-    /// Service for tracking co-healer presence and activity.
-    /// Null if co-healer awareness is disabled or not available.
-    /// </summary>
+    /// <summary>Null when co-healer awareness is off.</summary>
     ICoHealerDetectionService? CoHealerDetectionService { get; }
 
-    /// <summary>
-    /// Detector for boss mechanic patterns (raidwides, tank busters).
-    /// Null if mechanic awareness is disabled or not available.
-    /// </summary>
+    /// <summary>Null when mechanic awareness is off.</summary>
     IBossMechanicDetector? BossMechanicDetector { get; }
 
-    /// <summary>
-    /// Service for tracking shields and mitigation buffs on party members.
-    /// </summary>
     IShieldTrackingService? ShieldTrackingService { get; }
 
-    // Training mode
-    /// <summary>
-    /// Service for Training Mode - captures and explains rotation decisions.
-    /// Null if training mode is not available.
-    /// </summary>
     ITrainingService? TrainingService { get; }
 
-    // WHM-specific status checks
-    /// <summary>
-    /// Whether the player has Thin Air active (free MP on next spell).
-    /// </summary>
     bool HasThinAir { get; }
 
-    /// <summary>
-    /// Whether the player has Freecure proc (free Cure II).
-    /// </summary>
     bool HasFreecure { get; }
 
-    // WHM Job Gauge
-    /// <summary>
-    /// Current Lily count (0-3).
-    /// </summary>
+    /// <summary>0-3.</summary>
     int LilyCount { get; }
 
-    /// <summary>
-    /// Seconds until the next Lily generates (ticks every 20s in combat).
-    /// </summary>
+    /// <summary>A Lily is gained every 20s in combat.</summary>
     float SecondsUntilNextLily { get; }
 
-    /// <summary>
-    /// Current Blood Lily count (0-3).
-    /// </summary>
+    /// <summary>0-3.</summary>
     int BloodLilyCount { get; }
 
-    /// <summary>
-    /// Current Sacred Sight stacks for Glare IV (0-3).
-    /// </summary>
+    /// <summary>Glare IV stacks, 0-3.</summary>
     int SacredSightStacks { get; }
 
-    // Logging helpers (implemented in ApolloContext)
     void LogHealDecision(string targetName, float hpPercent, string spellName, int predictedHeal, string reason);
     void LogOgcdDecision(string targetName, float hpPercent, string spellName, string reason);
     void LogDefensiveDecision(string targetName, float hpPercent, string spellName, float damageRate, string reason);

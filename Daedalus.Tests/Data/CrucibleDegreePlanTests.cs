@@ -6,10 +6,8 @@ using Xunit;
 namespace Daedalus.Tests.Data;
 
 /// <summary>
-/// The second Third Degree plan (user, 2026-11-16: "mock up a version using his setup ... I just want to have an
-/// option"): TPLemont's First Board guide (docs/crucible-research/tplemont-d3-guides.md) beside fuurie's, picked in
-/// the Crucible Team window. Every lookup names its plan here: <see cref="CrucibleDegreeTeams.Active"/> is a
-/// production static and no test assigns it.
+/// The second Third Degree plan, picked in the Crucible Team window. Every lookup names its plan here:
+/// <see cref="CrucibleDegreeTeams.Active"/> is a production static and no test assigns it.
 /// </summary>
 public class CrucibleDegreePlanTests
 {
@@ -40,7 +38,7 @@ public class CrucibleDegreePlanTests
             Assert.DoesNotContain(Wespe, CrucibleDegreeTeams.For(3, battle, Video)!);
     }
 
-    /// <summary>The First Board holds ten: the video's roster is exactly its five teams' beasts.</summary>
+    // The First Board holds ten: the video's roster is exactly its five teams' beasts.
     [Fact]
     public void TheVideosRosterIsItsTenBeasts()
     {
@@ -63,7 +61,7 @@ public class CrucibleDegreePlanTests
         Assert.Null(CrucibleDegreeTeams.PlannedBattle(3, [4], Video));    // no fork
     }
 
-    /// <summary>The video: "Trap and Ziz are both sacrificed here"; the Uragnite comes back for the Ogre.</summary>
+    // The Trap and the Ziz are both sacrificed here; the Uragnite comes back for the Ogre.
     [Fact]
     public void AtTheBanemiteTheTrapAndTheZizCanBeSpentAndTheUragniteIsKept()
     {
@@ -86,7 +84,7 @@ public class CrucibleDegreePlanTests
     public void AtTheOgreOnlyPasDeSeulsBeastsAreKept()
         => Assert.Equal([Puk, Spriggan, Hydra], CrucibleDegreeTeams.NeededLater(3, 1, 5, Video));
 
-    /// <summary>A fork walked the wrong way round ends at the Arch Demon: the later battles' beasts are still kept.</summary>
+    // A fork walked the wrong way round ends at the Arch Demon.
     [Fact]
     public void AtTheArchDemonAfterAllTheLaterBeastsAreStillKept()
         => Assert.Contains(Uragnite, CrucibleDegreeTeams.NeededLater(3, 1, 2, Video));
@@ -132,7 +130,7 @@ public class CrucibleDegreePlanTests
         Assert.False(ArtemisCooldownRules.LeavesNow(onBoard: false, true, false, true));
     }
 
-    /// <summary>The video: "keep it alive until the next tankbuster, then Ziz Snarls into it".</summary>
+    // The Ziz is kept alive until the next tankbuster, then Snarls into it.
     [Fact]
     public void TheZizIsNotRetreatedUntilTheSecondDeadlyThrustHasLanded()
     {
@@ -160,7 +158,7 @@ public class CrucibleDegreePlanTests
         Assert.False(ArtemisCooldownRules.ChallengesForBusterBeast(true, true, true, enemyOnFamiliar: false, 0.3f, 0.35f, 0.8f, 40f));
     }
 
-    /// <summary>The video: "Ziz Tempered Release petrifies the adds" — held for the Mitelings like the Behemoth's Meteor.</summary>
+    // The Ziz's Tempered Release petrifies the adds, so it is held for the Mitelings like the Behemoth's Meteor.
     [Fact]
     public void TheZizsReleaseWaitsForTheMitelingsLikeTheMeteor()
     {
@@ -172,7 +170,7 @@ public class CrucibleDegreePlanTests
             secondsIn: 30, familiarFalling: false));
     }
 
-    /// <summary>Borrowed from the first horn itself, that beast is not called again: a second summon wipes its Kinship.</summary>
+    // A second summon wipes the Kinship, so a beast borrowed from the first horn is not called again.
     [Fact]
     public void ACardFromTheFirstHornLeavesItOut()
     {
@@ -183,7 +181,7 @@ public class CrucibleDegreePlanTests
             ArtemisFamiliarKeeper.NextPreBorrowStep(true, true, preSlot: first, outSlot: first, cardHeld: true, borrowReady: true));
         Assert.Equal(ArtemisFamiliarKeeper.PreBorrowStep.SummonBeast,
             ArtemisFamiliarKeeper.NextPreBorrowStep(true, true, preSlot: first, outSlot: ArtemisFamiliarKeeper.None, cardHeld: false, borrowReady: true));
-        // From a later horn, as before: the first horn is called back.
+        // From a later horn the first horn is called back.
         Assert.Equal(ArtemisFamiliarKeeper.PreBorrowStep.SummonOpener,
             ArtemisFamiliarKeeper.NextPreBorrowStep(true, true, preSlot: 2, outSlot: 2, cardHeld: true, borrowReady: true));
     }

@@ -3,20 +3,12 @@ using Daedalus.Services.Action;
 
 namespace Daedalus.Data;
 
-/// <summary>
-/// Bard (BRD) action definitions.
-/// Action IDs and data sourced from FFXIV game data.
-/// Named after Calliope, the Greek muse of epic poetry.
-/// </summary>
+/// <summary>Bard action definitions.</summary>
 public static class BRDActions
 {
     #region Single-Target GCDs
 
-    /// <summary>
-    /// Heavy Shot - Basic single target (Lv.1)
-    /// 35% chance to grant Straight Shot Ready
-    /// Replaced by Burst Shot at Lv.76
-    /// </summary>
+    /// <summary>35% chance to grant Hawk's Eye. Becomes Burst Shot at 76.</summary>
     public static readonly ActionDefinition HeavyShot = new()
     {
         ActionId = 97,
@@ -32,11 +24,7 @@ public static class BRDActions
         DamagePotency = 160
     };
 
-    /// <summary>
-    /// Burst Shot - Enhanced basic single target (Lv.76)
-    /// 35% chance to grant Straight Shot Ready
-    /// Replaces Heavy Shot
-    /// </summary>
+    /// <summary>35% chance to grant Hawk's Eye.</summary>
     public static readonly ActionDefinition BurstShot = new()
     {
         ActionId = 16495,
@@ -52,11 +40,7 @@ public static class BRDActions
         DamagePotency = 220
     };
 
-    /// <summary>
-    /// Straight Shot - Proc consumer (Lv.2)
-    /// Requires Straight Shot Ready (Hawk's Eye) buff
-    /// Replaced by Refulgent Arrow at Lv.70
-    /// </summary>
+    /// <summary>Spends Hawk's Eye. Becomes Refulgent Arrow at 70.</summary>
     public static readonly ActionDefinition StraightShot = new()
     {
         ActionId = 98,
@@ -72,11 +56,7 @@ public static class BRDActions
         DamagePotency = 200
     };
 
-    /// <summary>
-    /// Refulgent Arrow - Enhanced proc consumer (Lv.70)
-    /// Requires Straight Shot Ready (Hawk's Eye) buff
-    /// Replaces Straight Shot
-    /// </summary>
+    /// <summary>Spends Hawk's Eye.</summary>
     public static readonly ActionDefinition RefulgentArrow = new()
     {
         ActionId = 7409,
@@ -96,11 +76,7 @@ public static class BRDActions
 
     #region DoT Actions
 
-    /// <summary>
-    /// Venomous Bite - Poison DoT (Lv.6)
-    /// 45s duration, chance to grant Straight Shot Ready
-    /// Replaced by Caustic Bite at Lv.64
-    /// </summary>
+    /// <summary>Becomes Caustic Bite at 64.</summary>
     public static readonly ActionDefinition VenomousBite = new()
     {
         ActionId = 100,
@@ -118,11 +94,6 @@ public static class BRDActions
         AppliedStatusDuration = 45f
     };
 
-    /// <summary>
-    /// Caustic Bite - Enhanced poison DoT (Lv.64)
-    /// 45s duration, chance to grant Straight Shot Ready
-    /// Replaces Venomous Bite
-    /// </summary>
     public static readonly ActionDefinition CausticBite = new()
     {
         ActionId = 7406,
@@ -140,11 +111,7 @@ public static class BRDActions
         AppliedStatusDuration = 45f
     };
 
-    /// <summary>
-    /// Windbite - Wind DoT (Lv.30)
-    /// 45s duration, chance to grant Straight Shot Ready
-    /// Replaced by Stormbite at Lv.64
-    /// </summary>
+    /// <summary>Becomes Stormbite at 64.</summary>
     public static readonly ActionDefinition Windbite = new()
     {
         ActionId = 113,
@@ -162,11 +129,6 @@ public static class BRDActions
         AppliedStatusDuration = 45f
     };
 
-    /// <summary>
-    /// Stormbite - Enhanced wind DoT (Lv.64)
-    /// 45s duration, chance to grant Straight Shot Ready
-    /// Replaces Windbite
-    /// </summary>
     public static readonly ActionDefinition Stormbite = new()
     {
         ActionId = 7407,
@@ -184,10 +146,7 @@ public static class BRDActions
         AppliedStatusDuration = 45f
     };
 
-    /// <summary>
-    /// Iron Jaws - DoT refresh (Lv.56)
-    /// Refreshes both DoTs, snapshots current buffs
-    /// </summary>
+    /// <summary>Refreshes both DoTs with the current buffs.</summary>
     public static readonly ActionDefinition IronJaws = new()
     {
         ActionId = 3560,
@@ -207,11 +166,7 @@ public static class BRDActions
 
     #region Soul Voice GCDs
 
-    /// <summary>
-    /// Apex Arrow - Soul Voice spender (Lv.80)
-    /// Uses 20-100 Soul Voice, damage scales with gauge
-    /// Grants Blast Arrow Ready at 80+ Soul Voice
-    /// </summary>
+    /// <summary>Spends 20 to 100 Soul Voice; at 80 or more grants Blast Arrow Ready.</summary>
     public static readonly ActionDefinition ApexArrow = new()
     {
         ActionId = 16496,
@@ -225,13 +180,10 @@ public static class BRDActions
         Range = 25f,
         Radius = 8f,
         MpCost = 0,
-        DamagePotency = 500 // Base potency at 100 gauge
+        DamagePotency = 500 // at 100 gauge
     };
 
-    /// <summary>
-    /// Blast Arrow - Follow-up to Apex Arrow (Lv.86)
-    /// Requires Blast Arrow Ready from 80+ Soul Voice Apex Arrow
-    /// </summary>
+    /// <summary>Needs Blast Arrow Ready.</summary>
     public static readonly ActionDefinition BlastArrow = new()
     {
         ActionId = 25784,
@@ -252,10 +204,7 @@ public static class BRDActions
 
     #region Proc GCDs
 
-    /// <summary>
-    /// Resonant Arrow - Follow-up to Barrage (Lv.96)
-    /// Requires Resonant Arrow Ready from Barrage
-    /// </summary>
+    /// <summary>Needs Resonant Arrow Ready from Barrage.</summary>
     public static readonly ActionDefinition ResonantArrow = new()
     {
         ActionId = 36976,
@@ -272,11 +221,7 @@ public static class BRDActions
         DamagePotency = 600
     };
 
-    /// <summary>
-    /// Radiant Encore - Follow-up to Radiant Finale (Lv.100)
-    /// Requires Radiant Encore Ready from Radiant Finale
-    /// Damage scales with number of Coda used
-    /// </summary>
+    /// <summary>Needs Radiant Encore Ready from Radiant Finale; scales with the Coda spent.</summary>
     public static readonly ActionDefinition RadiantEncore = new()
     {
         ActionId = 36977,
@@ -290,18 +235,14 @@ public static class BRDActions
         Range = 25f,
         Radius = 8f,
         MpCost = 0,
-        DamagePotency = 900 // At 3 Coda
+        DamagePotency = 900 // at 3 Coda
     };
 
     #endregion
 
     #region AoE GCDs
 
-    /// <summary>
-    /// Quick Nock - AoE filler (Lv.18)
-    /// 35% chance to grant Straight Shot Ready
-    /// Replaced by Ladonsbite at Lv.82
-    /// </summary>
+    /// <summary>35% chance to grant Hawk's Eye. Becomes Ladonsbite at 82.</summary>
     public static readonly ActionDefinition QuickNock = new()
     {
         ActionId = 106,
@@ -318,11 +259,7 @@ public static class BRDActions
         DamagePotency = 110
     };
 
-    /// <summary>
-    /// Ladonsbite - Enhanced AoE filler (Lv.82)
-    /// 35% chance to grant Straight Shot Ready
-    /// Replaces Quick Nock
-    /// </summary>
+    /// <summary>35% chance to grant Hawk's Eye.</summary>
     public static readonly ActionDefinition Ladonsbite = new()
     {
         ActionId = 25783,
@@ -339,10 +276,7 @@ public static class BRDActions
         DamagePotency = 130
     };
 
-    /// <summary>
-    /// Shadowbite - AoE proc consumer (Lv.72)
-    /// Requires Straight Shot Ready (Hawk's Eye) buff
-    /// </summary>
+    /// <summary>AoE Hawk's Eye spender; replaces Wide Volley.</summary>
     public static readonly ActionDefinition Shadowbite = new()
     {
         ActionId = 16494,
@@ -359,10 +293,7 @@ public static class BRDActions
         DamagePotency = 170
     };
 
-    /// <summary>
-    /// Wide Volley - AoE version of Straight Shot (Lv.25 via WideVolleyMastery at L72)
-    /// Game auto-replaces Quick Nock / Ladonsbite's Hawk's Eye proc consumer with this.
-    /// </summary>
+    /// <summary>AoE Hawk's Eye spender.</summary>
     public static readonly ActionDefinition WideVolley = new()
     {
         ActionId = 36974,
@@ -383,11 +314,7 @@ public static class BRDActions
 
     #region Songs (oGCD)
 
-    /// <summary>
-    /// Mage's Ballad - First song (Lv.30)
-    /// +1% damage party buff, 45s duration
-    /// Resets Bloodletter CD on proc
-    /// </summary>
+    /// <summary>+1% party damage; Repertoire procs reset Bloodletter.</summary>
     public static readonly ActionDefinition MagesBallad = new()
     {
         ActionId = 114,
@@ -403,11 +330,7 @@ public static class BRDActions
         AppliedStatusDuration = 45f
     };
 
-    /// <summary>
-    /// Army's Paeon - Second song (Lv.40)
-    /// +3% direct hit party buff, 45s duration
-    /// Grants Repertoire stacks for speed buff
-    /// </summary>
+    /// <summary>+3% party direct hit; Repertoire stacks give a speed buff.</summary>
     public static readonly ActionDefinition ArmysPaeon = new()
     {
         ActionId = 116,
@@ -423,11 +346,7 @@ public static class BRDActions
         AppliedStatusDuration = 45f
     };
 
-    /// <summary>
-    /// Wanderer's Minuet - Third song (Lv.52)
-    /// +2% crit rate party buff, 45s duration
-    /// Grants Pitch Perfect stacks
-    /// </summary>
+    /// <summary>+2% party crit; Repertoire stacks feed Pitch Perfect.</summary>
     public static readonly ActionDefinition WanderersMinuet = new()
     {
         ActionId = 3559,
@@ -447,11 +366,7 @@ public static class BRDActions
 
     #region oGCD Damage
 
-    /// <summary>
-    /// Bloodletter - Charge-based oGCD (Lv.12)
-    /// 3 charges, 15s recast per charge
-    /// Replaced by Heartbreak Shot at Lv.92
-    /// </summary>
+    /// <summary>3 charges. Becomes Heartbreak Shot at 92.</summary>
     public static readonly ActionDefinition Bloodletter = new()
     {
         ActionId = 110,
@@ -467,11 +382,7 @@ public static class BRDActions
         DamagePotency = 130
     };
 
-    /// <summary>
-    /// Heartbreak Shot - Enhanced Bloodletter (Lv.92)
-    /// 3 charges, 15s recast per charge
-    /// Replaces Bloodletter
-    /// </summary>
+    /// <summary>3 charges.</summary>
     public static readonly ActionDefinition HeartbreakShot = new()
     {
         ActionId = 36975,
@@ -487,10 +398,7 @@ public static class BRDActions
         DamagePotency = 180
     };
 
-    /// <summary>
-    /// Rain of Death - AoE oGCD (Lv.45)
-    /// 3 charges shared with Bloodletter
-    /// </summary>
+    /// <summary>Shares its 3 charges with Bloodletter.</summary>
     public static readonly ActionDefinition RainOfDeath = new()
     {
         ActionId = 117,
@@ -507,10 +415,7 @@ public static class BRDActions
         DamagePotency = 100
     };
 
-    /// <summary>
-    /// Empyreal Arrow - Guaranteed Repertoire proc (Lv.54)
-    /// 15s cooldown, always grants Repertoire in song
-    /// </summary>
+    /// <summary>Always grants Repertoire during a song.</summary>
     public static readonly ActionDefinition EmpyrealArrow = new()
     {
         ActionId = 3558,
@@ -526,10 +431,6 @@ public static class BRDActions
         DamagePotency = 260
     };
 
-    /// <summary>
-    /// Sidewinder - Burst damage oGCD (Lv.60)
-    /// 60s cooldown, high potency
-    /// </summary>
     public static readonly ActionDefinition Sidewinder = new()
     {
         ActionId = 3562,
@@ -545,11 +446,7 @@ public static class BRDActions
         DamagePotency = 400
     };
 
-    /// <summary>
-    /// Pitch Perfect - Wanderer's Minuet finisher (Lv.52)
-    /// Uses Repertoire stacks (1-3), best at 3 stacks
-    /// Only usable during Wanderer's Minuet
-    /// </summary>
+    /// <summary>Spends 1 to 3 Repertoire stacks; only during Wanderer's Minuet.</summary>
     public static readonly ActionDefinition PitchPerfect = new()
     {
         ActionId = 7404,
@@ -562,17 +459,14 @@ public static class BRDActions
         RecastTime = 1f,
         Range = 25f,
         MpCost = 0,
-        DamagePotency = 360 // At 3 stacks
+        DamagePotency = 360 // at 3 stacks
     };
 
     #endregion
 
     #region Buff oGCDs
 
-    /// <summary>
-    /// Raging Strikes - Self damage buff (Lv.4)
-    /// +15% damage for 20s, 120s cooldown
-    /// </summary>
+    /// <summary>+15% damage for 20s.</summary>
     public static readonly ActionDefinition RagingStrikes = new()
     {
         ActionId = 101,
@@ -588,10 +482,7 @@ public static class BRDActions
         AppliedStatusDuration = 20f
     };
 
-    /// <summary>
-    /// Battle Voice - Party buff (Lv.50)
-    /// +20% direct hit rate for 15s, 120s cooldown
-    /// </summary>
+    /// <summary>+20% party direct hit rate for 15s.</summary>
     public static readonly ActionDefinition BattleVoice = new()
     {
         ActionId = 118,
@@ -608,11 +499,7 @@ public static class BRDActions
         AppliedStatusDuration = 15f
     };
 
-    /// <summary>
-    /// Radiant Finale - Party buff (Lv.90)
-    /// +2-6% damage based on Coda count, 110s cooldown
-    /// Grants Radiant Encore Ready
-    /// </summary>
+    /// <summary>+2% to +6% party damage by Coda count; grants Radiant Encore Ready.</summary>
     public static readonly ActionDefinition RadiantFinale = new()
     {
         ActionId = 25785,
@@ -629,11 +516,7 @@ public static class BRDActions
         AppliedStatusDuration = 20f
     };
 
-    /// <summary>
-    /// Barrage - Triple attack buff (Lv.38)
-    /// Next single-target GCD hits 3 times
-    /// Grants Resonant Arrow Ready at Lv.96
-    /// </summary>
+    /// <summary>Next single-target GCD hits 3 times; grants Resonant Arrow Ready from 96.</summary>
     public static readonly ActionDefinition Barrage = new()
     {
         ActionId = 107,
@@ -653,10 +536,7 @@ public static class BRDActions
 
     #region Utility oGCDs
 
-    /// <summary>
-    /// Troubadour - Party mitigation (Lv.62)
-    /// -15% damage taken for 15s, 90s cooldown
-    /// </summary>
+    /// <summary>Party takes 15% less damage for 15s.</summary>
     public static readonly ActionDefinition Troubadour = new()
     {
         ActionId = 7405,
@@ -673,10 +553,7 @@ public static class BRDActions
         AppliedStatusDuration = 15f
     };
 
-    /// <summary>
-    /// Nature's Minne - Party healing buff (Lv.66)
-    /// +15% healing received for 15s, 120s cooldown
-    /// </summary>
+    /// <summary>Party gets 15% more healing for 15s.</summary>
     public static readonly ActionDefinition NaturesMinne = new()
     {
         ActionId = 7408,
@@ -693,10 +570,7 @@ public static class BRDActions
         AppliedStatusDuration = 15f
     };
 
-    /// <summary>
-    /// Warden's Paean - Cleanse/prevention (Lv.35)
-    /// Removes one cleansable debuff or prevents next
-    /// </summary>
+    /// <summary>Removes one cleansable debuff, or blocks the next one.</summary>
     public static readonly ActionDefinition WardensPaean = new()
     {
         ActionId = 3561,
@@ -711,10 +585,7 @@ public static class BRDActions
         MpCost = 0
     };
 
-    /// <summary>
-    /// Repelling Shot - Backstep (Lv.15)
-    /// Jump backwards 10y
-    /// </summary>
+    /// <summary>Jumps 10y backwards.</summary>
     public static readonly ActionDefinition RepellingShot = new()
     {
         ActionId = 112,
@@ -732,13 +603,9 @@ public static class BRDActions
 
     #region Status IDs
 
-    /// <summary>
-    /// Status IDs for buff/debuff tracking.
-    /// </summary>
     public static class StatusIds
     {
-        // Self buffs
-        public const uint StraightShotReady = 3861;  // Hawk's Eye (post-EW ID)
+        public const uint StraightShotReady = 3861;  // Hawk's Eye
         public const uint RagingStrikes = 125;
         public const uint BattleVoice = 141;
         public const uint Barrage = 128;
@@ -747,22 +614,20 @@ public static class BRDActions
         public const uint ResonantArrowReady = 3862;
         public const uint RadiantEncoreReady = 3863;
 
-        // Song buffs (on self)
+        // Songs, on self.
         public const uint MagesBallad = 135;
         public const uint ArmysPaeon = 137;
         public const uint WanderersMinuet = 2009;
 
-        // Target DoTs
+        // DoTs, on the target.
         public const uint VenomousBite = 124;
         public const uint Windbite = 129;
         public const uint CausticBite = 1200;
         public const uint Stormbite = 1201;
 
-        // Party buffs
         public const uint Troubadour = 1934;
         public const uint NaturesMinne = 1202;
 
-        // Role buffs
         public const uint ArmsLength = 1209;
         public const uint Peloton = 1199;
     }
@@ -771,9 +636,7 @@ public static class BRDActions
 
     #region Song Enum
 
-    /// <summary>
-    /// Bard song types from the game gauge.
-    /// </summary>
+    /// <summary>Song values as the game gauge reports them.</summary>
     public enum Song : byte
     {
         None = 0,
@@ -786,53 +649,28 @@ public static class BRDActions
 
     #region Lookup Helpers
 
-    /// <summary>
-    /// Gets the best filler action for the player's level.
-    /// </summary>
     public static ActionDefinition GetFiller(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, BurstShot, HeavyShot);
 
-    /// <summary>
-    /// Gets the best proc action for the player's level.
-    /// </summary>
     public static ActionDefinition GetProcAction(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, RefulgentArrow, StraightShot);
 
-    /// <summary>
-    /// Gets the best Caustic Bite action for the player's level.
-    /// </summary>
     public static ActionDefinition GetCausticBite(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, CausticBite, VenomousBite);
 
-    /// <summary>
-    /// Gets the best Stormbite action for the player's level.
-    /// </summary>
     public static ActionDefinition GetStormbite(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, Stormbite, Windbite);
 
-    /// <summary>
-    /// Gets the best AoE filler action for the player's level.
-    /// </summary>
     public static ActionDefinition GetAoeFiller(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, Ladonsbite, QuickNock);
 
-    /// <summary>
-    /// Gets the best AoE Hawk's Eye consumer for the player's level:
-    /// Shadowbite (72+) or Wide Volley (25+). Below 25 there is none — spend the proc
-    /// on the single-target shot instead.
-    /// </summary>
+    /// <summary>Shadowbite or Wide Volley. Below 25 there is none; spend the proc on the single-target shot.</summary>
     public static ActionDefinition GetAoeProcAction(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, Shadowbite, WideVolley);
 
-    /// <summary>
-    /// Gets the best Bloodletter action for the player's level.
-    /// </summary>
     public static ActionDefinition GetBloodletter(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, HeartbreakShot, Bloodletter);
 
-    /// <summary>
-    /// Gets the Caustic Bite status ID for the player's level.
-    /// </summary>
     public static uint GetCausticBiteStatusId(byte level)
     {
         if (level >= CausticBite.MinLevel)
@@ -840,9 +678,6 @@ public static class BRDActions
         return StatusIds.VenomousBite;
     }
 
-    /// <summary>
-    /// Gets the Stormbite status ID for the player's level.
-    /// </summary>
     public static uint GetStormbiteStatusId(byte level)
     {
         if (level >= Stormbite.MinLevel)

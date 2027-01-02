@@ -31,9 +31,8 @@ public sealed class IndomitabilityHandler : IHealingHandler
         if (player.Level < SCHActions.Indomitability.MinLevel) return;
         if (!context.ActionService.IsActionReady(SCHActions.Indomitability.ActionId)) return;
 
-        // AoE emergency ("everyone to 1 HP" recovery): gates, the Aetherflow reserve, and the
-        // cross-healer reservation must not hold back the instant AoE heal — see AoEEmergencyHelper.
-        // A stack (or Recitation) is still required to cast at all.
+        // In an AoE emergency the gates, the Aetherflow reserve and the cross-healer reservation are skipped;
+        // a stack or Recitation is still needed.
         var emergency = AoEEmergencyHelper.IsAoEEmergency(
             context.PartyHelper, player, context.Configuration.Healing);
 
@@ -64,7 +63,7 @@ public sealed class IndomitabilityHandler : IHealingHandler
         if (emergency)
             context.Debug.IndomitabilityState = "AoE EMERGENCY";
 
-        // Emergency priority 8: above Excogitation (15) / Lustrate (20) single-target triage.
+        // Emergency priority 8 sits above Excogitation (15) and Lustrate (20).
         scheduler.PushOgcd(AthenaAbilities.Indomitability, player.GameObjectId,
             priority: emergency ? 8 : Priority,
             onDispatched: _ =>

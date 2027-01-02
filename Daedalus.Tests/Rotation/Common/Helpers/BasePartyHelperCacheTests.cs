@@ -13,12 +13,8 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.Common.Helpers;
 
 /// <summary>
-/// Regression suite (2026-07-19 field report — WAR/SGE/SGE/PCT multibox party): the party
-/// entity-id cache invalidated on party SIZE only. During staggered zone-ins a member still
-/// loading reports an invalid EntityId (0 / 0xE0000000); a cache built in that window latched
-/// the garbage id forever — party size never changes — leaving the member (the WAR tank)
-/// invisible to every party scan on that client. Kardia then fell back to the PCT and, with
-/// "home" also resolving to the PCT, never returned to the tank.
+/// A member still loading reports an invalid EntityId (0 or 0xE0000000); the cache must rebuild once
+/// the real id appears, even though the party size does not change.
 /// </summary>
 public sealed class BasePartyHelperCacheTests
 {
@@ -63,8 +59,7 @@ public sealed class BasePartyHelperCacheTests
         var pct = MockBuilders.CreateMockBattleChara(entityId: 3, currentHp: 50000, maxHp: 50000);
         var war = MockBuilders.CreateMockBattleChara(entityId: 4, currentHp: 50000, maxHp: 50000);
 
-        // Zone-in window: party list already shows 4 entries, but the WAR's machine is still
-        // loading — its entry carries the invalid placeholder id.
+        // Zone-in: 4 entries listed, one still loading with the placeholder id.
         var warEntry = PartyMember(FFXIVConstants.InvalidTargetId);
         var partyMembers = new List<IPartyMember>
         {
@@ -80,8 +75,7 @@ public sealed class BasePartyHelperCacheTests
         var before = EnumeratedEntityIds(helper, player.Object);
         Assert.Equal(new List<uint> { 1, 2, 3 }, before);
 
-        // The WAR finishes loading: same party size, but its entry now has a real id and its
-        // object exists. The old size-only cache check never saw this transition.
+        // Loading finishes: same party size, real id, object exists.
         partyMembers[3] = PartyMember(4).Object;
         objects.Add(war.Object);
 
@@ -120,8 +114,7 @@ public sealed class BasePartyHelperCacheTests
     public void GetAllPartyMembers_InvalidEntityIdsNeverEnterCache()
     {
         var player = MockBuilders.CreateMockPlayerCharacter();
-        // An object with EntityId 0 exists in the table; a party entry with placeholder id 0
-        // must not accidentally match it.
+        // An object with EntityId 0 exists; a party entry with placeholder id 0 must not match it.
         var zeroIdObject = MockBuilders.CreateMockBattleChara(entityId: 0, currentHp: 50000, maxHp: 50000);
         var ally = MockBuilders.CreateMockBattleChara(entityId: 2, currentHp: 50000, maxHp: 50000);
 

@@ -1,39 +1,20 @@
 namespace Daedalus.Config;
 
 /// <summary>
-/// Modifier-key override settings. When enabled, holding the configured keys
-/// overrides burst-pooling decisions while the rotation runs.
-///
-/// Default disabled because Shift / Ctrl are commonly held while typing in chat
-/// or for game keybinds; an accidental override would dump cooldowns at the
-/// wrong moment. Players who want the feature opt in explicitly.
+/// Holding the bound modifier keys overrides burst-pooling decisions. Off by default: Shift and Ctrl are
+/// held while typing and for game keybinds.
 /// </summary>
 public sealed class InputConfig
 {
-    /// <summary>
-    /// Master toggle. When false, modifier keys are ignored regardless of which
-    /// keys are bound below.
-    /// </summary>
     public bool EnableModifierOverrides { get; set; } = false;
 
-    /// <summary>
-    /// Modifier key that forces "burst now" behavior while held.
-    /// Burst pooling and phase-transition holds are bypassed; the rotation
-    /// dumps cooldowns and gauge spenders as soon as they come up.
-    /// </summary>
+    /// <summary>Held: bypass burst pooling and phase-transition holds, spend cooldowns and gauge at once.</summary>
     public ModifierKey BurstOverrideKey { get; set; } = ModifierKey.Shift;
 
-    /// <summary>
-    /// Modifier key that forces "conservative" behavior while held.
-    /// Burst pooling is forced on; the rotation holds cooldowns and gauge
-    /// regardless of whether a burst window is detected.
-    /// </summary>
+    /// <summary>Held: force burst pooling on, holding cooldowns and gauge.</summary>
     public ModifierKey ConservativeOverrideKey { get; set; } = ModifierKey.Control;
 }
 
-/// <summary>
-/// Modifier keys available for override binding.
-/// </summary>
 public enum ModifierKey
 {
     None = 0,

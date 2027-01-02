@@ -1,8 +1,6 @@
 namespace Daedalus.Rotation.PrometheusCore.Helpers;
 
-/// <summary>
-/// Tracks RSR 14-step Automaton Queen battery pairs for trial/raid content.
-/// </summary>
+/// <summary>RSR's 14-step Automaton Queen battery sequence (last summon battery, battery to summon at), for trial/raid.</summary>
 public sealed class PrometheusQueenTracker
 {
     private static readonly (byte From, byte To)[] StepPairs =
@@ -35,8 +33,8 @@ public sealed class PrometheusQueenTracker
     }
 
     /// <summary>
-    /// Advances the step once per Queen summon (the frame the Queen comes out). The gauge's LastQueenBattery
-    /// keeps its value between pulls and can repeat, so a change in it is not a summon (RSR 8153eea2).
+    /// Advances once per summon, on the frame the Queen appears. LastQueenBattery keeps its value between pulls and
+    /// can repeat, so a change in it is not a summon.
     /// </summary>
     public void OnFrame(bool isQueenActive)
     {
@@ -45,9 +43,6 @@ public sealed class PrometheusQueenTracker
         _wasQueenActive = isQueenActive;
     }
 
-    /// <summary>
-    /// True when current battery matches the expected transition for the active step pair.
-    /// </summary>
     public bool MatchesCurrentStep(int lastQueenBattery, int battery)
     {
         if (_currentStep >= StepPairs.Length)

@@ -14,14 +14,8 @@ using Daedalus.Tests.Mocks;
 
 namespace Daedalus.Tests.Rotation.NyxCore;
 
-/// <summary>
-/// Factory for creating NyxContext instances with mocked dependencies.
-/// </summary>
 public static class NyxTestContext
 {
-    /// <summary>
-    /// Creates a NyxContext with fully mocked dependencies.
-    /// </summary>
     public static NyxContext Create(
         Configuration? config = null,
         Mock<IActionService>? actionService = null,
@@ -116,9 +110,6 @@ public static class NyxTestContext
             comboTimeRemaining);
     }
 
-    /// <summary>
-    /// Creates a default Configuration with all Dark Knight settings enabled.
-    /// </summary>
     public static Configuration CreateDefaultDarkKnightConfiguration()
     {
         var config = new Configuration

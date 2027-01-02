@@ -16,8 +16,7 @@ public class AutomationBridgeTests
     [Fact]
     public void Observe_Busy_AssertsEveryPoll()
     {
-        // Level-triggered on: if something else (Questionable fight-end Off, dummy guard)
-        // cleared the override mid-task, the next poll must re-assert it.
+        // Level-triggered on: if something else cleared the override mid-task, the next poll sets it again.
         var tracker = new AutomationOverrideTracker();
         Assert.Equal(AutomationOverrideTracker.OverrideAction.Assert, tracker.Observe(true));
         Assert.Equal(AutomationOverrideTracker.OverrideAction.Assert, tracker.Observe(true));
@@ -27,8 +26,7 @@ public class AutomationBridgeTests
     [Fact]
     public void Observe_BusyToIdle_ClearsExactlyOnce()
     {
-        // Edge-triggered off: clear once when the task ends, then never again — an idle
-        // Henchman must not stomp an override that Questionable set for its own fight.
+        // Edge-triggered off: clear once when the task ends, so an idle Henchman leaves Questionable's override alone.
         var tracker = new AutomationOverrideTracker();
         tracker.Observe(true);
         Assert.Equal(AutomationOverrideTracker.OverrideAction.Clear, tracker.Observe(false));
@@ -48,16 +46,15 @@ public class AutomationBridgeTests
 }
 
 /// <summary>
-/// Pull cadence gate (2026-07-20): quest/hunt kill loops pull ONE fresh objective mob at a time —
-/// clear everything aggroed, then a brief calm pause before the next fresh pull. Aggroed mobs are
-/// never delayed.
+/// Kill loops pull one fresh mob at a time: everything aggroed is cleared, then a brief calm pause before the next
+/// fresh pull. Aggroed mobs are never delayed.
 /// </summary>
 public class FreshPullSettleGateTests
 {
     [Fact]
     public void FreshPull_AllowedImmediately_WhenNeverInCombat()
     {
-        // Bridge just started, toon walked up to the camp out of combat — first pull is instant.
+        // The bridge just started out of combat: the first pull is instant.
         var gate = new QuestionableIpc.FreshPullSettleGate();
         Assert.True(gate.CanFreshPull());
     }
@@ -83,8 +80,7 @@ public class FreshPullSettleGateTests
     [Fact]
     public void FreshPull_WindowRestarts_OnNewCombatContact()
     {
-        // A wanderer aggroed during the pause: finishing it resets the calm clock, so the next
-        // FRESH pull waits for a full quiet window again.
+        // A wanderer aggroed during the pause resets the calm clock.
         var now = new DateTime(2026, 7, 20, 12, 0, 0, DateTimeKind.Utc);
         var gate = new QuestionableIpc.FreshPullSettleGate { UtcNow = () => now };
 

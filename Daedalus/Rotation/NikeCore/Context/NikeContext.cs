@@ -20,10 +20,6 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation.NikeCore.Context;
 
-/// <summary>
-/// Samurai-specific context implementation.
-/// Provides all state needed for Nike rotation modules.
-/// </summary>
 public sealed class NikeContext : INikeContext
 {
     #region IRotationContext Implementation
@@ -53,7 +49,7 @@ public sealed class NikeContext : INikeContext
     public IPluginLog? Log { get; }
 
     public (float avgHpPercent, float lowestHpPercent, int injuredCount) PartyHealthMetrics { get; }
-    public bool HasSwiftcast => false; // Melee DPS don't use Swiftcast
+    public bool HasSwiftcast => false;
 
     #endregion
 
@@ -71,7 +67,6 @@ public sealed class NikeContext : INikeContext
 
     #region INikeContext Implementation
 
-    // Gauge
     public int Kenki { get; }
     public SAMActions.SenType Sen { get; }
     public int SenCount { get; }
@@ -80,7 +75,6 @@ public sealed class NikeContext : INikeContext
     public bool HasKa { get; }
     public int Meditation { get; }
 
-    // Buffs
     public bool HasFugetsu { get; }
     public float FugetsuRemaining { get; }
     public bool HasFuka { get; }
@@ -94,22 +88,17 @@ public sealed class NikeContext : INikeContext
     public bool TsubameGaeshiActionReady { get; }
     public bool HasZanshinReady { get; }
 
-    // DoT
     public bool HasHiganbanaOnTarget { get; }
     public float HiganbanaRemaining { get; }
 
-    // Iaijutsu tracking
     public SAMActions.IaijutsuType LastIaijutsu { get; }
 
-    // Helpers
     public NikeStatusHelper StatusHelper { get; }
     public MeleeDpsPartyHelper PartyHelper { get; }
     public NikeDebugState Debug { get; }
 
-    // Party Coordination
     public IPartyCoordinationService? PartyCoordinationService { get; }
 
-    // Training
     public ITrainingService? TrainingService { get; }
 
     #endregion
@@ -183,18 +172,15 @@ public sealed class NikeContext : INikeContext
         PartyHelper = partyHelper;
         Debug = debugState;
 
-        // Combo state
         ComboStep = comboStep;
         LastComboAction = lastComboAction;
         ComboTimeRemaining = comboTimeRemaining;
 
-        // Positional state
         IsAtRear = isAtRear;
         IsAtFlank = isAtFlank;
         TargetHasPositionalImmunity = targetHasPositionalImmunity;
         HasTrueNorth = statusHelper.HasTrueNorth(player);
 
-        // Gauge state
         Kenki = kenki;
         Sen = sen;
         SenCount = SAMActions.CountSen(sen);
@@ -203,8 +189,7 @@ public sealed class NikeContext : INikeContext
         HasKa = (sen & SAMActions.SenType.Ka) != 0;
         Meditation = meditation;
 
-        // Buff state
-        HasFugetsu = statusHelper.HasFugetsu(player);
+        HasFugetsu =statusHelper.HasFugetsu(player);
         FugetsuRemaining = statusHelper.GetFugetsuRemaining(player);
         HasFuka = statusHelper.HasFuka(player);
         FukaRemaining = statusHelper.GetFukaRemaining(player);
@@ -216,32 +201,25 @@ public sealed class NikeContext : INikeContext
         HasZanshinReady = statusHelper.HasZanshinReady(player);
 
         var level = player.Level;
-        // Accept either adjusted-action substitution OR status 2960 — whichever arrives from
-        // the server first in the frame after Ogi Namikiri fires. Both alone are susceptible to
-        // a 1-2 frame stale window; the OR eliminates the race without loosening safety.
+        // Slot substitution and status 2960 arrive on different frames after Ogi Namikiri;
+        // either one alone is stale for 1-2 frames, so accept either.
         KaeshiNamikiriReady = level >= SAMActions.KaeshiNamikiri.MinLevel &&
                               (SAMActions.IsKaeshiNamikiriReady(actionService)
                                || statusHelper.HasKaeshiNamikiriReady(player));
-        // Same dual-check race as Kaeshi: Namikiri above. After an Iaijutsu fires, the adjusted-action
-        // substitution (slot → Kaeshi) and the Tsubame-gaeshi Ready status arrive on separate frames.
-        // OR-ing them eliminates the 1-2 frame stale window that otherwise drops the Kaeshi follow-up.
+        // Same race after an Iaijutsu: slot substitution and the Tsubame-gaeshi status arrive apart.
         TsubameGaeshiActionReady = level >= SAMActions.TsubameGaeshi.MinLevel &&
                                    (SAMActions.IsTsubameGaeshiActionReady(actionService)
                                     || statusHelper.HasTsubameGaeshiReady(player));
 
-        // Iaijutsu tracking (training/debug only)
         LastIaijutsu = lastIaijutsu;
 
-        // Calculate party health metrics
         PartyHealthMetrics = CalculatePartyHealth(player);
 
-        // Get current target for DoT tracking using game API range check for accuracy
         _currentTarget = targetingService.FindEnemyForAction(
             configuration.Targeting.EnemyStrategy,
             SAMActions.Hakaze.ActionId,
             player);
 
-        // DoT state
         if (_currentTarget != null)
         {
             HasHiganbanaOnTarget = statusHelper.HasHiganbana(_currentTarget, player.EntityId);
@@ -253,7 +231,6 @@ public sealed class NikeContext : INikeContext
             HiganbanaRemaining = 0f;
         }
 
-        // Update debug state
         UpdateDebugState();
     }
 
@@ -283,13 +260,11 @@ public sealed class NikeContext : INikeContext
 
     private void UpdateDebugState()
     {
-        // Gauge
         Debug.Kenki = Kenki;
         Debug.Sen = Sen;
         Debug.SenCount = SenCount;
         Debug.Meditation = Meditation;
 
-        // Buffs
         Debug.HasFugetsu = HasFugetsu;
         Debug.FugetsuRemaining = FugetsuRemaining;
         Debug.HasFuka = HasFuka;
@@ -301,24 +276,19 @@ public sealed class NikeContext : INikeContext
         Debug.HasTsubameGaeshiReady = HasTsubameGaeshiReady;
         Debug.HasZanshinReady = HasZanshinReady;
 
-        // DoT
         Debug.HasHiganbanaOnTarget = HasHiganbanaOnTarget;
         Debug.HiganbanaRemaining = HiganbanaRemaining;
 
-        // Iaijutsu
         Debug.LastIaijutsu = LastIaijutsu;
 
-        // Combo
         Debug.ComboStep = ComboStep;
         Debug.ComboTimeRemaining = ComboTimeRemaining;
 
-        // Positional
         Debug.IsAtRear = IsAtRear;
         Debug.IsAtFlank = IsAtFlank;
         Debug.HasTrueNorth = HasTrueNorth;
         Debug.TargetHasPositionalImmunity = TargetHasPositionalImmunity;
 
-        // Target
         Debug.CurrentTarget = _currentTarget?.Name?.TextValue ?? "None";
     }
 }

@@ -6,9 +6,6 @@ using Daedalus.Localization;
 
 namespace Daedalus.Windows.Config.DPS;
 
-/// <summary>
-/// Renders the Bard (Calliope) settings section.
-/// </summary>
 public sealed class BardSection
 {
     private readonly Configuration config;

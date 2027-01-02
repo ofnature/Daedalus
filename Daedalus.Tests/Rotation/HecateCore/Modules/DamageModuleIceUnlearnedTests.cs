@@ -5,9 +5,7 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.HecateCore.Modules;
 
 /// <summary>
-/// Quest-locked Blizzard IV in Umbral Ice: the raw level gates pushed Blizzard IV (dropped by the scheduler
-/// as not learned) and returned, and the MP-full exit waited for 3 Umbral Hearts only Blizzard IV can
-/// give — the ice phase never ended. Gates now use ActionAvailability.MeetsLevelAndLearned.
+/// Quest-locked Blizzard IV: only Blizzard IV gives Umbral Hearts, so the ice phase must not wait for them.
 /// </summary>
 public class DamageModuleIceUnlearnedTests
 {

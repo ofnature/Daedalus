@@ -6,11 +6,8 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.EchidnaCore;
 
 /// <summary>
-/// VPR next-positional map — LIVE-SHEET facts (2026-07-20 correction: the finisher family HAS
-/// positionals on live — Flanksting/Flanksbane FLANK, Hindsting/Hindsbane REAR 340→400 — the
-/// "lost in 7.05" note came from the stale RSR snapshot; coils were always Hunter's FLANK /
-/// Swiftskin's REAR). The twinblade (dread) chain outranks the dual-wield finisher step,
-/// mirroring TryPushTwinbladeCombo's push order.
+/// Live positionals: Flanksting/Flanksbane flank, Hindsting/Hindsbane rear, Hunter's Coil flank, Swiftskin's
+/// Coil rear. The twinblade chain outranks the finisher step, as in TryPushTwinbladeCombo.
 /// </summary>
 public class EchidnaNextPositionalTests
 {
@@ -33,8 +30,7 @@ public class EchidnaNextPositionalTests
     [Fact]
     public void CoilChain_OutranksVenomStep()
     {
-        // Mid-coil with a rear venom banked: the coil arc (flank) wins — the module pushes the
-        // coil GCD before the dual-wield finisher.
+        // Mid-coil with a rear venom banked: the coil's flank wins.
         Assert.Equal(PositionalType.Flank,
             Echidna.ComputeNextPositional(VPRActions.DreadCombo.HunterCoilReady, 34608, hasRearVenom: true, hasFlankVenom: false));
     }

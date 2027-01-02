@@ -3,11 +3,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.NyxCore.Modules;
 
-/// <summary>
-/// Regression: Salted Earth's action ID was wrong (7394, a Stormblood-range id belonging to another job),
-/// so the game refused every cast with status 574 ("wrong job") and it never fired. Verified correct IDs
-/// via XIVAPI: Salted Earth = 3639 (HW Lv52), Salt and Darkness = 25755 (EW Lv86).
-/// </summary>
+// Ids from XIVAPI: Salted Earth 3639 (Lv52), Salt and Darkness 25755 (Lv86).
 public sealed class NyxSaltedEarthIdTests
 {
     [Fact]

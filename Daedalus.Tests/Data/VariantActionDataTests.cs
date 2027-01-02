@@ -7,9 +7,7 @@ using Xunit;
 namespace Daedalus.Tests.Data;
 
 /// <summary>
-/// Tests for the Variant dungeon duty-action data (Phase 1,
-/// docs/variant-actions-plan.md). IDs verified against RSR; roles against the
-/// V&amp;C wiki; GCD-vs-weave against in-game tooltips (2026-07-25).
+/// Variant dungeon duty actions. Ids from RSR, roles from the V&amp;C wiki, GCD or weave from the in-game tooltips.
 /// </summary>
 public class VariantActionDataTests
 {

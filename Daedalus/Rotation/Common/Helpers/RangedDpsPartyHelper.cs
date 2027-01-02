@@ -5,10 +5,6 @@ using Dalamud.Plugin.Services;
 
 namespace Daedalus.Rotation.Common.Helpers;
 
-/// <summary>
-/// Base class for ranged physical DPS party helpers.
-/// Extends BasePartyHelper with range checks and party health queries.
-/// </summary>
 public class RangedDpsPartyHelper : BasePartyHelper
 {
     public RangedDpsPartyHelper(IObjectTable objectTable, IPartyList partyList)
@@ -16,17 +12,12 @@ public class RangedDpsPartyHelper : BasePartyHelper
     {
     }
 
-    /// <summary>
-    /// Gets the HP percentage of a character.
-    /// </summary>
     public float GetHpPercent(IBattleChara character)
     {
         return GetRawHpPercent(character);
     }
 
-    /// <summary>
-    /// Gets the number of party members in range of a given radius.
-    /// </summary>
+    /// <summary>Party members, self included, within <paramref name="radius"/> on the horizontal plane.</summary>
     public int CountMembersInRange(IPlayerCharacter player, float radius)
     {
         var count = 0;
@@ -45,12 +36,9 @@ public class RangedDpsPartyHelper : BasePartyHelper
                 count++;
         }
 
-        return count + 1; // Include self
+        return count + 1;
     }
 
-    /// <summary>
-    /// Counts party members below a certain HP threshold.
-    /// </summary>
     public int CountMembersBelow(IPlayerCharacter player, float threshold)
     {
         var count = 0;

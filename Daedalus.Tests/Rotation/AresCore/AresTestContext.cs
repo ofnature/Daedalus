@@ -17,14 +17,8 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Tests.Rotation.AresCore;
 
-/// <summary>
-/// Factory for creating AresContext instances with mocked dependencies.
-/// </summary>
 public static class AresTestContext
 {
-    /// <summary>
-    /// Creates an AresContext with fully mocked dependencies.
-    /// </summary>
     public static AresContext Create(
         Configuration? config = null,
         Mock<IActionService>? actionService = null,
@@ -118,11 +112,7 @@ public static class AresTestContext
             comboTimeRemaining);
     }
 
-    /// <summary>
-    /// Creates a Mock&lt;IAresContext&gt; with configurable WAR-specific state.
-    /// Use this overload when tests need non-default WAR state (e.g., HasInnerRelease,
-    /// HasNascentChaos) that cannot be set on the concrete AresContext via constructor.
-    /// </summary>
+    /// <summary>For WAR state (HasInnerRelease, HasNascentChaos) the concrete AresContext constructor cannot set.</summary>
     public static IAresContext CreateMock(
         bool inCombat = true,
         bool canExecuteGcd = true,
@@ -179,12 +169,10 @@ public static class AresTestContext
         mock.Setup(x => x.TimelineService).Returns((ITimelineService?)null);
         mock.Setup(x => x.CurrentTarget).Returns((IBattleChara?)null);
 
-        // WAR gauge / combo
         mock.Setup(x => x.BeastGauge).Returns(beastGauge);
         mock.Setup(x => x.ComboStep).Returns(comboStep);
         mock.Setup(x => x.LastComboAction).Returns(lastComboAction);
 
-        // WAR damage-buff state
         mock.Setup(x => x.HasInnerRelease).Returns(hasInnerRelease);
         mock.Setup(x => x.InnerReleaseStacks).Returns(innerReleaseStacks);
         mock.Setup(x => x.HasNascentChaos).Returns(hasNascentChaos);
@@ -198,17 +186,14 @@ public static class AresTestContext
         mock.Setup(x => x.HasSurgingTempest).Returns(hasSurgingTempest);
         mock.Setup(x => x.SurgingTempestRemaining).Returns(surgingTempestRemaining);
 
-        // WAR defensive state
         mock.Setup(x => x.HasHolmgang).Returns(hasHolmgang);
         mock.Setup(x => x.HasVengeance).Returns(hasVengeance);
         mock.Setup(x => x.HasBloodwhetting).Returns(hasBloodwhetting);
         mock.Setup(x => x.HasActiveMitigation).Returns(hasActiveMitigation);
 
-        // Party health
         var metrics = partyHealthMetrics == default ? (1.0f, 1.0f, 0) : partyHealthMetrics;
         mock.Setup(x => x.PartyHealthMetrics).Returns(metrics);
 
-        // Tank services
         if (tankCooldownService == null)
         {
             tankCooldownService = new Mock<ITankCooldownService>();
@@ -239,9 +224,6 @@ public static class AresTestContext
         return mock.Object;
     }
 
-    /// <summary>
-    /// Creates a default Configuration with all Warrior settings enabled.
-    /// </summary>
     public static Configuration CreateDefaultWarriorConfiguration()
     {
         var config = new Configuration
@@ -258,8 +240,8 @@ public static class AresTestContext
         config.Tank.UseRampartOnCooldown = false;
         config.Tank.AutoProvoke = true;
         config.Tank.AutoShirk = false;
-        config.Tank.AutoPrimalRend = true; // Tests exercise rotation behavior; player-agency gate off for coverage
-        config.Tank.IsMainTankOverride = true; // Force main tank in tests
+        config.Tank.AutoPrimalRend = true; // the player-agency gate is off so tests cover the rotation
+        config.Tank.IsMainTankOverride = true;
         config.Tank.EnableDefensiveCoordination = false;
         config.Tank.EnableInvulnerabilityCoordination = false;
 

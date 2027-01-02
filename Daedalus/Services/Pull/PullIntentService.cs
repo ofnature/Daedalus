@@ -3,14 +3,8 @@ using System;
 namespace Daedalus.Services.Pull;
 
 /// <summary>
-/// Per-frame state machine. See <see cref="IPullIntentService"/>.
-///
-/// State transitions:
-///   None     → Imminent  on cast-of-hostile, or 100ms-confirmed hostile queue
-///   None     → Active    on direct combat-entry without prior intent
-///   Imminent → Active    on combat-entry
-///   Imminent → None      after 3s without combat or any new intent signal
-///   Active   → None      after 2s in combat
+/// None to Imminent on a hostile cast or a hostile queue held 100ms; None or Imminent to Active on combat entry.
+/// Imminent falls back to None after 3s with no combat and no current intent; Active ends after 2s.
 /// </summary>
 public sealed class PullIntentService : IPullIntentService
 {
@@ -36,12 +30,10 @@ public sealed class PullIntentService : IPullIntentService
         bool isInCombat,
         DateTime utcNow)
     {
-        // Reset latch on fresh combat entry.
         if (isInCombat && !_wasInCombat)
             _hasExitedActivePhase = false;
         _wasInCombat = isInCombat;
 
-        // Track sustained queue presence for 100ms confirmation.
         if (queuedActionId.HasValue && isQueuedActionHostile)
         {
             if (_queueSeenId != queuedActionId)
@@ -56,7 +48,6 @@ public sealed class PullIntentService : IPullIntentService
             _queueSeenId = null;
         }
 
-        // Compute trigger sources for this frame.
         var castTrigger = isPlayerCasting && isCastTargetHostile && !isInCombat;
         var queueTrigger = _queueSeenAt.HasValue
                            && (utcNow - _queueSeenAt.Value).TotalMilliseconds >= QueueConfirmationMs

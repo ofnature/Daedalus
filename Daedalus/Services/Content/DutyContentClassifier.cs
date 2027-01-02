@@ -1,14 +1,8 @@
 namespace Daedalus.Services.Content;
 
-/// <summary>
-/// Maps detected duty signals to the effective runtime configuration profile.
-/// </summary>
 public static class DutyContentClassifier
 {
-    /// <summary>
-    /// Resolves the effective duty profile from primary and secondary signals.
-    /// Primary ContentType is authoritative when known; secondary signals apply only when primary is ambiguous.
-    /// </summary>
+    /// <summary>A known ContentType wins; party size and Trust only decide when it is unknown or open world.</summary>
     public static EffectiveDutyProfile Resolve(
         DutyContentType dutyType,
         bool isHighEnd,

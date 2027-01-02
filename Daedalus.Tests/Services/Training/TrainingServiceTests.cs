@@ -23,7 +23,6 @@ public sealed class TrainingServiceTests
         registry = new TrainingDataRegistry(log.Object);
         var objectTable = new Mock<IObjectTable>();
         service = new TrainingService(config, objectTable.Object, registry);
-        // Do NOT call SetSpacedRepetitionService — keep service isolated
     }
 
     private static ActionExplanation MakeExplanation(
@@ -155,8 +154,7 @@ public sealed class TrainingServiceTests
         Assert.Contains("whm.healing_priority", progress.RecentlyDemonstratedConcepts);
     }
 
-    // Note: uses real WHM lesson IDs from embedded JSON.
-    // whm.lesson_1 has no prerequisites; whm.lesson_2 requires whm.lesson_1.
+    // Real WHM lesson ids from the embedded JSON: whm.lesson_2 requires whm.lesson_1.
 
     [Fact]
     public void IsLessonComplete_ReturnsFalse_WhenNotCompleted()
@@ -174,7 +172,6 @@ public sealed class TrainingServiceTests
     [Fact]
     public void MarkLessonComplete_AlsoMarksConceptsCovered()
     {
-        // whm.lesson_1 covers concepts — after completing it, at least one concept should be learned
         service.MarkLessonComplete("whm.lesson_1");
         Assert.NotEmpty(config.LearnedConcepts);
     }
@@ -182,14 +179,12 @@ public sealed class TrainingServiceTests
     [Fact]
     public void AreLessonPrerequisitesMet_NoPrereqs_ReturnsTrue()
     {
-        // whm.lesson_1 has no prerequisites
         Assert.True(service.AreLessonPrerequisitesMet("whm.lesson_1"));
     }
 
     [Fact]
     public void AreLessonPrerequisitesMet_UnmetPrereqs_ReturnsFalse()
     {
-        // whm.lesson_2 requires whm.lesson_1 — do NOT complete lesson_1 first
         Assert.False(service.AreLessonPrerequisitesMet("whm.lesson_2"));
     }
 
@@ -267,8 +262,6 @@ public sealed class TrainingServiceTests
         Assert.Equal(4, best.Score);
     }
 
-    // Skill Level group
-
     [Fact]
     public void GetSkillLevel_NewUser_ReturnsBeginner()
     {
@@ -279,7 +272,6 @@ public sealed class TrainingServiceTests
     [Fact]
     public void GetSkillLevel_AllQuizzesAndLessonsPassed_ReturnsAdvanced()
     {
-        // Pass all 7 WHM quizzes with perfect scores
         var quizIds = new[]
         {
             "whm.lesson_1.quiz",
@@ -302,7 +294,6 @@ public sealed class TrainingServiceTests
             };
         }
 
-        // Complete all 7 lessons
         var lessonIds = new[]
         {
             "whm.lesson_1",
@@ -316,7 +307,7 @@ public sealed class TrainingServiceTests
         foreach (var lid in lessonIds)
             config.CompletedLessons.Add(lid);
 
-        // Mark all WHM concepts as learned so conceptsLearned score reaches 100%
+        // Every WHM concept, so the concepts-learned score reaches 100%.
         var conceptIds = new[]
         {
             "whm.healing_priority", "whm.tank_priority", "whm.party_wide_damage", "whm.ogcd_weaving",
@@ -344,8 +335,6 @@ public sealed class TrainingServiceTests
         Assert.Equal(SkillLevel.Advanced, result.Level);
     }
 
-    // Concept Mastery group
-
     [Fact]
     public void RecordConceptApplication_Success_IncrementsOpportunitiesAndSuccesses()
     {
@@ -367,7 +356,7 @@ public sealed class TrainingServiceTests
     [Fact]
     public void GetStrugglingConcepts_ReturnsConcepts_BelowThreshold()
     {
-        // 5 successes out of 10 opportunities = 50%, below the 60% struggling threshold
+        // 5 of 10 = 50%, below the 60% struggling threshold.
         for (var i = 0; i < 5; i++) service.RecordConceptApplication("whm.healing_priority", wasSuccessful: true);
         for (var i = 0; i < 5; i++) service.RecordConceptApplication("whm.healing_priority", wasSuccessful: false);
         var struggling = service.GetStrugglingConcepts("whm");
@@ -377,7 +366,7 @@ public sealed class TrainingServiceTests
     [Fact]
     public void GetStrugglingConcepts_Excludes_AboveThreshold()
     {
-        // 7 successes out of 10 opportunities = 70%, above the 60% struggling threshold
+        // 7 of 10 = 70%, above the 60% struggling threshold.
         for (var i = 0; i < 7; i++) service.RecordConceptApplication("whm.healing_priority", wasSuccessful: true);
         for (var i = 0; i < 3; i++) service.RecordConceptApplication("whm.healing_priority", wasSuccessful: false);
         var struggling = service.GetStrugglingConcepts("whm");
@@ -387,7 +376,7 @@ public sealed class TrainingServiceTests
     [Fact]
     public void GetMasteredConcepts_ReturnsConcepts_AboveMasteryThreshold()
     {
-        // 9 successes out of 10 opportunities = 90%, above the 85% mastery threshold
+        // 9 of 10 = 90%, above the 85% mastery threshold.
         for (var i = 0; i < 9; i++) service.RecordConceptApplication("whm.healing_priority", wasSuccessful: true);
         for (var i = 0; i < 1; i++) service.RecordConceptApplication("whm.healing_priority", wasSuccessful: false);
         var mastered = service.GetMasteredConcepts("whm");
@@ -397,8 +386,6 @@ public sealed class TrainingServiceTests
     [Fact]
     public void DismissRecommendation_RemovesFromList()
     {
-        // Recommendations list starts empty; dismissing a non-existent ID is a no-op
-        // and the ID should not appear in GetRecommendations()
         service.DismissRecommendation("whm.lesson_1");
         Assert.DoesNotContain(
             service.GetRecommendations(),
@@ -408,7 +395,6 @@ public sealed class TrainingServiceTests
     [Fact]
     public void UpdateRecommendationsFromMastery_ReturnsFalse_WhenNoMasteryData()
     {
-        // Fresh config with no ConceptMastery entries — no struggling concepts, returns false
         var result = service.UpdateRecommendationsFromMastery("whm");
         Assert.False(result);
     }
@@ -416,7 +402,6 @@ public sealed class TrainingServiceTests
     [Fact]
     public void TrainingHelper_RecordDamageDecision_WithNullTrainingService_DoesNotThrow()
     {
-        // Passing null ITrainingService should be a no-op, not throw
         var ex = Record.Exception(() =>
             TrainingHelper.RecordDamageDecision(
                 null, 1, "Test Action", null,

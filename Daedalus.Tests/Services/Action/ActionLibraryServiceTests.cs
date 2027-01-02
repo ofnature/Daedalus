@@ -9,8 +9,6 @@ public sealed class ActionLibraryServiceTests
 {
     private readonly ActionLibraryService _sut = new();
 
-    // ── Healers ────────────────────────────────────────────────────────────
-
     [Fact]
     public void Scholar_HasActionsRegistered()
     {
@@ -85,8 +83,6 @@ public sealed class ActionLibraryServiceTests
     {
         Assert.NotEmpty(_sut.GetHealingActions(JobRegistry.Sage));
     }
-
-    // ── Tanks ──────────────────────────────────────────────────────────────
 
     [Fact]
     public void Warrior_HasActionsRegistered()
@@ -165,8 +161,6 @@ public sealed class ActionLibraryServiceTests
         Assert.True(action.IsDamage);
         Assert.True(action.IsGCD);
     }
-
-    // ── Melee DPS ──────────────────────────────────────────────────────────
 
     [Fact]
     public void Monk_HasActionsRegistered()
@@ -276,8 +270,6 @@ public sealed class ActionLibraryServiceTests
         Assert.True(action.IsGCD);
     }
 
-    // ── Ranged Physical DPS ────────────────────────────────────────────────
-
     [Fact]
     public void Bard_HasActionsRegistered()
     {
@@ -328,8 +320,6 @@ public sealed class ActionLibraryServiceTests
         Assert.True(action.IsDamage);
         Assert.True(action.IsGCD);
     }
-
-    // ── Caster DPS ─────────────────────────────────────────────────────────
 
     [Fact]
     public void BlackMage_HasActionsRegistered()
@@ -397,8 +387,6 @@ public sealed class ActionLibraryServiceTests
         Assert.True(action.IsGCD);
     }
 
-    // ── GetActionsAtLevel ──────────────────────────────────────────────────
-
     [Fact]
     public void GetActionsAtLevel_Warrior_Level1_ReturnsHeavySwing()
     {
@@ -412,8 +400,6 @@ public sealed class ActionLibraryServiceTests
         var actions = _sut.GetActionsAtLevel(JobRegistry.Scholar, 4).ToList();
         Assert.Contains(actions, a => a.ActionId == SCHActions.Physick.ActionId);
     }
-
-    // ── HasAction ──────────────────────────────────────────────────────────
 
     [Fact]
     public void HasAction_ScholarAdloquium_ReturnsTrue()

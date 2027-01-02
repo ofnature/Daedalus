@@ -6,8 +6,7 @@ using static Daedalus.Services.Beastmaster.CrucibleAddons;
 namespace Daedalus.Services.Beastmaster;
 
 /// <summary>
-/// Reads a board's result screen the moment it opens (the autopilot closes it within seconds, autopilot or not) and
-/// hands it on once per screen. Layout in <see cref="CrucibleRunResult"/>.
+/// Reads a board's result screen the moment it opens, since the autopilot closes it within seconds, once per screen.
 /// </summary>
 public sealed unsafe class CrucibleResultWatcher
 {
@@ -16,10 +15,8 @@ public sealed unsafe class CrucibleResultWatcher
 
     private bool _captured;
 
-    /// <summary>A result screen was read.</summary>
     public event Action<CrucibleRunResult>? ResultRead;
 
-    /// <summary>The last result read this session, or null.</summary>
     public CrucibleRunResult? Last { get; private set; }
 
     /// <summary>Framework thread, every frame.</summary>

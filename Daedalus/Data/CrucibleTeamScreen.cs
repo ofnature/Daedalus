@@ -3,10 +3,9 @@ using System.Linq;
 namespace Daedalus.Data;
 
 /// <summary>
-/// Where the team screen (XBMPetParty — Team Composition and the horn screen alike) keeps each listed beast: value 5
-/// is how many are listed, then one block of <see cref="Stride"/> values per beast, starting with its rank (text) and
-/// its icon (<see cref="IconBase"/> + Bestiary number). Read off the 2026-10-24 recording: Goobbue "5" / 242030 at
-/// 6 / 7, Buffalo at 83 / 84, then 160 / 161. Pure.
+/// The team screen's values (XBMPetParty, both Team Composition and the horn screen): value 5 is the count, then one
+/// block of <see cref="Stride"/> values per beast, starting with its rank text and its icon (<see cref="IconBase"/> +
+/// Bestiary number).
 /// </summary>
 public static class CrucibleTeamScreen
 {
@@ -21,9 +20,8 @@ public static class CrucibleTeamScreen
     public static int IconIndex(int member) => FirstIconIndex + (Stride * member);
 
     /// <summary>
-    /// The beast and its rank from one block; null when the values are not a beast (or not a rank). The rank text
-    /// carries the game's paw glyph in front of the number (U+E036, a private-use icon character), so only its
-    /// digits are read.
+    /// Null when the values are not a beast or a rank. The rank text starts with a paw glyph (U+E036), so only its digits
+    /// are read.
     /// </summary>
     public static (int PetId, int Rank)? Member(string rankText, long icon)
     {

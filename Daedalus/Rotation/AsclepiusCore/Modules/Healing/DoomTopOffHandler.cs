@@ -9,12 +9,10 @@ using Daedalus.Rotation.Common.Scheduling;
 namespace Daedalus.Rotation.AsclepiusCore.Modules.Healing;
 
 /// <summary>
-/// Heals a Doomed party member to FULL, ahead of every other heal. Doom (the Necromancer's Deep Freeze puts it on its
-/// own caster for 10s) clears only at 100% HP, so the member at 85% is the one about to die -- and every other handler
-/// here gates on the target's real HP against a threshold, which a Doomed tank at 85% never crosses. Korha,
-/// 2026-09-26, died to it twice while the Sage cast Dosis. Also answers a heavy priority DoT and a top-off announced
-/// from another box (<see cref="HealerPartyHelper.NeedsPriorityHealing"/>).
-/// <para>Druochole with Addersgall, else Taurochole; with neither, Diagnosis standing still. The Addersgall reserve does not apply: this is the heal it is saved for.</para>
+/// Heals a Doomed party member to full, ahead of every other heal: Doom clears only at 100% HP, which the other
+/// handlers' thresholds never aim for. Also answers a heavy priority DoT and a top-off announced from another box
+/// (<see cref="HealerPartyHelper.NeedsPriorityHealing"/>).
+/// <para>Druochole, else Taurochole, else Diagnosis standing still. The Addersgall reserve does not apply.</para>
 /// </summary>
 public sealed class DoomTopOffHandler(Func<IBattleChara, bool>? needsTopOff = null) : IHealingHandler
 {

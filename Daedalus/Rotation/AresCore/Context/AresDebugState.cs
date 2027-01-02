@@ -2,34 +2,25 @@ using Daedalus.Rotation.Common;
 
 namespace Daedalus.Rotation.AresCore.Context;
 
-/// <summary>
-/// Debug state for Warrior (Ares) rotation.
-/// Tracks rotation decisions and state for debug display.
-/// </summary>
 public sealed class AresDebugState : IEnemyPackDebug
 {
-    // Module states
     public string DamageState { get; set; } = "";
     public string MitigationState { get; set; } = "";
     public string BuffState { get; set; } = "";
     public string EnmityState { get; set; } = "";
 
-    // Current action planning
     public string PlannedAction { get; set; } = "";
     public string PlanningState { get; set; } = "";
 
-    /// <summary>Non-empty when the whole rotation is globally paused this frame; explains why it's idle.</summary>
+    /// <summary>Non-empty when the whole rotation is paused this frame, with the reason.</summary>
     public string PauseReason { get; set; } = "";
 
-    // Combo tracking
     public int ComboStep { get; set; }
     public string LastComboAction { get; set; } = "";
     public float ComboTimeRemaining { get; set; }
 
-    // Gauge
     public int BeastGauge { get; set; }
 
-    // Buff tracking
     public bool HasDefiance { get; set; }
     public bool HasSurgingTempest { get; set; }
     public float SurgingTempestRemaining { get; set; }
@@ -40,19 +31,15 @@ public sealed class AresDebugState : IEnemyPackDebug
     public bool HasPrimalRuinationReady { get; set; }
     public bool HasWrathful { get; set; }
 
-    // Defensive tracking
     public bool HasActiveMitigation { get; set; }
     public string ActiveMitigations { get; set; } = "";
 
-    /// <summary>Live Vengeance / Damnation decision: why it did or didn't fire this frame
-    /// (Disabled / Already active / Waiting pull N &lt; min / On cooldown Ns / Queued).</summary>
+    /// <summary>Why Vengeance or Damnation did or did not fire this frame.</summary>
     public string VengeanceState { get; set; } = "";
 
-    // Enmity tracking
     public bool IsMainTank { get; set; }
     public string CurrentTarget { get; set; } = "";
 
-    // Targeting
     public int EngagedEnemies { get; set; }
     public int AoeRangeEnemies { get; set; }
     public int NearbyEnemies

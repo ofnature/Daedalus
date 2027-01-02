@@ -5,14 +5,8 @@ using Daedalus.Services.Pull;
 namespace Daedalus.Rotation.Common.Modules;
 
 /// <summary>
-/// Strict pre-pull dispatch slot. Holds a registered list of pre-pull candidates
-/// and runs them in registration order when <c>IPullIntentService.Current != None</c>.
-/// One instance per rotation, constructed by <c>BaseRotation</c>.
-///
-/// v1 ships with <see cref="TinctureCandidate"/> registered for the opener-pot case.
-/// Per-job pre-pull weaves (DNC Standard Step migration, BRD Empyreal Arrow timing,
-/// MCH Reassemble pre-Wildfire, AST card draw, future opener-table actions) plug in
-/// here as additional candidates registered in concrete rotation constructors.
+/// Runs registered pre-pull candidates in registration order while a pull intent is set.
+/// One instance per rotation, owned by BaseRotation.
 /// </summary>
 public sealed class PrePullModule
 {
@@ -26,10 +20,7 @@ public sealed class PrePullModule
 
     public void Register(IPrePullCandidate candidate) => _candidates.Add(candidate);
 
-    /// <summary>
-    /// Attempts to dispatch the first ready pre-pull candidate. Returns true if any
-    /// candidate fired. Caller should treat the frame as having spent its oGCD slot.
-    /// </summary>
+    /// <summary>True if a candidate fired; the caller then treats this frame's oGCD slot as spent.</summary>
     public bool TryDispatch(uint jobId, IRotationContext context)
     {
         if (_pullIntent.Current == PullIntent.None) return false;

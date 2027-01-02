@@ -17,10 +17,8 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.HermesCore.Modules;
 
-/// <summary>
-/// Burst oGCDs blocked only during active plugin mudra sequence with game Mudra status (496).
-/// Orphaned mudra status alone must not stall burst oGCDs (ABB).
-/// </summary>
+// Burst oGCDs wait only while a plugin mudra sequence runs with the game's Mudra status (496);
+// the status alone must not stall them.
 [Collection("HermesMudraStaticState")] // HermesNinjutsuMudraExecutor holds per-frame statics
 public class BuffModuleMudraLockTests
 {

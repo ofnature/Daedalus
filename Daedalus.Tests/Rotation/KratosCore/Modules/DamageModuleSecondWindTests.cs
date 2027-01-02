@@ -17,10 +17,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.KratosCore.Modules;
 
-/// <summary>
-/// Smoke test: Kratos (MNK) DamageModule pushes SecondWind via RoleActionPushers
-/// at oGCD priority 6 when HP is below the configured threshold and the action is ready.
-/// </summary>
 public class DamageModuleSecondWindTests
 {
     private readonly DamageModule _module = new();
@@ -108,21 +104,17 @@ public class DamageModuleSecondWindTests
         mock.Setup(x => x.StatusHelper).Returns(statusHelper);
         mock.Setup(x => x.PartyHelper).Returns(partyHelper);
         mock.Setup(x => x.PartyList).Returns(partyList.Object);
-        // Combo defaults
         mock.Setup(x => x.ComboStep).Returns(0);
         mock.Setup(x => x.LastComboAction).Returns(0u);
         mock.Setup(x => x.ComboTimeRemaining).Returns(0f);
-        // Positional defaults
         mock.Setup(x => x.IsAtRear).Returns(false);
         mock.Setup(x => x.IsAtFlank).Returns(false);
         mock.Setup(x => x.TargetHasPositionalImmunity).Returns(false);
         mock.Setup(x => x.HasTrueNorth).Returns(false);
-        // Form defaults
         mock.Setup(x => x.CurrentForm).Returns(MonkForm.None);
         mock.Setup(x => x.HasFormlessFist).Returns(false);
         mock.Setup(x => x.HasPerfectBalance).Returns(false);
         mock.Setup(x => x.PerfectBalanceStacks).Returns(0);
-        // Chakra gauge defaults
         mock.Setup(x => x.Chakra).Returns(0);
         mock.Setup(x => x.BeastChakra1).Returns((byte)0);
         mock.Setup(x => x.BeastChakra2).Returns((byte)0);
@@ -131,7 +123,6 @@ public class DamageModuleSecondWindTests
         mock.Setup(x => x.HasLunarNadi).Returns(false);
         mock.Setup(x => x.HasSolarNadi).Returns(false);
         mock.Setup(x => x.HasBothNadi).Returns(false);
-        // Buff defaults
         mock.Setup(x => x.HasDisciplinedFist).Returns(false);
         mock.Setup(x => x.DisciplinedFistRemaining).Returns(0f);
         mock.Setup(x => x.HasLeadenFist).Returns(false);
@@ -139,13 +130,11 @@ public class DamageModuleSecondWindTests
         mock.Setup(x => x.RiddleOfFireRemaining).Returns(0f);
         mock.Setup(x => x.HasBrotherhood).Returns(false);
         mock.Setup(x => x.HasRiddleOfWind).Returns(false);
-        // Proc defaults
         mock.Setup(x => x.HasRaptorsFury).Returns(false);
         mock.Setup(x => x.HasCoeurlsFury).Returns(false);
         mock.Setup(x => x.HasOpooposFury).Returns(false);
         mock.Setup(x => x.HasFiresRumination).Returns(false);
         mock.Setup(x => x.HasWindsRumination).Returns(false);
-        // DoT defaults
         mock.Setup(x => x.HasDemolishOnTarget).Returns(false);
         mock.Setup(x => x.DemolishRemaining).Returns(0f);
         mock.Setup(x => x.Debug).Returns(debug);

@@ -4,11 +4,6 @@ using Daedalus.Tests.Mocks;
 
 namespace Daedalus.Tests.Rotation.EchidnaCore.Helpers;
 
-/// <summary>
-/// Tests for EchidnaStatusHelper utility methods.
-/// EchidnaStatusHelper is sealed — status behavior is controlled via StatusList on mock characters.
-/// Null-guard tests exercise the BaseStatusHelper null-safe path.
-/// </summary>
 public class StatusHelperTests
 {
     private readonly EchidnaStatusHelper _helper = new();

@@ -7,12 +7,8 @@ using Daedalus.Services.Analytics;
 
 namespace Daedalus.Windows.Analytics.Tabs;
 
-/// <summary>
-/// Fight Summary tab: post-fight performance breakdown.
-/// </summary>
 public static class FightSummaryTab
 {
-    // Colors for grades
     private static readonly Vector4 GradeA = new(0.3f, 0.9f, 0.3f, 1.0f);
     private static readonly Vector4 GradeB = new(0.5f, 0.8f, 0.3f, 1.0f);
     private static readonly Vector4 GradeC = new(0.9f, 0.9f, 0.3f, 1.0f);
@@ -34,39 +30,33 @@ public static class FightSummaryTab
             return;
         }
 
-        // Header with fight info
         DrawFightHeader(lastSession);
         ImGui.Separator();
 
-        // Scores Section
         if (IsSectionVisible(config, "SummaryScores") && lastSession.Score != null)
         {
             DrawScores(lastSession.Score);
             ImGui.Spacing();
         }
 
-        // Breakdown Section
         if (IsSectionVisible(config, "SummaryBreakdown") && lastSession.FinalMetrics != null)
         {
             DrawBreakdown(lastSession.FinalMetrics);
             ImGui.Spacing();
         }
 
-        // Downtime Analysis Section
         if (IsSectionVisible(config, "SummaryDowntime") && lastSession.FinalMetrics?.DowntimeAnalysis != null)
         {
             DrawDowntimeAnalysis(lastSession.FinalMetrics.DowntimeAnalysis);
             ImGui.Spacing();
         }
 
-        // Cooldown Analysis Section
         if (IsSectionVisible(config, "SummaryCooldowns"))
         {
             DrawCooldownAnalysis(tracker);
             ImGui.Spacing();
         }
 
-        // Issues Section
         if (IsSectionVisible(config, "SummaryIssues"))
         {
             DrawIssues(lastSession);
@@ -106,17 +96,14 @@ public static class FightSummaryTab
             ImGui.TableSetupColumn(Loc.T(LocalizedStrings.Analytics.Score, "Score"), ImGuiTableColumnFlags.WidthFixed, 60);
             ImGui.TableSetupColumn(Loc.T(LocalizedStrings.Analytics.Grade, "Grade"), ImGuiTableColumnFlags.WidthFixed, 40);
 
-            // GCD Uptime
             DrawScoreRow(Loc.T(LocalizedStrings.Analytics.GcdUptimeScore, "GCD Uptime"), score.GcdUptime);
 
-            // Cooldown Efficiency
             DrawScoreRow(Loc.T(LocalizedStrings.Analytics.CooldownEff, "Cooldown Eff."), score.CooldownEfficiency);
 
-            // Healing Efficiency (hidden for non-healers)
+            // Negative for non-healers.
             if (score.HealingEfficiency >= 0f)
                 DrawScoreRow(Loc.T(LocalizedStrings.Analytics.HealingEff, "Healing Eff."), score.HealingEfficiency);
 
-            // Survival
             DrawScoreRow(Loc.T(LocalizedStrings.Analytics.Survival, "Survival"), score.Survival);
 
             ImGui.TableNextRow();
@@ -127,7 +114,6 @@ public static class FightSummaryTab
             ImGui.TableNextColumn();
             ImGui.Separator();
 
-            // Overall
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Analytics.Overall, "OVERALL"));
@@ -165,7 +151,6 @@ public static class FightSummaryTab
             ImGui.TableSetupColumn(Loc.T(LocalizedStrings.Analytics.Metric, "Metric"), ImGuiTableColumnFlags.WidthFixed, 150);
             ImGui.TableSetupColumn(Loc.T(LocalizedStrings.Analytics.Value, "Value"), ImGuiTableColumnFlags.WidthStretch);
 
-            // Duration
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Analytics.Duration, "Duration:"));
@@ -174,14 +159,12 @@ public static class FightSummaryTab
             var seconds = (int)(metrics.CombatDuration % 60);
             ImGui.Text($"{minutes}:{seconds:D2}");
 
-            // GCD Uptime
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Analytics.GcdUptime, "GCD Uptime:"));
             ImGui.TableNextColumn();
             ImGui.Text($"{metrics.GcdUptime:F1}%");
 
-            // Healing stats (if applicable)
             if (metrics.TotalHealing > 0)
             {
                 ImGui.TableNextRow();
@@ -197,7 +180,6 @@ public static class FightSummaryTab
                 ImGui.Text($"{metrics.OverhealPercent:F1}%");
             }
 
-            // Deaths
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Analytics.Deaths, "Deaths:"));
@@ -205,7 +187,6 @@ public static class FightSummaryTab
             var deathColor = metrics.Deaths > 0 ? ErrorColor : NeutralColor;
             ImGui.TextColored(deathColor, metrics.Deaths.ToString());
 
-            // Near-deaths
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Analytics.NearDeaths, "Near-Deaths:"));
@@ -233,7 +214,6 @@ public static class FightSummaryTab
         ImGui.Text(Loc.TFormat(LocalizedStrings.Analytics.TotalDowntime, "Total Downtime: {0}s", $"{total:F1}"));
         ImGui.Spacing();
 
-        // Draw individual category bars
         if (breakdown.MovementSeconds > 0)
         {
             DrawDowntimeBar(
@@ -268,7 +248,6 @@ public static class FightSummaryTab
 
         ImGui.Spacing();
 
-        // Actionable feedback
         if (breakdown.UnforcedSeconds > 5f)
         {
             ImGui.TextColored(WarningColor,
@@ -291,12 +270,10 @@ public static class FightSummaryTab
         ImGui.SameLine(100);
         ImGui.Text($"{seconds:F1}s ({percent * 100f:F0}%)");
 
-        // Draw progress bar
         ImGui.PushStyleColor(ImGuiCol.PlotHistogram, color);
         ImGui.ProgressBar(percent, new Vector2(-1, 16), "");
         ImGui.PopStyleColor();
 
-        // Tooltip on hover
         if (ImGui.IsItemHovered())
         {
             ImGui.SetTooltip(tooltip);
@@ -324,12 +301,10 @@ public static class FightSummaryTab
 
     private static void DrawCooldownEntry(CooldownAnalysis cd)
     {
-        // Header: Ability name and cooldown duration
         ImGui.Text($"{cd.Name} ({cd.CooldownDuration:F0}s)");
 
         ImGui.Indent(16);
 
-        // Uses line with efficiency bar
         var efficiencyColor = GetEfficiencyColor(cd.Efficiency);
         ImGui.Text(Loc.TFormat(LocalizedStrings.Analytics.UsesFormat,
             "Uses: {0}/{1} ({2}%)",
@@ -339,14 +314,12 @@ public static class FightSummaryTab
         ImGui.SameLine();
         ImGui.TextColored(efficiencyColor, cd.Rating);
 
-        // Average drift (if any)
         if (cd.AverageDrift > 0.5f)
         {
             var driftColor = cd.AverageDrift > 5f ? WarningColor : NeutralColor;
             ImGui.TextColored(driftColor, Loc.TFormat(LocalizedStrings.Analytics.AvgDrift, "Avg Drift: {0}s", $"{cd.AverageDrift:F1}"));
         }
 
-        // Missed opportunities
         if (cd.MissedUsesCount > 0)
         {
             var totalMissedTime = 0f;
@@ -359,7 +332,6 @@ public static class FightSummaryTab
                     cd.MissedUsesCount.ToString(), $"{totalMissedTime:F0}"));
         }
 
-        // Phase breakdown (if we have detailed data)
         if (cd.Uses.Count > 0)
         {
             var phaseText = new System.Text.StringBuilder();
@@ -373,7 +345,6 @@ public static class FightSummaryTab
             }
         }
 
-        // Tip based on primary issue
         if (!string.IsNullOrEmpty(cd.Tip))
         {
             ImGui.TextColored(InfoColor, $"{Loc.T(LocalizedStrings.Analytics.Tip, "Tip:")} {cd.Tip}");
@@ -388,7 +359,6 @@ public static class FightSummaryTab
 
     private static void DrawEfficiencyBar(float efficiency, Vector4 color)
     {
-        // Draw a simple 10-segment bar
         var filled = (int)Math.Round(efficiency / 10f);
         var bar = new string('\u2593', filled) + new string('\u2591', 10 - filled);
 

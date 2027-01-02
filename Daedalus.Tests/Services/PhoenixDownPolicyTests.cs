@@ -5,7 +5,7 @@ namespace Daedalus.Tests.Services;
 
 public class PhoenixDownPolicyTests
 {
-    /// <summary>A situation that passes every gate — each test breaks exactly one thing.</summary>
+    /// <summary>A situation that passes every gate; each test breaks one thing.</summary>
     private static PhoenixDownSituation Firing() => new(
         Enabled: true,
         InCombat: true,
@@ -73,7 +73,6 @@ public class PhoenixDownPolicyTests
     [Fact]
     public void Tank_holds_while_anyone_else_lives()
     {
-        // User rule 2026-08-03: the MT never plants an 8s hardcast mid-fight.
         var (fire, reason) = PhoenixDownPolicy.Decide(Firing() with { SelfIsTank = true });
         Assert.False(fire);
         Assert.Contains("tank holds", reason);
@@ -135,7 +134,7 @@ public class PhoenixDownPolicyTests
     [Fact]
     public void No_raisable_target_never_fires()
     {
-        // All dead healers already have a raise pending (status 148) — don't waste the item.
+        // Every dead healer already has a raise pending (status 148).
         var (fire, _) = PhoenixDownPolicy.Decide(Firing() with { TargetFound = false });
         Assert.False(fire);
     }
@@ -172,9 +171,6 @@ public class PhoenixDownPolicyTests
         Assert.False(fire);
         Assert.Contains("moving", reason);
     }
-
-    // The walk to the corpse (Appalling Behavior, 2026-09-25: the only toon able to cast was out of range and
-    // nothing walked it in, so the healer lay dead for three and a half minutes).
 
     [Fact]
     public void Out_of_range_does_not_fire_but_walks()

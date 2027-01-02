@@ -6,31 +6,11 @@ using Daedalus.Services.Party;
 namespace Daedalus.Rotation.Common.RoleActionHelpers;
 
 /// <summary>
-/// Static push helpers for self-contained role actions whose gating shape is
-/// "fire when threshold X met and not on cooldown" with no rotation-specific
-/// trigger logic. Replaces the duplicated TryPushXxx methods that previously
-/// lived in each rotation's BuffModule / DamageModule / MitigationModule.
-///
-/// Apollo (WHM) Lucid Dreaming is a documented exception -- it uses a
-/// predictive MP-forecast path that stays in <c>ApolloCore</c>.
-///
-/// The helpers do not write to <c>ctx.Debug</c>; callers pass debug writes
-/// in the <c>onDispatched</c> callback because <c>IRotationContext</c> does
-/// not expose Debug at the interface level.
+/// Push helpers for role actions that fire on a threshold when off cooldown. They do not write debug
+/// state; callers do that in <c>onDispatched</c>. Thresholds are fractions, 0.0 to 1.0.
 /// </summary>
 public static class RoleActionPushers
 {
-    /// <summary>
-    /// Pushes Lucid Dreaming if MP percentage falls below the supplied threshold,
-    /// the buff is not already active, the action is off cooldown, and the player
-    /// meets level requirements.
-    /// </summary>
-    /// <param name="ctx">Rotation context.</param>
-    /// <param name="scheduler">Scheduler queue.</param>
-    /// <param name="behavior">Per-rotation AbilityBehavior carrying the toggle delegate.</param>
-    /// <param name="mpThresholdPct">Fire when MpPercent is below this value (0.0 to 1.0).</param>
-    /// <param name="priority">Scheduler priority for the push.</param>
-    /// <param name="onDispatched">Optional callback invoked when the candidate dispatches.</param>
     public static void TryPushLucidDreaming(
         IRotationContext ctx,
         RotationScheduler scheduler,
@@ -50,17 +30,6 @@ public static class RoleActionPushers
         scheduler.PushOgcd(behavior, player.GameObjectId, priority, onDispatched);
     }
 
-    /// <summary>
-    /// Pushes Second Wind if HP percentage falls below the supplied threshold,
-    /// the action is off cooldown, and the player meets level requirements.
-    /// Second Wind has no applied status, so there is no buff-active gate.
-    /// </summary>
-    /// <param name="ctx">Rotation context.</param>
-    /// <param name="scheduler">Scheduler queue.</param>
-    /// <param name="behavior">Per-rotation AbilityBehavior carrying the toggle delegate.</param>
-    /// <param name="hpThresholdPct">Fire when HpPercent &lt; this value (0.0 to 1.0).</param>
-    /// <param name="priority">Scheduler priority for the push.</param>
-    /// <param name="onDispatched">Optional callback invoked when the candidate dispatches.</param>
     public static void TryPushSecondWind(
         IRotationContext ctx,
         RotationScheduler scheduler,
@@ -79,18 +48,6 @@ public static class RoleActionPushers
         scheduler.PushOgcd(behavior, player.GameObjectId, priority, onDispatched);
     }
 
-    /// <summary>
-    /// Pushes Bloodbath if HP percentage falls below the supplied threshold,
-    /// the action is off cooldown, the buff is not already active, and the
-    /// player meets level requirements. Bloodbath applies a lifesteal buff
-    /// (status 84) for 20 seconds; the helper skips re-pushing while active.
-    /// </summary>
-    /// <param name="ctx">Rotation context.</param>
-    /// <param name="scheduler">Scheduler queue.</param>
-    /// <param name="behavior">Per-rotation AbilityBehavior carrying the toggle delegate.</param>
-    /// <param name="hpThresholdPct">Fire when HpPercent &lt; this value (0.0 to 1.0).</param>
-    /// <param name="priority">Scheduler priority for the push.</param>
-    /// <param name="onDispatched">Optional callback invoked when the candidate dispatches.</param>
     public static void TryPushBloodbath(
         IRotationContext ctx,
         RotationScheduler scheduler,
@@ -111,21 +68,9 @@ public static class RoleActionPushers
     }
 
     /// <summary>
-    /// Pushes Rampart subject to: level requirement, buff-active skip, cooldown
-    /// readiness, and a 20-second mit-coordination overlap check via
-    /// <see cref="IPartyCoordinationService.WasActionUsedByOther"/>. On dispatch,
-    /// broadcasts the action via <see cref="IPartyCoordinationService.OnCooldownUsed"/>
-    /// for 90 seconds (the Rampart recast).
-    ///
-    /// Caller is responsible for HP threshold and tank-specific skip conditions
-    /// (<c>TankCooldownService.ShouldUseMitigation</c>, invuln-active skips,
-    /// <c>UseRampartOnCooldown</c> setting). Those vary per tank.
+    /// Skips when another instance used Rampart in the last 20s, and broadcasts its 90s recast on dispatch.
+    /// The caller owns the HP threshold and tank-specific skips.
     /// </summary>
-    /// <param name="ctx">Tank rotation context (provides PartyCoordinationService).</param>
-    /// <param name="scheduler">Scheduler queue.</param>
-    /// <param name="behavior">Per-rotation AbilityBehavior carrying the toggle delegate.</param>
-    /// <param name="priority">Scheduler priority for the push.</param>
-    /// <param name="onDispatched">Optional callback invoked when the candidate dispatches.</param>
     public static void TryPushRampart(
         ITankRotationContext ctx,
         RotationScheduler scheduler,

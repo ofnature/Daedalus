@@ -21,10 +21,6 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation.AresCore.Context;
 
-/// <summary>
-/// Warrior-specific context implementation.
-/// Provides all state needed for Ares rotation modules.
-/// </summary>
 public sealed class AresContext : IAresContext
 {
     #region IRotationContext Implementation
@@ -54,7 +50,7 @@ public sealed class AresContext : IAresContext
     public IPluginLog? Log { get; }
 
     public (float avgHpPercent, float lowestHpPercent, int injuredCount) PartyHealthMetrics { get; }
-    public bool HasSwiftcast => false; // Tanks don't use Swiftcast
+    public bool HasSwiftcast => false;
 
     #endregion
 
@@ -170,16 +166,13 @@ public sealed class AresContext : IAresContext
         LastComboAction = lastComboAction;
         ComboTimeRemaining = comboTimeRemaining;
 
-        // Calculate party health metrics
         PartyHealthMetrics = CalculatePartyHealth(player);
 
-        // Get current target using game API range check for accuracy
         CurrentTarget = targetingService.FindEnemyForAction(
             configuration.Targeting.EnemyStrategy,
             WARActions.HeavySwing.ActionId,
             player);
 
-        // Check main tank status
         IsMainTank = TankRoleHelper.ResolveIsMainTank(
             configuration.Tank.IsMainTankOverride,
             CurrentTarget,
@@ -187,11 +180,9 @@ public sealed class AresContext : IAresContext
             partyHelper.FindCoTank(player) != null,
             enmityService);
 
-        // Tank stance
         HasDefiance = statusHelper.HasDefiance(player);
         HasTankStance = HasDefiance;
 
-        // Damage buff checks
         HasSurgingTempest = statusHelper.HasSurgingTempest(player);
         SurgingTempestRemaining = statusHelper.GetSurgingTempestRemaining(player);
         HasInnerRelease = statusHelper.HasInnerRelease(player);
@@ -211,13 +202,11 @@ public sealed class AresContext : IAresContext
         PrimalRuinationReady = level >= WARActions.PrimalRuination.MinLevel &&
                                WARActions.IsPrimalRuinationReady(actionService);
 
-        // Defensive checks
         HasActiveMitigation = statusHelper.HasActiveMitigation(player);
         HasHolmgang = statusHelper.HasHolmgang(player);
         HasVengeance = statusHelper.HasVengeance(player);
         HasBloodwhetting = statusHelper.HasBloodwhetting(player);
 
-        // Update debug state
         UpdateDebugState();
     }
 

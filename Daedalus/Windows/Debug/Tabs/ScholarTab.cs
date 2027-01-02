@@ -7,9 +7,7 @@ using Daedalus.Windows.Debug;
 
 namespace Daedalus.Windows.Debug.Tabs;
 
-/// <summary>
-/// Scholar tab: Athena-specific debug info including Aetherflow, Fairy, Shields.
-/// </summary>
+/// <summary>Scholar debug tab.</summary>
 public static class ScholarTab
 {
     public static void Draw(AthenaDebugState? athenaState, Configuration config)
@@ -21,19 +19,15 @@ public static class ScholarTab
             return;
         }
 
-        // Resources Section
         DrawResourcesSection(athenaState);
         ImGui.Spacing();
 
-        // Fairy Section
         DrawFairySection(athenaState);
         ImGui.Spacing();
 
-        // Healing Section
         DrawHealingSection(athenaState);
         ImGui.Spacing();
 
-        // DPS Section
         DrawDpsSection(athenaState);
     }
 
@@ -41,24 +35,22 @@ public static class ScholarTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Resources, "Resources"), "SchResourcesTable", () =>
         {
-            // Aetherflow Stacks
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Aetherflow, "Aetherflow:"));
             ImGui.TableNextColumn();
             var stackColor = state.AetherflowStacks switch
             {
-                0 => new Vector4(1f, 0.5f, 0.5f, 1f),  // Red - empty
-                1 => new Vector4(1f, 1f, 0.5f, 1f),    // Yellow - low
-                2 => new Vector4(0.7f, 1f, 0.7f, 1f),  // Light green
-                3 => new Vector4(0.5f, 1f, 0.5f, 1f),  // Green - full
+                0 => new Vector4(1f, 0.5f, 0.5f, 1f),
+                1 => new Vector4(1f, 1f, 0.5f, 1f),
+                2 => new Vector4(0.7f, 1f, 0.7f, 1f),
+                3 => new Vector4(0.5f, 1f, 0.5f, 1f),
                 _ => new Vector4(1f, 1f, 1f, 1f)
             };
             ImGui.TextColored(stackColor, $"{state.AetherflowStacks}/3");
             ImGui.SameLine();
             ImGui.TextDisabled($"({state.AetherflowState})");
 
-            // Fairy Gauge
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.FairyGauge, "Fairy Gauge:"));
@@ -66,7 +58,6 @@ public static class ScholarTab
             var gaugePercent = state.FairyGauge / 100f;
             ImGui.ProgressBar(gaugePercent, new Vector2(-1, 0), $"{state.FairyGauge}/100");
 
-            // Player HP
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.PlayerHpLabel, "Player HP:"));
@@ -76,7 +67,6 @@ public static class ScholarTab
                 : new Vector4(0.5f, 1f, 0.5f, 1f);
             ImGui.TextColored(hpColor, $"{state.PlayerHpPercent:P0}");
 
-            // Party Info
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.PartyLabel, "Party:"));
@@ -89,36 +79,32 @@ public static class ScholarTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Fairy, "Fairy"), "SchFairyTable", () =>
         {
-            // Fairy State
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.FairyState, "Fairy State:"));
             ImGui.TableNextColumn();
             var fairyColor = state.FairyState switch
             {
-                "Eos" => new Vector4(0.5f, 1f, 0.5f, 1f),        // Green - active
-                "Seraph" => new Vector4(1f, 0.8f, 0.5f, 1f),     // Orange - transformed
-                "Seraphism" => new Vector4(1f, 0.6f, 0.8f, 1f),  // Pink - lv100 mode
-                "Dissipated" => new Vector4(0.7f, 0.7f, 0.7f, 1f), // Gray - dismissed
-                _ => new Vector4(1f, 0.5f, 0.5f, 1f)             // Red - none
+                "Eos" => new Vector4(0.5f, 1f, 0.5f, 1f),
+                "Seraph" => new Vector4(1f, 0.8f, 0.5f, 1f),
+                "Seraphism" => new Vector4(1f, 0.6f, 0.8f, 1f),
+                "Dissipated" => new Vector4(0.7f, 0.7f, 0.7f, 1f),
+                _ => new Vector4(1f, 0.5f, 0.5f, 1f)
             };
             ImGui.TextColored(fairyColor, state.FairyState);
 
-            // Fey Union State
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.FeyUnion, "Fey Union:"));
             ImGui.TableNextColumn();
             ImGui.Text(state.FeyUnionState);
 
-            // Seraph State
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Seraph, "Seraph:"));
             ImGui.TableNextColumn();
             ImGui.Text(state.SeraphState);
 
-            // Dissipation State
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Dissipation, "Dissipation:"));
@@ -131,77 +117,66 @@ public static class ScholarTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Healing, "Healing"), "SchHealingTable", () =>
         {
-            // Single Target Healing
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.SingleHealLabel, "Single Heal:"));
             ImGui.TableNextColumn();
             ImGui.Text(state.SingleHealState);
 
-            // AoE Healing
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.AoEHealLabel, "AoE Heal:"));
             ImGui.TableNextColumn();
             ImGui.Text(Loc.TFormat(LocalizedStrings.Debug.InjuredFormat, "{0} ({1} injured)", state.AoEHealState, state.AoEInjuredCount));
 
-            // Lustrate
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Lustrate, "Lustrate:"));
             ImGui.TableNextColumn();
             ImGui.Text(state.LustrateState);
 
-            // Indomitability
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Indomitability, "Indomitability:"));
             ImGui.TableNextColumn();
             ImGui.Text(state.IndomitabilityState);
 
-            // Excogitation
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Excogitation, "Excogitation:"));
             ImGui.TableNextColumn();
             ImGui.Text(state.ExcogitationState);
 
-            // Sacred Soil
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.SacredSoil, "Sacred Soil:"));
             ImGui.TableNextColumn();
             ImGui.Text(state.SacredSoilState);
 
-            // Shields
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Shields, "Shields:"));
             ImGui.TableNextColumn();
             ImGui.Text(state.ShieldState);
 
-            // Emergency Tactics
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.EmergencyTactics, "Emergency Tactics:"));
             ImGui.TableNextColumn();
             ImGui.Text(state.EmergencyTacticsState);
 
-            // Deployment
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Deployment, "Deployment:"));
             ImGui.TableNextColumn();
             ImGui.Text(state.DeploymentState);
 
-            // Recitation
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Recitation, "Recitation:"));
             ImGui.TableNextColumn();
             ImGui.Text(state.RecitationState);
 
-            // Last Heal
             if (state.LastHealAmount > 0)
             {
                 ImGui.TableNextRow();
@@ -221,7 +196,6 @@ public static class ScholarTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.DpsSection, "DPS"), "SchDpsTable", () =>
         {
-            // Planned Action
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.PlannedActionLabel, "Planned Action:"));
@@ -229,42 +203,36 @@ public static class ScholarTab
             var actionColor = state.PlannedAction != "None" ? new Vector4(0.5f, 1f, 0.5f, 1f) : new Vector4(0.7f, 0.7f, 0.7f, 1f);
             ImGui.TextColored(actionColor, state.PlannedAction);
 
-            // DPS State
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.DpsStateLabel, "DPS State:"));
             ImGui.TableNextColumn();
             ImGui.Text(state.DpsState);
 
-            // DoT State
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.DoT, "DoT:"));
             ImGui.TableNextColumn();
             ImGui.Text(state.DotState);
 
-            // AoE DPS
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.AoEDpsLabel, "AoE DPS:"));
             ImGui.TableNextColumn();
             ImGui.Text(Loc.TFormat(LocalizedStrings.Debug.EnemiesFormat, "{0} ({1} enemies)", state.AoEDpsState, state.AoEDpsEnemyCount));
 
-            // Chain Stratagem
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.ChainStratagem, "Chain Stratagem:"));
             ImGui.TableNextColumn();
             ImGui.Text(state.ChainStratagemState);
 
-            // Energy Drain
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.EnergyDrain, "Energy Drain:"));
             ImGui.TableNextColumn();
             ImGui.Text(state.EnergyDrainState);
 
-            // Lucid Dreaming
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.LucidDreaming, "Lucid Dreaming:"));
@@ -272,7 +240,6 @@ public static class ScholarTab
             ImGui.Text(state.LucidState);
         }, 140f);
 
-        // Raise/Esuna at bottom
         ImGui.Spacing();
         if (state.RaiseState != "Idle" || state.RaiseTarget != "None")
         {

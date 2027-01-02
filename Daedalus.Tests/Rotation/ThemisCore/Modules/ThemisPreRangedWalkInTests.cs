@@ -11,13 +11,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.ThemisCore.Modules;
 
-/// <summary>
-/// Pre-Lv15 Gladiator gathering (field request 2026-07-05): below Shield Lob a GLD facing a mob
-/// outside melee has NO tool — no ranged GCD, no gap closer (Intervene is 66), and tanks had no
-/// walk-in movement. The out-of-melee branch must not queue an uncastable Shield Lob, must name
-/// the walk-in state in Why Stuck (the base rotation's pre-ranged walk-in owns the movement),
-/// and at 15+ the ranged path must be unchanged.
-/// </summary>
+/// <summary>Below Lv15 a Gladiator has no ranged GCD and no gap closer, so the base rotation walks in.</summary>
 public sealed class ThemisPreRangedWalkInTests
 {
     private readonly DamageModule _module = new();
@@ -90,8 +84,6 @@ public sealed class ThemisPreRangedWalkInTests
     [Fact]
     public void Gladiator_At15_OutOfMelee_StillQueuesShieldLob()
     {
-        // Guard the existing behavior: once Shield Lob unlocks, ranged gathering resumes and the
-        // walk-in state text must not appear.
         var enemy = CreateMockEnemy();
         var targeting = BuildOutOfMeleeTargeting(enemy.Object);
         var actionService = MockBuilders.CreateMockActionService();
@@ -111,8 +103,7 @@ public sealed class ThemisPreRangedWalkInTests
     [Fact]
     public void Gladiator_At15_ButShieldLobNotLearned_StillNamesWalkInState()
     {
-        // The gate is level+learned (ActionAvailability.MeetsLevelAndLearned), not a raw level
-        // compare — if the game says the skill isn't usable, the walk-in owns the gap even at 15+.
+        // The gate is level and learned (ActionAvailability.MeetsLevelAndLearned).
         var enemy = CreateMockEnemy();
         var targeting = BuildOutOfMeleeTargeting(enemy.Object);
         var actionService = MockBuilders.CreateMockActionService();
@@ -132,7 +123,6 @@ public sealed class ThemisPreRangedWalkInTests
     [Fact]
     public void WalkToTargetWithoutRangedTool_DefaultsOn()
     {
-        // The walk-in is the only recovery a sub-15 tank has — it must be on out of the box.
         Assert.True(new Configuration().Tank.WalkToTargetWithoutRangedTool);
     }
 }

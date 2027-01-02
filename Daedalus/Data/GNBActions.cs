@@ -3,11 +3,7 @@ using Daedalus.Services.Action;
 
 namespace Daedalus.Data;
 
-/// <summary>
-/// Gunbreaker (GNB) action definitions.
-/// Action IDs and data sourced from FFXIV game data.
-/// Named after Hephaestus, the Greek god of forge and weapons.
-/// </summary>
+/// <summary>Gunbreaker (GNB) action definitions.</summary>
 public static class GNBActions
 {
     #region Combo Actions (GCD)
@@ -455,8 +451,8 @@ public static class GNBActions
     };
 
     /// <summary>
-    /// Trajectory - Gap closer, replaces Rough Divide in Dawntrail (Lv.56)
-    /// 2 charges, 20y range. Action ID 36934.
+    /// Trajectory - Gap closer that replaced Rough Divide (16154) (Lv.56)
+    /// 2 charges, 20y range.
     /// </summary>
     public static readonly ActionDefinition Trajectory = new()
     {
@@ -471,7 +467,6 @@ public static class GNBActions
         Range = 20f,
         MpCost = 0,
         DamagePotency = 150
-        // 2 charges. Replaces Rough Divide (16154) from Dawntrail onwards.
     };
 
     /// <summary>
@@ -588,7 +583,7 @@ public static class GNBActions
         TargetType = ActionTargetType.Self,
         EffectTypes = ActionEffectType.Buff,
         CastTime = 0f,
-        RecastTime = 60f, // 7.4: reduced from 120s to 60s (Recast100ms=600, verified via XIVAPI)
+        RecastTime = 60f,
         MpCost = 0
         // Grants 3 Cartridges and Ready to Reign at Lv.100
     };
@@ -794,7 +789,7 @@ public static class GNBActions
         public const uint ReadyToTear = 1843;
         public const uint ReadyToGouge = 1844;
         public const uint ReadyToBlast = 2686;
-        public const uint ReadyToBrand = 3839; // From Fated Circle at Lv.96+ (game calls this "Ready to Raze")
+        public const uint ReadyToBrand = 3839; // "Ready to Raze" in game; from Fated Circle at Lv.96+
         public const uint ReadyToReign = 3840; // From Bloodfest at Lv.100
 
         // Combo/skill-applied
@@ -828,27 +823,15 @@ public static class GNBActions
 
     #region Lookup Helpers
 
-    /// <summary>
-    /// Gets the best Danger Zone/Blasting Zone action for the player's level.
-    /// </summary>
     public static ActionDefinition GetBlastingZoneAction(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, BlastingZone, DangerZone);
 
-    /// <summary>
-    /// Gets the best Nebula action for the player's level.
-    /// </summary>
     public static ActionDefinition GetNebulaAction(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, GreatNebula, Nebula);
 
-    /// <summary>
-    /// Gets the best Heart defensive for the player's level.
-    /// </summary>
     public static ActionDefinition GetHeartAction(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, HeartOfCorundum, HeartOfStone);
 
-    /// <summary>
-    /// Returns true if the given action ID is part of the Gnashing Fang combo.
-    /// </summary>
     public static bool IsGnashingFangCombo(uint actionId)
     {
         return actionId == GnashingFang.ActionId ||
@@ -876,9 +859,6 @@ public static class GNBActions
         DamagePotency = 200
     };
 
-    /// <summary>
-    /// Returns true if the given action ID is a Continuation action.
-    /// </summary>
     public static bool IsContinuationAction(uint actionId)
     {
         return actionId == JugularRip.ActionId ||
@@ -888,29 +868,15 @@ public static class GNBActions
                actionId == FatedBrand.ActionId;
     }
 
-    /// <summary>
-    /// Maximum cartridge capacity.
-    /// </summary>
     public const int MaxCartridges = 3;
 
-    /// <summary>
-    /// Cartridge cost for Gnashing Fang.
-    /// </summary>
     public const int GnashingFangCost = 1;
 
-    /// <summary>
-    /// Cartridge cost for Burst Strike / Fated Circle.
-    /// </summary>
+    /// <summary>Cartridge cost of Burst Strike and Fated Circle.</summary>
     public const int BurstStrikeCost = 1;
 
-    /// <summary>
-    /// Cartridge cost for Double Down.
-    /// </summary>
     public const int DoubleDownCost = 2;
 
-    /// <summary>
-    /// Cartridges granted by Bloodfest.
-    /// </summary>
     public const int BloodfestCartridges = 3;
 
     #endregion

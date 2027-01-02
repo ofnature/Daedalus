@@ -21,10 +21,6 @@ public class DamageModuleCollectCandidatesTests
 {
     private readonly DamageModule _module = new();
 
-    // -----------------------------------------------------------------------
-    // 1. Gnashing Fang combo: both SavageClaw and WickedTalon always pushed
-    //    at priority 1 so the scheduler's ComboStep gate can pick the right one.
-    // -----------------------------------------------------------------------
     [Fact]
     public void CollectCandidates_GnashingFangCombo_BothCandidatesPushed_AtPriority1()
     {
@@ -35,21 +31,17 @@ public class DamageModuleCollectCandidatesTests
         actionService.Setup(x => x.IsActionReady(It.IsAny<uint>())).Returns(true);
 
         var scheduler = SchedulerFactory.CreateForTest(actionService: actionService);
-        // level 60 = GnashingFang is available; cartridges > 0 triggers StartGnashingFang
         var context = CreateContext(targeting: targeting, actionService: actionService,
             cartridges: 1, level: 60);
 
         _module.CollectCandidates(context, scheduler, isMoving: false);
 
         var gcd = scheduler.InspectGcdQueue();
-        // Both continuations pushed; scheduler's ComboStep gate picks the active one
+        // Both are pushed; the scheduler's ComboStep gate picks the active one.
         Assert.Contains(gcd, c => c.Behavior == GnbAbilities.SavageClaw && c.Priority == 1);
         Assert.Contains(gcd, c => c.Behavior == GnbAbilities.WickedTalon && c.Priority == 1);
     }
 
-    // -----------------------------------------------------------------------
-    // 2. Gnashing Fang chain starter: GnashingFang pushed at priority 5
-    // -----------------------------------------------------------------------
     [Fact]
     public void CollectCandidates_GnashingFangStart_PushedAtPriority5_WhenCartridgesAvailable()
     {
@@ -70,9 +62,6 @@ public class DamageModuleCollectCandidatesTests
         Assert.Contains(gcd, c => c.Behavior == GnbAbilities.GnashingFang && c.Priority == 5);
     }
 
-    // -----------------------------------------------------------------------
-    // 3. Reign chain: NobleBlood and LionHeart both pushed at priority 2
-    // -----------------------------------------------------------------------
     [Fact]
     public void CollectCandidates_ReignChain_BothCandidatesPushed_AtPriority2()
     {
@@ -89,15 +78,11 @@ public class DamageModuleCollectCandidatesTests
         _module.CollectCandidates(context, scheduler, isMoving: false);
 
         var gcd = scheduler.InspectGcdQueue();
-        // All three Reign candidates pushed; scheduler's ComboStep/ProcBuff gates select
         Assert.Contains(gcd, c => c.Behavior == GnbAbilities.ReignOfBeasts && c.Priority == 2);
         Assert.Contains(gcd, c => c.Behavior == GnbAbilities.NobleBlood    && c.Priority == 2);
         Assert.Contains(gcd, c => c.Behavior == GnbAbilities.LionHeart     && c.Priority == 2);
     }
 
-    // -----------------------------------------------------------------------
-    // 4. Continuations: all 5 pushed when config allows; scheduler gates prune
-    // -----------------------------------------------------------------------
     [Fact]
     public void CollectCandidates_Continuations_AllFivePushed_AtPriority1()
     {
@@ -117,7 +102,6 @@ public class DamageModuleCollectCandidatesTests
         _module.CollectCandidates(context, scheduler, isMoving: false);
 
         var ogcd = scheduler.InspectOgcdQueue();
-        // All 5 continuation behaviors must be present at priority 1
         Assert.Contains(ogcd, c => c.Behavior == GnbAbilities.JugularRip   && c.Priority == 1);
         Assert.Contains(ogcd, c => c.Behavior == GnbAbilities.AbdomenTear  && c.Priority == 1);
         Assert.Contains(ogcd, c => c.Behavior == GnbAbilities.EyeGouge     && c.Priority == 1);
@@ -151,10 +135,7 @@ public class DamageModuleCollectCandidatesTests
         Assert.DoesNotContain(ogcd, c => c.Behavior == GnbAbilities.FatedBrand);
     }
 
-    // -----------------------------------------------------------------------
-    // 5. Cartridge overcap: BurstStrike pushed at priority 6 before SolidBarrel
-    //    when cartridges == 2 and comboStep == 2 (aboutToOvercap)
-    // -----------------------------------------------------------------------
+    // 2 cartridges on combo step 2: Solid Barrel would overcap.
     [Fact]
     public void CollectCandidates_CartridgeOvercap_BurstStrikePushedBeforeSolidBarrel()
     {
@@ -172,21 +153,15 @@ public class DamageModuleCollectCandidatesTests
 
         var gcd = scheduler.InspectGcdQueue();
 
-        // BurstStrike pushed at priority 6 (overcap prevention via TryPushCartridgeSpender)
         Assert.Contains(gcd, c => c.Behavior == GnbAbilities.BurstStrike && c.Priority == 6);
 
-        // SolidBarrel pushed at priority 7 (basic combo)
         Assert.Contains(gcd, c => c.Behavior == GnbAbilities.SolidBarrel && c.Priority == 7);
 
-        // BurstStrike must be before SolidBarrel in priority (lower int wins)
         var bs = gcd.First(c => c.Behavior == GnbAbilities.BurstStrike);
         var sb = gcd.First(c => c.Behavior == GnbAbilities.SolidBarrel);
         Assert.True(bs.Priority < sb.Priority, "BurstStrike should have higher priority (lower int) than SolidBarrel");
     }
 
-    // -----------------------------------------------------------------------
-    // 6. AoE transition: FatedCircle pushed instead of BurstStrike at threshold
-    // -----------------------------------------------------------------------
     [Fact]
     public void CollectCandidates_AoE_FatedCirclePushed_AtEnemyThreshold()
     {
@@ -235,16 +210,12 @@ public class DamageModuleCollectCandidatesTests
         Assert.DoesNotContain(gcd, c => c.Behavior == GnbAbilities.FatedCircle && c.Priority == 6);
     }
 
-    // -----------------------------------------------------------------------
-    // 7. Out-of-melee: Trajectory + LightningShot pushed, full rotation not
-    // -----------------------------------------------------------------------
     [Fact]
     public void CollectCandidates_OutOfMelee_PushesTrajectoryAndLightningShot()
     {
         var enemy = CreateMockEnemy(12345UL);
         var targeting = MockBuilders.CreateMockTargetingService();
 
-        // No melee target; engage target found via wide search
         targeting.Setup(x => x.FindEnemyForAction(
                 It.IsAny<EnemyTargetingStrategy>(), It.IsAny<uint>(), It.IsAny<IPlayerCharacter>()))
             .Returns((IBattleNpc?)null);
@@ -273,13 +244,10 @@ public class DamageModuleCollectCandidatesTests
         var ogcd = scheduler.InspectOgcdQueue();
         var gcd = scheduler.InspectGcdQueue();
 
-        // User rule (2026-07-01): gap closers are NOT travel tools — out of melee with aggro
-        // intact means ranged GCD only (dashing mid-W2W fights AutoDuty's pathing). Trajectory
-        // fires only to snap back a mob that peeled to someone else.
+        // Gap closers are not travel tools: with aggro intact, out of melee means ranged GCD only.
         Assert.DoesNotContain(ogcd, c => c.Behavior == GnbAbilities.Trajectory);
         Assert.Contains(gcd, c => c.Behavior == GnbAbilities.LightningShot);
 
-        // Melee rotation abilities must NOT be pushed (we returned early)
         Assert.DoesNotContain(gcd, c => c.Behavior == GnbAbilities.KeenEdge);
         Assert.DoesNotContain(gcd, c => c.Behavior == GnbAbilities.GnashingFang);
     }
@@ -287,8 +255,6 @@ public class DamageModuleCollectCandidatesTests
     [Fact]
     public void CollectCandidates_AggroSnapBack_TrajectoryNotPushed_WhenGapCloseBlocked()
     {
-        // The snap-back dash (mob peeled to someone else, suppression off) still respects the
-        // gap-closer safety service (spread markers etc.).
         var enemy = CreateMockEnemy(12345UL);
         var targeting = MockBuilders.CreateMockTargetingService();
 
@@ -327,9 +293,6 @@ public class DamageModuleCollectCandidatesTests
         Assert.Equal("Trajectory blocked: Spread marker", context.Debug.DamageState);
     }
 
-    // -----------------------------------------------------------------------
-    // Early-exit guards
-    // -----------------------------------------------------------------------
     [Fact]
     public void CollectCandidates_NotInCombat_PushesNothing()
     {
@@ -382,10 +345,6 @@ public class DamageModuleCollectCandidatesTests
         Assert.Empty(scheduler.InspectGcdQueue());
         Assert.Equal("No target", context.Debug.DamageState);
     }
-
-    // -----------------------------------------------------------------------
-    // Helpers
-    // -----------------------------------------------------------------------
 
     private static Mock<IBattleNpc> CreateMockEnemy(ulong objectId = 99999UL)
     {
@@ -449,7 +408,6 @@ public class DamageModuleCollectCandidatesTests
         mock.Setup(x => x.TargetingService).Returns(targeting.Object);
         mock.Setup(x => x.TrainingService).Returns((ITrainingService?)null);
 
-        // GNB gauge/combo state
         mock.Setup(x => x.Cartridges).Returns(cartridges);
         mock.Setup(x => x.HasMaxCartridges).Returns(hasMaxCartridges || cartridges >= 3);
         mock.Setup(x => x.CanUseGnashingFang).Returns(cartridges >= 1);

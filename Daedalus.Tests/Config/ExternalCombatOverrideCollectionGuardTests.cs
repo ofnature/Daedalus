@@ -7,15 +7,10 @@ using Xunit;
 namespace Daedalus.Tests.Config;
 
 /// <summary>
-/// <see cref="Configuration.ExternalCombatOverride"/> lives in a process-wide static, and xUnit runs test
-/// classes in parallel. Every class that writes it must sit in the "ExternalCombatOverrideState"
-/// collection, or a test that sets the override and then reads it can see a write from another class.
-/// <para>
-/// Writes need not look like an assignment. <c>ConfigurationCopier</c> copies every public property,
-/// this one included, so each copy reads the static and writes it back; <c>DutyConfigurationService</c>
-/// copies when built and on every Refresh. A copy that read <c>false</c> just before a melee engage test
-/// set <c>true</c>, and wrote it just after, made the Reaper module see no override and queue nothing.
-/// </para>
+/// <see cref="Configuration.ExternalCombatOverride"/> lives in a process-wide static and xUnit runs classes in
+/// parallel, so every class that writes it must be in the "ExternalCombatOverrideState" collection.
+/// <c>ConfigurationCopier</c> writes it back on every copy, and <c>DutyConfigurationService</c> copies when built
+/// and on every Refresh.
 /// </summary>
 public sealed class ExternalCombatOverrideCollectionGuardTests
 {

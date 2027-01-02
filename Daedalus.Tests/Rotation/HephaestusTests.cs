@@ -9,10 +9,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation;
 
-/// <summary>
-/// Integration tests for Hephaestus (Gunbreaker) rotation orchestrator.
-/// Tests module priority ordering, debug state management, and execution flow.
-/// </summary>
 public class HephaestusTests
 {
     #region Module Priority Tests

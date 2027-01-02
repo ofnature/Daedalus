@@ -6,9 +6,6 @@ using Daedalus.Services.Action;
 
 namespace Daedalus.Services.Debug;
 
-/// <summary>
-/// Spell category for grouping in role debug tabs.
-/// </summary>
 public enum SpellCategory
 {
     GcdHealSingle,
@@ -32,9 +29,6 @@ public enum SpellCategory
     RoleAction,
 }
 
-/// <summary>
-/// Real-time status of a single spell.
-/// </summary>
 public sealed class SpellStatusEntry
 {
     public uint ActionId { get; init; }
@@ -50,9 +44,6 @@ public sealed class SpellStatusEntry
     public string? NotReadyReason { get; set; }
 }
 
-/// <summary>
-/// Complete spell status snapshot for debug display.
-/// </summary>
 public sealed class SpellStatusSnapshot
 {
     public byte PlayerLevel { get; init; }
@@ -61,9 +52,6 @@ public sealed class SpellStatusSnapshot
     public List<SpellStatusEntry> Spells { get; init; } = new();
 }
 
-/// <summary>
-/// Real-time spell readiness for role debug tabs (Healing/Damage/Mitigation).
-/// </summary>
 public sealed class SpellStatusService
 {
     private readonly ActionService _actionService;

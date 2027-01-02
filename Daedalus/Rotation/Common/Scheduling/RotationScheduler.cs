@@ -11,11 +11,7 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation.Common.Scheduling;
 
-/// <summary>
-/// Per-rotation, per-frame priority scheduler. Modules push candidates into
-/// the GCD and oGCD queues during <c>CollectCandidates</c>; the scheduler
-/// dispatches the best-fit candidate per queue in priority order.
-/// </summary>
+/// <summary>Per-frame priority scheduler: modules push candidates, the first one that passes every gate in each queue is dispatched.</summary>
 public sealed class RotationScheduler
 {
     private readonly IActionService _actionService;
@@ -28,11 +24,7 @@ public sealed class RotationScheduler
     private readonly List<AbilityCandidate> _ogcdQueue = new(capacity: 32);
     private readonly List<string> _lastFailReasons = new(capacity: 16);
 
-    /// <summary>
-    /// Optional, healers only: lets a CanTargetDead submit momentarily hard-target its corpse so
-    /// the client's auto-face works — proven necessary on the phantom raise, where rotation
-    /// writes alone lost the race to the job's own auto-face every frame.
-    /// </summary>
+    /// <summary>Healers only: lets a CanTargetDead submit hard-target the corpse briefly, since the client's auto-face follows only the hard target.</summary>
     public Daedalus.Services.Targeting.ITargetingService? TargetingService { get; set; }
     private int _insertionCounter;
 
@@ -61,8 +53,7 @@ public sealed class RotationScheduler
     public void PushGcd(AbilityBehavior behavior, ulong targetId, int priority,
                         Action<IRotationContext>? onDispatched = null)
     {
-        // Duplicate GCD guard: during one scheduler cycle, keep only one
-        // candidate per action id to avoid queue flooding (e.g. repeated V3 pushes).
+        // One GCD candidate per action id per cycle.
         foreach (var existing in _gcdQueue)
         {
             if (existing.Behavior.Action.ActionId == behavior.Action.ActionId)
@@ -90,11 +81,6 @@ public sealed class RotationScheduler
             OnDispatched = onDispatched,
         });
 
-    /// <summary>
-    /// Push a ground-targeted oGCD candidate. Dispatch routes through
-    /// <c>ExecuteGroundTargetedOgcd(action, position)</c>. Used for healer
-    /// abilities like Asylum, Liturgy of the Bell, and Earthly Star.
-    /// </summary>
     public void PushGroundTargetedOgcd(AbilityBehavior behavior, Vector3 position, int priority,
                                        Action<IRotationContext>? onDispatched = null)
         => _ogcdQueue.Add(new AbilityCandidate
@@ -113,17 +99,12 @@ public sealed class RotationScheduler
     public SchedulerDispatchResult DispatchOgcd(IRotationContext ctx)
         => Dispatch(_ogcdQueue, ctx, isOgcd: true, maxPriority: null);
 
-    /// <summary>
-    /// Dispatches the highest-priority oGCD candidate at or below <paramref name="maxPriority"/>.
-    /// Used for pre-pull Kardia (priority 0) while out of combat.
-    /// </summary>
+    /// <summary>Only candidates with priority at or below <paramref name="maxPriority"/> are considered.</summary>
     public SchedulerDispatchResult DispatchOgcd(IRotationContext ctx, int maxPriority)
         => Dispatch(_ogcdQueue, ctx, isOgcd: true, maxPriority: maxPriority);
 
-    /// <summary>Test-only inspection of the GCD queue contents.</summary>
     internal IReadOnlyList<AbilityCandidate> InspectGcdQueue() => _gcdQueue;
 
-    /// <summary>Test-only inspection of the oGCD queue contents.</summary>
     internal IReadOnlyList<AbilityCandidate> InspectOgcdQueue() => _ogcdQueue;
 
     private SchedulerDispatchResult Dispatch(List<AbilityCandidate> queue, IRotationContext ctx, bool isOgcd, int? maxPriority)
@@ -144,35 +125,31 @@ public sealed class RotationScheduler
                 continue;
             var effective = ResolveLevelReplacement(candidate.Behavior, ctx.Player.Level);
 
-            // Gate: level
             if (ctx.Player.Level < effective.MinLevel)
             {
                 RecordFail(candidate, $"Level<{effective.MinLevel}");
                 continue;
             }
 
-            // Gate: job quest / unlock (status 565)
+            // Job quest unlock (status 565).
             if (!_actionService.IsActionLearned(effective.ActionId))
             {
                 RecordFail(candidate, "NotLearned");
                 continue;
             }
 
-            // Gate: toggle
             if (candidate.Behavior.Toggle is { } toggle && !toggle(_configuration))
             {
                 RecordFail(candidate, "Toggle");
                 continue;
             }
 
-            // Gate: proc buff
             if (candidate.Behavior.ProcBuff is { } procId && !_actionService.PlayerHasStatus(procId))
             {
                 RecordFail(candidate, $"ProcBuff {procId}");
                 continue;
             }
 
-            // Gate: combo step (typed gauge predicate)
             if (candidate.Behavior.ComboStep is { } comboStep)
             {
                 bool stepOk;
@@ -190,9 +167,7 @@ public sealed class RotationScheduler
                 }
             }
 
-            // Gate: full-gauge spender repeat (see AbilityBehavior.BlockImmediateRepeat). The
-            // repeat-GCD guard's queue-window exemption can't catch this — Iaijutsu sits on the
-            // global recast, exactly the class the exemption exists for (Glare→Glare chains).
+            // The repeat-GCD guard exempts global-recast repeats in the queue window, so it cannot catch this.
             if (!isOgcd && candidate.Behavior.BlockImmediateRepeat
                 && _actionService.WasLastGcd(effective.ActionId))
             {
@@ -200,7 +175,6 @@ public sealed class RotationScheduler
                 continue;
             }
 
-            // Gate: adjusted action probe
             if (candidate.Behavior.AdjustedActionProbe is { } probeId)
             {
                 var adjusted = _actionService.GetAdjustedActionId(probeId);
@@ -211,7 +185,7 @@ public sealed class RotationScheduler
                 }
             }
 
-            // Gate: target. Skipped when TargetId == 0 (self-targeted, ground-targeted, or intentional).
+            // TargetId 0 means self or ground targeted: no target checks.
             Vector3? targetPosition = null;
             if (candidate.TargetId != 0 && ctx.ObjectTable is { } objectTable)
             {
@@ -222,20 +196,15 @@ public sealed class RotationScheduler
                     continue;
                 }
 
-                // Dead targets linger in the object table for a beat — submitting at one gets the
-                // client's "Invalid target." toast (trash-pack deaths mid-queue, field 2026-07-28).
+                // Dead targets linger in the object table briefly; submitting at one toasts "Invalid target."
                 if (target.IsDead && !effective.CanTargetDead)
                 {
                     RecordFail(candidate, "Target dead");
                     continue;
                 }
 
-                // Gate: range. A clearly-out-of-range submit is refused by the client with a
-                // "Target is not in range." toast on EVERY attempt (field 2026-07-28: SAM at
-                // range toasted each cycle before falling through to Enpi). Fail it here so
-                // the in-range fallback (Enpi/Tomahawk/etc.) wins without asking the game.
-                // Same math as DescribeReject, same +0.5y flex — near-range submits still go
-                // through so the server-side queue fires them the instant the approach closes.
+                // An out-of-range submit toasts on every attempt, so fail it here and let the ranged
+                // fallback win. The 0.5y flex lets near-range submits queue while the approach closes.
                 if (effective.Range > 0f)
                 {
                     var dist = Vector3.Distance(ctx.Player.Position, target.Position)
@@ -250,26 +219,10 @@ public sealed class RotationScheduler
                 targetPosition = target.Position;
             }
 
-            // Gate: cooldown / charges
-            //
-            // ChargeSource: pre-check charges. Only failing when actually out of charges
-            // (GetCurrentCharges is stable across the global GCD roll for charge-based actions).
-            //
-            // Non-charge oGCDs: pre-check via IsActionReady. oGCDs have their own cooldown
-            // groups separate from the global GCD (group 57), so GetCurrentCharges reflects
-            // only the oGCD's own state.
-            //
-            // Non-charge GCDs: skip the pre-check. For plain GCDs on the global recast group,
-            // GetCurrentCharges returns 0 during the GCD roll — that would incorrectly reject
-            // valid queue-window dispatches (the server-side action queue accepts UseAction
-            // in the last ~0.5s of the GCD and fires the action on rollover). ExecuteGcd
-            // delegates to UseAction which handles the queue window correctly; if the GCD
-            // is on its own independent cooldown (Sonic Break, Gnashing Fang, etc.) UseAction
-            // returns false and we fall through to DispatchRejected at the bottom of the loop.
+            // No cooldown pre-check for plain GCDs: on the global recast group GetCurrentCharges reads 0
+            // during the roll and would reject valid queue-window submits. UseAction handles those.
             if (candidate.Behavior.ChargeHold is { } hold)
             {
-                // P5 charge-hold: reserve charges for the burst window so a multi-charge oGCD
-                // never dumps its last charge off-burst (RSR usedUp semantics).
                 var holdChargeId = candidate.Behavior.ChargeSource ?? effective.ActionId;
                 var charges = _actionService.GetCurrentCharges(holdChargeId);
                 if (charges == 0)
@@ -308,9 +261,8 @@ public sealed class RotationScheduler
                 continue;
             }
 
-            // Gate: an area attack that would also hit a mob in no fight at all (opt-in, IdleSplashPolicy).
-            // Here rather than in each job: the attacks that splash without counting enemies first
-            // (Hammer Stamp, Mog of the Ages, Phlegma, Ruin IV) are the ones the count checks never see.
+            // Area attack that would also hit a mob in no fight. Checked here because attacks that splash
+            // without an enemy count first (Hammer Stamp, Phlegma, Ruin IV) are missed by the jobs' checks.
             if (targetPosition is { } aim && _configuration.Targeting.AvoidSplashOnIdleEnemies
                 && ctx.TargetingService is { } splashTargeting)
             {
@@ -322,7 +274,6 @@ public sealed class RotationScheduler
                 }
             }
 
-            // Gate: mechanic
             if (candidate.Behavior.MechanicGate && effective.CastTime > 0f && _timelineService is not null)
             {
                 if (MechanicCastGate.ShouldBlock(ctx, effective.CastTime))
@@ -332,10 +283,8 @@ public sealed class RotationScheduler
                 }
             }
 
-            // Gate: action-manager status (RSR ActionManagerStatusValid parity).
-            // GCD path only. Skipped during the queue window: GetActionStatus returns 583 while
-            // the global GCD rolls, but UseAction still accepts queue submission (see ExecuteGcd).
-            // Skipped for ReplacementBaseId / ExecuteGcdRaw paths that intentionally bypass status.
+            // GCD only, and skipped in the queue window: GetActionStatus reads 583 while the GCD rolls
+            // but UseAction still accepts the queued submit. Raw-dispatch candidates bypass it.
             if (!isOgcd && candidate.Behavior.ReplacementBaseId is null)
             {
                 var gcdRemaining = _actionService.GcdRemaining;
@@ -345,12 +294,9 @@ public sealed class RotationScheduler
                     var adjustedId = _actionService.GetAdjustedActionId(effective.ActionId);
                     if (!_actionService.CanExecuteActionId(adjustedId))
                     {
-                        // Include the raw LogMessage code (target-evaluated) — "ActionStatus"
-                        // alone cost a field session guessing mechanic-lockout vs real bug
-                        // (Lugae's toad phase reads identically to a targeting failure without it).
                         var code = _actionService.GetActionStatusCode(adjustedId, candidate.TargetId);
                         if (code == 566)
-                            _actionService.NotifyFacingRejection(candidate.TargetId); // re-face NOW, or every candidate starves
+                            _actionService.NotifyFacingRejection(candidate.TargetId); // re-face now, or every candidate starves
                         RecordFail(candidate, $"ActionStatus {code}{DescribeStatusCode(code)}");
                         continue;
                     }
@@ -360,8 +306,6 @@ public sealed class RotationScheduler
             bool dispatched;
             if (candidate.GroundPosition is { } position)
             {
-                // Ground-targeted dispatch (oGCD only). Asylum, Liturgy of the Bell,
-                // Earthly Star, Sacred Soil, etc.
                 dispatched = _actionService.ExecuteGroundTargetedOgcd(effective, position);
             }
             else if (candidate.Behavior.ReplacementBaseId is { } rawId)
@@ -372,9 +316,7 @@ public sealed class RotationScheduler
             }
             else if (effective.CanTargetDead && TargetingService is { } targeting && candidate.TargetId != 0)
             {
-                // Swap-fire-restore: the corpse becomes the hard target for exactly this submit,
-                // because auto-face obeys the hard target and nothing else. Restored before the
-                // job's modules can observe it; refuses to clobber a target changed mid-swap.
+                // The corpse is the hard target for this submit only; the restore leaves a target changed mid-swap alone.
                 var previousHardTarget = targeting.SwapHardTargetForSubmit(candidate.TargetId);
                 _actionService.FaceTarget(candidate.TargetId);
                 try
@@ -426,7 +368,7 @@ public sealed class RotationScheduler
         _lastFailReasons.Add($"{candidate.Behavior.Action.Name}: {reason}");
     }
 
-    /// <summary>Human label for the GetActionStatus codes we've field-decoded (LogMessage ids).</summary>
+    /// <summary>Labels for GetActionStatus codes (LogMessage ids).</summary>
     private static string DescribeStatusCode(uint code) => code switch
     {
         562 => " (out of range)",
@@ -440,16 +382,10 @@ public sealed class RotationScheduler
         _ => "",
     };
 
-    /// <summary>
-    /// Explains why the game's UseAction refused a dispatch (the generic "DispatchRejected"). Checks
-    /// range first (computable), then the raw GetActionStatus code; if the action is in range and the
-    /// status is clear, the rejection is a transient execution-time refusal (line of sight / facing /
-    /// movement) — common while AutoDuty runs the character around corners.
-    /// </summary>
+    /// <summary>Explains why UseAction refused a dispatch.</summary>
     private string DescribeReject(in AbilityCandidate candidate, ActionDefinition effective, IRotationContext ctx, bool isOgcd)
     {
-        // Internal ActionService guard (repeat-GCD / submit latch / charge / backoff) — the accurate
-        // reason. GCD path only; null means the game refused (enriched below).
+        // ActionService's own guard reason, GCD only; null means the game refused.
         if (!isOgcd && _actionService.LastGcdRejectReason is { Length: > 0 } internalReason)
             return internalReason;
 
@@ -465,9 +401,7 @@ public sealed class RotationScheduler
 
         var adjustedId = _actionService.GetAdjustedActionId(effective.ActionId);
 
-        // Query the status WITH the target so target-dependent refusals (facing / range / line of sight)
-        // resolve to a real code instead of the generic guess. The target-less query reports 0 for those
-        // because it has nothing to check against — which is how a stuck dispatch read as "?" before.
+        // The target-less query reads 0 for facing, range and line of sight, so pass the target.
         var status = candidate.TargetId != 0
             ? _actionService.GetActionStatusCode(adjustedId, candidate.TargetId)
             : _actionService.GetActionStatusCode(adjustedId);
@@ -481,10 +415,7 @@ public sealed class RotationScheduler
         return "rejected (line-of-sight / facing / moving?)";
     }
 
-    /// <summary>
-    /// Maps the FFXIV GetActionStatus LogMessage codes we recognize to a human reason. Returns null for
-    /// codes we don't have a confident label for (the caller prints the raw code instead).
-    /// </summary>
+    /// <summary>Null for codes without a label; the caller prints the raw code.</summary>
     private static string? DescribeActionStatusCode(uint status) => status switch
     {
         0 => null,

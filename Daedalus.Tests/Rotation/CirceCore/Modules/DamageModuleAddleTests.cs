@@ -13,9 +13,7 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.CirceCore.Modules;
 
 /// <summary>
-/// Tests for Circe (RDM) DamageModule.TryPushAddle. Pushes Addle via the
-/// scheduler at oGCD priority 7 once the player is Lv.8+ and Addle is off
-/// cooldown.
+/// Addle is pushed at oGCD priority 7 from Lv8 when ready.
 /// </summary>
 public class DamageModuleAddleTests
 {

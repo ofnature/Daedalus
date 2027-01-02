@@ -11,9 +11,6 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.ApolloCore.Modules.Healing;
 
-/// <summary>
-/// Handles debuff cleansing with Esuna.
-/// </summary>
 public sealed class EsunaHandler : IHealingHandler
 {
     public HealingPriority Priority => HealingPriority.Esuna;

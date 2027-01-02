@@ -98,8 +98,7 @@ public sealed class RecitationHandler : IHealingHandler
         var config = context.Configuration.Scholar;
         var player = context.Player;
 
-        // Only when the follow-up can go out inside the 15s buff: Recitation (60s) and Excog (45s) drift apart
-        // (RSR ShouldUseRecitation, the branch RSR 7f857722 fixed).
+        // Excogitation must be ready now to land inside the 15 s buff: the 60 s and 45 s cooldowns drift apart.
         if (!config.EnableExcogitation) return false;
         if (player.Level < SCHActions.Excogitation.MinLevel) return false;
         if (!context.ActionService.IsActionReady(SCHActions.Excogitation.ActionId)) return false;

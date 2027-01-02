@@ -11,9 +11,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.AresCore.Modules;
 
-/// <summary>
-/// Inner Release burst sequencing — Primal Rend only after IR stacks are spent.
-/// </summary>
+/// <summary>Primal Rend only after the Inner Release stacks are spent.</summary>
 public class AresBurstSequenceTests
 {
     private readonly DamageModule _module = new();

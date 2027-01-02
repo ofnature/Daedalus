@@ -18,8 +18,6 @@ public sealed class DpsMeterServiceTests
     private static readonly CombatantIdentity Ally = new(2, CombatantKind.Player, "Nikephoros Astra", "SAM");
     private static readonly CombatantIdentity Trust = new(3, CombatantKind.Support, "Alisaie", "RDM");
 
-    // ── DpsEncounter: pure accumulation ──
-
     [Fact]
     public void Encounter_AccumulatesDamageAndHits()
     {
@@ -90,8 +88,6 @@ public sealed class DpsMeterServiceTests
 
         Assert.Equal(100, enc.TotalDamage);
     }
-
-    // ── Service: segmentation + queue draining ──
 
     private sealed class TestClock
     {
@@ -184,7 +180,7 @@ public sealed class DpsMeterServiceTests
     [Fact]
     public void Service_CombatFlicker_WithinLinger_KeepsOneEncounter()
     {
-        // Phase cutscenes drop the combat flag briefly — one fight must stay one encounter.
+        // Phase cutscenes drop the combat flag briefly; one fight must stay one encounter.
         var (svc, ces, _, clock) = MakeService();
 
         SetCombat(ces, true);
@@ -287,15 +283,11 @@ public sealed class DpsMeterServiceTests
         Assert.Equal(0, svc.Current!.TotalDamage);
     }
 
-    // ── Default resolver: Trust NPCs get their own Support row (regression: trusts missing from parser) ──
-
     [Fact]
     public void DefaultResolver_TrustNpcCaster_GetsSupportRow()
     {
-        // Realistic in-combat avatar: the game sets Hostile|InCombat flags on fighting trust
-        // allies AND gives avatars an OwnerId (the summoning player). Neither may divert the
-        // avatar from its own Support row — flag-gating dropped them, OwnerId merged their
-        // damage into the player ("trust/support combined" field reports).
+        // In combat the game sets Hostile|InCombat on trust allies and gives avatars an OwnerId (the
+        // summoning player). Neither may move the avatar off its own Support row.
         var trustNpc = new Mock<IBattleNpc>();
         trustNpc.Setup(x => x.ObjectKind).Returns(ObjectKind.BattleNpc);
         trustNpc.Setup(x => x.SubKind).Returns((byte)Daedalus.Data.FFXIVConstants.TrustNpcSubKind);
@@ -330,8 +322,6 @@ public sealed class DpsMeterServiceTests
         Assert.Equal(4300, stats.TotalDamage);
         Assert.Equal("Sanduruva", svc.Current.TargetName);
     }
-
-    // ── Milestone 3: DoT tick attribution (ActorControl category 23) ──
 
     [Fact]
     public void Encounter_DotDamage_CountsTowardTotals_NotCritRate()
@@ -391,7 +381,7 @@ public sealed class DpsMeterServiceTests
         svc.Update();
 
         Assert.Equal(0, svc.Current!.TotalDamage);
-        // The drop is visible, never silent — this is what the parser footer shows as "+N DoT?".
+        // The parser footer shows this as "+N DoT?".
         Assert.Equal(450, svc.Current!.UnattributedDotDamage);
     }
 
@@ -417,8 +407,8 @@ public sealed class DpsMeterServiceTests
     [Fact]
     public void Service_DotTick_AggregatedTick_SplitByPotencyWeights()
     {
-        // Two casters DoTing the target (Biolysis-weight 75 vs 25): the merged 400 tick splits
-        // 300/100 by relative potency — the ACT-style estimate.
+        // Two casters with DoT weights 75 and 25: the merged 400 tick splits 300/100 by relative
+        // potency, as ACT estimates it.
         var (svc, ces, _, _) = MakeService();
         svc.DotSourcesLookup = targetId => targetId == 100
             ? new[] { (1u, 75), (2u, 25) }
@@ -455,8 +445,7 @@ public sealed class DpsMeterServiceTests
     [Fact]
     public void Service_DotTick_UnattributedCounter_IgnoresNonHostileTargets()
     {
-        // Enemy DoTs on players / HoT ticks are correctly nobody's damage — they must not
-        // inflate the "missing DoT" number.
+        // Enemy DoTs on players and HoT ticks are nobody's damage and must not count as missing DoT.
         var (svc, ces, _, _) = MakeService();
         svc.IsHostileTargetLookup = _ => false;
 
@@ -471,7 +460,7 @@ public sealed class DpsMeterServiceTests
     [Fact]
     public void Service_DotTick_ImplausibleAmount_IsDropped()
     {
-        // Layout insurance: if a patch shuffles the ActorControl params, "amounts" go absurd.
+        // If a patch shuffles the ActorControl params, the amounts come out absurd.
         var (svc, ces, _, _) = MakeService();
 
         SetCombat(ces, true);
@@ -481,8 +470,6 @@ public sealed class DpsMeterServiceTests
 
         Assert.Equal(0, svc.Current!.TotalDamage);
     }
-
-    // ── Milestone 2: remote self-reports over IPC/LAN ──
 
     private static Daedalus.Services.Network.LanDpsReportPayload MakeReport(
         string name = "Nikephoros Astra", long damage = 500_000, long startTicks = 0,
@@ -511,8 +498,7 @@ public sealed class DpsMeterServiceTests
         Assert.Equal(Ally.Key, ranked[0].EntityId); // reported 500k now outranks self 400k
         Assert.True(ranked[0].IsSelfReported);
         Assert.Equal(500_000, ranked[0].EffectiveDamage);
-        // ONE clock for everything: local encounter duration, so row DPS, share and party
-        // DPS stay mutually consistent (reported duration is informational only).
+        // All DPS figures use the local encounter duration; the reported duration is informational.
         Assert.Equal(500_000f / 60f, enc.GetDps(ranked[0]), 1);
         Assert.Equal(25f, ranked[0].CritPercent);               // reported crit wins
         Assert.Equal(500_000f / 900_000f, enc.GetDamageShare(ranked[0]), 3); // effective total
@@ -574,8 +560,8 @@ public sealed class DpsMeterServiceTests
     [Fact]
     public void ApplyRemoteReport_SenderEncounterRestart_AccumulatesSegments()
     {
-        // The sender's combat flag flickered → its encounter restarted → its cumulative
-        // counter reset. The receiver must bank the finished segment, not go backwards.
+        // A flicker of the sender's combat flag restarts its encounter and resets its cumulative
+        // counter; the receiver banks the finished segment.
         var enc = new DpsEncounter();
         enc.ApplyRemoteReport(MakeReport(damage: 100_000));
         enc.ApplyRemoteReport(MakeReport(damage: 120_000)); // same segment, growing
@@ -588,12 +574,11 @@ public sealed class DpsMeterServiceTests
     [Fact]
     public void ShouldAcceptReport_NonPartyMember_Rejected()
     {
-        // Cross-bleed regression (observed live): a toon in a DIFFERENT duty broadcast its
-        // parse and it merged into this fight. Only party members may merge.
+        // Toons in other duties broadcast too, so only party members may merge.
         var (svc, _, _, _) = MakeService(isPartyMember: name => name == "Nikephoros Astra");
 
         Assert.True(svc.ShouldAcceptReport(MakeReport(name: "Nikephoros Astra")));
-        Assert.False(svc.ShouldAcceptReport(MakeReport(name: "Korha Ishere")));
+        Assert.False(svc.ShouldAcceptReport(MakeReport(name: "Kilo India")));
     }
 
     [Fact]
@@ -642,8 +627,6 @@ public sealed class DpsMeterServiceTests
         var unrelated = MakeReport(startTicks: start + 300 * TimeSpan.TicksPerSecond);
         Assert.Null(svc.FindEncounterForReport(unrelated));
     }
-
-    // ── Effect decode + formatting ──
 
     [Theory]
     [InlineData((ushort)1234, (byte)0, (byte)0, 1234)]                  // plain value

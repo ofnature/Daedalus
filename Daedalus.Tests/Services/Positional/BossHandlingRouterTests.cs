@@ -5,12 +5,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Positional;
 
-/// <summary>
-/// The router is the whole point of the boss-handling setting: eight consumers keep asking one
-/// interface, and exactly one engine answers. What is worth testing is that the selection is
-/// honoured on every member — a member that forgot to delegate would silently keep talking to
-/// BossMod while the user believes Minerva is driving.
-/// </summary>
 public sealed class BossHandlingRouterTests
 {
     private sealed class Stub : IBossModSafetyService
@@ -50,7 +44,6 @@ public sealed class BossHandlingRouterTests
         Assert.Equal(1f, router.NextDamageInSeconds);
     }
 
-    /// <summary>Every member must follow the switch, not just the ones someone remembered.</summary>
     [Fact]
     public void SelectingMinerva_MovesEveryMember()
     {
@@ -73,7 +66,6 @@ public sealed class BossHandlingRouterTests
         Assert.Equal(0, bmr.SnapshotCalls);
     }
 
-    /// <summary>The user can switch mid-session, so the selection is read per call.</summary>
     [Fact]
     public void SwitchingBack_TakesEffectImmediately()
     {
@@ -84,11 +76,7 @@ public sealed class BossHandlingRouterTests
         Assert.True(router.IsAvailable);
     }
 
-    /// <summary>
-    /// Picking an engine that is not installed must NOT silently fall back to the other one. The
-    /// setting would then be lying about who is driving, and the user would debug the wrong
-    /// plugin. Unavailable is the honest answer, and every consumer fails open on it.
-    /// </summary>
+    // A selected engine that is not installed reads unavailable, and every consumer fails open on it.
     [Fact]
     public void AnUninstalledSelection_DoesNotFallBack()
     {
@@ -100,11 +88,7 @@ public sealed class BossHandlingRouterTests
         Assert.Equal(PositionSafety.Safe, router.QueryPositionSafety(Vector3.Zero));
     }
 
-    /// <summary>
-    /// The BMR-management router: BossMod when selected, a switched-off engine otherwise. This is
-    /// what stops Daedalus creating and applying a BossMod autorotation preset while Minerva
-    /// dodges.
-    /// </summary>
+    // The BMR-management router is a switched-off engine unless BossMod is selected, so no preset is applied.
     [Fact]
     public void ManagementRouter_GoesInertUnderMinerva()
     {

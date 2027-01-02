@@ -13,14 +13,9 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.AsclepiusCore.Modules;
 
 /// <summary>
-/// Regression suite (2026-07-19 field report — WAR/SGE/SGE/PCT multibox party): a sage that
-/// could not resolve the tank yet (staggered zone-in) immediately fell back to the highest-DPS
-/// ally and parked Kardion on the PCT. Pre-pull, an unresolved tank-job entry in the party
-/// list must mean "wait for the tank", not "fall back to a DPS". In combat the fallback stays —
-/// any bearer beats none.
-///
-/// The party-list job read goes through <see cref="KardiaModule.PartyMemberJobIdReader"/>
-/// because Lumina RowRefs cannot be mocked.
+/// Pre-pull, an unresolved tank entry in the party list means wait for the tank; in combat any bearer
+/// beats none. The job read goes through <see cref="KardiaModule.PartyMemberJobIdReader"/> because
+/// Lumina RowRefs cannot be mocked.
 /// </summary>
 public class KardiaModuleTankLoadingTests
 {
@@ -50,9 +45,7 @@ public class KardiaModuleTankLoadingTests
         return mock;
     }
 
-    /// <summary>
-    /// Marks the party entry with the given entity id as the tank job; everyone else reads PCT.
-    /// </summary>
+    // The entry with this entity id reads as the tank job; everyone else reads PCT.
     private static KardiaModule ModuleWithTankEntry(uint tankEntityId) => new()
     {
         PartyMemberJobIdReader = m =>
@@ -65,7 +58,7 @@ public class KardiaModuleTankLoadingTests
         var module = ModuleWithTankEntry(FFXIVConstants.InvalidTargetId);
         var actionService = CreateDispatchReadyActionService();
 
-        // A DPS ally IS available — only the guard, not a lack of candidates, may hold the cast.
+        // A DPS ally is available, so only the guard can hold the cast.
         var dps = MockBuilders.CreateMockBattleChara(entityId: 3, currentHp: 50000, maxHp: 50000);
         var partyHelper = MockBuilders.CreateMockPartyHelper(
             partyMembers: new List<IBattleChara> { dps.Object });
@@ -128,8 +121,7 @@ public class KardiaModuleTankLoadingTests
     [Fact]
     public void PrePull_TankEntryResolvable_GuardDoesNotFire_FallbackProceeds()
     {
-        // The tank entry resolves to a live object (the "tankless" outcome is then the party
-        // helper's verdict, e.g. a dead tank) — the loading guard must not deadlock placement.
+        // The tank entry resolves to an object (here a dead tank), so the loading guard must not hold.
         var tankObject = MockBuilders.CreateMockBattleChara(entityId: 4, currentHp: 0, maxHp: 50000, isDead: true);
         var module = ModuleWithTankEntry(4);
         var actionService = CreateDispatchReadyActionService();
@@ -163,7 +155,6 @@ public class KardiaModuleTankLoadingTests
     [Fact]
     public void PrePull_NoTankJobInPartyList_FallbackProceeds()
     {
-        // Genuinely tankless party (e.g. 4x DPS/healer) — behavior unchanged.
         var module = ModuleWithTankEntry(tankEntityId: 999); // no entry matches → all read PCT
         var actionService = CreateDispatchReadyActionService();
 

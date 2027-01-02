@@ -27,58 +27,42 @@ using Daedalus.Timeline;
 namespace Daedalus.Rotation;
 
 /// <summary>
-/// Samurai rotation module (RSR-style reactive execution).
-/// Orchestrates modular execution: each module handles a specific concern.
-/// Named after Nike, the Greek goddess of victory.
+/// Samurai rotation.
 /// </summary>
 [Rotation("Nike", JobRegistry.Samurai, Role = RotationRole.MeleeDps)]
 public sealed class Nike : BaseMeleeDpsRotation<INikeContext, INikeModule>
 {
-    /// <inheritdoc />
     public override string Name => "Nike";
 
-    /// <inheritdoc />
     public override uint[] SupportedJobIds => [JobRegistry.Samurai];
 
-    /// <inheritdoc />
     public override DebugState DebugState => _debugState;
 
-    /// <inheritdoc />
     protected override List<INikeModule> Modules => _modules;
 
-    /// <summary>
-    /// Gets the Nike-specific debug state. Used for Samurai-specific debug display.
-    /// </summary>
     public NikeDebugState NikeDebug => _nikeDebugState;
 
-    // Persistent debug state
     private readonly NikeDebugState _nikeDebugState = new();
 
-    // IRotation-compatible debug state (for common debug interface)
     private readonly DebugState _debugState = new();
 
-    // Helpers (shared across modules)
     private readonly NikeStatusHelper _statusHelper;
     private readonly MeleeDpsPartyHelper _partyHelper;
 
-    // Modules (sorted by priority - lower = higher priority)
+    // Sorted by priority, lower runs first.
     private readonly List<INikeModule> _modules;
 
-    // Timeline service for fight-aware rotation (optional)
     private readonly ITimelineService? _timelineService;
 
-    // Party coordination service for multi-Daedalus sync (optional)
     private readonly IPartyCoordinationService? _partyCoordinationService;
 
-    // Training service for decision explanations (optional)
     private readonly ITrainingService? _trainingService;
 
-    // Gauge values (read each frame)
+    // Gauge values, read each frame.
     private int _kenki;
     private SAMActions.SenType _sen;
     private int _meditation;
 
-    // Scheduler
     private readonly RotationScheduler _scheduler;
 
     private readonly SamuraiPositionalAnticipationProvider _positionalAnticipationProvider;
@@ -136,27 +120,21 @@ public sealed class Nike : BaseMeleeDpsRotation<INikeContext, INikeModule>
 
         _scheduler = new RotationScheduler(actionService, jobGauges, configuration, timelineService, errorMetrics);
 
-        // Initialize helpers
         _statusHelper = new NikeStatusHelper();
         _partyHelper = new MeleeDpsPartyHelper(objectTable, partyList);
 
-        // Initialize modules (ordered by priority - lower = executed first)
-        // Nike has no DefensiveModule, so Buff and Damage use the conventional slots
-        // for their relative ordering (Buff=20, Damage=30). If a DefensiveModule is
-        // ever added, it should use priority 15 to avoid conflicting with Buff.
+        // Buff=20, Damage=30. A future DefensiveModule should take 15.
         _modules = new List<INikeModule>
         {
-            new BuffModule(BurstWindowService),    // Priority 20 - Buff management
-            new DamageModule(BurstWindowService, SmartAoEService),  // Priority 30 - DPS rotation
+            new BuffModule(BurstWindowService),
+            new DamageModule(BurstWindowService, SmartAoEService),
         };
 
-        // Sort by priority
         _modules.Sort((a, b) => a.Priority.CompareTo(b.Priority));
     }
 
     #region Abstract Implementation
 
-    /// <inheritdoc />
     protected override void ReadGaugeValues()
     {
         _kenki = SafeGameAccess.GetSamKenki(ErrorMetrics);
@@ -171,33 +149,24 @@ public sealed class Nike : BaseMeleeDpsRotation<INikeContext, INikeModule>
     {
         return LastComboAction switch
         {
-            7478 => PositionalType.Rear,   // After Jinpu → Gekko (rear)
-            7479 => PositionalType.Flank,  // After Shifu → Kasha (flank)
+            7478 => PositionalType.Rear,   // Jinpu, next is Gekko
+            7479 => PositionalType.Flank,  // Shifu, next is Kasha
             _ => null,
         };
     }
 
-    /// <inheritdoc />
     protected override int DetermineComboStep(uint comboAction, float comboTimer)
         => ComputeComboStep(comboAction, comboTimer);
 
-    /// <inheritdoc />
     protected override IPositionalAnticipationProvider? GetPositionalAnticipationProvider()
         => _positionalAnticipationProvider;
 
-    /// <inheritdoc />
     protected override bool IsPositionalMovementEnabled()
         => Configuration.Samurai.EnablePositionalMovement;
 
-    /// <summary>
-    /// Positional-anchor rollout (plan P3, second job after NIN — user call 2026-07-20): SAM's
-    /// provider is dispatcher-parity (Jinpu/Shifu + Meikyo Sen routing, P2-verified) and the
-    /// P1 anchor drift applies. Still gated behind the global Nav Control "boundary camping"
-    /// switch (default OFF) — flip that on the SAM box to field-test per plan P5.
-    /// </summary>
+    // Still gated by the global Nav Control "boundary camping" switch, off by default.
     protected override bool IsPositionalArcRolloutEnabled => true;
 
-    /// <inheritdoc />
     protected override PositionalAnticipationContext CreatePositionalAnticipationContext(IPlayerCharacter player)
     {
         var hasGetsu = (_sen & SAMActions.SenType.Getsu) != 0;
@@ -207,7 +176,7 @@ public sealed class Nike : BaseMeleeDpsRotation<INikeContext, INikeModule>
         return new PositionalAnticipationContext(
             LastComboAction,
             player.Level,
-            HasStatusEffect(player, 1250),
+            HasStatusEffect(player, 1250), // True North
             TargetHasPositionalImmunity,
             IsAtRear,
             IsAtFlank,
@@ -231,24 +200,17 @@ public sealed class Nike : BaseMeleeDpsRotation<INikeContext, INikeModule>
 
     internal static int ComputeComboStep(uint comboAction, float comboTimer)
     {
-        // Samurai combos:
-        // ST: Hakaze/Gyofu -> Jinpu/Shifu -> Gekko/Kasha
-        //     Hakaze/Gyofu -> Yukikaze
-        // AoE: Fuko/Fuga -> Mangetsu/Oka
         if (comboTimer <= 0)
             return 0;
 
         return comboAction switch
         {
-            // Single target combo starters
             7477 => 1, // Hakaze
             36963 => 1, // Gyofu
 
-            // Single target combo step 2
             7478 => 2, // Jinpu
             7479 => 2, // Shifu
 
-            // AoE combo starters
             7483 => 1, // Fuga
             25780 => 1, // Fuko
 
@@ -256,19 +218,14 @@ public sealed class Nike : BaseMeleeDpsRotation<INikeContext, INikeModule>
         };
     }
 
-    /// <summary>
-    /// Updates MP forecast. Samurai don't use MP for abilities.
-    /// </summary>
     protected override void UpdateMpForecast(IPlayerCharacter player)
     {
-        // Samurai don't use MP for any abilities
         MpForecastService.Update(
             (int)player.CurrentMp,
             (int)player.MaxMp,
             hasLucidDreaming: false);
     }
 
-    /// <inheritdoc />
     protected override INikeContext CreateContext(IPlayerCharacter player, bool inCombat, bool isMoving)
     {
         return new NikeContext(
@@ -311,23 +268,19 @@ public sealed class Nike : BaseMeleeDpsRotation<INikeContext, INikeModule>
             log: Log);
     }
 
-    /// <inheritdoc />
     protected override void SyncDebugState(INikeContext context)
     {
-        // Map Samurai debug state to common debug state fields
         _debugState.PlanningState = _nikeDebugState.PlanningState;
         _debugState.PlannedAction = _nikeDebugState.PlannedAction;
         _debugState.DpsState = _nikeDebugState.DamageState;
 
         EnemyPackDebugHelper.SyncAoEDps(_debugState, _nikeDebugState, context.Configuration.Samurai.AoEMinTargets, JobAoERadiusYalms.Melee);
 
-        // Party/player info
         _debugState.PlayerHpPercent = (float)context.Player.CurrentHp / context.Player.MaxHp;
         _debugState.PartyListCount = context.PartyList.Length;
         _debugState.TargetInfo = TargetingDebugHelper.FormatTargetInfo(null, context.TargetingService);
     }
 
-    /// <inheritdoc />
     protected override void ExecuteModules(INikeContext context, bool isMoving, bool inCombat)
     {
         if (Configuration.Targeting.PauseAllOnStandStillPunisher

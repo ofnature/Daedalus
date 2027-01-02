@@ -9,10 +9,6 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.KratosCore.Modules;
 
-/// <summary>
-/// Handles the Monk buff management (scheduler-driven).
-/// Manages Riddle of Fire, Brotherhood, Perfect Balance, Riddle of Wind.
-/// </summary>
 public sealed class BuffModule : IKratosModule
 {
     public int Priority => 20;
@@ -59,10 +55,7 @@ public sealed class BuffModule : IKratosModule
             context.Debug.BuffState = $"RoF active ({context.RiddleOfFireRemaining:F1}s)";
             return;
         }
-        // Fire on cooldown (RSR parity) — do NOT hard-gate on Disciplined Fist. The old gate stalled the
-        // whole burst forever whenever DF wasn't seen as active, which also starved Perfect Balance (it
-        // gates on Riddle of Fire being up). Disciplined Fist alignment is handled naturally by the combo,
-        // not by blocking RoF; the burst/phase holds below still apply.
+        // Do not gate on Disciplined Fist: its status does not read as active, and Perfect Balance waits on this.
         if (!context.ActionService.IsActionReady(MNKActions.RiddleOfFire.ActionId)) return;
         if (BurstHoldHelper.ShouldHoldForPhaseTransition(context.TimelineService))
         {
@@ -185,7 +178,7 @@ public sealed class BuffModule : IKratosModule
             return;
         }
 
-        // PB fires only after an Opo-opo GCD for proper form flow (RSR EmergencyAbility cadence).
+        // Perfect Balance only after an Opo-opo GCD, to keep the form flow.
         if (context.CurrentForm != MonkForm.OpoOpo && context.CurrentForm != MonkForm.None
             && !context.HasFormlessFist)
         {
@@ -194,10 +187,8 @@ public sealed class BuffModule : IKratosModule
             return;
         }
 
-        // Use PB in the Riddle of Fire window, or when RoF is on cooldown (spend the spare charge rather
-        // than overcap). RSR parity: gate on RoF/burst timing, NOT Disciplined Fist — RSR's Monk logic
-        // never uses DF, and our status read never sees it active (Dawntrail doesn't apply status 3001 the
-        // way our data assumes). Only hold PB when RoF is ready-but-not-active, i.e. imminent — align to it.
+        // Use in Riddle of Fire or while it is on cooldown; hold only while it is ready and unused.
+        // Disciplined Fist is ignored because status 3001 does not read as active.
         bool shouldUsePB = context.HasRiddleOfFire ||
                            !context.ActionService.IsActionReady(MNKActions.RiddleOfFire.ActionId);
         if (!shouldUsePB)

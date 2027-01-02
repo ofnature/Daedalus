@@ -6,10 +6,6 @@ using System.Linq;
 using Dalamud.Plugin.Services;
 using Daedalus.Config;
 
-/// <summary>
-/// Service for validating rotation decisions and tracking optimal play statistics.
-/// Analyzes whether player decisions were optimal and provides feedback.
-/// </summary>
 public sealed class DecisionValidationService
 {
     private readonly TrainingConfig config;
@@ -27,14 +23,9 @@ public sealed class DecisionValidationService
         this.log = log;
     }
 
-    /// <summary>
-    /// Whether decision validation is enabled.
-    /// </summary>
     public bool IsEnabled => config.EnableTraining;
 
-    /// <summary>
-    /// Recent validation results (most recent first).
-    /// </summary>
+    /// <summary>Most recent first; a copy.</summary>
     public IReadOnlyList<DecisionResult> RecentValidations
     {
         get
@@ -46,9 +37,6 @@ public sealed class DecisionValidationService
         }
     }
 
-    /// <summary>
-    /// The most recent validation result.
-    /// </summary>
     public DecisionResult? CurrentValidation
     {
         get
@@ -60,9 +48,6 @@ public sealed class DecisionValidationService
         }
     }
 
-    /// <summary>
-    /// Gets statistics for a specific concept.
-    /// </summary>
     public DecisionStatistics? GetStatistics(string conceptId)
     {
         lock (this.validationsLock)
@@ -71,9 +56,6 @@ public sealed class DecisionValidationService
         }
     }
 
-    /// <summary>
-    /// Gets all tracked statistics.
-    /// </summary>
     public IReadOnlyDictionary<string, DecisionStatistics> AllStatistics
     {
         get
@@ -85,9 +67,6 @@ public sealed class DecisionValidationService
         }
     }
 
-    /// <summary>
-    /// Records a decision validation result.
-    /// </summary>
     public void RecordValidation(DecisionResult result)
     {
         if (!IsEnabled)
@@ -95,16 +74,13 @@ public sealed class DecisionValidationService
 
         lock (this.validationsLock)
         {
-            // Add to recent validations
             this.recentValidations.Insert(0, result);
 
-            // Trim to max size
             while (this.recentValidations.Count > MaxRecentValidations)
             {
                 this.recentValidations.RemoveAt(this.recentValidations.Count - 1);
             }
 
-            // Update statistics for the concept
             if (!string.IsNullOrEmpty(result.ConceptId))
             {
                 if (!this.statisticsByConcept.TryGetValue(result.ConceptId, out var stats))
@@ -124,10 +100,6 @@ public sealed class DecisionValidationService
             result.Outcome);
     }
 
-    /// <summary>
-    /// Validates a decision and records the result.
-    /// Call this when an action is executed to evaluate if it was optimal.
-    /// </summary>
     public DecisionResult ValidateAndRecord(
         uint actualActionId,
         string actualActionName,
@@ -171,9 +143,6 @@ public sealed class DecisionValidationService
         return result;
     }
 
-    /// <summary>
-    /// Records an optimal decision.
-    /// </summary>
     public DecisionResult RecordOptimal(
         uint actionId,
         string actionName,
@@ -185,9 +154,6 @@ public sealed class DecisionValidationService
         return result;
     }
 
-    /// <summary>
-    /// Records an acceptable decision.
-    /// </summary>
     public DecisionResult RecordAcceptable(
         uint actionId,
         string actionName,
@@ -209,9 +175,6 @@ public sealed class DecisionValidationService
         return result;
     }
 
-    /// <summary>
-    /// Records a suboptimal decision.
-    /// </summary>
     public DecisionResult RecordSuboptimal(
         uint actionId,
         string actionName,
@@ -235,9 +198,6 @@ public sealed class DecisionValidationService
         return result;
     }
 
-    /// <summary>
-    /// Gets the overall optimal decision rate across all concepts.
-    /// </summary>
     public float GetOverallOptimalRate()
     {
         lock (this.validationsLock)
@@ -251,9 +211,6 @@ public sealed class DecisionValidationService
         }
     }
 
-    /// <summary>
-    /// Gets the overall acceptable-or-better rate across all concepts.
-    /// </summary>
     public float GetOverallAcceptableRate()
     {
         lock (this.validationsLock)
@@ -268,15 +225,12 @@ public sealed class DecisionValidationService
         }
     }
 
-    /// <summary>
-    /// Gets concepts with the lowest optimal decision rates.
-    /// </summary>
     public IEnumerable<(string ConceptId, float Rate)> GetWeakestConcepts(int count = 5)
     {
         lock (this.validationsLock)
         {
             return this.statisticsByConcept
-                .Where(kvp => kvp.Value.TotalDecisions >= 5) // Need enough data
+                .Where(kvp => kvp.Value.TotalDecisions >= 5)
                 .OrderBy(kvp => kvp.Value.OptimalRate)
                 .Take(count)
                 .Select(kvp => (kvp.Key, kvp.Value.OptimalRate))
@@ -284,15 +238,12 @@ public sealed class DecisionValidationService
         }
     }
 
-    /// <summary>
-    /// Gets concepts with the highest optimal decision rates.
-    /// </summary>
     public IEnumerable<(string ConceptId, float Rate)> GetStrongestConcepts(int count = 5)
     {
         lock (this.validationsLock)
         {
             return this.statisticsByConcept
-                .Where(kvp => kvp.Value.TotalDecisions >= 5) // Need enough data
+                .Where(kvp => kvp.Value.TotalDecisions >= 5)
                 .OrderByDescending(kvp => kvp.Value.OptimalRate)
                 .Take(count)
                 .Select(kvp => (kvp.Key, kvp.Value.OptimalRate))
@@ -300,9 +251,6 @@ public sealed class DecisionValidationService
         }
     }
 
-    /// <summary>
-    /// Clears all validation history and statistics.
-    /// </summary>
     public void ClearAll()
     {
         lock (this.validationsLock)
@@ -312,9 +260,6 @@ public sealed class DecisionValidationService
         }
     }
 
-    /// <summary>
-    /// Clears validation history but keeps statistics.
-    /// </summary>
     public void ClearHistory()
     {
         lock (this.validationsLock)
@@ -323,9 +268,6 @@ public sealed class DecisionValidationService
         }
     }
 
-    /// <summary>
-    /// Resets statistics for a specific concept.
-    /// </summary>
     public void ResetConceptStatistics(string conceptId)
     {
         lock (this.validationsLock)
@@ -337,9 +279,6 @@ public sealed class DecisionValidationService
         }
     }
 
-    /// <summary>
-    /// Gets summary statistics for display.
-    /// </summary>
     public (int TotalDecisions, int Optimal, int Acceptable, int Suboptimal) GetSummary()
     {
         lock (this.validationsLock)
@@ -354,19 +293,11 @@ public sealed class DecisionValidationService
 
     #region Personality-Aware Feedback (v3.51.0)
 
-    /// <summary>
-    /// Determines if feedback should be shown for a validation result based on personality.
-    /// Silent personality suppresses non-suboptimal feedback.
-    /// </summary>
     public bool ShouldShowFeedback(DecisionResult result)
     {
         return PersonalityTextGenerator.ShouldShowFeedback(config.CoachingPersonality, result.Outcome);
     }
 
-    /// <summary>
-    /// Gets a personality-appropriate feedback message for a validation result.
-    /// Returns empty string for Silent personality on non-suboptimal results.
-    /// </summary>
     public string GetFeedbackMessage(DecisionResult result)
     {
         var personality = config.CoachingPersonality;
@@ -383,9 +314,6 @@ public sealed class DecisionValidationService
         };
     }
 
-    /// <summary>
-    /// Gets the current coaching personality setting.
-    /// </summary>
     public CoachingPersonality CurrentPersonality => config.CoachingPersonality;
 
     #endregion

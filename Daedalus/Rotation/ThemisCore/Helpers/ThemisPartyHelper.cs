@@ -8,10 +8,6 @@ using Daedalus.Rotation.Common.Helpers;
 
 namespace Daedalus.Rotation.ThemisCore.Helpers;
 
-/// <summary>
-/// Paladin party helper with PLD-specific targeting logic.
-/// Extends BasePartyHelper with Cover and co-tank targeting.
-/// </summary>
 public sealed class ThemisPartyHelper : BasePartyHelper
 {
     public ThemisPartyHelper(IObjectTable objectTable, IPartyList partyList)
@@ -19,10 +15,6 @@ public sealed class ThemisPartyHelper : BasePartyHelper
     {
     }
 
-    /// <summary>
-    /// Finds the co-tank in the party (another tank that isn't the player).
-    /// Returns null if solo or no co-tank.
-    /// </summary>
     public IBattleChara? FindCoTank(IPlayerCharacter player)
     {
         foreach (var member in PartyList)
@@ -37,18 +29,12 @@ public sealed class ThemisPartyHelper : BasePartyHelper
         return null;
     }
 
-    /// <summary>
-    /// Gets the HP percentage of a character.
-    /// </summary>
     public float GetHpPercent(IBattleChara character)
     {
         return GetRawHpPercent(character);
     }
 
-    /// <summary>
-    /// Finds a party member that could benefit from Cover.
-    /// Returns null if no one needs covering.
-    /// </summary>
+    /// <summary>Lowest-HP party member other than the player below the threshold, or null.</summary>
     public IBattleChara? FindCoverTarget(IPlayerCharacter player, float hpThreshold = 0.40f)
     {
         IBattleChara? lowestMember = null;

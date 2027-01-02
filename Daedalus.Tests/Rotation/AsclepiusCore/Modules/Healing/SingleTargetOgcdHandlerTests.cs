@@ -126,12 +126,7 @@ public class SingleTargetOgcdHandlerTests
             c => c.Behavior.Action.ActionId == SGEActions.Druochole.ActionId);
     }
 
-    /// <summary>
-    /// Druochole's 7% MP refund is the point of Addersgall, and nothing used to spend a stack
-    /// for it. Field 2026-08-10: raising repeatedly in the Occult Crescent bottoms a Sage out
-    /// near 200 MP while stacks sit unused, because a raise costs ~2,400 MP and Lucid only
-    /// returns 3,850 a minute.
-    /// </summary>
+    // Druochole refunds 7% MP; a raise costs about 2,400 MP and Lucid returns 3,850 a minute.
     [Fact]
     public void CollectCandidates_LowMpWithSurplusAddersgall_HarvestsDruocholeOnHealthyParty()
     {
@@ -143,7 +138,6 @@ public class SingleTargetOgcdHandlerTests
             c => c.Behavior.Action.ActionId == SGEActions.Druochole.ActionId);
     }
 
-    /// <summary>The reserve is for the tank's emergency — never trade it for mana.</summary>
     [Fact]
     public void CollectCandidates_LowMpButOnlyReservedStacks_DoesNotHarvest()
     {
@@ -178,10 +172,7 @@ public class SingleTargetOgcdHandlerTests
             c => c.Behavior.Action.ActionId == SGEActions.Druochole.ActionId);
     }
 
-    /// <summary>
-    /// Shared setup: a party at FULL HP (so only the MP path can push Druochole) with cap
-    /// prevention off (so only the MP path, not the cap dump, can bypass the HP gate).
-    /// </summary>
+    // Full-HP party and cap prevention off, so only the MP path can push Druochole.
     private Daedalus.Rotation.Common.Scheduling.RotationScheduler RunMpHarvest(
         uint mp, int stacks, int reserve, bool harvestEnabled,
         out Daedalus.Rotation.AsclepiusCore.Context.IAsclepiusContext context)

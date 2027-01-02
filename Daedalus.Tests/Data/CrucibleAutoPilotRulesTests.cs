@@ -4,7 +4,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Data;
 
-/// <summary>The Crucible autopilot's decisions: loot order, which prompts it answers, campsite pick, battle start.</summary>
 public class CrucibleAutoPilotRulesTests
 {
     [Theory]
@@ -16,13 +15,12 @@ public class CrucibleAutoPilotRulesTests
     public void LootIsItemThenTokensThenLeave(bool takeItems, bool itemTried, bool tokensTried, CrucibleLootStep expected)
         => Assert.Equal(expected, CrucibleAutoPilotRules.NextLootStep(takeItems, itemTried, tokensTried));
 
-    /// <summary>Only the prompt its own click raised: the recorded wording, nothing else.</summary>
     [Theory]
     [InlineData("Take 203 territory tokens?", "Take ", true)]
     [InlineData("Some loot remains unclaimed. Leave it behind?", "Some loot remains unclaimed.", true)]
     [InlineData("Conclude purchasing and leave the shop? / You cannot return to the shop after leaving.", "Conclude purchasing and leave", true)]
     [InlineData("Rest and recover 45% of HP for you and your: / ・ Damselfly / Proceed?", "Rest ", true)]
-    [InlineData("Rest alone while your familiars keep watch and recover 90% of HP?", "Rest ", true)] // field 2026-10-25: was left unanswered
+    [InlineData("Rest alone while your familiars keep watch and recover 90% of HP?", "Rest ", true)]
     [InlineData("Take 203 territory tokens?", null, false)]                        // nothing expected
     [InlineData("Forfeit the board?", "Take ", false)]                             // a different prompt
     [InlineData("Discard changes and return to board selection?", "Discard", false)] // not a known prompt
@@ -31,11 +29,8 @@ public class CrucibleAutoPilotRulesTests
     public void OnlyItsOwnPromptsAreConfirmed(string prompt, string? expected, bool confirm)
         => Assert.Equal(confirm, CrucibleAutoPilotRules.ShouldConfirm(prompt, expected));
 
-    // --- spoils: take beast gear ---
-
     private static bool IsGear(int id) => id is 2 or 37; // Ring of Sacrifice, Astral Wristlet
 
-    /// <summary>Every piece of gear is taken: still gear on offer after a take means another take.</summary>
     [Fact]
     public void MoreGearOnOfferIsTakenToo()
         => Assert.False(CrucibleAutoPilotRules.LootGearDone(gearOffered: true, takes: 1, lastTakeRefused: false));
@@ -44,7 +39,7 @@ public class CrucibleAutoPilotRulesTests
     public void NoGearLeftEndsTheGear()
         => Assert.True(CrucibleAutoPilotRules.LootGearDone(gearOffered: false, takes: 2, lastTakeRefused: false));
 
-    /// <summary>A take that added nothing to the gear held was refused (e.g. full gear inventory): stop.</summary>
+    // A full gear inventory refuses the take: nothing is added.
     [Fact]
     public void ARefusedTakeEndsTheGear()
         => Assert.True(CrucibleAutoPilotRules.LootGearDone(gearOffered: true, takes: 1, lastTakeRefused: true));
@@ -53,10 +48,7 @@ public class CrucibleAutoPilotRulesTests
     public void TheGearTakesAreCapped()
         => Assert.True(CrucibleAutoPilotRules.LootGearDone(gearOffered: true, takes: CrucibleAutoPilotRules.MaxGearTakes, lastTakeRefused: false));
 
-    /// <summary>
-    /// Recording 2026-10-25: a taken piece STAYS listed at its row. The next pick skips the rows already taken —
-    /// otherwise it would "take" the same piece again and stop there.
-    /// </summary>
+    // A taken piece stays listed at its row.
     [Fact]
     public void ATakenRowIsSkipped()
         => Assert.Equal(2, CrucibleAutoPilotRules.PickGear([2, 78, 37], IsGear, new System.Collections.Generic.HashSet<int> { 0 }));
@@ -72,7 +64,6 @@ public class CrucibleAutoPilotRulesTests
         Assert.Equal(83, CrucibleAutoPilotRules.HeldGearFlagIndex(1));
     }
 
-    /// <summary>The first gear row, wherever it sits — a potion first in the list is passed over.</summary>
     [Fact]
     public void TheGearRowIsTakenNotTheFirstRow()
         => Assert.Equal(1, CrucibleAutoPilotRules.PickGear([78, 37], IsGear));
@@ -85,10 +76,7 @@ public class CrucibleAutoPilotRulesTests
     public void AnEmptyRowIsNotAnOffer()
         => Assert.Equal(1, CrucibleAutoPilotRules.PickGear([0, 2], IsGear));
 
-    /// <summary>
-    /// The recorded offers: 77 (G2 beast potion) at 9, 10 (twisted headband) at 14 — the player's [4 | 1] took the
-    /// headband. Field 2026-10-25: reading the HELD gear at 78+ as offers took a potion over the gear.
-    /// </summary>
+    // 77 is a G2 beast potion, 10 a twisted headband. The values from 78 on are held gear, not offers.
     [Fact]
     public void OffersAreTheIdsAt9And14()
     {
@@ -97,12 +85,11 @@ public class CrucibleAutoPilotRulesTests
         Assert.Equal(1, CrucibleAutoPilotRules.PickGear([77, 10], id => id == 10));
     }
 
-    /// <summary>The most hurt standing beast rests; a fallen one (0 HP) is passed over.</summary>
     [Fact]
     public void TheMostHurtStandingBeastRests()
         => Assert.Equal(2, CrucibleAutoPilotRules.CampsitePick([(500, 535), (0, 535), (100, 757), (700, 700)]));
 
-    /// <summary>Field 2026-10-25: under half HP you rest alone (90%, not 45%) — your HP is the run.</summary>
+    // Resting alone recovers 90% of HP, sharing the rest 45%.
     [Fact]
     public void UnderHalfHpYouRestAlone()
         => Assert.Equal(-1, CrucibleAutoPilotRules.CampsitePick([(500, 535), (100, 757)], selfHpPct: 0.13f));
@@ -126,7 +113,7 @@ public class CrucibleAutoPilotRulesTests
         Assert.False(CrucibleAutoPilotRules.ShouldStartBattle(0, 0, TimeSpan.FromSeconds(9), alreadyStarted: 0));   // no battle shown
     }
 
-    // Effect texts as XBMItem column 12 has them (2026-10 client).
+    // Effect texts from XBMItem column 12.
     private const string Belt = "Maximum HP +20%";
     private const string GenjiGreatshield = "Block Strength +30%\nEvasion +10%";
     private const string AstralWristlet = "Rapid Recast +15%\nMagic Vulnerability -8%";
@@ -135,10 +122,6 @@ public class CrucibleAutoPilotRulesTests
     private const string IceShield = "Damage Taken -30%\nSlow +10%\n30% chance to absorb ice damage as HP.";
     private const string DemonicHelm = "Damage Dealt +20%\nTP Accumulation +20%\n1% chance to inflict Doom on self upon suffering damage.\nDuration: 2s";
 
-    /// <summary>
-    /// Field 2026-10-25 (Saar, the coffer the Minerva session reported): Genji Greatshield, Belt of Constitution and
-    /// Astral Wristlet. Every death was HP attrition, so the Belt's +20% Max HP is the pick.
-    /// </summary>
     [Fact]
     public void TheCofferRanksSurvivalAboveTheRest()
     {
@@ -147,7 +130,6 @@ public class CrucibleAutoPilotRulesTests
         Assert.Equal(1, CrucibleAutoPilotRules.PickTreasure([20, 1, 37, 0], id => effects.GetValueOrDefault(id)));
     }
 
-    /// <summary>Scores read the stat lines: lower damage taken is good, a chance to stun yourself costs.</summary>
     [Fact]
     public void TreasureScoresReadTheEffectText()
     {
@@ -160,7 +142,6 @@ public class CrucibleAutoPilotRulesTests
         Assert.Equal(0f, CrucibleAutoPilotRules.TreasureScore(null));
     }
 
-    /// <summary>A thief's knife's second pick takes the next best offer; nothing left gives -1.</summary>
     [Fact]
     public void TheSecondPickSkipsWhatWasTaken()
     {
@@ -175,10 +156,7 @@ public class CrucibleAutoPilotRulesTests
     private const string CrimsonRibbon = "Petrification Resistance +100%\nBlind Resistance +100%\nParalysis Resistance +100%";
     private const string AngelRobe = "Damage Taken -7%\nPoison Resistance +100%\n5% chance to grant one stack of Rehabilitation upon suffering damage.";
 
-    /// <summary>
-    /// Board 3's Guttler paralyses (uncleansable Thunderbolt), so a Crimson Ribbon outranks the Belt there; on Board 1
-    /// it is worth nothing and the Belt wins.
-    /// </summary>
+    // Board 3's Guttler paralyses with an uncleansable Thunderbolt, so a Crimson Ribbon outranks the Belt there.
     [Fact]
     public void TheBoardsResistanceOutranksPlainHp()
     {
@@ -190,18 +168,17 @@ public class CrucibleAutoPilotRulesTests
         Assert.Equal(0f, CrucibleAutoPilotRules.TreasureScore(CrimsonRibbon), 3);
     }
 
-    /// <summary>First Master's Borgny is trivial with poison resistance: the Angel Robe scores its resistance there only.</summary>
+    // Poison resistance makes First Master's Borgny trivial.
     [Fact]
     public void PoisonResistanceCountsOnTheFirstMastersBoard()
     {
         Assert.Equal(10.5f + 35f, CrucibleAutoPilotRules.TreasureScore(AngelRobe, CrucibleAutoPilotRules.WantedResistances(4)), 3);
         Assert.Equal(10.5f, CrucibleAutoPilotRules.TreasureScore(AngelRobe, CrucibleAutoPilotRules.WantedResistances(3)), 3);
-        Assert.Empty(CrucibleAutoPilotRules.WantedResistances(0)); // unknown board (the First Board wants Sleep/Poison since 2026-11-04)
+        Assert.Empty(CrucibleAutoPilotRules.WantedResistances(0)); // unknown board
         Assert.Contains("Doom", CrucibleAutoPilotRules.WantedResistances(2));
         Assert.Contains("Doom", CrucibleAutoPilotRules.WantedResistances(5));
     }
 
-    /// <summary>Offers with no known effect still get picked (the first), so the coffer never stalls.</summary>
     [Fact]
     public void UnknownOffersStillGetAPick()
     {
@@ -210,14 +187,10 @@ public class CrucibleAutoPilotRulesTests
         Assert.Equal(21, CrucibleAutoPilotRules.TreasureItemIdIndex(3));
     }
 
-    // --- edges and boundaries ---
-
-    /// <summary>Gear still on offer is taken before leaving, even once the tokens have been tried.</summary>
     [Fact]
     public void GearStillComesFirstAfterTheTokens()
         => Assert.Equal(CrucibleLootStep.TakeItem, CrucibleAutoPilotRules.NextLootStep(takeItems: true, gearDone: false, tokensTried: true));
 
-    /// <summary>With item taking off, whether the gear is done changes nothing: tokens, then leave.</summary>
     [Fact]
     public void WithItemsOffTheGearStateIsIgnored()
     {
@@ -225,7 +198,7 @@ public class CrucibleAutoPilotRulesTests
         Assert.Equal(CrucibleLootStep.Leave, CrucibleAutoPilotRules.NextLootStep(takeItems: false, gearDone: true, tokensTried: true));
     }
 
-    /// <summary>A Chemist's Satchel potion offers no tokens: the tokens step is skipped and the rest is left (Saar, 2026-11-07).</summary>
+    // A Chemist's Satchel potion offers no tokens.
     [Fact]
     public void NoTokensOfferedSkipsTheTokensStep()
     {
@@ -234,12 +207,10 @@ public class CrucibleAutoPilotRulesTests
         Assert.Equal(CrucibleLootStep.TakeTokens, CrucibleAutoPilotRules.NextLootStep(true, gearDone: true, false, tokensOffered: true));
     }
 
-    /// <summary>Gear is still taken first when no tokens are offered.</summary>
     [Fact]
     public void NoTokensOfferedStillTakesTheGear()
         => Assert.Equal(CrucibleLootStep.TakeItem, CrucibleAutoPilotRules.NextLootStep(true, gearDone: false, false, tokensOffered: false));
 
-    /// <summary>"Take 0 territory tokens?" is answered No; a real token count is not.</summary>
     [Fact]
     public void OnlyTheZeroTokenPromptIsAnsweredNo()
     {
@@ -249,12 +220,10 @@ public class CrucibleAutoPilotRulesTests
         Assert.False(CrucibleAutoPilotRules.IsEmptyTokenPrompt("Some loot remains unclaimed. Leave it behind?"));
     }
 
-    /// <summary>The tokens offered sit at value 4 of the spoils window (docs/crucible-screens.md).</summary>
     [Fact]
     public void TheTokensOfferedAreValueFour()
         => Assert.Equal(4, CrucibleAutoPilotRules.LootTokensIndex);
 
-    /// <summary>The take guard is a ceiling: one under it keeps going, at or past it stops.</summary>
     [Fact]
     public void TheGearGuardIsAtTheCap()
     {
@@ -262,7 +231,6 @@ public class CrucibleAutoPilotRulesTests
         Assert.True(CrucibleAutoPilotRules.LootGearDone(gearOffered: true, takes: CrucibleAutoPilotRules.MaxGearTakes + 1, lastTakeRefused: false));
     }
 
-    /// <summary>Nothing taken yet and gear on offer: not done.</summary>
     [Fact]
     public void GearOnOfferBeforeAnyTakeIsNotDone()
         => Assert.False(CrucibleAutoPilotRules.LootGearDone(gearOffered: true, takes: 0, lastTakeRefused: false));
@@ -271,7 +239,6 @@ public class CrucibleAutoPilotRulesTests
     public void NoOffersMeansNoGearPick()
         => Assert.Equal(-1, CrucibleAutoPilotRules.PickGear([], IsGear));
 
-    /// <summary>An empty row (id 0) is skipped before the gear lookup is asked about it.</summary>
     [Fact]
     public void AnEmptyRowIsNeverLookedUp()
         => Assert.Equal(2, CrucibleAutoPilotRules.PickGear([0, 0, 37], id =>
@@ -280,22 +247,18 @@ public class CrucibleAutoPilotRulesTests
             return IsGear(id);
         }));
 
-    /// <summary>An empty set of taken rows is the same as none.</summary>
     [Fact]
     public void NoTakenRowsIsTheSameAsNone()
         => Assert.Equal(0, CrucibleAutoPilotRules.PickGear([2, 37], IsGear, new System.Collections.Generic.HashSet<int>()));
 
-    /// <summary>Exactly half HP is not "under half": a beast still shares the rest.</summary>
     [Fact]
     public void AtExactlyHalfHpABeastStillShares()
         => Assert.Equal(1, CrucibleAutoPilotRules.CampsitePick([(500, 535), (100, 757)], selfHpPct: CrucibleAutoPilotRules.RestAloneBelowSelfHpPct));
 
-    /// <summary>Two beasts equally hurt: the first listed rests.</summary>
     [Fact]
     public void EquallyHurtBeastsGoInListOrder()
         => Assert.Equal(0, CrucibleAutoPilotRules.CampsitePick([(100, 200), (50, 100), (300, 300)]));
 
-    /// <summary>A beast whose max HP was not read (0) cannot be compared: it is passed over, and alone it is no pick.</summary>
     [Fact]
     public void ABeastWithUnknownMaxHpIsPassedOver()
     {
@@ -307,7 +270,6 @@ public class CrucibleAutoPilotRulesTests
     public void AnEmptyTeamHasNoCampsitePick()
         => Assert.Equal(-1, CrucibleAutoPilotRules.CampsitePick([]));
 
-    /// <summary>The wait is inclusive: at exactly 1.5 s the battle starts; a tick earlier it does not.</summary>
     [Fact]
     public void TheBattleStartsAtExactlyTheWait()
     {
@@ -316,14 +278,10 @@ public class CrucibleAutoPilotRulesTests
         Assert.False(CrucibleAutoPilotRules.ShouldStartBattle(7, 7, wait - TimeSpan.FromTicks(1), alreadyStarted: 0));
     }
 
-    /// <summary>Having started a different battle earlier does not block this one.</summary>
     [Fact]
     public void AnEarlierBattleDoesNotBlockTheNext()
         => Assert.True(CrucibleAutoPilotRules.ShouldStartBattle(8, 8, TimeSpan.FromSeconds(2), alreadyStarted: 7));
 
-    // --- treasure scores: the text as it can come ---
-
-    /// <summary>Lines split on CR as well as LF, so CRLF text scores the same as LF text.</summary>
     [Fact]
     public void CrLfEffectTextScoresLikeLf()
         => Assert.Equal(
@@ -334,7 +292,6 @@ public class CrucibleAutoPilotRulesTests
     public void SurroundingSpacesAreTrimmed()
         => Assert.Equal(20f, CrucibleAutoPilotRules.TreasureScore("  Maximum HP +20%  "), 3);
 
-    /// <summary>Stats are matched by their whole name: "Physical Damage Dealt" is not "Damage Dealt".</summary>
     [Fact]
     public void StatsAreMatchedByTheirWholeName()
     {
@@ -343,36 +300,29 @@ public class CrucibleAutoPilotRulesTests
         Assert.Equal(6f, CrucibleAutoPilotRules.TreasureScore("Damage Dealt +10%"), 3);
     }
 
-    /// <summary>A stat the table does not know (Slow) is worth nothing, not an error.</summary>
     [Fact]
     public void AnUnknownStatScoresNothing() => Assert.Equal(0f, CrucibleAutoPilotRules.TreasureScore("Slow +10%"));
 
-    /// <summary>More damage taken is a drawback: the sign carries through the negative weight.</summary>
     [Fact]
     public void MoreDamageTakenCosts() => Assert.Equal(-15f, CrucibleAutoPilotRules.TreasureScore("Damage Taken +10%"), 3);
 
-    /// <summary>Each "on self" chance costs on its own line.</summary>
     [Fact]
     public void EachChanceOnSelfCosts()
         => Assert.Equal(-16f, CrucibleAutoPilotRules.TreasureScore(
             "5% chance to inflict Stun on self upon suffering damage.\n5% chance to inflict Bind on self upon suffering damage."), 3);
 
-    /// <summary>The revive line is worth a flat 40, whatever follows it.</summary>
     [Fact]
     public void TheReviveScoresFlat()
         => Assert.Equal(40f, CrucibleAutoPilotRules.TreasureScore("Revives beastmaster once upon being KO'd."), 3);
 
-    /// <summary>An empty wanted list is the same as none: resistances score nothing.</summary>
     [Fact]
     public void AnEmptyWantedListIsLikeNone()
         => Assert.Equal(0f, CrucibleAutoPilotRules.TreasureScore(CrimsonRibbon, []), 3);
 
-    /// <summary>A wanted resistance lowered by the item costs at the same weight.</summary>
     [Fact]
     public void ALoweredWantedResistanceCosts()
         => Assert.Equal(-17.5f, CrucibleAutoPilotRules.TreasureScore("Paralysis Resistance -50%", ["Paralysis"]), 3);
 
-    /// <summary>The resistances each board calls for, and none for a board the research does not cover.</summary>
     [Fact]
     public void EachBoardsWantedResistances()
     {
@@ -385,12 +335,10 @@ public class CrucibleAutoPilotRulesTests
         Assert.Empty(CrucibleAutoPilotRules.WantedResistances(-1));
     }
 
-    /// <summary>Two offers that score the same: the first is picked.</summary>
     [Fact]
     public void ATreasureTieGoesToTheFirstOffer()
         => Assert.Equal(1, CrucibleAutoPilotRules.PickTreasure([0, 1, 2], _ => Belt));
 
-    /// <summary>An offer that only costs is still picked when it is all there is: the coffer never stalls.</summary>
     [Fact]
     public void ANegativeOfferIsStillPickedWhenAlone()
         => Assert.Equal(0, CrucibleAutoPilotRules.PickTreasure([5], _ => "5% chance to inflict Stun on self upon suffering damage."));
@@ -399,12 +347,10 @@ public class CrucibleAutoPilotRulesTests
     public void NoOffersMeansNoTreasurePick()
         => Assert.Equal(-1, CrucibleAutoPilotRules.PickTreasure([], _ => Belt));
 
-    /// <summary>A taken row that is not on offer changes nothing.</summary>
     [Fact]
     public void ATakenRowOutsideTheOffersIsIgnored()
         => Assert.Equal(0, CrucibleAutoPilotRules.PickTreasure([1], _ => Belt, new System.Collections.Generic.HashSet<int> { 7 }));
 
-    /// <summary>Legendary takes a coffer's non-gear offer (Nameday Attire) even over better gear; gear only when all are gear.</summary>
     [Fact]
     public void LegendaryPicksNonGearFromACoffer()
     {
@@ -415,12 +361,11 @@ public class CrucibleAutoPilotRulesTests
         Assert.Equal(0, CrucibleAutoPilotRules.PickTreasureAvoidingGear([1, 37, 0, 0], IsGear, Of));   // only gear: the Belt
     }
 
-    /// <summary>Legendary takes no beast gear on any board (Nameday Attire): no run reached Walking Armory's ten from free loot.</summary>
     [Fact]
     public void LegendaryTakesNoGear()
         => Assert.False(CrucibleAutoPilotRules.LegendaryTakesGear);
 
-    /// <summary>Legendary drinks at 20% while Economic Ethos holds, at 45% once an item has been used.</summary>
+    // Legendary drinks at 20% while Economic Ethos holds, at 45% once an item has been used.
     [Fact]
     public void LegendaryDrinksEarlierOnceEthosIsGone()
     {
@@ -431,7 +376,6 @@ public class CrucibleAutoPilotRulesTests
         Assert.Equal(0, CrucibleAutoPilotRules.PickPotion(held, 0.40f, CrucibleAutoPilotRules.LegendaryDrinkAtHpPct(true)));
     }
 
-    /// <summary>The final boss top-off: Legendary, Ethos gone, not while ten held items still pay Habitual Hoarder.</summary>
     [Fact]
     public void TheFinalBossTopOffWaitsForEthosAndHoarder()
     {
@@ -443,7 +387,7 @@ public class CrucibleAutoPilotRulesTests
         Assert.False(CrucibleAutoPilotRules.TopsOffForTheEnd(legendary: false, true, true, false, 5));
     }
 
-    /// <summary>Top-off picks the strongest potion that does not overheal: G4 (50%) at 45%, G3 (36%) at 60%, none at 90%.</summary>
+    // G4 heals 50%, G3 36%: G4 at 45% HP, G3 at 60%, none at 90%.
     [Fact]
     public void TopOffNeverOverheals()
     {
@@ -455,7 +399,6 @@ public class CrucibleAutoPilotRulesTests
         Assert.Equal(-1, CrucibleAutoPilotRules.PickTopOff(held, 0f));
     }
 
-    /// <summary>Spoils: gear first, then Crucible items (never feed), only while fewer than ten items are held.</summary>
     [Fact]
     public void SpoilsTakeGearThenPotionsUpToTen()
     {
@@ -469,7 +412,6 @@ public class CrucibleAutoPilotRulesTests
         Assert.Equal(-1, CrucibleAutoPilotRules.PickLoot([999, 0, 0, 0], Gear, Item, true, true, 0)); // feed: neither
     }
 
-    /// <summary>The held Crucible items' rows sit at 30 + 5·k in the spoils window.</summary>
     [Fact]
     public void HeldItemSlotsAreEveryFifthValueFrom30()
     {
@@ -477,7 +419,6 @@ public class CrucibleAutoPilotRulesTests
         Assert.Equal(75, CrucibleAutoPilotRules.HeldItemRowIndex(9));
     }
 
-    /// <summary>At 40% or less the strongest held potion is drunk; above it, or with none held, nothing.</summary>
     [Fact]
     public void PotionsAreDrunkAtFortyPercentStrongestFirst()
     {
@@ -489,7 +430,6 @@ public class CrucibleAutoPilotRulesTests
         Assert.Equal(-1, CrucibleAutoPilotRules.PickPotion([0, 243204, 0], 0.2f)); // no potion (another item) held
     }
 
-    /// <summary>A pressed potion counts as drunk only once it leaves the HUD; one still there after 2.5s is tried again.</summary>
     [Fact]
     public void APotionCountsOnlyOnceItLeavesTheHud()
     {
@@ -502,7 +442,7 @@ public class CrucibleAutoPilotRulesTests
         Assert.True(CrucibleAutoPilotRules.PotionOutcome(1, 0, 9.0));    // late but gone still counts
     }
 
-    /// <summary>The HUD's further values: usable flag at 10 + 5·k, gear held at 60 + 5·k, campsite feed counter per row.</summary>
+    // HUD values: usable flag at 10 + 5k, gear held at 60 + 5k; campsite feed counter per row.
     [Fact]
     public void HudAndCampIndices()
     {
@@ -514,7 +454,6 @@ public class CrucibleAutoPilotRulesTests
         Assert.Equal(155, CrucibleAutoPilotRules.PetPartyFedIndex(1));
     }
 
-    /// <summary>Tokens are read from text; only a fall is spending.</summary>
     [Fact]
     public void TokensAreReadAndOnlyAFallIsSpent()
     {
@@ -526,7 +465,6 @@ public class CrucibleAutoPilotRulesTests
         Assert.Equal(300, CrucibleAutoPilotRules.TokensSpent(900, 600)); // a shop purchase
     }
 
-    /// <summary>A slot the HUD says cannot be used right now is not offered to the potion pick.</summary>
     [Fact]
     public void AnUnusableSlotIsNotPicked()
     {
@@ -539,7 +477,6 @@ public class CrucibleAutoPilotRulesTests
             CrucibleAutoPilotRules.UsableOnly(held, [false, true, false]), 0.3f)); // none usable: wait
     }
 
-    /// <summary>Legendary drinks only at 20% or less: Economic Ethos (750) is worth keeping until death is the cost.</summary>
     [Fact]
     public void LegendaryDrinksOnlyAsALastResort()
     {
@@ -548,11 +485,11 @@ public class CrucibleAutoPilotRulesTests
         Assert.Equal(-1, CrucibleAutoPilotRules.PickPotion(held, 0.38f, at)); // Clear would drink here
         Assert.Equal(-1, CrucibleAutoPilotRules.PickPotion(held, 0.21f, at));
         Assert.Equal(1, CrucibleAutoPilotRules.PickPotion(held, 0.20f, at));
-        Assert.Equal(1, CrucibleAutoPilotRules.PickPotion(held, 0.06f, at)); // Korha's boss death started at 6%
+        Assert.Equal(1, CrucibleAutoPilotRules.PickPotion(held, 0.06f, at));
         Assert.Equal(-1, CrucibleAutoPilotRules.PickPotion(held, 0f, at));
     }
 
-    /// <summary>The HUD's item slots: id at 11 + 5·k, row right after.</summary>
+    // HUD item slots: id at 11 + 5k, row right after.
     [Fact]
     public void HudItemSlotsStartAtEleven()
     {
@@ -561,7 +498,6 @@ public class CrucibleAutoPilotRulesTests
         Assert.Equal(56, CrucibleAutoPilotRules.HudItemIdIndex(9));
     }
 
-    /// <summary>Legendary closes a coffer only when every untaken offer is gear (Nameday Attire); any item keeps it open.</summary>
     [Fact]
     public void ACofferOfOnlyGearIsClosedForNameday()
     {
@@ -573,11 +509,9 @@ public class CrucibleAutoPilotRulesTests
         Assert.Contains("Close the coffer", CrucibleAutoPilotRules.KnownPrompts);
     }
 
-    // --- the Siren's Fang: one item kills the bunched adds ---
-
     private static (ulong, System.Numerics.Vector2) At(ulong id, float x, float z) => (id, new System.Numerics.Vector2(x, z));
 
-    /// <summary>Fire (2,500) over ice (2,000); potions are not Fangs, and the Vampiric Fang is held for healing.</summary>
+    // Fire hits for 2,500, ice for 2,000; the Vampiric Fang is held for healing.
     [Fact]
     public void PickFangTakesTheStrongest()
     {
@@ -585,8 +519,6 @@ public class CrucibleAutoPilotRulesTests
         Assert.Equal(0, CrucibleAutoPilotRules.PickFang([243189, 0, 243194]));
         Assert.Equal(-1, CrucibleAutoPilotRules.PickFang([243137, 243197, 0]));
     }
-
-    // --- the Vampiric Fang: held, the heal after the potions (user, 2026-11-07) ---
 
     [Fact]
     public void TheVampiricFangIsNeverSpentOnAdds()
@@ -619,7 +551,7 @@ public class CrucibleAutoPilotRulesTests
         => Assert.Equal(-1, CrucibleAutoPilotRules.PickVampiricFangHeal(
             [CrucibleAutoPilotRules.VampiricFangItemId], 0.2f, 0.4f, -1, enemyTargeted: false));
 
-    /// <summary>Summon's spawn (Minerva replay 2026-10-31): the crawler 21y from the far shambling — no Fang yet.</summary>
+    // Summon's spawn: the crawler 21 y from the far shambling.
     [Fact]
     public void FangWaitsWhileTheAddsAreSpread()
     {
@@ -628,7 +560,6 @@ public class CrucibleAutoPilotRulesTests
         Assert.Equal(0ul, CrucibleAutoPilotRules.FangAim(adds, adds, hardTarget: 3));
     }
 
-    /// <summary>Bunched on the familiar: the hard target already covers them, so it stays the aim.</summary>
     [Fact]
     public void FangKeepsAHardTargetThatCoversThemAll()
     {
@@ -636,7 +567,6 @@ public class CrucibleAutoPilotRulesTests
         Assert.Equal(2ul, CrucibleAutoPilotRules.FangAim(adds, adds, hardTarget: 2));
     }
 
-    /// <summary>Held on something outside the bunch: aim at the first candidate that covers every add.</summary>
     [Fact]
     public void FangMovesTheAimOntoTheBunch()
     {
@@ -645,7 +575,7 @@ public class CrucibleAutoPilotRulesTests
         Assert.Equal(1ul, CrucibleAutoPilotRules.FangAim(adds, candidates, hardTarget: 9));
     }
 
-    /// <summary>Parting Blow's 8y waits for a tighter bunch than the Fang's 12y: 9y apart is a Fang, not a Blow.</summary>
+    // Parting Blow reaches 8 y, the Fang 12 y: adds 9 y apart are a Fang but no Blow.
     [Fact]
     public void PartingBlowNeedsATighterBunch()
     {
@@ -654,10 +584,7 @@ public class CrucibleAutoPilotRulesTests
         Assert.Equal(0ul, CrucibleAutoPilotRules.FangAim(adds, adds, hardTarget: 1, CrucibleAutoPilotRules.PartingBlowReachYalms));
     }
 
-    /// <summary>
-    /// Morbol Piece, first wave as it spawns (Minerva replay 2026-10-31 23:32): four Seedlings on an arc in front of the
-    /// Morbol. The Morbol (12y off) catches none, but the westernmost Seedling has the other three within 7y.
-    /// </summary>
+    // Four Seedlings on an arc in front of the Morbol: the Morbol (12 y off) catches none, the westernmost Seedling has the other three within 7 y.
     [Fact]
     public void TheMorbolsFirstSeedlingWaveIsBunchedAsItSpawns()
     {
@@ -667,7 +594,6 @@ public class CrucibleAutoPilotRulesTests
         Assert.Equal(2ul, CrucibleAutoPilotRules.FangAim(seedlings, candidates, hardTarget: 9, CrucibleAutoPilotRules.PartingBlowReachYalms));
     }
 
-    /// <summary>The replay's second Summon: five adds within a few yalms of the familiar — one Parting Blow takes them all.</summary>
     [Fact]
     public void PartingBlowCatchesABunchOnTheFamiliar()
     {
@@ -676,12 +602,11 @@ public class CrucibleAutoPilotRulesTests
         Assert.Equal(3ul, CrucibleAutoPilotRules.FangAim(adds, adds, hardTarget: 3, CrucibleAutoPilotRules.PartingBlowReachYalms));
     }
 
-    /// <summary>One add left is not worth a Fang.</summary>
     [Fact]
     public void FangIsNotSpentOnASingleAdd()
         => Assert.Equal(0ul, CrucibleAutoPilotRules.FangAim([At(1, 0f, 0f)], [At(1, 0f, 0f)], hardTarget: 1));
 
-    // XBMItem rows (scratchpad dump of the sheet): 77 G2 Beast Potion, 78 G3, 79 G4, 81 G2 Crucible Ash,
+    // XBMItem rows: 77 G2 Beast Potion, 78 G3, 79 G4, 81 G2 Crucible Ash,
     // 108 Potion of Tempered Intensity (20), 110 Tempered Evasion (21), 166 Lily Simular (feed), 1 Belt of Constitution (gear).
     private static bool IsItem(int row) => row is >= 76 and <= 143;
 
@@ -695,7 +620,7 @@ public class CrucibleAutoPilotRulesTests
     public void ShopPriceReadsTheNumberBeforeTheDiscount(string text, int? price)
         => Assert.Equal(price, CrucibleAutoPilotRules.ParsePrice(text));
 
-    /// <summary>The row → icon offset the potion table needs: G1 Beast Potion and Steelsting Tome, the two ends.</summary>
+    // G1 Beast Potion and Steelsting Tome are the two ends of the table.
     [Fact]
     public void CrucibleItemRowsMapToTheirIcons()
     {
@@ -705,7 +630,7 @@ public class CrucibleAutoPilotRulesTests
         Assert.Equal(0, CrucibleAutoPilotRules.ShopRestorePct(166));
     }
 
-    /// <summary>The recorded shop's layout: row 0's item at [4], its price at [5], sold at [7]; held rows at [157 + 5k].</summary>
+    // Shop layout: row 0's item at [4], its price at [5], sold at [7]; held rows at [157 + 5k].
     [Fact]
     public void ShopIndicesMatchTheRecording()
     {
@@ -716,7 +641,6 @@ public class CrucibleAutoPilotRulesTests
         Assert.Equal(157, CrucibleAutoPilotRules.ShopHeldItemRowIndex(0));
     }
 
-    /// <summary>Strongest healing first, never feed or gear, nothing sold, nothing unaffordable, and no more than the free slots.</summary>
     [Fact]
     public void PotionsAreBoughtStrongestFirst()
     {
@@ -728,14 +652,12 @@ public class CrucibleAutoPilotRulesTests
         Assert.Empty(CrucibleAutoPilotRules.ShopBuysForPotions(offers, tokens: 1000, itemsHeld: 10, IsItem));
     }
 
-    // --- buying gear (Korha 2026-10-31: every shop was left with its gear unbought) ---
-
     private static readonly System.Collections.Generic.Dictionary<int, string> GearEffects = new()
         { [1] = Belt, [2] = IceShield, [3] = RingOfCuring, [4] = ThunderAxe };
 
     private static bool IsShopGear(int id) => GearEffects.ContainsKey(id);
 
-    /// <summary>Most useful first (Ice Shield 45, Ring of Curing 30, Belt 20); never an item, nothing sold.</summary>
+    // Scores: Ice Shield 45, Ring of Curing 30, Belt 20.
     [Fact]
     public void GearIsBoughtMostUsefulFirst()
     {
@@ -743,7 +665,6 @@ public class CrucibleAutoPilotRulesTests
         Assert.Equal([1, 2, 0], CrucibleAutoPilotRules.ShopBuysForGear(offers, 1500, 0, IsShopGear, GearEffects.GetValueOrDefault));
     }
 
-    /// <summary>What the tokens cannot cover is skipped for the next piece down.</summary>
     [Fact]
     public void GearSkipsWhatItCannotAfford()
     {
@@ -760,7 +681,6 @@ public class CrucibleAutoPilotRulesTests
         Assert.Equal(3, CrucibleAutoPilotRules.ShopBuysForGear(offers, 1500, null, IsShopGear, GearEffects.GetValueOrDefault).Count);
     }
 
-    /// <summary>Gear that scores nothing or less (more damage taken, unknown text) is not worth tokens.</summary>
     [Fact]
     public void GearThatHurtsIsNeverBought()
     {
@@ -769,7 +689,7 @@ public class CrucibleAutoPilotRulesTests
         Assert.Empty(CrucibleAutoPilotRules.ShopBuysForGear(offers, 1500, 0, _ => true, _ => null));
     }
 
-    /// <summary>Third Board, no Fang held: the strongest affordable Fang first (Fire 128 over Ice 129 over Vampiric 134), then potions.</summary>
+    // Fang rows: Fire 128, Ice 129, Vampiric 134, strongest first.
     [Fact]
     public void AFangIsBoughtForTheSiren()
     {
@@ -780,10 +700,7 @@ public class CrucibleAutoPilotRulesTests
         Assert.Empty(CrucibleAutoPilotRules.ShopBuysForPotions(offers, 1000, 10, IsItem, wantFang: true));
     }
 
-    /// <summary>
-    /// A Treant slug wave as recorded (Korha 2026-11-01 05:05): spawned spread over ~20 yalms no Fang catches, then
-    /// crawled in to within 8 yalms of one slug, which the Fang aims at.
-    /// </summary>
+    // The slugs spawn spread over about 20 y, then crawl in to within 8 y of one slug.
     [Fact]
     public void TheTreantSlugsGetAFangOnceTheyHaveCrawledIn()
     {
@@ -802,7 +719,6 @@ public class CrucibleAutoPilotRulesTests
         Assert.Equal(1ul, CrucibleAutoPilotRules.FangAim(crawledIn, crawledIn, hardTarget: 1));
     }
 
-    /// <summary>The last slug alive is not worth a Fang.</summary>
     [Fact]
     public void ALoneTreantSlugGetsNoFang()
     {
@@ -810,10 +726,7 @@ public class CrucibleAutoPilotRulesTests
         Assert.Equal(0ul, CrucibleAutoPilotRules.FangAim(last, last, hardTarget: 1));
     }
 
-    /// <summary>
-    /// Slugs bunched to 8 yalms (Korha 2026-11-01 05:05, where they stalled there): a Fang reaches them all, a Parting
-    /// Blow's 7 does not, so a ready Blow keeps waiting for them to close in.
-    /// </summary>
+    // Slugs stall 8 y apart: a Fang reaches them all, a Parting Blow's 7 y does not.
     [Fact]
     public void SlugsAtEightYalmsAreAFangsNotAPartingBlows()
     {
@@ -822,7 +735,7 @@ public class CrucibleAutoPilotRulesTests
         Assert.Equal(0ul, CrucibleAutoPilotRules.FangAim(slugs, slugs, hardTarget: 1, CrucibleAutoPilotRules.PartingBlowReachYalms));
     }
 
-    /// <summary>The Treant and its slugs, as the Minerva replays name them (BNpcName 14618 / 14619).</summary>
+    // BNpcName 14618 is the Treant, 14619 its slugs.
     [Fact]
     public void TreantAndSlugNameIds()
     {
@@ -830,7 +743,7 @@ public class CrucibleAutoPilotRulesTests
         Assert.Equal(14619u, Daedalus.Rotation.ArtemisCore.Helpers.ArtemisCooldownRules.SlugPieceNameId);
     }
 
-    /// <summary>The Eyes: Clear and Level only, never in the final boss's battle (its win ends the board), nothing out of battle.</summary>
+    // Never in the final boss's battle: its win ends the board.
     [Fact]
     public void EyesAreForBattlesThatPaySpoils()
     {
@@ -842,7 +755,7 @@ public class CrucibleAutoPilotRulesTests
         Assert.False(CrucibleAutoPilotRules.ShouldUseEyes(legendary: false, null));
     }
 
-    /// <summary>Korha 2026-10-31 19:33: "Cannot execute at this time." — the Eye stayed on the HUD, so it is not counted and is pressed again.</summary>
+    // A refused Eye ("Cannot execute at this time.") stays on the HUD.
     [Fact]
     public void ARefusedEyeIsPressedAgain()
     {
@@ -852,7 +765,7 @@ public class CrucibleAutoPilotRulesTests
         Assert.True(CrucibleAutoPilotRules.EyeMaxTries >= 2);
     }
 
-    /// <summary>Each Eye once a battle: Thief's (243160) and Merchant's (243161), whichever slot they sit in.</summary>
+    // 243160 is the Thief's Eye, 243161 the Merchant's.
     [Fact]
     public void EachEyeOnceABattle()
     {
@@ -863,7 +776,7 @@ public class CrucibleAutoPilotRulesTests
         Assert.Equal(-1, CrucibleAutoPilotRules.PickEye([243138, 243188], new System.Collections.Generic.HashSet<uint>()));
     }
 
-    /// <summary>The last shop finishes the ten with the cheapest items: Hoarder 1,000 beats Coin Clutcher 500.</summary>
+    // Habitual Hoarder pays 1,000, Coin Clutcher 500.
     [Fact]
     public void HoarderBuysTheCheapestAtTheLastShop()
     {
@@ -871,7 +784,6 @@ public class CrucibleAutoPilotRulesTests
         Assert.Equal([2, 3], CrucibleAutoPilotRules.ShopBuysForHoarder(offers, 1500, itemsHeld: 8, IsItem, shopAhead: false, 1000, 500, 500));
     }
 
-    /// <summary>Not while a shop lies ahead (loot may fill it for free), not when this shop cannot finish ten.</summary>
     [Fact]
     public void HoarderWaitsAndNeverBuysHalfway()
     {
@@ -883,7 +795,7 @@ public class CrucibleAutoPilotRulesTests
         Assert.Empty(CrucibleAutoPilotRules.ShopBuysForHoarder(offers, 1500, 8, IsItem, shopAhead: false, 0, 500, 500)); // board pays no Hoarder
     }
 
-    /// <summary>Dropping under 2,000 tokens costs Rolling in Riches too: 1,000 for 1,000 is no gain. Once Clutcher is gone it is.</summary>
+    // Dropping under 2,000 tokens also loses Rolling in Riches.
     [Fact]
     public void HoarderWeighsRollingInRiches()
     {
@@ -893,7 +805,7 @@ public class CrucibleAutoPilotRulesTests
         Assert.Equal([0, 1], CrucibleAutoPilotRules.ShopBuysForHoarder(offers, 2100, 8, IsItem, shopAhead: false, 1000, 500, 500));
     }
 
-    /// <summary>Board 3's shops are on moves 3, 7R and 11: only 11 is the last. Standing short of the row still counts as there.</summary>
+    // Board 3's shops are on moves 3, 7R and 11.
     [Fact]
     public void OnlyTheLastShopHasNoShopAhead()
     {
@@ -914,9 +826,7 @@ public class CrucibleAutoPilotRulesTests
             [new(4, 0, CrucibleStageType.Shop, 0, []), new(6, 0, CrucibleStageType.Random, 0, [new(CrucibleStageType.Shop, 0)])], 4));
     }
 
-    // --- the final boss's resistance serum (research 2026-11-01) ---
-
-    /// <summary>Guttler's board: G2 Antiparalysis over G1; nothing on Board 1 or 2.</summary>
+    // Guttler's board: G2 Antiparalysis over G1.
     [Fact]
     public void TheBossSerumIsTheBoardsResistance()
     {
@@ -953,8 +863,6 @@ public class CrucibleAutoPilotRulesTests
         Assert.False(CrucibleAutoPilotRules.ShouldUseBossSerum(false, false, boss));
         Assert.False(CrucibleAutoPilotRules.ShouldUseBossSerum(false, true, boss with { IsFinalBoss = false }));
     }
-
-    // --- Final-boss resistances (user 2026-11-04: "anti sleep, anti poison, things like that") ---
 
     private const string BlackCowl = "Maximum HP +6%\nEvasion +8%\nSleep Resistance +100%";
     private const string HerosCrown = "Maximum HP +30%\nDamage Dealt +18%\nGrants Excellence upon completing a combo with a beastmaster instinctual skill.";
@@ -1002,11 +910,10 @@ public class CrucibleAutoPilotRulesTests
         CrucibleShopOffer[] offers = [Offer(0, 1, 100), Offer(1, 2, 100), Offer(2, 3, 100)];
         var buys = CrucibleAutoPilotRules.ShopBuysForGear(offers, 200, 0, effects.ContainsKey, effects.GetValueOrDefault,
             CrucibleAutoPilotRules.WantedResistances(1));
-        Assert.Equal([2, 0], buys); // Angel Robe, Black Cowl — not the second sleep piece
+        Assert.Equal([2, 0], buys); // Angel Robe, Black Cowl; the second sleep piece is left
     }
 
-    // --- Selling (recording 2026-11-04): Temporal Sand goes for 315 tokens (user: "sell"); since 2026-11-06 every
-    // item nothing uses goes too ---
+    // Temporal Sand sells for 315 tokens; every item nothing uses is sold too.
 
     [Fact]
     public void TemporalSandIsSoldFromItsSlot()
@@ -1029,7 +936,7 @@ public class CrucibleAutoPilotRulesTests
         Assert.False(CrucibleAutoPilotRules.ShouldConfirm(prompt, null));
     }
 
-    // --- Doom-on-self gear (the Demonic Helm): never taken, never bought (user 2026-11-03) ---
+    // Doom-on-self gear (the Demonic Helm) is never taken or bought.
 
     [Fact]
     public void TheDemonicHelmIsDoomOnSelfAndOtherSelfEffectsAreNot()

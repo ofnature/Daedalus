@@ -4,10 +4,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Occult;
 
-/// <summary>
-/// Occult Treasuresight answers in chat. The first line below is the game's own, copied from a field
-/// screenshot (2026-10-11).
-/// </summary>
+/// <summary>Occult Treasuresight answers in chat; the first line below is the game's own wording.</summary>
 public class TreasuresightLogTests
 {
     private const string FieldLine =

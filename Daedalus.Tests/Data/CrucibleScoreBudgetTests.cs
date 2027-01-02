@@ -50,8 +50,6 @@ public class CrucibleScoreBudgetTests
         return run;
     }
 
-    // --- the degree's bonus ---
-
     [Fact]
     public void TheDegreeEnteredOn_IsEarned_AndTheOthersAreNot()
     {
@@ -74,8 +72,6 @@ public class CrucibleScoreBudgetTests
         Assert.Equal(CrucibleBonusState.Earned, run.Snapshot().Lines.Single(l => l.Bonus == CrucibleBonus.ThirdDegree).State);
     }
 
-    // --- the dependable score ---
-
     [Fact]
     public void Standard_DependableScore_LeavesTheFragileBonusesOut()
     {
@@ -95,8 +91,6 @@ public class CrucibleScoreBudgetTests
 
         Assert.Equal(20_550, CrucibleScoreBudget.DependableScore(run.Snapshot()));
     }
-
-    // --- what it pays for ---
 
     [Theory]
     [InlineData(CrucibleBonus.EconomicEthos)]
@@ -148,7 +142,7 @@ public class CrucibleScoreBudgetTests
     [Fact]
     public void LegendaryOutOfReach_SpendsToClear()
     {
-        // Ten beasts of mixed kin on Standard: no squad, no gambit — nothing left to protect.
+        // Mixed kin on Standard: no squad, no gambit, nothing left to protect.
         var run = new CrucibleBonusTracker(Board1, Enumerable.Repeat(BeastClassification.Beastkin, 5).Concat(Enumerable.Repeat(BeastClassification.Vilekin, 6)));
 
         Assert.True(run.Snapshot().ProjectedIfKept < run.Snapshot().LegendaryLine);
@@ -164,16 +158,12 @@ public class CrucibleScoreBudgetTests
         Assert.False(CrucibleScoreBudget.Affords(run.Snapshot(), CrucibleBonus.EconomicEthos));
     }
 
-    // --- the campsite ---
-
     [Theory]
     [InlineData(true, 0.59f, true)]
     [InlineData(true, 0.60f, false)] // hurt less than this, the rest buys little
     [InlineData(false, 0.10f, false)] // the score cannot pay: Sleepless Survival is kept
     public void LegendaryRests_WhenTheScorePaysAndItIsNeeded(bool affords, float hp, bool rests)
         => Assert.Equal(rests, CrucibleAutoPilotRules.LegendaryRests(affords, hp));
-
-    // --- the ledger ---
 
     private static CrucibleLedgerEntry Entry(string rank, string completion, string lastEnemy = "", int degree = 1, int roster = 3, int board = 1) =>
         new(new DateTime(2026, 11, 25, 12, 0, 0, DateTimeKind.Utc), "Toon", board, "First Board of the Unbroken",

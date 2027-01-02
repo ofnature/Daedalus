@@ -33,7 +33,7 @@ public sealed class RaidStrategyTests
         {
             EnemyStrategy = EnemyTargetingStrategy.LowestHp,
             RetargetUnreachableTarget = true,
-            // A field outside MVP scope must be left alone.
+            // Not a raid-strategy field.
             PauseWhenNoTarget = true,
         };
 

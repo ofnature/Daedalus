@@ -3,14 +3,8 @@ using System.Numerics;
 namespace Daedalus.Services.Positional.Navigation;
 
 /// <summary>
-/// A mechanics engine that is switched off. Reports unavailable and fails open on everything.
-/// <para>
-/// Exists so "BossMod is not the selected engine" can be expressed as an ENGINE rather than as a
-/// boolean threaded into <see cref="BmrAiConfigService"/>. That service already gates every one
-/// of its actions on <c>IsAvailable</c> — including the AI preset it creates and the movement
-/// pause it toggles — so handing it this instead of the live BMR adapter switches all of it off
-/// at once, with no new branch that could be forgotten.
-/// </para>
+/// A switched-off mechanics engine that reports unavailable. Handed to <see cref="BmrAiConfigService"/> when BossMod
+/// is not the selected engine, since that service gates every action on <c>IsAvailable</c>.
 /// </summary>
 public sealed class InactiveSafetyService : IBossModSafetyService
 {

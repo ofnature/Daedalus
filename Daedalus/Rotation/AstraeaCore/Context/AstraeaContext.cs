@@ -21,24 +21,18 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation.AstraeaCore.Context;
 
-/// <summary>
-/// Shared context for all Astraea (Astrologian) modules.
-/// Contains player state, services, and helper utilities.
-/// </summary>
+/// <summary>Per-frame context for the Astrologian modules.</summary>
 public sealed class AstraeaContext : BaseHealerContext, IAstraeaContext
 {
-    // Astrologian-specific services
     public ICardTrackingService CardService { get; }
     public IEarthlyStarService EarthlyStarService { get; }
 
-    // Helpers
     public AstraeaStatusHelper StatusHelper { get; }
     public AstraeaPartyHelper PartyHelper { get; }
 
-    // Debug state (mutable, updated by modules)
     public AstraeaDebugState Debug { get; }
 
-    // Cached status checks (computed once per frame, lazy-initialized)
+    // Status checks, read once per frame.
     private bool? _hasLightspeed;
     private bool? _hasNeutralSect;
     private bool? _hasDivining;
@@ -48,8 +42,7 @@ public sealed class AstraeaContext : BaseHealerContext, IAstraeaContext
     private bool? _hasMacrocosmos;
     private bool? _hasSynastry;
 
-    // Card state (cached from service)
-    // In Dawntrail, AST draws 4 cards at once
+    // Card state, read once per frame. A draw gives 4 cards at once.
     private Data.ASTActions.CardType? _currentCard;
     private Data.ASTActions.CardType? _minorArcana;
     private bool? _hasCard;
@@ -76,8 +69,6 @@ public sealed class AstraeaContext : BaseHealerContext, IAstraeaContext
     public bool HasMacrocosmos => _hasMacrocosmos ??= StatusHelper.HasMacrocosmos(Player);
     public bool HasSynastry => _hasSynastry ??= StatusHelper.HasSynastry(Player);
 
-    // Card state properties (cached per frame)
-    // In Dawntrail, AST draws 4 cards at once and plays them individually
     public Data.ASTActions.CardType CurrentCard => _currentCard ??= CardService.CurrentCard;
     public Data.ASTActions.CardType MinorArcana => _minorArcana ??= CardService.MinorArcanaCard;
     public bool HasCard => _hasCard ??= CardService.HasCard;
@@ -97,7 +88,6 @@ public sealed class AstraeaContext : BaseHealerContext, IAstraeaContext
     public int TotalCardsInHand => _totalCardsInHand ??= CardService.TotalCardsInHand;
     public bool CanUseAstrodyne => SealCount >= 3;
 
-    // Earthly Star state (delegated to service)
     public bool IsStarPlaced => EarthlyStarService.IsStarPlaced;
     public bool IsStarMature => EarthlyStarService.IsStarMature;
     public float StarTimeRemaining => EarthlyStarService.TimeRemaining;
@@ -158,9 +148,6 @@ public sealed class AstraeaContext : BaseHealerContext, IAstraeaContext
         Debug = debugState ?? new AstraeaDebugState();
     }
 
-    /// <summary>
-    /// Logs a card decision.
-    /// </summary>
     public void LogCardDecision(string cardName, string targetName, string reason)
     {
         if (Log is null || !Configuration.Debug.EnableVerboseLogging)
@@ -170,9 +157,6 @@ public sealed class AstraeaContext : BaseHealerContext, IAstraeaContext
             cardName, targetName, reason);
     }
 
-    /// <summary>
-    /// Logs an Earthly Star decision.
-    /// </summary>
     public void LogEarthlyStarDecision(string action, string reason)
     {
         if (Log is null || !Configuration.Debug.EnableVerboseLogging)
@@ -182,9 +166,6 @@ public sealed class AstraeaContext : BaseHealerContext, IAstraeaContext
             action, reason);
     }
 
-    /// <summary>
-    /// Logs a buff decision.
-    /// </summary>
     public void LogBuffDecision(string buffName, string targetName, string reason)
     {
         if (Log is null || !Configuration.Debug.EnableVerboseLogging)
@@ -195,12 +176,9 @@ public sealed class AstraeaContext : BaseHealerContext, IAstraeaContext
     }
 }
 
-/// <summary>
-/// Mutable debug state for Astraea modules.
-/// </summary>
+/// <summary>Debug state written by the Astrologian modules.</summary>
 public sealed class AstraeaDebugState : DebugState
 {
-    // Cards
     public string CurrentCardType { get; set; } = "None";
     public string MinorArcanaType { get; set; } = "None";
     public int SealCount { get; set; }
@@ -215,13 +193,11 @@ public sealed class AstraeaDebugState : DebugState
     /// <summary>Our card buffs on the party right now: every card, who has it, and for how long.</summary>
     public System.Collections.Generic.IReadOnlyList<Daedalus.Rotation.AstraeaCore.Helpers.CardBuffRow> CardBuffs { get; set; } = [];
 
-    // Earthly Star
     public string EarthlyStarState { get; set; } = "Not Placed";
     public float StarTimeRemaining { get; set; }
     public bool IsStarMature { get; set; }
     public int StarTargetsInRange { get; set; }
 
-    // oGCD Heals
     public string EssentialDignityState { get; set; } = "Idle";
     public string CelestialIntersectionState { get; set; } = "Idle";
     public string CelestialOppositionState { get; set; } = "Idle";
@@ -231,11 +207,9 @@ public sealed class AstraeaDebugState : DebugState
     public string NeutralSectState { get; set; } = "Idle";
     public string SunSignState { get; set; } = "Idle";
 
-    // Synastry
     public string SynastryState { get; set; } = "Idle";
     public string SynastryTarget { get; set; } = "None";
 
-    // Buffs
     public string LightspeedState { get; set; } = "Idle";
     public string CollectiveUnconsciousState { get; set; } = "Idle";
 }

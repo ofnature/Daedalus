@@ -12,8 +12,7 @@ using Daedalus.Services.Training;
 namespace Daedalus.Rotation.NikeCore.Modules;
 
 /// <summary>
-/// Handles Samurai buff management (scheduler-driven).
-/// Manages Meikyo Shisui, Ikishoten, Shoha, Senei/Guren burst, Zanshin, True North.
+/// Samurai oGCDs: Meikyo Shisui, Ikishoten, Shoha, Senei/Guren, Zanshin, True North.
 /// </summary>
 public sealed class BuffModule : INikeModule
 {
@@ -306,7 +305,7 @@ public sealed class BuffModule : INikeModule
             needPositional = true;
 
         if (!needPositional) return;
-        // Last weave slot only (RSR): earlier slots leave the player time to move into position.
+        // Last weave slot only: earlier slots still leave time to move into position.
         if (context.ActionService.GcdRemaining > RoleActionGates.TrueNorthLastWeaveRemain) return;
         if (!RoleActionGates.TrueNorthReady(context)) return;
 

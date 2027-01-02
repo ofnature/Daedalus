@@ -5,10 +5,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation;
 
-/// <summary>
-/// Integration tests for Hermes (Ninja) rotation orchestrator.
-/// Tests module priority ordering, debug state management, and execution flow.
-/// </summary>
 public class HermesTests
 {
     #region Module Priority Tests

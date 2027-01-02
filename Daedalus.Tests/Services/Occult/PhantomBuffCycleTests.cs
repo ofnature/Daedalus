@@ -4,10 +4,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Occult;
 
-/// <summary>
-/// The phantom buff cycle switches your support job up to four times and must always give it
-/// back. Buffs are worth ~30 minutes; being stranded on Phantom Bard is worth a lot more.
-/// </summary>
+/// <summary>The phantom buff cycle switches your support job up to four times and must always give it back.</summary>
 public class PhantomBuffCycleTests
 {
     private sealed class FakeWorld : IPhantomBuffWorld
@@ -32,9 +29,8 @@ public class PhantomBuffCycleTests
         public PhantomJob? FailSwitchTo { get; set; }
 
         /// <summary>
-        /// Refuse the first N switches TO this job, then let them through — the game's behaviour
-        /// while you are still locked from the buff you just cast. Targeted at one job so a test
-        /// can refuse the hand-back without also refusing the buff switches.
+        /// Refuses the first N switches to this job, as the game does while you are still locked from the
+        /// buff you just cast.
         /// </summary>
         public PhantomJob? RefuseFirstSwitchesTo { get; set; }
 
@@ -68,8 +64,7 @@ public class PhantomBuffCycleTests
             if (CastNeverLands)
                 return true;
 
-            // Inquiring Mind grants the whole set at once, which is the entire point of it —
-            // the fake has to do the same or the shortcut cannot be tested at all.
+            // Inquiring Mind grants the whole set at once.
             if (actionId == PhantomBuffPolicy.InquiringMindActionId)
             {
                 foreach (var b in PhantomBuffs.All)
@@ -112,8 +107,6 @@ public class PhantomBuffCycleTests
             cycle.Tick();
     }
 
-    // ── the restore guarantee ────────────────────────────────────────────────────────────
-
     [Fact]
     public void Returns_to_the_job_you_started_on()
     {
@@ -139,8 +132,7 @@ public class PhantomBuffCycleTests
         cycle.Tick();
         world.InCombat = true;
 
-        // Combat aborts, but the restore still has to run — so combat must clear for the
-        // restore state to complete, exactly as it would in game once the fight ends.
+        // Combat aborts the cycle; the restore completes once combat clears.
         cycle.Tick();
         world.InCombat = false;
         RunToCompletion(cycle);
@@ -162,7 +154,6 @@ public class PhantomBuffCycleTests
     [Fact]
     public void Does_not_switch_jobs_at_all_when_there_is_nothing_to_collect()
     {
-        // Every buff off — switching away and back would be pure disruption for no gain.
         var world = new FakeWorld { ActiveJob = PhantomJob.Chemist };
         var cycle = Cycle(world);
 
@@ -170,8 +161,6 @@ public class PhantomBuffCycleTests
         Assert.Empty(world.SwitchLog);
         Assert.Equal(PhantomJob.Chemist, world.ActiveJob);
     }
-
-    // ── partial buff sets ───────────────────────────────────────────────────────────────
 
     [Fact]
     public void Skips_locked_and_underlevelled_jobs_and_says_which()
@@ -193,7 +182,6 @@ public class PhantomBuffCycleTests
     [Fact]
     public void A_disabled_buff_is_skipped_silently()
     {
-        // The user turned it off; reporting it back as a problem is noise.
         var world = new FakeWorld();
         var cycle = Cycle(world);
         cycle.Start(b => b.Job != PhantomJob.Bard);
@@ -215,8 +203,6 @@ public class PhantomBuffCycleTests
         Assert.Equal(3, world.CastLog.Count);
         Assert.Equal(PhantomJob.Cannoneer, world.ActiveJob);
     }
-
-    // ── preconditions ───────────────────────────────────────────────────────────────────
 
     [Fact]
     public void Refuses_to_start_outside_the_zone_or_in_combat()
@@ -242,12 +228,10 @@ public class PhantomBuffCycleTests
         Assert.Equal("Already running", cycle.BlockedReason());
     }
 
-    // ── freshness ───────────────────────────────────────────────────────────────────────
-
     [Fact]
     public void A_fresh_application_is_required_not_merely_the_status_existing()
     {
-        // A buff already up from 20 minutes ago must not make a failed cast look successful.
+        // A buff already up must not make a failed cast look successful.
         var world = new FakeWorld { CastNeverLands = true };
         foreach (var b in PhantomBuffs.All)
             world.Statuses[b.StatusId] = 300f;   // present, but old
@@ -289,13 +273,9 @@ public class PhantomBuffCycleTests
         Assert.Equal(PhantomJob.Cannoneer, world.ActiveJob);
     }
 
-    // ── restoring the starting job ──────────────────────────────────────────────────────
-
     /// <summary>
-    /// Field report: the cycle buffed correctly then "spammed job change" with a wall of red
-    /// "unable to change phantom jobs at this time". The game refuses the switch while you are
-    /// still locked from the last buff and complains once per refusal, and the restore was
-    /// retrying every framework update — roughly sixty error lines a second.
+    /// The game refuses the switch while you are locked from the last buff and prints an error per
+    /// refusal, so the restore must not retry every frame.
     /// </summary>
     [Fact]
     public void A_refused_restore_is_retried_about_once_a_second_not_every_frame()
@@ -307,18 +287,15 @@ public class PhantomBuffCycleTests
 
         var restoreAttempts = world.SwitchLog.FindAll(j => j == PhantomJob.Cannoneer).Count;
 
-        // The 15s step timeout at one attempt a second, not one per tick. Ticking that long
-        // unthrottled would be 30 attempts here and ~900 in game; the magnitude is the point.
+        // A 15s step timeout at one attempt a second; unthrottled it would be 30 attempts here.
         Assert.InRange(restoreAttempts, 1, 20);
 
-        // And when it truly cannot get back, it says so rather than retrying forever.
         Assert.Equal(BuffCycleState.Faulted, cycle.State);
     }
 
     [Fact]
     public void The_first_restore_attempt_is_not_delayed()
     {
-        // Throttling must not cost a second on the common path, where nothing refuses.
         var world = new FakeWorld();
         var cycle = Cycle(world);
         Assert.True(cycle.Start(_ => true));
@@ -331,7 +308,7 @@ public class PhantomBuffCycleTests
     [Fact]
     public void A_restore_that_is_refused_briefly_still_succeeds()
     {
-        // The real case: a couple of refusals while the cast lock expires, then it goes through.
+        // A few refusals while the cast lock expires, then it goes through.
         var world = new FakeWorld
         {
             RefuseFirstSwitchesTo = PhantomJob.Cannoneer,
@@ -346,13 +323,7 @@ public class PhantomBuffCycleTests
         Assert.Equal(BuffCycleState.Idle, cycle.State);
     }
 
-    // ── Inquiring Mind: the whole set in one cast ────────────────────────────────────────
-
-    /// <summary>
-    /// A Lv15 Freelancer at a Knowledge Crystal gets Enduring Fortitude, Fleetfooted, Romeo's
-    /// Ballad and Quicker Step from one button. Touring four jobs for that is four job switches,
-    /// four casts and a minute of standing about for the same result.
-    /// </summary>
+    /// <summary>A Lv15 Freelancer at a Knowledge Crystal gets all four buffs from Inquiring Mind.</summary>
     [Fact]
     public void Level15_freelancer_at_a_crystal_casts_once()
     {
@@ -370,7 +341,6 @@ public class PhantomBuffCycleTests
             Assert.True(world.StatusRemaining(buff.StatusId) > 0f, $"{buff.ActionName} should be up");
     }
 
-    /// <summary>It grants four buffs, so it must not report having collected one.</summary>
     [Fact]
     public void One_cast_is_reported_as_the_whole_set()
     {
@@ -384,10 +354,7 @@ public class PhantomBuffCycleTests
         Assert.StartsWith("Buffed 4 of 4", cycle.LastOutcome);
     }
 
-    /// <summary>
-    /// A job too low to contribute is still reported, and still does not turn the one cast into
-    /// a tour — Inquiring Mind grants whatever qualifies and skips the rest by itself.
-    /// </summary>
+    /// <summary>Inquiring Mind grants whatever qualifies and skips the rest by itself.</summary>
     [Fact]
     public void An_underlevelled_job_neither_blocks_nor_multiplies_the_cast()
     {
@@ -430,11 +397,7 @@ public class PhantomBuffCycleTests
         Assert.Equal(4, world.CastLog.Count);
     }
 
-    /// <summary>
-    /// Away from a crystal Inquiring Mind does nothing whatsoever, while the four individual
-    /// buffs still land on the caster. Taking the shortcut there would trade a working cycle for
-    /// a wasted cast.
-    /// </summary>
+    /// <summary>Away from a crystal Inquiring Mind does nothing, while the individual buffs still land.</summary>
     [Fact]
     public void Away_from_a_crystal_it_tours_the_jobs()
     {
@@ -449,7 +412,6 @@ public class PhantomBuffCycleTests
         Assert.DoesNotContain(PhantomBuffPolicy.InquiringMindActionId, world.CastLog);
     }
 
-    /// <summary>With nothing to collect, do not switch to Freelancer just to switch back.</summary>
     [Fact]
     public void Nothing_to_collect_moves_nothing()
     {
@@ -463,8 +425,6 @@ public class PhantomBuffCycleTests
         Assert.Empty(world.CastLog);
         Assert.Equal(PhantomJob.Oracle, world.ActiveJob);
     }
-
-    // ── Occult Treasuresight: switch to Freelancer, cast, switch back ────────────────────
 
     [Fact]
     public void Treasuresight_switches_to_freelancer_casts_and_switches_back()
@@ -483,7 +443,7 @@ public class PhantomBuffCycleTests
         Assert.StartsWith("Occult Treasuresight cast", cycle.LastOutcome);
     }
 
-    /// <summary>It leaves no status behind, so there is nothing to wait for — and nothing to time out on.</summary>
+    /// <summary>Treasuresight leaves no status behind, so there is nothing to wait for.</summary>
     [Fact]
     public void Treasuresight_does_not_wait_for_a_buff()
     {

@@ -6,19 +6,16 @@ using System.Numerics;
 namespace Daedalus.Data;
 
 /// <summary>
-/// Puts each space of a board on the ground. Every board's layout (its territory's <c>planmap.lgb</c>, layer
-/// <c>LVD_ROUTE_*</c>) holds one player pop point per space, and all five boards are laid out the same way: a strip
-/// at x ≈ −700 walked north, move 1 at z = −9, each move one row further north, a fork's spaces side by side in its
-/// row. That holds for boards 1-4; the Second Master's Board (25 points) is a grid whose moves step sideways, so the
-/// board's own map (<see cref="CrucibleMapRow"/>) places the spaces when there is one, and the strip is the fallback.
-/// Pure.
+/// Puts each space of a board on the ground. The territory's <c>planmap.lgb</c> (layer <c>LVD_ROUTE_*</c>) holds one
+/// player pop point per space. Boards 1-4 are a strip at x ≈ -700 walked north, one row per move, a fork's spaces side
+/// by side. The Second Master's Board is a grid whose moves step sideways, so the board's map
+/// (<see cref="CrucibleMapRow"/>) places the spaces when there is one, and the strip is the fallback.
 /// </summary>
 public static class CrucibleBoardLayout
 {
     /// <summary>
-    /// The route with each space's position, from the board's map: its grid columns are the points' distinct x values
-    /// west to east, its grid rows their distinct z values south to north. Falls back to <see cref="Place(IReadOnlyList{CrucibleStage}, IReadOnlyList{Vector3})"/>
-    /// when there is no map or it does not land every space on a point.
+    /// Places spaces by the map: grid columns are the points' distinct x values west to east, grid rows their distinct z
+    /// values south to north. Falls back to the strip when there is no map or a space does not land on a point.
     /// </summary>
     public static IReadOnlyList<CrucibleStage> Place(
         IReadOnlyList<CrucibleStage> route, IReadOnlyList<Vector3> points, IReadOnlyList<CrucibleMapRow>? map)
@@ -62,10 +59,8 @@ public static class CrucibleBoardLayout
     private const float RowTolerance = 1f;
 
     /// <summary>
-    /// The route with each space's position, or the route unchanged when the points do not match it row for row
-    /// (a layout we have not seen: better no walking than walking to the wrong space). Rows run from the start
-    /// (largest z) north; within a row the spaces go west to east — left to right walking north, the order a fork's
-    /// stage rows list them.
+    /// The strip layout, or the route unchanged when the points do not match it row for row, so nothing walks to a wrong
+    /// space. Rows run from the start (largest z) north; within a row, west to east is the fork's left-to-right order.
     /// </summary>
     public static IReadOnlyList<CrucibleStage> Place(IReadOnlyList<CrucibleStage> route, IReadOnlyList<Vector3> points)
     {
@@ -97,19 +92,18 @@ public static class CrucibleBoardLayout
     }
 }
 
-/// <summary>Where to walk next on a board. Pure.</summary>
+/// <summary>Where to walk next on a board.</summary>
 public static class CrucibleWalkPlan
 {
-    /// <summary>Whether every space knows where it leads (the board's map was read).</summary>
     public static bool HasMap(IReadOnlyList<CrucibleStage> route) => route.Count > 0 && route.All(s => s.Next != null);
 
-    /// <summary>Within this of a space's spot (across the ground) you are standing on it.</summary>
+    /// <summary>Horizontal distance within which the player stands on a space.</summary>
     public const float OnSpaceYalms = 1.5f;
 
     /// <summary>
-    /// The space you are on, on a mapped board: the one within <see cref="OnSpaceYalms"/>; between spaces, the last one
-    /// reached (<paramref name="lastReached"/>); with none reached yet (a reload mid-board), the nearest one — unless you
-    /// are south of every space, at the start (null).
+    /// The space the player is on, on a mapped board: the one within <see cref="OnSpaceYalms"/>; between spaces,
+    /// <paramref name="lastReached"/>; with none reached (a reload mid-board), the nearest, or null when south of every
+    /// space (at the start).
     /// </summary>
     public static CrucibleStage? CurrentSpace(IReadOnlyList<CrucibleStage> route, Vector3 player, CrucibleStage? lastReached)
     {
@@ -126,9 +120,8 @@ public static class CrucibleWalkPlan
     }
 
     /// <summary>
-    /// The space to walk to next on a mapped board: the only one <paramref name="from"/> leads to, or the side
-    /// <paramref name="chooseSide"/> picks among them (1-based place on their move). From the start (null), the first move.
-    /// Null when the board is done.
+    /// Next space on a mapped board: the only one <paramref name="from"/> leads to, or the side (1-based)
+    /// <paramref name="chooseSide"/> picks. From the start (null), the first move. Null when the board is done.
     /// </summary>
     public static CrucibleStage? NextOnMap(
         IReadOnlyList<CrucibleStage> route, CrucibleStage? from, Func<IReadOnlyList<CrucibleStage>, int> chooseSide)
@@ -145,9 +138,8 @@ public static class CrucibleWalkPlan
     }
 
     /// <summary>
-    /// The spaces every walk from <paramref name="from"/> to the end passes through, itself included: a fight there
-    /// cannot be routed round once <paramref name="from"/> is taken (Second Master's 3M treasure leads only into the
-    /// Drake at 4M). Just <paramref name="from"/> without a map.
+    /// Spaces every walk from <paramref name="from"/> to the end passes through, itself included. Just
+    /// <paramref name="from"/> without a map.
     /// </summary>
     public static IReadOnlyList<CrucibleStage> Unavoidable(IReadOnlyList<CrucibleStage> route, CrucibleStage from)
     {
@@ -178,7 +170,7 @@ public static class CrucibleWalkPlan
         return reach.Where(s => !ReachesEndAvoiding(s.Node)).ToList();
     }
 
-    /// <summary>Every space that can still be walked from <paramref name="from"/> on, itself included (empty without a map).</summary>
+    /// <summary>Every space reachable from <paramref name="from"/>, itself included; empty without a map.</summary>
     public static IReadOnlyList<CrucibleStage> Reachable(IReadOnlyList<CrucibleStage> route, CrucibleStage from)
     {
         if (from.Next == null)
@@ -199,13 +191,12 @@ public static class CrucibleWalkPlan
         return reached;
     }
 
-    /// <summary>A space counts as reached once you are this close to its row (or past it).</summary>
+    /// <summary>A space counts as reached within this of its row, or past it.</summary>
     public const float ReachedYalms = 1f;
 
     /// <summary>
-    /// The last move you have reached: the furthest row at or behind you (the walk runs north, towards −z). 0 at the
-    /// start. Works from position alone, so it picks up after a battle, a reload or a hand-walked stretch.
-    /// <para>On a mapped board, the move of <see cref="CurrentSpace"/>: there a row is not a move.</para>
+    /// The last move reached, from position alone: the furthest row at or behind the player (the walk runs towards -z),
+    /// 0 at the start. On a mapped board, the move of <see cref="CurrentSpace"/>, since there a row is not a move.
     /// </summary>
     public static int CurrentMove(IReadOnlyList<CrucibleStage> route, Vector3 player) =>
         HasMap(route)
@@ -213,13 +204,11 @@ public static class CrucibleWalkPlan
             : route.Where(s => s.At is { } at && at.Z >= player.Z - ReachedYalms).Select(s => s.Move).DefaultIfEmpty(0).Max();
 
     /// <summary>
-    /// The space to walk to next: the only one on the next move, or at a fork the side <paramref name="chooseSide"/>
-    /// picks (1-based; anything else means the left). Null when the board is done or its spaces are not placed.
-    /// Inside a branch there is no choice: taking one side of a fork closes the other on every board, so the next fork
-    /// keeps to the lane you are on.
+    /// Next space on the strip: the only one on the next move, or at a fork the side (1-based, else left)
+    /// <paramref name="chooseSide"/> picks. Inside a branch the current lane is kept, since taking one side closes the
+    /// other. Null when the board is done or its spaces are not placed.
     /// </summary>
-    /// <param name="spotOf">Where a space is actually walked to (a fork learned flipped walks to its sibling's spot);
-    /// defaults to its placed position.</param>
+    /// <param name="spotOf">Where a space is actually walked to (a flipped fork walks to its sibling's spot).</param>
     public static CrucibleStage? Next(IReadOnlyList<CrucibleStage> route, Vector3 player, Func<IReadOnlyList<CrucibleStage>, int> chooseSide,
         Func<CrucibleStage, Vector3>? spotOf = null)
     {
@@ -231,8 +220,7 @@ public static class CrucibleWalkPlan
         if (options.Count == 1)
             return options[0];
 
-        // Inside a branch the lane is already chosen: a fork's lanes do not cross until they rejoin (board 2, 2026-10-30:
-        // 3R taken, then 4L asked for — the walker stood still, and the left lane showed as closed).
+        // A fork's lanes do not cross until they rejoin.
         if (LaneSpace(route, player, next - 1) is { } here
             && options.OrderBy(s => MathF.Abs(spotOf(s).X - here.X)).First() is var sameLane
             && MathF.Abs(spotOf(sameLane).X - here.X) < LaneChangeYalms)
@@ -243,8 +231,7 @@ public static class CrucibleWalkPlan
     }
 
     /// <summary>
-    /// Where the space you are on stands, when <paramref name="move"/> is a fork (so you are on one of its lanes): the
-    /// one of its spaces nearest you across. Null for a move with a single space, or the start.
+    /// When <paramref name="move"/> is a fork, the position of its space nearest the player across; null otherwise.
     /// </summary>
     private static Vector3? LaneSpace(IReadOnlyList<CrucibleStage> route, Vector3 player, int move)
     {
@@ -252,7 +239,7 @@ public static class CrucibleWalkPlan
         return spaces.Count < 2 ? null : spaces.OrderBy(s => MathF.Abs(s.At!.Value.X - player.X)).First().At;
     }
 
-    /// <summary>You are on the board's strip, not in a battle arena (those sit hundreds of yalms away).</summary>
+    /// <summary>On the board's strip, not in a battle arena (those are hundreds of yalms away).</summary>
     public static bool OnStrip(IReadOnlyList<CrucibleStage> route, Vector3 player)
     {
         var placed = route.Where(s => s.At != null).Select(s => s.At!.Value).ToList();
@@ -263,20 +250,18 @@ public static class CrucibleWalkPlan
                && player.Z >= placed.Min(p => p.Z) - 12f && player.Z <= placed.Max(p => p.Z) + 15f;
     }
 
-    /// <summary>The key of one fork in <c>CrucibleFlippedForks</c>: "board:move".</summary>
+    /// <summary>Key of one fork in <c>CrucibleFlippedForks</c>: "board:move".</summary>
     public static string ForkKey(int board, int move) => $"{board}:{move}";
 
-    /// <summary>Whether a fork was learned in play to sit the other way round from the game data's left/right.</summary>
+    /// <summary>Whether a fork was learned in play to sit the other way round from the game data.</summary>
     public static bool IsForkFlipped(string key, ICollection<string>? learned) => learned?.Contains(key) == true;
 
-    /// <summary>Lanes are this far apart (x −705 / −695 on every board); a target this far across is on the other lane.</summary>
+    /// <summary>Lanes sit at x -705 and -695; a target this far across is on the other lane.</summary>
     public const float LaneChangeYalms = 3f;
 
     /// <summary>
-    /// Where to walk on the way to <paramref name="to"/>: when it is on the other lane, first across to that lane halfway
-    /// down. Only from a single (middle) space into a fork — a fork's lanes never cross (Board 1 move 3, 2026-10-27: from
-    /// 2L the walker aimed for the treasure at 3R and entered the campsite at 3L, because the right lane was closed;
-    /// <see cref="Next"/> now keeps to the lane inside a branch).
+    /// Waypoint to <paramref name="to"/>: when it is on the other lane, first across to that lane halfway down. Only
+    /// valid from a single space into a fork, since a fork's lanes never cross.
     /// </summary>
     public static Vector3 LaneWaypoint(Vector3 from, Vector3 to)
         => MathF.Abs(to.X - from.X) >= LaneChangeYalms
@@ -284,16 +269,16 @@ public static class CrucibleWalkPlan
             : to;
 
     /// <summary>
-    /// A wrong space only says the fork is the other way round when it opened where we were aiming — nearer the spot we
-    /// walked to than its sibling's. Opening on the way there is crossing the sibling's space, not a flipped fork.
+    /// A wrong space means a flipped fork only when it opened nearer the target spot than its sibling's; opening on the
+    /// way there is crossing the sibling's space.
     /// </summary>
     public static bool OpenedAtTarget(Vector3 player, Vector3 targetSpot, Vector3 siblingSpot)
         => Vector2.Distance(new Vector2(player.X, player.Z), new Vector2(targetSpot.X, targetSpot.Z))
            < Vector2.Distance(new Vector2(player.X, player.Z), new Vector2(siblingSpot.X, siblingSpot.Z));
 
     /// <summary>
-    /// Which space type a screen that just opened belongs to: a campsite (the team screen without the battle list), a
-    /// treasure coffer or a shop. Null for anything else (battles are told apart by the battle the horn screen shows).
+    /// The space type a screen that just opened belongs to: a campsite is the team screen without the battle list. Null
+    /// for anything else; battles are told apart by the horn screen.
     /// </summary>
     public static CrucibleStageType? OpenedSpace(bool treasure, bool shop, bool teamScreen, bool battleList) =>
         treasure ? CrucibleStageType.Treasure
@@ -302,16 +287,12 @@ public static class CrucibleWalkPlan
         : null;
 
     /// <summary>
-    /// Whether a fork is the other way round: we walked to <paramref name="walkedTo"/>'s spot and a space of its
-    /// sibling's type opened instead (and the two types differ).
+    /// We walked to <paramref name="walkedTo"/>'s spot and a space of its sibling's (different) type opened instead.
     /// </summary>
     public static bool ForkIsFlipped(IReadOnlyList<CrucibleStage> route, CrucibleStage walkedTo, CrucibleStageType opened) =>
         walkedTo.Type != opened && Sibling(route, walkedTo) is { } other && other.Type == opened;
 
-    /// <summary>
-    /// At a two-way fork, the other side's space. Used when the battle that opened is the other side's: the layout's
-    /// left/right was read the wrong way round for this board.
-    /// </summary>
+    /// <summary>At a two-way fork, the other side's space; null otherwise.</summary>
     public static CrucibleStage? Sibling(IReadOnlyList<CrucibleStage> route, CrucibleStage stage)
     {
         var fork = route.Where(s => s.Move == stage.Move).ToList();

@@ -5,15 +5,14 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.Phantom;
 
-/// <summary>Time Mage's Occult Dispel (Lv.4) and Occult Quick (Lv.5), RSR parity.</summary>
 public class TimeMageDispelQuickTests
 {
     private static PhantomConfig Cfg() => new();
 
     [Theory]
-    [InlineData(true, true, false, false, true)]   // buff on the target: strip it
+    [InlineData(true, true, false, false, true)]   // buff on the target
     [InlineData(true, false, false, false, false)] // nothing to strip
-    [InlineData(true, true, true, false, false)]   // just tried: give it a moment
+    [InlineData(true, true, true, false, false)]   // just tried
     [InlineData(true, true, false, true, false)]   // had no effect on this enemy before
     [InlineData(false, true, false, false, false)] // out of combat
     public void Dispel(bool inCombat, bool hasBuff, bool recently, bool resisted, bool fire)
@@ -39,7 +38,7 @@ public class TimeMageDispelQuickTests
         Assert.False(PhantomBandRules.ShouldQuick(cfg, true, false, false));
     }
 
-    /// <summary>RSR's PhantomDispellable list.</summary>
+    // From RSR's PhantomDispellable list.
     [Theory]
     [InlineData(1161u)] // Damage Up
     [InlineData(61u)]   // Damage Up
@@ -49,7 +48,6 @@ public class TimeMageDispelQuickTests
     public void DispellableList(uint statusId)
         => Assert.Contains(statusId, PhantomActions.DispellableStatusIds);
 
-    /// <summary>Quick never stacks on itself or on Swiftcast/Dualcast/Triplecast/Lost Chainspell.</summary>
     [Theory]
     [InlineData(4260u)] // Occult Quick
     [InlineData(167u)]  // Swiftcast

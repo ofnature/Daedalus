@@ -2,10 +2,6 @@ using Daedalus.Rotation.NikeCore.Modules;
 
 namespace Daedalus.Tests.Rotation.NikeCore.Modules;
 
-/// <summary>
-/// Verifies that Nike modules have correct priority ordering.
-/// BuffModule (20) fires before DamageModule (30).
-/// </summary>
 public class ModulePriorityTests
 {
     [Fact]

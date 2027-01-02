@@ -4,84 +4,41 @@ using Daedalus.Models.Action;
 
 namespace Daedalus.Rotation.Common.Scheduling;
 
-/// <summary>
-/// Declarative metadata for a rotation ability. The scheduler reads these
-/// fields to decide whether an ability is currently firable. Defined as
-/// a <c>record</c> so tests can use <c>with</c> expressions to vary fields.
-/// </summary>
+/// <summary>Declarative metadata the scheduler reads to decide whether an ability can fire.</summary>
 public sealed record AbilityBehavior
 {
-    /// <summary>The underlying game-data action definition (source of level, cast time, range, dispatch ID).</summary>
     public required ActionDefinition Action { get; init; }
 
-    /// <summary>
-    /// Per-ability configuration gate. Returning <c>false</c> prevents the
-    /// ability from firing. Null means "no toggle — always allowed."
-    /// </summary>
+    /// <summary>Per-ability config gate; null means always allowed.</summary>
     public Func<Configuration, bool>? Toggle { get; init; }
 
-    /// <summary>
-    /// Status ID the player must have for this ability to fire (ReadyToRip etc.).
-    /// Null means "no proc requirement."
-    /// </summary>
+    /// <summary>Status id the player must have for this ability to fire.</summary>
     public uint? ProcBuff { get; init; }
 
-    /// <summary>
-    /// Typed job-gauge predicate for combo-step / gauge-state gating.
-    /// Prefer this over <see cref="AdjustedActionProbe"/> when a typed gauge field exists.
-    /// </summary>
+    /// <summary>Gauge predicate for combo-step gating. Prefer it over <see cref="AdjustedActionProbe"/> when a gauge field exists.</summary>
     public Func<IJobGauges, bool>? ComboStep { get; init; }
 
-    /// <summary>
-    /// Base action ID to probe via <c>GetAdjustedActionId</c> — if the game
-    /// resolves the base ID to <see cref="Action"/>'s ID, the combo step is
-    /// valid. Used for chains without a typed gauge field (RDM Enchanted).
-    /// </summary>
+    /// <summary>Base id whose <c>GetAdjustedActionId</c> must resolve to <see cref="Action"/>'s id for the step to be valid.</summary>
     public uint? AdjustedActionProbe { get; init; }
 
-    /// <summary>
-    /// Base action ID to dispatch via <c>ExecuteXxxRaw</c> when the game's
-    /// <c>UseAction</c> rejects the replacement ID (NIN ninjutsu pattern).
-    /// When set, scheduler uses <c>ExecuteGcdRaw</c>/<c>ExecuteOgcdRaw</c>
-    /// instead of <c>ExecuteGcd</c>/<c>ExecuteOgcd</c>.
-    /// </summary>
+    /// <summary>Base id to dispatch through the raw execute path when <c>UseAction</c> rejects the replacement id.</summary>
     public uint? ReplacementBaseId { get; init; }
 
-    /// <summary>
-    /// Level-aware upgrades. Scheduler picks the highest entry whose
-    /// <c>Level</c> is less than or equal to player level. Null means "no upgrades."
-    /// </summary>
+    /// <summary>Upgrades; the scheduler picks the highest entry whose level is at or below the player's.</summary>
     public (byte Level, ActionDefinition Replacement)[]? LevelReplacements { get; init; }
 
-    /// <summary>
-    /// Charge-source action ID when it differs from <see cref="Action"/>.
-    /// MCH GaussRound to DoubleCheck at level 92: charges are queried on the
-    /// level-appropriate ID, not the base.
-    /// </summary>
+    /// <summary>Action id to read charges from when it differs from <see cref="Action"/> (MCH Gauss Round to Double Check at 92).</summary>
     public uint? ChargeSource { get; init; }
 
-    /// <summary>
-    /// When true, cast-time GCD damage is blocked if <c>MechanicCastGate.ShouldBlock</c>
-    /// predicts a raidwide or tank buster before the cast completes.
-    /// Instants (CastTime = 0) are never blocked regardless.
-    /// </summary>
+    /// <summary>Block a cast-time GCD when <c>MechanicCastGate.ShouldBlock</c> predicts a raidwide or buster before it completes. Instants are never blocked.</summary>
     public bool MechanicGate { get; init; }
 
-    /// <summary>
-    /// Optional charge-reserve policy for multi-charge abilities. When set, the scheduler keeps
-    /// charges in reserve outside the burst window (see <see cref="ChargeHoldPolicy"/>). Null
-    /// means "no reserve — spend charges freely."
-    /// </summary>
     public ChargeHoldPolicy? ChargeHold { get; init; }
 
     /// <summary>
-    /// Full-gauge spender guard: this GCD consumes its ENTIRE gauge condition when it fires, so
-    /// the module's gauge read stays stale-valid for a server tick afterward and re-pushes the
-    /// same action — the queue accepts the duplicate and the game drops it at fire time with a
-    /// "Cannot use yet." toast (field 2026-07-28: Midare Setsugekka ×5 per pull). When set, the
-    /// scheduler refuses to dispatch this action while it is also the immediately-preceding GCD.
-    /// Opt-in ONLY: legitimate immediate repeats exist elsewhere (Inner Release Fell Cleave ×3,
-    /// SMN attunement Rites) — never set this on an action that can validly fire back-to-back.
+    /// Refuse to dispatch while this action was also the previous GCD. For full-gauge spenders whose
+    /// gauge read stays stale for a server tick and would re-push a duplicate the game drops.
+    /// Do not set it on actions that can validly fire back to back (Inner Release Fell Cleave, SMN Rites).
     /// </summary>
     public bool BlockImmediateRepeat { get; init; }
 }

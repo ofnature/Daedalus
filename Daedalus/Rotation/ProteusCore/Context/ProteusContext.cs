@@ -18,9 +18,6 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation.ProteusCore.Context;
 
-/// <summary>
-/// Blue Mage context implementation. No gauge reads — MP, statuses, and the configured role only.
-/// </summary>
 public sealed class ProteusContext : IProteusContext
 {
     #region IRotationContext

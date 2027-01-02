@@ -9,19 +9,12 @@ using Daedalus.Services.Action;
 
 namespace Daedalus.Services.Consumables;
 
-/// <summary>
-/// Drinks ethers on a cascade — strongest first, stepping down the ladder as stock runs out —
-/// and warns once the bag is thinning. Runs from the framework tick beside the Phoenix Down
-/// safety net and uses the same item-execution route.
-/// <para>
-/// Ships dark: Consumables ▸ EnableEthers, default off, because it spends real consumables.
-/// </para>
-/// </summary>
+/// <summary>Framework-tick driver for <see cref="EtherPolicy"/>.</summary>
 public sealed class EtherService
 {
     private const double CheckIntervalSeconds = 1.0;
 
-    /// <summary>Don't repeat the running-low line more than this often, even across zones.</summary>
+    /// <summary>Also applies across zones.</summary>
     private const double LowWarningCooldownSeconds = 600.0;
 
     private readonly IActionService _actionService;
@@ -35,10 +28,8 @@ public sealed class EtherService
     private DateTime _lastRefusal = DateTime.MinValue;
     private DateTime _lastLowWarning = DateTime.MinValue;
 
-    /// <summary>Why the last decision did (not) fire — surfaced for the debug UI.</summary>
     public string LastState { get; private set; } = "idle";
 
-    /// <summary>Total ethers seen at the last check, for the debug/HUD readout.</summary>
     public int LastKnownStock { get; private set; }
 
     public EtherService(
@@ -55,7 +46,6 @@ public sealed class EtherService
         _log = log;
     }
 
-    /// <summary>Framework tick, throttled to a 1s decision cadence.</summary>
     public void Update(IPlayerCharacter? player)
     {
         if (player is null)
@@ -105,15 +95,14 @@ public sealed class EtherService
         }
         else
         {
-            // The game said no — an item-blocked duty is the usual reason. Back off rather than
-            // hammering it every second for the rest of the fight.
+            // Usually an item-blocked duty.
             _lastRefusal = now;
             LastState = "game refused the ether (items blocked here?)";
             _log.Warning($"Ether: {choice.DisplayName} refused by the game");
         }
     }
 
-    /// <summary>Resets the zone-scoped warning state so a new field trip warns again.</summary>
+    /// <summary>Clears the refusal backoff.</summary>
     public void OnTerritoryChanged() => _lastRefusal = DateTime.MinValue;
 
     private Dictionary<uint, uint> ReadStock()

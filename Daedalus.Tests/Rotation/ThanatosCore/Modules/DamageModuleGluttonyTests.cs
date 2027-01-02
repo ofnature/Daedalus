@@ -13,12 +13,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.ThanatosCore.Modules;
 
-/// <summary>
-/// Regression tests for the Gluttony soul-spender gate. Gluttony was gated on
-/// <c>!IsActionReady(Enshroud)</c>, but Enshroud is gauge-gated so its short cooldown is up almost
-/// always — that clause was permanently false and Gluttony never fired (no Executioner stacks, slow
-/// Shroud generation, weak burst). It must now fire on cooldown when Soul is available.
-/// </summary>
 public class DamageModuleGluttonyTests
 {
     private readonly DamageModule _module = new();
@@ -36,8 +30,7 @@ public class DamageModuleGluttonyTests
             .Returns(enemy.Object);
 
         var actions = MockBuilders.CreateMockActionService();
-        // Everything ready — crucially INCLUDING Enshroud, which is the old bug condition that
-        // (incorrectly) blocked Gluttony.
+        // Enshroud must read ready too: Gluttony must not wait on it.
         actions.Setup(x => x.IsActionReady(It.IsAny<uint>())).Returns(true);
         return (targeting, actions);
     }
@@ -59,7 +52,6 @@ public class DamageModuleGluttonyTests
     [Fact]
     public void Gluttony_Pushed_EvenWhenShroudAtOrAbove50()
     {
-        // Old code also gated on Shroud < 50; Gluttony (Soul) and Enshroud (Shroud) are independent.
         var (targeting, actions) = Setup();
         var scheduler = SchedulerFactory.CreateForTest(actionService: actions);
         var context = ThanatosTestContext.Create(

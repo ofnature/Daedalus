@@ -8,49 +8,32 @@ using Daedalus.Ipc;
 namespace Daedalus.Services.Combat;
 
 /// <summary>
-/// Ends a fight on a striking dummy. A dummy never dies, so combat with one only ends when the game is told to forget
-/// you: the target's subcommand menu has "Reset Striking Dummy Enmity" for exactly that. This sends the same command.
-/// <para>
-/// The command is ExecuteCommand 319 with the dummy's entity id (named <c>ResetStrikingDummy</c> in OmenTools and Daily
-/// Routines, which both call it the same way). It clears the dummy's enmity toward THIS character only — on a
-/// multibox, each box resets its own.
-/// </para>
-/// <para>
-/// One reset is not enough (field log, 2026-10-22). Three things pull the dummy straight back in after it: the rotation
-/// (the combat flag lingers and it picks the dummy up again), the player's own damage-over-time ticking on the dummy,
-/// and a pet or chocobo still swinging at it — a Beastmaster familiar kept hitting through a Heel for the full ten
-/// seconds. So it is a short campaign, not one command: the rotation is <see cref="Holding"/>, the reset and the
-/// companion orders are re-sent while combat goes on, a pet that will not stop is sent Away, and the hold only ends
-/// once the character has been out of combat for <see cref="QuietNeeded"/> — not on the first frame the flag drops.
-/// </para>
+/// Ends a fight on a striking dummy with the "Reset Striking Dummy Enmity" command, which clears enmity toward this
+/// character only. The rotation, lingering DoTs and pets pull the dummy back in, so the rotation is held, the reset and
+/// companion orders are resent while in combat, and the hold ends after <see cref="QuietNeeded"/> out of combat.
 /// </summary>
 public sealed class StrikingDummyReset
 {
-    /// <summary>The game's command for the subcommand-menu entry.</summary>
+    /// <summary>ExecuteCommand 319 with the dummy's entity id (<c>ResetStrikingDummy</c> in OmenTools).</summary>
     public const int ResetStrikingDummyCommand = 319;
 
-    /// <summary>How far away a dummy may be and still be reset. Covers a whole dummy yard.</summary>
     public const float Range = 50f;
 
-    /// <summary>Pet command "Heel" (PetAction 2): has the pet stop and follow you. It did not stop a Beastmaster familiar.</summary>
+    /// <summary>PetAction 2. A Beastmaster familiar does not obey it.</summary>
     public const uint PetHeel = 2;
 
-    /// <summary>Pet command "Away" (PetAction 1): sends the pet off the battlefield. The fallback when Heel is not obeyed.</summary>
+    /// <summary>PetAction 1, the fallback when Heel is not obeyed.</summary>
     public const uint PetAway = 1;
 
-    /// <summary>Chocobo command "Withdraw" (BuddyAction 2): takes the companion out of the fight; it stays summoned.</summary>
+    /// <summary>BuddyAction 2; the chocobo stays summoned.</summary>
     public const uint ChocoboWithdraw = 2;
 
-    /// <summary>The hold ends once the character has been out of combat this long without a break.</summary>
     public static readonly TimeSpan QuietNeeded = TimeSpan.FromSeconds(2);
 
-    /// <summary>While combat goes on, the reset and the companion orders are sent again this often.</summary>
     public static readonly TimeSpan ResendEvery = TimeSpan.FromSeconds(1.5);
 
-    /// <summary>A pet still out this long into the hold is sent Away.</summary>
     public static readonly TimeSpan AwayAfter = TimeSpan.FromSeconds(4);
 
-    /// <summary>The hold never lasts longer than this, so a fight that will not end cannot stall the rotation for good.</summary>
     public static readonly TimeSpan MaxHold = TimeSpan.FromSeconds(30);
 
     private readonly IObjectTable _objects;
@@ -62,11 +45,9 @@ public sealed class StrikingDummyReset
     private bool _awaySent;
     private int _rounds;
 
-    /// <summary>Sends one game command. Swappable for tests.</summary>
     internal Func<int, int, bool> ExecuteCommand { get; set; } =
         (command, param1) => FFXIVClientStructs.FFXIV.Client.Game.GameMain.ExecuteCommand(command, param1);
 
-    /// <summary>Uses one pet or chocobo command. Swappable for tests.</summary>
     internal Func<FFXIVClientStructs.FFXIV.Client.Game.ActionType, uint, bool> UseCommand { get; set; } = UseCommandInGame;
 
     private static unsafe bool UseCommandInGame(FFXIVClientStructs.FFXIV.Client.Game.ActionType type, uint id)
@@ -82,26 +63,24 @@ public sealed class StrikingDummyReset
         _log = log;
     }
 
-    /// <summary>A dummy, as the selection sees it.</summary>
     public readonly record struct Candidate(uint EntityId, uint NameId, float Distance);
 
-    /// <summary>An object as the companion check sees it: who owns it and what kind of battle NPC it is.</summary>
+    /// <param name="Kind">BattleNpcSubKind.</param>
     public readonly record struct Companion(uint OwnerId, byte Kind);
 
-    /// <summary>What one frame of the hold does.</summary>
     public readonly record struct HoldStep(bool Release, bool Resend, bool SendAway);
 
-    /// <summary>True from the button until combat has ended: the rotation does nothing meanwhile.</summary>
+    /// <summary>The rotation does nothing while true.</summary>
     public bool Holding => _holdStartUtc.HasValue;
 
-    /// <summary>The dummies to reset: every striking dummy within <see cref="Range"/>, nearest first.</summary>
+    /// <summary>Nearest first.</summary>
     public static IReadOnlyList<uint> Select(IEnumerable<Candidate> nearby) =>
         nearby.Where(c => RsrCompatIpc.IsTrainingDummy(c.NameId) && c.Distance <= Range && c.EntityId != 0)
               .OrderBy(c => c.Distance)
               .Select(c => c.EntityId)
               .ToList();
 
-    /// <summary>Whether the player has a pet (battle NPC kind 2) and a chocobo (kind 3, Buddy) of their own out.</summary>
+    /// <summary>Pet is BattleNpcSubKind 2, chocobo is Buddy (3).</summary>
     public static (bool Pet, bool Chocobo) Companions(IEnumerable<Companion> objects, uint playerId)
     {
         var mine = objects.Where(o => o.OwnerId == playerId && playerId != 0).ToList();
@@ -109,14 +88,7 @@ public sealed class StrikingDummyReset
                 mine.Any(o => o.Kind == (byte)Dalamud.Game.ClientState.Objects.Enums.BattleNpcSubKind.Buddy));
     }
 
-    /// <summary>
-    /// One frame of the hold. Release after <see cref="QuietNeeded"/> out of combat, or at <see cref="MaxHold"/>; while
-    /// in combat, resend every <see cref="ResendEvery"/>, and send a pet that is still out Away once, at
-    /// <see cref="AwayAfter"/>.
-    /// </summary>
-    /// <param name="sinceStart">Time since the button.</param>
-    /// <param name="quietFor">How long the character has been out of combat without a break; null while in combat.</param>
-    /// <param name="sinceSent">Time since the reset and orders were last sent.</param>
+    /// <param name="quietFor">Unbroken time out of combat; null while in combat.</param>
     public static HoldStep Decide(TimeSpan sinceStart, TimeSpan? quietFor, TimeSpan sinceSent, bool petOut, bool awaySent)
     {
         if (quietFor >= QuietNeeded || sinceStart >= MaxHold)
@@ -129,19 +101,12 @@ public sealed class StrikingDummyReset
             SendAway: inCombat && petOut && !awaySent && sinceStart >= AwayAfter);
     }
 
-    /// <summary>True while the hard target is a striking dummy.</summary>
     public bool DummyTargeted() => _targets.Target is IBattleNpc npc && RsrCompatIpc.IsTrainingDummy(npc.NameId);
 
-    /// <summary>
-    /// Whether the main window shows the button: a dummy targeted, or in combat with one in range (the target may
-    /// have been dropped or switched mid-fight), or a hold under way.
-    /// </summary>
+    /// <summary>In combat the target may have been dropped, so any dummy in range counts.</summary>
     public bool ShouldShowButton(bool inCombat) => Holding || DummyTargeted() || (inCombat && DummiesInRange().Count > 0);
 
-    /// <summary>
-    /// The button: hold the rotation, reset every nearby dummy, call off the pet and chocobo. Returns how many dummies
-    /// were reset. Framework thread only.
-    /// </summary>
+    /// <summary>Returns how many dummies were reset. Framework thread only.</summary>
     public int Reset()
     {
         if (_objects.LocalPlayer == null)
@@ -165,7 +130,6 @@ public sealed class StrikingDummyReset
         return reset;
     }
 
-    /// <summary>Every frame: keep at it while combat goes on, and end the hold once it has properly ended.</summary>
     public void Update(bool inCombat)
     {
         if (_holdStartUtc is not { } start)
@@ -205,7 +169,6 @@ public sealed class StrikingDummyReset
         }
     }
 
-    /// <summary>Reset the dummies, clear a dummy target, heel the pet, withdraw the chocobo.</summary>
     private (int Reset, string Note) SendRound(IReadOnlyList<uint> ids, DateTime now)
     {
         _lastSentUtc = now;

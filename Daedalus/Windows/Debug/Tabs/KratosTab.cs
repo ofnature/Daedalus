@@ -9,9 +9,7 @@ using Daedalus.Windows.Debug;
 
 namespace Daedalus.Windows.Debug.Tabs;
 
-/// <summary>
-/// Monk tab: Kratos-specific debug info including forms, chakra, and Nadi tracking.
-/// </summary>
+/// <summary>Monk debug tab.</summary>
 public static class KratosTab
 {
     public static void Draw(KratosDebugState? state, Configuration config)
@@ -23,30 +21,24 @@ public static class KratosTab
             return;
         }
 
-        // Form Section
         DrawFormSection(state);
         ImGui.Spacing();
 
-        // Chakra Section
         DrawChakraSection(state);
         ImGui.Spacing();
 
-        // Buffs Section
         DrawBuffSection(state);
         ImGui.Spacing();
 
-        // Perfect Balance decision breadcrumb (why PB did/didn't fire this frame)
         if (!string.IsNullOrEmpty(state.PerfectBalanceState))
         {
             ImGui.TextColored(new Vector4(0.9f, 0.7f, 0.4f, 1f), $"PB decision: {state.PerfectBalanceState}");
             ImGui.Spacing();
         }
 
-        // Procs Section
         DrawProcSection(state);
         ImGui.Spacing();
 
-        // Positional Section
         DrawPositionalSection(state);
     }
 
@@ -54,7 +46,6 @@ public static class KratosTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Form, "Form"), "MnkFormTable", () =>
         {
-            // Current Form
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.CurrentForm, "Current Form:"));
@@ -68,7 +59,6 @@ public static class KratosTab
             };
             ImGui.TextColored(formColor, state.CurrentForm.ToString());
 
-            // Perfect Balance
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.PerfectBalance, "Perfect Balance:"));
@@ -82,7 +72,6 @@ public static class KratosTab
                 ImGui.TextDisabled(Loc.T(LocalizedStrings.Debug.JobInactiveLabel, "Inactive"));
             }
 
-            // Formless Fist
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.FormlessFist, "Formless Fist:"));
@@ -102,7 +91,6 @@ public static class KratosTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.ChakraLabel, "Chakra"), "MnkChakraTable", () =>
         {
-            // Chakra
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.ChakraLabel, "Chakra:"));
@@ -110,7 +98,6 @@ public static class KratosTab
             var chakraColor = state.Chakra >= 5 ? new Vector4(0.5f, 1f, 0.5f, 1f) : new Vector4(0.7f, 0.7f, 0.7f, 1f);
             ImGui.TextColored(chakraColor, $"{state.Chakra}/5");
 
-            // Beast Chakra
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.BeastChakra, "Beast Chakra:"));
@@ -120,7 +107,6 @@ public static class KratosTab
             ImGui.SameLine();
             ImGui.TextDisabled($"({state.BeastChakraCount}/3)");
 
-            // Lunar Nadi
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.LunarNadi, "Lunar Nadi:"));
@@ -134,7 +120,6 @@ public static class KratosTab
                 ImGui.TextDisabled(Loc.T(LocalizedStrings.Debug.JobInactiveLabel, "Inactive"));
             }
 
-            // Solar Nadi
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.SolarNadi, "Solar Nadi:"));
@@ -154,7 +139,6 @@ public static class KratosTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Buffs, "Buffs"), "MnkBuffTable", () =>
         {
-            // Disciplined Fist
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.DisciplinedFist, "Disciplined Fist:"));
@@ -169,14 +153,12 @@ public static class KratosTab
                 ImGui.TextColored(new Vector4(1f, 0.5f, 0.5f, 1f), Loc.T(LocalizedStrings.Debug.JobInactiveLabel, "Inactive"));
             }
 
-            // Leaden Fist
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.LeadenFist, "Leaden Fist:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasLeadenFist);
 
-            // Riddle of Fire
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.RiddleOfFire, "Riddle of Fire:"));
@@ -190,7 +172,6 @@ public static class KratosTab
                 ImGui.TextDisabled(Loc.T(LocalizedStrings.Debug.JobInactiveLabel, "Inactive"));
             }
 
-            // Brotherhood
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Brotherhood, "Brotherhood:"));
@@ -204,7 +185,6 @@ public static class KratosTab
                 ImGui.TextDisabled(Loc.T(LocalizedStrings.Debug.JobInactiveLabel, "Inactive"));
             }
 
-            // Riddle of Wind
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.RiddleOfWind, "Riddle of Wind:"));
@@ -224,42 +204,36 @@ public static class KratosTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Procs, "Procs"), "MnkProcTable", () =>
         {
-            // Raptor's Fury
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.RaptorsFury, "Raptor's Fury:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasRaptorsFury);
 
-            // Coeurl's Fury
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.CoeurlsFury, "Coeurl's Fury:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasCoeurlsFury);
 
-            // Opo-opo's Fury
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.OpooposFury, "Opo-opo's Fury:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasOpooposFury);
 
-            // Fire's Rumination
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.FiresRumination, "Fire's Rumination:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasFiresRumination);
 
-            // Wind's Rumination
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.WindsRumination, "Wind's Rumination:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasWindsRumination);
 
-            // DoT
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Demolish, "Demolish:"));

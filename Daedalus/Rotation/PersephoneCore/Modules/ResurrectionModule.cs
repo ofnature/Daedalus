@@ -8,16 +8,15 @@ using Daedalus.Rotation.PersephoneCore.Context;
 namespace Daedalus.Rotation.PersephoneCore.Modules;
 
 /// <summary>
-/// SMN resurrection module (raid audit 2026-07-18 — Summoner had NO raise handling at all,
-/// despite being the classic battle-rez third in raid comps). Swiftcast → Resurrection (173)
-/// on the triage-ordered dead member (healers → tanks → DPS); hardcast per the global
-/// Resurrection config; IPC raise reservation prevents double-raises across boxes.
+/// Swiftcast then Resurrection (173) on a dead member, healers before tanks before DPS. The IPC raise
+/// reservation stops two boxes raising the same body.
 /// </summary>
 public sealed class ResurrectionModule : IPersephoneModule
 {
     public int Priority => 15;
     public string Name => "Resurrection";
 
+    // Status 148: Raise pending on the target.
     private const ushort RaiseStatusId = 148;
 
     public bool TryExecute(IPersephoneContext context, bool isMoving) => false;
@@ -44,8 +43,7 @@ public sealed class ResurrectionModule : IPersephoneModule
             return;
         }
 
-        // Swiftcast first — the raid-standard battle rez. SMN has no Dualcast; without
-        // Swiftcast the only path is the 8s hardcast (opt-in below).
+        // Without Swiftcast the only path is the 8s hardcast, which is opt-in.
         if (!context.HasSwiftcast && context.SwiftcastReady)
         {
             scheduler.PushOgcd(PersephoneAbilities.Swiftcast, player.GameObjectId, priority: 1,
@@ -54,7 +52,7 @@ public sealed class ResurrectionModule : IPersephoneModule
 
         if (!context.HasSwiftcast && config.AllowHardcastRaise && isMoving)
         {
-            // Hold movement for the hardcast (BMR AI micro-follow otherwise never stops).
+            // BMR AI follow never stops on its own, so movement is held for the cast.
             Daedalus.Services.Positional.RaiseCastHold.Request(10f);
             context.Debug.PlanningState = "Stopping to hardcast raise";
             return;
@@ -66,8 +64,7 @@ public sealed class ResurrectionModule : IPersephoneModule
             return;
         }
 
-        // Hardcast only when Swiftcast is far away (base-module parity: a <10s Swiftcast is
-        // worth waiting for over an 8-second stand-still cast).
+        // A Swiftcast under 10s away is worth waiting for over an 8s hardcast.
         if (!context.HasSwiftcast
             && context.ActionService.GetCooldownRemaining(RoleActions.Swiftcast.ActionId) <= 10f)
         {
@@ -80,12 +77,11 @@ public sealed class ResurrectionModule : IPersephoneModule
         scheduler.PushGcd(PersephoneAbilities.Resurrection, deadTarget.GameObjectId, priority: 1,
             onDispatched: _ =>
             {
-                // Reserve at DISPATCH, not at push (2026-07-19): reserving while merely a CANDIDATE
-                // let a box that kept failing to dispatch re-reserve every frame and lock every
-                // other box out of the corpse (500ms-post-completion expiry never lapsed).
+                // Reserved at dispatch: a box that keeps failing to dispatch would otherwise
+                // re-reserve every frame and lock the others out.
                 partyCoord?.ReserveRaiseTarget(reservedTargetId, RoleActions.Resurrection.ActionId,
                     swift ? 0 : 8000, usingSwiftcast: swift);
-                if (!swift) Daedalus.Services.Positional.RaiseCastHold.Request(9f); // cover the 8s cast
+                if (!swift) Daedalus.Services.Positional.RaiseCastHold.Request(9f);
                 var targetName = deadTarget.Name?.TextValue ?? "Unknown";
                 context.Debug.PlannedAction = swift ? "Resurrection (Swiftcast)" : "Resurrection (Hardcast)";
                 context.Debug.PlanningState = $"Raising {targetName}";
@@ -97,10 +93,9 @@ public sealed class ResurrectionModule : IPersephoneModule
         var player = context.Player;
         var rangeSquared = RoleActions.Resurrection.RangeSquared;
 
-        // Raid triage order: healers → tanks → DPS.
         IBattleChara? best = null;
         var bestRank = int.MaxValue;
-        // PersephonePartyHelper yields every party PC including dead ones (no dead filter).
+        // GetAllPartyMembers includes dead members.
         foreach (var member in context.PartyHelper.GetAllPartyMembers(player))
         {
             if (member.EntityId == player.EntityId) continue;
@@ -118,7 +113,7 @@ public sealed class ResurrectionModule : IPersephoneModule
             }
         }
 
-        // Alliance fallback (raid, 2026-07-19): raise spells can target any alliance member.
+        // Raise can target any alliance member.
         if (best == null && context.Configuration.Resurrection.RaiseAllianceMembers)
             best = Daedalus.Rotation.Common.Helpers.HealerPartyHelper.FindDeadAllianceMemberNeedingRaise(
                 context.ObjectTable, player, rangeSquared);

@@ -4,12 +4,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.Phantom;
 
-/// <summary>
-/// Wiring check for the Missile hold in the Phantom Blue Mage damage case. The coordination
-/// itself is covered by PhantomActionCoordinationTests; what matters here is that the layer
-/// actually asks before firing and actually tells the fleet after, since either half missing
-/// leaves four toons volleying at one mob with no symptom in the logs.
-/// </summary>
+// Reads the Blue Mage case in PhantomActionLayer.cs; the coordination itself is in PhantomActionCoordinationTests.
 public sealed class PhantomMissileCoordinationTests
 {
     private const string Missile = "49086";
@@ -21,10 +16,7 @@ public sealed class PhantomMissileCoordinationTests
         Assert.Matches(new Regex(@"IsPhantomActionReservedByOther\([^)]*,\s*49086\s*\)"), body);
     }
 
-    /// <summary>
-    /// Reserved on DISPATCH, not while deciding — a reservation taken at decision time goes out
-    /// on the wire every frame the toon merely considers the cast.
-    /// </summary>
+    // A reservation taken while deciding would go out on the wire every frame.
     [Fact]
     public void Missile_TellsTheFleetOnDispatch()
     {
@@ -34,14 +26,12 @@ public sealed class PhantomMissileCoordinationTests
         Assert.Matches(new Regex(@"ReservePhantomAction\([^)]*,\s*49086\s*\)"), body);
     }
 
-    /// <summary>The hold is reported, not silent — "it just never fires" is the bug this avoids.</summary>
     [Fact]
     public void HeldMissile_SaysSo()
     {
         Assert.Contains("_pushHolds.Add(\"Occult Missile", BlueMageCase());
     }
 
-    /// <summary>The pre-existing gates still stand in front of the coordination.</summary>
     [Fact]
     public void CriticalEncounterAndFateGate_Survives()
     {

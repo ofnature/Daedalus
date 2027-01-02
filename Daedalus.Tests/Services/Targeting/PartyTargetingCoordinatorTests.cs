@@ -8,8 +8,8 @@ using Xunit;
 namespace Daedalus.Tests.Services.Targeting;
 
 /// <summary>
-/// Role gating for the party target modes. The load-bearing invariant: a Main Tank (any tank that is
-/// not the designated off-tank) is NEVER eligible to be retargeted, under any mode.
+/// Role gating for the party target modes. A main tank (any tank that is not the designated off-tank)
+/// is never retargeted, in any mode.
 /// </summary>
 public class PartyTargetingCoordinatorTests
 {
@@ -26,7 +26,6 @@ public class PartyTargetingCoordinatorTests
     [InlineData(PartyTargetMode.KillAdds)]
     public void MainTank_IsNeverEligible_UnderAnyMode(PartyTargetMode mode)
     {
-        // Not the designated off-tank => the MT. Must stay on the boss in every mode.
         Assert.False(PartyTargetingCoordinator.IsEligible(Warrior, mode, isDesignatedOffTank: false));
     }
 
@@ -38,12 +37,7 @@ public class PartyTargetingCoordinatorTests
         Assert.False(PartyTargetingCoordinator.IsEligible(Warrior, PartyTargetMode.Split, isDesignatedOffTank: true));
     }
 
-    /// <summary>
-    /// Healers were exempt from every mode, so "focus this target" was silently dropped on them and a
-    /// Sage kept Dosis wherever its own auto-target had wandered (reported 2026-09-17). Focus is the
-    /// one mode they follow: it is safe because no healing path reads the hard target, so only the
-    /// damage GCDs move.
-    /// </summary>
+    // Healers follow Focus: no healing path reads the hard target, so only the damage GCDs move.
     [Fact]
     public void Healer_FollowsFocus()
     {
@@ -53,10 +47,7 @@ public class PartyTargetingCoordinatorTests
         Assert.True(PartyTargetingCoordinator.IsEligible(Astrologian, PartyTargetMode.Focus, isDesignatedOffTank: false));
     }
 
-    /// <summary>
-    /// ...but not the modes that scatter the party across different enemies. A healer chasing its own
-    /// add is out of range of the people it is keeping alive.
-    /// </summary>
+    // Healers skip the modes that scatter the party: chasing an add takes them out of healing range.
     [Theory]
     [InlineData(PartyTargetMode.Split)]
     [InlineData(PartyTargetMode.KillAdds)]
@@ -95,18 +86,17 @@ public class PartyTargetingCoordinatorTests
         var changed = 0;
         coordinator.OnEnforcementStateChanged += () => changed++;
 
-        // Initial state is (None, ineligible) — the first ticks must NOT fire (no transition).
+        // The initial state is (None, ineligible), so the first ticks are no transition.
         coordinator.Tick();
         coordinator.Tick();
         Assert.Equal(0, changed);
 
-        // Mode flips None → Focus: one transition, one event — steady-state ticks stay quiet.
+        // None to Focus: one event, and the ticks after it stay quiet.
         bus.BroadcastTargetMode(PartyTargetMode.Focus, focusTargetId: 123, offTankSenderId: "");
         coordinator.Tick();
         coordinator.Tick();
         Assert.Equal(1, changed);
 
-        // Back to None: second transition, second event.
         bus.BroadcastTargetMode(PartyTargetMode.None, focusTargetId: 0, offTankSenderId: "");
         coordinator.Tick();
         coordinator.Tick();

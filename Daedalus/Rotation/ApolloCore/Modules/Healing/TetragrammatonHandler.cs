@@ -10,10 +10,6 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.ApolloCore.Modules.Healing;
 
-/// <summary>
-/// Handles oGCD single-target healing with Tetragrammaton.
-/// Features charge management and dynamic overheal thresholds.
-/// </summary>
 public sealed class TetragrammatonHandler : IHealingHandler
 {
     public HealingPriority Priority => HealingPriority.Tetragrammaton;

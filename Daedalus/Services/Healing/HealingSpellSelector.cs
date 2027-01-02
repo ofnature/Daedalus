@@ -13,9 +13,6 @@ using Daedalus.Services.Stats;
 
 namespace Daedalus.Services.Healing;
 
-/// <summary>
-/// Debug information about a candidate spell evaluation.
-/// </summary>
 public sealed record SpellCandidateDebug
 {
     public string SpellName { get; init; } = "";
@@ -28,9 +25,6 @@ public sealed record SpellCandidateDebug
     public string? RejectionReason { get; init; }
 }
 
-/// <summary>
-/// Debug information about the last spell selection decision.
-/// </summary>
 public sealed class SpellSelectionDebug
 {
     public DateTime Timestamp { get; init; } = DateTime.Now;
@@ -48,10 +42,7 @@ public sealed class SpellSelectionDebug
     public float SecondsAgo => (float)(DateTime.Now - Timestamp).TotalSeconds;
 }
 
-/// <summary>
-/// Intelligent healing spell selector that coordinates between different
-/// selection strategies (tiered vs scored) based on configuration.
-/// </summary>
+/// <summary>Delegates to the tiered or scored heal selection strategy, as configured.</summary>
 public class HealingSpellSelector : IHealingSpellSelector
 {
     private readonly IPlayerStatsService playerStatsService;
@@ -62,16 +53,11 @@ public class HealingSpellSelector : IHealingSpellSelector
     private readonly IErrorMetricsService? errorMetrics;
     private readonly SpellCandidateEvaluator evaluator;
 
-    // Strategies
     private readonly TieredHealSelectionStrategy tieredStrategy = new();
     private readonly ScoredHealSelectionStrategy scoredStrategy = new();
 
-    // Debug tracking for last selection
     private SpellSelectionDebug? lastSelection;
 
-    /// <summary>
-    /// Gets the last spell selection decision for debugging.
-    /// </summary>
     public SpellSelectionDebug? LastSelection => lastSelection;
 
     public HealingSpellSelector(
@@ -106,16 +92,9 @@ public class HealingSpellSelector : IHealingSpellSelector
         this.evaluator = new SpellCandidateEvaluator(actionService, enablementService);
     }
 
-    /// <summary>
-    /// Gets the currently active selection strategy based on configuration.
-    /// </summary>
     private IHealSelectionStrategy ActiveStrategy =>
         configuration.Healing.EnableScoredHealSelection ? scoredStrategy : tieredStrategy;
 
-    /// <summary>
-    /// Selects the best single-target heal for a given target.
-    /// Delegates to the active strategy (tiered or scored).
-    /// </summary>
     public (ActionDefinition? action, int healAmount) SelectBestSingleHeal(
         IPlayerCharacter player,
         IBattleChara target,
@@ -134,13 +113,10 @@ public class HealingSpellSelector : IHealingSpellSelector
         var bloodLilyCount = GetBloodLilyCount();
         var combatDuration = combatEventService.GetCombatDurationSeconds();
 
-        // Get damage rate for dynamic threshold decisions
         var damageRate = damageTrendService?.GetCurrentDamageRate(target.EntityId) ?? 0f;
 
-        // Get survivability info including shields and damage prediction
         var survivability = hpPredictionService.GetSurvivabilityInfo(target.EntityId, target.CurrentHp, target.MaxHp);
 
-        // Build context for strategy
         var context = new HealSelectionContext
         {
             Player = player,
@@ -162,7 +138,6 @@ public class HealingSpellSelector : IHealingSpellSelector
             CombatDuration = combatDuration,
             Config = configuration.Healing,
             DamageRate = damageRate,
-            // Shield and survivability data
             ShieldValue = survivability.ShieldValue,
             MitigationPercent = survivability.MitigationPercent,
             IsTargetInvulnerable = survivability.IsInvulnerable,
@@ -170,10 +145,8 @@ public class HealingSpellSelector : IHealingSpellSelector
             Survivability = survivability
         };
 
-        // Delegate to active strategy
         var (action, healAmount, selectionReason) = ActiveStrategy.SelectBestSingleHeal(context, evaluator);
 
-        // Build debug info
         lastSelection = new SpellSelectionDebug
         {
             SelectionType = $"Single ({ActiveStrategy.StrategyName})",
@@ -192,10 +165,6 @@ public class HealingSpellSelector : IHealingSpellSelector
         return (action, healAmount);
     }
 
-    /// <summary>
-    /// Selects the best AoE heal when multiple party members need healing.
-    /// Delegates to the active strategy (tiered or scored).
-    /// </summary>
     public (ActionDefinition? action, int healAmount, IBattleChara? cureIIITarget) SelectBestAoEHeal(
         IPlayerCharacter player,
         int averageMissingHp,
@@ -214,7 +183,6 @@ public class HealingSpellSelector : IHealingSpellSelector
         var bloodLilyCount = GetBloodLilyCount();
         var combatDuration = combatEventService.GetCombatDurationSeconds();
 
-        // Build context for strategy
         var context = new AoEHealSelectionContext
         {
             Player = player,
@@ -237,11 +205,9 @@ public class HealingSpellSelector : IHealingSpellSelector
             PartyDamageRate = partyDamageRate
         };
 
-        // Delegate to active strategy
         var (action, healAmount, selectedCureIIITarget, selectionReason) =
             ActiveStrategy.SelectBestAoEHeal(context, evaluator);
 
-        // Build debug info
         lastSelection = new SpellSelectionDebug
         {
             SelectionType = $"AoE ({ActiveStrategy.StrategyName})",
@@ -262,27 +228,18 @@ public class HealingSpellSelector : IHealingSpellSelector
         return (action, healAmount, selectedCureIIITarget);
     }
 
-    /// <summary>
-    /// Gets the current Lily count from the WHM job gauge.
-    /// Virtual to allow testing with mocked lily counts.
-    /// </summary>
+    /// <summary>Virtual for tests.</summary>
     protected virtual int GetLilyCount()
     {
         return SafeGameAccess.GetWhmLilyCount(errorMetrics);
     }
 
-    /// <summary>
-    /// Gets the current Blood Lily count from the WHM job gauge.
-    /// Virtual to allow testing with mocked Blood Lily counts.
-    /// </summary>
+    /// <summary>Virtual for tests.</summary>
     protected virtual int GetBloodLilyCount()
     {
         return SafeGameAccess.GetWhmBloodLilyCount(errorMetrics);
     }
 
-    /// <summary>
-    /// Debug info showing current spell selection state.
-    /// </summary>
     public string GetDebugInfo(IPlayerCharacter player)
     {
         var lilyCount = GetLilyCount();

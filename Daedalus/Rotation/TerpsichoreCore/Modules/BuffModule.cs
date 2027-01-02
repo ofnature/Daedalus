@@ -13,11 +13,7 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.TerpsichoreCore.Modules;
 
-/// <summary>
-/// Handles Dancer dance execution, buff management, and oGCD optimization (scheduler-driven).
-/// Manages dances (Standard/Technical Step), Devilment, Flourish, Fan Dance I/II/III/IV,
-/// dance partner selection. Pre-combat dances + Closed Position fire before InCombat gate.
-/// </summary>
+/// <summary>Dancer dances, buffs, partner and oGCDs; partner and Standard Step also run out of combat.</summary>
 public sealed class BuffModule : ITerpsichoreModule
 {
     private readonly IBurstWindowService? _burstWindowService;
@@ -40,8 +36,7 @@ public sealed class BuffModule : ITerpsichoreModule
     {
         var player = context.Player;
 
-        // Always: dance step execution (highest GCD priority, including pre-pull). While dancing
-        // the game locks every other weaponskill/ability, so nothing else is worth pushing.
+        // While dancing the game locks every other weaponskill and ability.
         if (context.IsDancing)
         {
             TryPushDanceStep(context, scheduler);
@@ -50,8 +45,6 @@ public sealed class BuffModule : ITerpsichoreModule
             return;
         }
 
-        // Pre-combat: partner + Standard Step — but never in a sanctuary (dancing in the
-        // middle of Limsa is not a rotation feature).
         if (!context.InCombat)
         {
             if (PlayerSafetyHelper.IsInSanctuary())
@@ -62,10 +55,8 @@ public sealed class BuffModule : ITerpsichoreModule
 
             TryPushClosedPosition(context, scheduler);
 
-            // Pre-pull dance ONLY when a pull is imminent: a live enemy hard target
-            // (players target the boss pre-pull; automation bridges hard-target the mob
-            // before walking in). Without this gate an idle Dancer re-dances every time
-            // the 60s buff drops — finisher-looping between quest mobs (field report).
+            // Pre-pull dance only with a live enemy hard target, or an idle Dancer re-dances every
+            // time the 60s buff drops.
             if (!context.HasStandardFinish
                 && context.TargetingService.GetUserEnemyTarget() is { IsDead: false })
                 TryPushStandardStep(context, scheduler);
@@ -73,7 +64,6 @@ public sealed class BuffModule : ITerpsichoreModule
             return;
         }
 
-        // In-combat oGCDs
         TryPushClosedPosition(context, scheduler);
 
         var target = context.TargetingService.FindEnemy(
@@ -98,7 +88,6 @@ public sealed class BuffModule : ITerpsichoreModule
         TryPushFanDanceIII(context, scheduler, target);
         TryPushFanDance(context, scheduler, target);
 
-        // Role utility / defensives
         TryPushSecondWind(context, scheduler);
         TryPushCuringWaltz(context, scheduler);
         TryPushPartyMitigation(context, scheduler);
@@ -202,11 +191,9 @@ public sealed class BuffModule : ITerpsichoreModule
     private void TryPushTechnicalStep(ITerpsichoreContext context, RotationScheduler scheduler)
     {
         if (!context.Configuration.Dancer.EnableTechnicalStep) return;
-        // NOTE: Technical/Standard Step are WEAPONSKILLS on their own recast groups that also
-        // roll the global — they must be pushed as GCDs. IsActionReady on a group-58-linked
-        // action reads not-ready whenever the GCD rolls (the MCH Full Metal Field lesson), and
-        // an oGCD push only ever dispatches in weave slots where the game refuses a GCD — the
-        // combination meant neither step EVER fired (Porta Decumana log 2026-07-02).
+        // Technical and Standard Step are weaponskills on their own recast groups that also roll the
+        // GCD: push them as GCDs and check GetCooldownRemaining, since IsActionReady reads not-ready
+        // whenever the GCD rolls.
         var player = context.Player;
         if (player.Level < DNCActions.TechnicalStep.MinLevel) return;
         if (context.IsDancing) return;
@@ -293,9 +280,8 @@ public sealed class BuffModule : ITerpsichoreModule
     }
 
     /// <summary>
-    /// Re-partnering while partnered costs an Ending (the buff drops for a weave before the
-    /// new Closed Position lands), so a transient ally-scan hiccup must never trigger it:
-    /// ShouldUpdatePartner has to hold continuously for this long before we act.
+    /// Re-partnering costs an Ending, so ShouldUpdatePartner must hold continuously this long before
+    /// we act on it.
     /// </summary>
     internal const double RepartnerDebounceSeconds = 3.0;
 
@@ -311,7 +297,7 @@ public sealed class BuffModule : ITerpsichoreModule
         var needsPartner = !context.HasDancePartner;
         if (needsPartner)
         {
-            // Genuinely unpartnered (own status, reliable) — apply immediately.
+            // Unpartnered (own status, reliable): apply immediately.
             _repartnerPendingSinceUtc = DateTime.MinValue;
         }
         else if (context.Configuration.Dancer.AutoRepartner
@@ -601,9 +587,8 @@ public sealed class BuffModule : ITerpsichoreModule
     }
 
     /// <summary>
-    /// Party mitigation on big pulls. Shield Samba / Troubadour / Tactician are one
-    /// non-stacking buff family — skipped while ANY of the three is already on the player
-    /// (a co-ranged toon's press covers us in multibox parties).
+    /// Party mitigation on big pulls. Shield Samba, Troubadour and Tactician do not stack, so skip while
+    /// any of them is on the player.
     /// </summary>
     private void TryPushPartyMitigation(ITerpsichoreContext context, RotationScheduler scheduler)
     {

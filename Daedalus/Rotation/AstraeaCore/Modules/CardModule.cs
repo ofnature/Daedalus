@@ -13,9 +13,7 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.AstraeaCore.Modules;
 
-/// <summary>
-/// Card draw/play, Divination, and Minor Arcana (scheduler-driven).
-/// </summary>
+/// <summary>Card draw and play, Divination and Minor Arcana.</summary>
 public sealed class CardModule : IAstraeaModule
 {
     private readonly IBurstWindowService? _burstWindowService;

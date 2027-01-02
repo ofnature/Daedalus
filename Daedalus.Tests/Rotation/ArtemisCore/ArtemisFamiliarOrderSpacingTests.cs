@@ -17,10 +17,8 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.ArtemisCore;
 
 /// <summary>
-/// Trick and Parting Blow both order the familiar, and the familiar is slow to act on an order. Parting Blow right
-/// after a Trick sends it away before the Trick lands (pet TP spent, no Heart); Trick right after Parting Blow goes
-/// to a familiar that is leaving. RSR keeps them apart with !IsLastAction (8f258dbc for Parting Blow, 5ffd2205 for
-/// Trick).
+/// Trick and Parting Blow both order the slow familiar, so neither goes right after the other. RSR keeps them apart
+/// with !IsLastAction.
 /// </summary>
 public class ArtemisFamiliarOrderSpacingTests
 {

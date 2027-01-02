@@ -4,14 +4,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Diagnostics;
 
-/// <summary>
-/// The one place every revive path reports to.
-/// <para>
-/// Built 2026-09-20 after "no reviving is getting done from healers, phoenix downs, nor variants".
-/// Each path already had a precise verdict and dropped it somewhere different — a job tab, a line
-/// nobody read, or nowhere — so the question took four wrong guesses to answer from source.
-/// </para>
-/// </summary>
+/// <summary>The one place every revive path reports to.</summary>
 public sealed class ReviveDiagnosticsTests
 {
     public ReviveDiagnosticsTests() => ReviveDiagnostics.Reset();
@@ -27,7 +20,6 @@ public sealed class ReviveDiagnosticsTests
         Assert.Null(ReviveDiagnostics.For(ReviveSource.VariantRaise));
     }
 
-    /// <summary>All four report independently — the point is seeing them side by side.</summary>
     [Fact]
     public void EveryPathIsTrackedSeparately()
     {
@@ -42,9 +34,8 @@ public sealed class ReviveDiagnosticsTests
     }
 
     /// <summary>
-    /// The age is "how long has it been saying this", not "how long since the last frame". These are
-    /// reported every frame, so refreshing the timestamp on an unchanged verdict would peg every line
-    /// at 0s and hide the very thing worth seeing — that a path has been stuck on one answer.
+    /// Verdicts are reported every frame, so the age counts from when the verdict last changed; refreshing it on an
+    /// unchanged verdict would pin every line at 0s.
     /// </summary>
     [Fact]
     public void RepeatingTheSameVerdictKeepsTheOriginalTimestamp()
@@ -70,7 +61,7 @@ public sealed class ReviveDiagnosticsTests
         Assert.True(ReviveDiagnostics.For(ReviveSource.HealerRaise)!.Value.AtUtc > first);
     }
 
-    /// <summary>Blank is not a verdict — it would overwrite a real one with nothing.</summary>
+    /// <summary>A blank report must not overwrite a real verdict.</summary>
     [Theory]
     [InlineData("")]
     [InlineData("   ")]

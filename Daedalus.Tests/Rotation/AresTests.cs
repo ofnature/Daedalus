@@ -9,10 +9,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation;
 
-/// <summary>
-/// Integration tests for Ares (Warrior) rotation orchestrator.
-/// Tests module priority ordering, debug state management, and execution flow.
-/// </summary>
 public class AresTests
 {
     #region Module Priority Tests

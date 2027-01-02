@@ -4,46 +4,25 @@ using Daedalus.Rotation.Common.Helpers;
 
 namespace Daedalus.Rotation.PersephoneCore.Helpers;
 
-/// <summary>
-/// Helper for checking Summoner-specific buffs and debuffs.
-/// </summary>
 public sealed class PersephoneStatusHelper : BaseStatusHelper
 {
     #region Self Buffs
 
-    /// <summary>
-    /// Checks if Further Ruin buff is active (enables Ruin IV).
-    /// </summary>
     public bool HasFurtherRuin(IBattleChara player)
         => HasStatus(player, SMNActions.StatusIds.FurtherRuin);
 
-    /// <summary>
-    /// Gets remaining duration of Further Ruin buff.
-    /// </summary>
     public float GetFurtherRuinRemaining(IBattleChara player)
         => GetStatusRemaining(player, SMNActions.StatusIds.FurtherRuin);
 
-    /// <summary>
-    /// Checks if Searing Light party buff is active on self.
-    /// </summary>
     public bool HasSearingLight(IBattleChara player)
         => HasStatus(player, SMNActions.StatusIds.SearingLight);
 
-    /// <summary>
-    /// Gets remaining duration of Searing Light buff.
-    /// </summary>
     public float GetSearingLightRemaining(IBattleChara player)
         => GetStatusRemaining(player, SMNActions.StatusIds.SearingLight);
 
-    /// <summary>
-    /// Checks if Radiant Aegis shield is active.
-    /// </summary>
     public bool HasRadiantAegis(IBattleChara player)
         => HasStatus(player, SMNActions.StatusIds.RadiantAegis);
 
-    /// <summary>
-    /// Checks if Surecast buff is active.
-    /// </summary>
     public bool HasSurecast(IBattleChara player)
         => HasStatus(player, SMNActions.StatusIds.Surecast);
 
@@ -51,33 +30,18 @@ public sealed class PersephoneStatusHelper : BaseStatusHelper
 
     #region Primal Favor Buffs
 
-    /// <summary>
-    /// Checks if Ifrit's Favor buff is active (enables Crimson Cyclone).
-    /// </summary>
     public bool HasIfritsFavor(IBattleChara player)
         => HasStatus(player, SMNActions.StatusIds.IfritsFavor);
 
-    /// <summary>
-    /// Checks if Crimson Strike Ready is active (granted by Crimson Cyclone; enables the melee follow-up).
-    /// </summary>
     public bool HasCrimsonStrikeReady(IBattleChara player)
         => HasStatus(player, SMNActions.StatusIds.CrimsonStrikeReady);
 
-    /// <summary>
-    /// Checks if Titan's Favor buff is active (enables Mountain Buster).
-    /// </summary>
     public bool HasTitansFavor(IBattleChara player)
         => HasStatus(player, SMNActions.StatusIds.TitansFavor);
 
-    /// <summary>
-    /// Checks if Garuda's Favor buff is active (enables Slipstream).
-    /// </summary>
     public bool HasGarudasFavor(IBattleChara player)
         => HasStatus(player, SMNActions.StatusIds.GarudasFavor);
 
-    /// <summary>
-    /// Checks if Ruby's Glimmer proc is active (enables Searing Flash).
-    /// </summary>
     public bool HasRubysGlimmer(IBattleChara player)
         => HasStatus(player, SMNActions.StatusIds.RubysGlimmer);
 
@@ -85,13 +49,7 @@ public sealed class PersephoneStatusHelper : BaseStatusHelper
 
     #region Demi-Summon Detection
 
-    // Demi-summon state is primarily tracked via gauge, but we can detect
-    // phoenix via the Everlasting Flight buff on party members.
-
-    /// <summary>
-    /// Checks if Everlasting Flight (Phoenix regen) is active on player.
-    /// Can be used to detect Phoenix phase.
-    /// </summary>
+    /// <summary>Everlasting Flight, the Phoenix regen.</summary>
     public bool HasEverlastingFlight(IBattleChara player)
         => HasStatus(player, SMNActions.StatusIds.EverlastingFlight);
 

@@ -12,10 +12,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.AresCore.Modules;
 
-/// <summary>
-/// Surging Tempest guard: outside Inner Release, don't dump Beast Gauge (Fell Cleave) when Surging
-/// Tempest is about to fall off — let the combo refresh it first. With healthy ST, gauge spending resumes.
-/// </summary>
+/// <summary>Outside Inner Release, gauge spenders wait while Surging Tempest is about to fall off.</summary>
 public sealed class AresSurgingTempestGuardTests
 {
     private readonly DamageModule _module = new();
@@ -42,7 +39,7 @@ public sealed class AresSurgingTempestGuardTests
         MockBuilders.SetupEnemyPackCount(targeting, 1);
 
         var actionService = MockBuilders.CreateMockActionService();
-        actionService.Setup(x => x.GcdDuration).Returns(2.5f); // 3 GCDs ≈ 7.5s window
+        actionService.Setup(x => x.GcdDuration).Returns(2.5f); // 3 GCDs = 7.5 s window
 
         var config = AresTestContext.CreateDefaultWarriorConfiguration();
         var scheduler = SchedulerFactory.CreateForTest(config: config);
@@ -79,10 +76,7 @@ public sealed class AresSurgingTempestGuardTests
         Assert.True(FellCleaveQueued(surgingTempestRemaining: 30f, hasSurgingTempest: true));
     }
 
-    // ── 2026-07-20 RSR-parity audit: the guard also wraps the Nascent Chaos spenders and the
-    // Primal chain (RSR gates ChaoticCyclone/InnerChaos and PrimalRend/Ruination on the same
-    // Surging Tempest 3-GCD check — burning a 660-700 potency cast unbuffed while delaying the
-    // Storm's Eye refresh loses twice).
+    // As in RSR, the guard also covers the Nascent Chaos spenders and the Primal chain.
 
     private System.Collections.Generic.IReadOnlyList<Daedalus.Rotation.Common.Scheduling.AbilityCandidate>
         CollectQueue(float stRemaining, bool hasSt, bool innerChaos = false, bool primalRend = false, bool primalRuination = false)

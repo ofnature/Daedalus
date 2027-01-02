@@ -28,7 +28,7 @@ public class EurekaRulesTests
         Assert.Null(EurekaRules.WantedAuto(EurekaMagiaMode.Off, isTank: true));
     }
 
-    /// <summary>By job: a tank is on defense whether or not anything is on it yet (Korha 2026-11-03).</summary>
+    /// <summary>By job: a tank is on defense whether or not anything is on it yet.</summary>
     [Fact]
     public void ATankIsAlwaysOnDefense()
         => Assert.Equal("defense", EurekaRules.WantedAuto(EurekaMagiaMode.TankDefense, isTank: true));
@@ -115,8 +115,6 @@ public class EurekaRulesTests
     [Fact]
     public void SacrificeLIsOffUnlessChosen()
         => Assert.False(LogosActionData.All.Single(d => d.Name == "Sacrifice L").DefaultEnabled);
-
-    // ── /magiaauto is sent again when the board changes (two new toons, 2026-11-16: sent before they had one) ──
 
     [Fact]
     public void TurningTheBoardDoesNotChangeItsSignature()

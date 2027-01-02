@@ -3,15 +3,10 @@ using Daedalus.Services.Tank;
 
 namespace Daedalus.Rotation.Common.Helpers;
 
-/// <summary>
-/// Resolves main/off-tank role for tank rotations and debug UI.
-/// </summary>
 public static class TankRoleHelper
 {
     /// <summary>
-    /// Resolves whether the player is the main tank.
-    /// Solo-tank duties (no co-tank in party) always return true unless overridden.
-    /// Two-tank content uses enmity on the current target when available.
+    /// The override if set; otherwise true without a co-tank, else whether the player tops enmity on the current target.
     /// </summary>
     public static bool ResolveIsMainTank(
         bool? isMainTankOverride,

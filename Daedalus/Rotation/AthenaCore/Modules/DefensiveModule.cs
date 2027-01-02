@@ -11,10 +11,7 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.AthenaCore.Modules;
 
-/// <summary>
-/// Scholar-specific defensive module (scheduler-driven).
-/// Handles Expedient (party mit + sprint) and Deployment Tactics (shield spread).
-/// </summary>
+/// <summary>Expedient and Deployment Tactics.</summary>
 public sealed class DefensiveModule : BaseDefensiveModule<IAthenaContext>, IAthenaModule
 {
     private static readonly string[] _expedientAlternatives =

@@ -3,18 +3,9 @@ using Xunit;
 
 namespace Daedalus.Tests.Data;
 
-/// <summary>
-/// Unit tests for NINActions.GetNinjutsuResult covering all legal mudra orderings
-/// (including the "also works" alternates the game accepts) and the RabbitMedium
-/// failure case for invalid sequences. Frozen by these tests so a future patch
-/// cannot silently drop a valid ordering.
-/// GetMudraSequence is exercised indirectly by MudraHelperTests; no separate
-/// coverage needed here.
-/// </summary>
+/// <summary>Every mudra ordering the game accepts, and Rabbit Medium for the rest.</summary>
 public class NINActionsTests
 {
-    // ----- Single mudra -----
-
     [Theory]
     [InlineData(NINActions.MudraType.Ten)]
     [InlineData(NINActions.MudraType.Chi)]
@@ -25,8 +16,6 @@ public class NINActionsTests
 
         Assert.Equal(NINActions.NinjutsuType.FumaShuriken, result);
     }
-
-    // ----- Two mudra: 2 valid orderings per ninjutsu -----
 
     [Theory]
     [InlineData(NINActions.MudraType.Ten, NINActions.MudraType.Chi)] // Primary
@@ -65,8 +54,6 @@ public class NINActionsTests
 
         Assert.Equal(NINActions.NinjutsuType.RabbitMedium, result);
     }
-
-    // ----- Three mudra: 2 valid orderings per ninjutsu -----
 
     [Theory]
     [InlineData(NINActions.MudraType.Jin, NINActions.MudraType.Chi, NINActions.MudraType.Ten)] // Primary

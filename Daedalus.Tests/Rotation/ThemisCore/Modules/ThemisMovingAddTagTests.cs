@@ -12,11 +12,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.ThemisCore.Modules;
 
-/// <summary>
-/// Wall-to-wall add tagging: while moving with a melee target on the current pack, a stray add that
-/// isn't on us yet should get tagged with Shield Lob so nothing is left behind. Must not fire when
-/// stationary, mid-combo, or with the toggle off.
-/// </summary>
 public sealed class ThemisMovingAddTagTests
 {
     private readonly DamageModule _module = new();

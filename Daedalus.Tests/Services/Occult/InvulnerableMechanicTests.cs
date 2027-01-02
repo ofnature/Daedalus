@@ -5,10 +5,8 @@ using Xunit;
 namespace Daedalus.Tests.Services.Occult;
 
 /// <summary>
-/// The Forbidden Folios Pages: entities that exist to cast an action, targetable and
-/// attackable-flagged and immune to damage. Both of the table's "is this a real enemy" tests
-/// say yes and both are wrong, which is how they sat on the chase list across three runs of the
-/// encounter while the user cast Libra on them by hand.
+/// The Forbidden Folios Pages exist to cast an action: targetable, attackable-flagged and immune to damage,
+/// so both of the table's "is this a real enemy" tests wrongly say yes.
 /// </summary>
 public sealed class InvulnerableMechanicTests
 {
@@ -19,7 +17,7 @@ public sealed class InvulnerableMechanicTests
         TerritoryId = 1346,
         CriticalEncounter = "Forbidden Folios",
         MaxHp = 74_755_100,
-        // The trap: the game reports these as both targetable and attackable.
+        // The game reports these as both targetable and attackable.
         EverTargetable = true,
         EverAttackable = true,
         Elements = elements,
@@ -35,19 +33,12 @@ public sealed class InvulnerableMechanicTests
     public void AllFourPages_AreDropped(uint nameId)
         => Assert.False(ElementalWeaknessLog.IsWorthKeeping(Page(nameId)));
 
-    /// <summary>
-    /// The existing untargetable rule cannot do this job — it requires never-targetable, and
-    /// these are targetable. Pinned so nobody "simplifies" the id list away in favour of it.
-    /// </summary>
+    /// <summary>The untargetable rule requires never-targetable and these are targetable, so the id list is needed.</summary>
     [Fact]
     public void TheUntargetableRule_DoesNotCatchThem()
         => Assert.False(ElementalWeaknessLog.IsMechanicObject(Page(14521)));
 
-    /// <summary>
-    /// Self-correcting, and it must stay that way: a revealed element beats the hardcoded list,
-    /// so if one of these ever does carry a weakness the row is kept and the list is wrong, not
-    /// the data.
-    /// </summary>
+    /// <summary>A revealed element beats the hardcoded list.</summary>
     [Fact]
     public void ARevealedElement_OverridesTheList()
         => Assert.True(ElementalWeaknessLog.IsWorthKeeping(Page(14521, OccultElement.Wind)));
@@ -73,10 +64,7 @@ public sealed class InvulnerableMechanicTests
         Assert.True(ElementalWeaknessLog.IsWorthKeeping(rothound));
     }
 
-    /// <summary>
-    /// The list is deliberately tiny. A large one would mean we had started guessing rather than
-    /// confirming, which is the failure the evidence-based rule exists to avoid.
-    /// </summary>
+    /// <summary>The list holds confirmed ids only, so it stays tiny.</summary>
     [Fact]
     public void TheListStaysShortAndConfirmed()
     {

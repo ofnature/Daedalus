@@ -23,54 +23,36 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation;
 
-/// <summary>
-/// Pictomancer rotation module (RSR-style reactive execution).
-/// Orchestrates modular execution: each module handles a specific concern.
-/// Named after Iris, the Greek goddess of the rainbow - fitting for a painter who creates with colors.
-/// </summary>
+/// <summary>Pictomancer rotation.</summary>
 [Rotation("Iris", JobRegistry.Pictomancer, Role = RotationRole.Caster)]
 public sealed class Iris : BaseCasterDpsRotation<IIrisContext, IIrisModule>
 {
-    /// <inheritdoc />
     public override string Name => "Iris";
 
-    /// <inheritdoc />
     public override uint[] SupportedJobIds => [JobRegistry.Pictomancer];
 
-    /// <inheritdoc />
     public override DebugState DebugState => _debugState;
 
-    /// <inheritdoc />
     protected override List<IIrisModule> Modules => _modules;
 
-    /// <summary>
-    /// Gets the Iris-specific debug state. Used for Pictomancer-specific debug display.
-    /// </summary>
     public IrisDebugState IrisDebug => _irisDebugState;
 
-    // Persistent debug state
     private readonly IrisDebugState _irisDebugState = new();
 
-    // IRotation-compatible debug state (for common debug interface)
     private readonly DebugState _debugState = new();
 
-    // Helpers (shared across modules)
     private readonly IrisStatusHelper _statusHelper;
     private readonly CasterPartyHelper _partyHelper;
 
-    // Modules (sorted by priority - lower = higher priority)
+    // Sorted by priority, lower runs first.
     private readonly List<IIrisModule> _modules;
 
-    // Timeline service for fight-aware rotation (optional)
     private readonly ITimelineService? _timelineService;
 
-    // Party coordination service for multi-Daedalus IPC (optional)
     private readonly IPartyCoordinationService? _partyCoordinationService;
 
-    // Training service for decision explanations (optional)
     private readonly ITrainingService? _trainingService;
 
-    // Gauge values (read each frame)
     private int _paletteGauge;
     private int _whitePaint;
     private byte _creatureMotif;
@@ -79,11 +61,9 @@ public sealed class Iris : BaseCasterDpsRotation<IIrisContext, IIrisModule>
     private bool _mogReady;
     private bool _madeenReady;
 
-    // Combo tracking (read from game each frame)
     private uint _comboAction;
     private float _comboTimer;
 
-    // Scheduler
     private readonly RotationScheduler _scheduler;
 
     public Iris(
@@ -135,24 +115,20 @@ public sealed class Iris : BaseCasterDpsRotation<IIrisContext, IIrisModule>
 
         _scheduler = new RotationScheduler(actionService, jobGauges, configuration, timelineService, errorMetrics);
 
-        // Initialize helpers
         _statusHelper = new IrisStatusHelper();
         _partyHelper = new CasterPartyHelper(objectTable, partyList);
 
-        // Initialize modules (ordered by priority - lower = executed first)
         _modules = new List<IIrisModule>
         {
-            new BuffModule(BurstWindowService),    // Priority 30 - oGCD management (Muses, Portraits, Subtractive Palette, etc.)
-            new DamageModule(BurstWindowService, SmartAoEService),  // Priority 50 - GCD rotation (combos, paint spenders, finishers)
+            new BuffModule(BurstWindowService),
+            new DamageModule(BurstWindowService, SmartAoEService),
         };
 
-        // Sort by priority
         _modules.Sort((a, b) => a.Priority.CompareTo(b.Priority));
     }
 
     #region Abstract Implementation
 
-    /// <inheritdoc />
     protected override void ReadGaugeValues()
     {
         _paletteGauge = SafeGameAccess.GetPctPaletteGauge(ErrorMetrics);
@@ -163,14 +139,10 @@ public sealed class Iris : BaseCasterDpsRotation<IIrisContext, IIrisModule>
         _mogReady = SafeGameAccess.GetPctMogReady(ErrorMetrics);
         _madeenReady = SafeGameAccess.GetPctMadeenReady(ErrorMetrics);
 
-        // Read combo state from game
         _comboAction = SafeGameAccess.GetComboAction(ErrorMetrics);
         _comboTimer = SafeGameAccess.GetComboTimer(ErrorMetrics);
     }
 
-    /// <summary>
-    /// Updates MP forecast. Pictomancers use Lucid Dreaming for MP management.
-    /// </summary>
     protected override void UpdateMpForecast(IPlayerCharacter player)
     {
         var hasLucid = BaseStatusHelper.HasLucidDreaming(player);
@@ -180,7 +152,6 @@ public sealed class Iris : BaseCasterDpsRotation<IIrisContext, IIrisModule>
             hasLucidDreaming: hasLucid);
     }
 
-    /// <inheritdoc />
     protected override IIrisContext CreateContext(IPlayerCharacter player, bool inCombat, bool isMoving)
     {
         return new IrisContext(
@@ -222,24 +193,19 @@ public sealed class Iris : BaseCasterDpsRotation<IIrisContext, IIrisModule>
             smartAoEService: SmartAoEService);
     }
 
-    /// <inheritdoc />
     protected override void SyncDebugState(IIrisContext context)
     {
-        // Map Pictomancer debug state to common debug state fields
         _debugState.PlanningState = _irisDebugState.PlanningState;
         _debugState.PlannedAction = _irisDebugState.PlannedAction;
         _debugState.DpsState = _irisDebugState.DamageState;
-        // Note: BuffState is tracked in IrisDebugState but not in common DebugState
 
         EnemyPackDebugHelper.SyncAoEDps(_debugState, _irisDebugState, context.Configuration.Pictomancer.AoEMinTargets, JobAoERadiusYalms.Caster);
 
-        // Party/player info
         _debugState.PlayerHpPercent = (float)context.Player.CurrentHp / context.Player.MaxHp;
         _debugState.PartyListCount = context.PartyList.Length;
         _debugState.TargetInfo = TargetingDebugHelper.FormatTargetInfo(null, context.TargetingService);
     }
 
-    /// <inheritdoc />
     protected override void ExecuteModules(IIrisContext context, bool isMoving, bool inCombat)
     {
         if (Configuration.Targeting.PauseAllOnStandStillPunisher
@@ -255,7 +221,7 @@ public sealed class Iris : BaseCasterDpsRotation<IIrisContext, IIrisModule>
         foreach (var module in _modules)
             module.CollectCandidates(context, _scheduler, isMoving);
 
-        // PCT pushes pre-pull motif paints (GCD path) out of combat. oGCDs gate on inCombat.
+        // Motifs are painted out of combat on the GCD path; oGCDs wait for combat.
         if (inCombat && ActionService.CanExecuteOgcd)
             _scheduler.DispatchOgcd(context);
 

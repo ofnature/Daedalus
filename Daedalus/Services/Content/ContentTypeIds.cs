@@ -1,8 +1,6 @@
 namespace Daedalus.Services.Content;
 
-/// <summary>
-/// Lumina ContentType sheet row ids used by ContentFinderCondition.
-/// </summary>
+/// <summary>Lumina ContentType sheet row ids.</summary>
 internal static class ContentTypeIds
 {
     public const uint Dungeons = 2;

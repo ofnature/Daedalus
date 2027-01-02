@@ -20,10 +20,6 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation.ZeusCore.Context;
 
-/// <summary>
-/// Dragoon-specific context implementation.
-/// Provides all state needed for Zeus rotation modules.
-/// </summary>
 public sealed class ZeusContext : IZeusContext
 {
     #region IRotationContext Implementation
@@ -53,7 +49,7 @@ public sealed class ZeusContext : IZeusContext
     public IPluginLog? Log { get; }
 
     public (float avgHpPercent, float lowestHpPercent, int injuredCount) PartyHealthMetrics { get; }
-    public bool HasSwiftcast => false; // Melee DPS don't use Swiftcast
+    public bool HasSwiftcast => false;
 
     #endregion
 
@@ -71,18 +67,15 @@ public sealed class ZeusContext : IZeusContext
 
     #region IZeusContext Implementation
 
-    // Gauge state
     public int FirstmindsFocus { get; }
     public int EyeCount { get; }
     public bool IsLifeOfDragonActive { get; }
     public float LifeOfDragonRemaining { get; }
 
-    // Combo state
     public bool IsInVorpalCombo { get; }
     public bool IsInDisembowelCombo { get; }
     public bool IsInAoeCombo { get; }
 
-    // Buffs
     public bool HasPowerSurge { get; }
     public float PowerSurgeRemaining { get; }
     public bool HasLanceCharge { get; }
@@ -92,7 +85,6 @@ public sealed class ZeusContext : IZeusContext
     public float BattleLitanyRemaining { get; }
     public bool HasRightEye { get; }
 
-    // Procs
     public bool HasDiveReady { get; }
     public bool HasFangAndClawBared { get; }
     public bool HasWheelInMotion { get; }
@@ -101,19 +93,15 @@ public sealed class ZeusContext : IZeusContext
     public bool HasDragonsFlight { get; }
     public bool HasStarcrossReady { get; }
 
-    // DoT
     public bool HasDotOnTarget { get; }
     public float DotRemaining { get; }
 
-    // Helpers
     public ZeusStatusHelper StatusHelper { get; }
     public MeleeDpsPartyHelper PartyHelper { get; }
     public ZeusDebugState Debug { get; }
 
-    // Party Coordination
     public IPartyCoordinationService? PartyCoordinationService { get; }
 
-    // Training
     public ITrainingService? TrainingService { get; }
 
     #endregion
@@ -187,25 +175,21 @@ public sealed class ZeusContext : IZeusContext
         PartyHelper = partyHelper;
         Debug = debugState;
 
-        // Combo state
         ComboStep = comboStep;
         LastComboAction = lastComboAction;
         ComboTimeRemaining = comboTimeRemaining;
 
-        // Positional state
         IsAtRear = isAtRear;
         IsAtFlank = isAtFlank;
         TargetHasPositionalImmunity = targetHasPositionalImmunity;
         HasTrueNorth = statusHelper.HasTrueNorth(player);
 
-        // Gauge state
         FirstmindsFocus = firstmindsFocus;
         EyeCount = eyeCount;
         IsLifeOfDragonActive = isLifeOfDragonActive;
         LifeOfDragonRemaining = lifeOfDragonRemaining;
 
-        // Determine combo state from last action (upgrade ids included — the game reports the
-        // EXECUTED id, so Spiral Blow (Lv96) must count as the Disembowel step)
+        // The game reports the executed id, so Spiral Blow counts as the Disembowel step.
         IsInVorpalCombo = lastComboAction == DRGActions.TrueThrust.ActionId && comboStep == 1;
         IsInDisembowelCombo = lastComboAction == DRGActions.Disembowel.ActionId ||
                               lastComboAction == DRGActions.SpiralBlow.ActionId ||
@@ -213,7 +197,6 @@ public sealed class ZeusContext : IZeusContext
         IsInAoeCombo = lastComboAction == DRGActions.DoomSpike.ActionId ||
                        lastComboAction == DRGActions.SonicThrust.ActionId;
 
-        // Buff state
         HasPowerSurge = statusHelper.HasPowerSurge(player);
         PowerSurgeRemaining = statusHelper.GetPowerSurgeRemaining(player);
         HasLanceCharge = statusHelper.HasLanceCharge(player);
@@ -223,7 +206,6 @@ public sealed class ZeusContext : IZeusContext
         BattleLitanyRemaining = statusHelper.GetBattleLitanyRemaining(player);
         HasRightEye = statusHelper.HasRightEye(player);
 
-        // Proc state
         HasDiveReady = statusHelper.HasDiveReady(player);
         HasFangAndClawBared = statusHelper.HasFangAndClawBared(player);
         HasWheelInMotion = statusHelper.HasWheelInMotion(player);
@@ -232,16 +214,13 @@ public sealed class ZeusContext : IZeusContext
         HasDragonsFlight = statusHelper.HasDragonsFlight(player);
         HasStarcrossReady = statusHelper.HasStarcrossReady(player);
 
-        // Calculate party health metrics
         PartyHealthMetrics = CalculatePartyHealth(player);
 
-        // Get current target for DoT tracking using game API range check for accuracy
         _currentTarget = targetingService.FindEnemyForAction(
             configuration.Targeting.EnemyStrategy,
             DRGActions.TrueThrust.ActionId,
             player);
 
-        // DoT state
         if (_currentTarget != null)
         {
             HasDotOnTarget = statusHelper.HasDot(_currentTarget, player.EntityId);
@@ -253,7 +232,6 @@ public sealed class ZeusContext : IZeusContext
             DotRemaining = 0f;
         }
 
-        // Update debug state
         UpdateDebugState();
     }
 
@@ -283,19 +261,16 @@ public sealed class ZeusContext : IZeusContext
 
     private void UpdateDebugState()
     {
-        // Gauge
         Debug.FirstmindsFocus = FirstmindsFocus;
         Debug.EyeCount = EyeCount;
         Debug.IsLifeOfDragonActive = IsLifeOfDragonActive;
         Debug.LifeOfDragonRemaining = LifeOfDragonRemaining;
 
-        // Combo
         Debug.ComboStep = ComboStep;
         Debug.LastComboAction = LastComboAction;
         Debug.ComboTimeRemaining = ComboTimeRemaining;
         Debug.ComboState = ZeusDebugState.FormatComboState(LastComboAction, ComboStep);
 
-        // Buffs
         Debug.HasPowerSurge = HasPowerSurge;
         Debug.PowerSurgeRemaining = PowerSurgeRemaining;
         Debug.HasLanceCharge = HasLanceCharge;
@@ -305,7 +280,6 @@ public sealed class ZeusContext : IZeusContext
         Debug.BattleLitanyRemaining = BattleLitanyRemaining;
         Debug.HasRightEye = HasRightEye;
 
-        // Procs
         Debug.HasDiveReady = HasDiveReady;
         Debug.HasFangAndClawBared = HasFangAndClawBared;
         Debug.HasWheelInMotion = HasWheelInMotion;
@@ -314,17 +288,14 @@ public sealed class ZeusContext : IZeusContext
         Debug.HasDragonsFlight = HasDragonsFlight;
         Debug.HasStarcrossReady = HasStarcrossReady;
 
-        // DoT
         Debug.HasDotOnTarget = HasDotOnTarget;
         Debug.DotRemaining = DotRemaining;
 
-        // Positional
         Debug.IsAtRear = IsAtRear;
         Debug.IsAtFlank = IsAtFlank;
         Debug.HasTrueNorth = HasTrueNorth;
         Debug.TargetHasPositionalImmunity = TargetHasPositionalImmunity;
 
-        // Target
         Debug.CurrentTarget = _currentTarget?.Name?.TextValue ?? "None";
     }
 }

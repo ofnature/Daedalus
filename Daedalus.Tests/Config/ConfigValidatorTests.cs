@@ -35,9 +35,7 @@ public class ConfigValidatorTests
     [Fact]
     public void Validate_GcdThresholdAboveOgcd_ReturnsWarning()
     {
-        // GCD threshold must be strictly lower than oGCD — oGCD heals fire first (they're instant),
-        // GCD heals interrupt damage and should only fire at lower HP.
-        // Having GCD >= oGCD (inverted) is the bug we detect.
+        // oGCD heals fire first, so the GCD threshold must be strictly lower than the oGCD one.
         var config = CreateValidConfig();
         config.Healing.OgcdEmergencyThreshold = 0.50f;
         config.Healing.GcdEmergencyThreshold = 0.70f; // GCD > oGCD = invalid
@@ -174,7 +172,6 @@ public class ConfigValidatorTests
     {
         var config = CreateValidConfig();
         config.Healing.TriagePreset = TriagePreset.Balanced;
-        // Even with unbalanced weights, no warning since preset is not Custom
         config.Healing.CustomTriageWeights.DamageRate = 0.10f;
         config.Healing.CustomTriageWeights.TankBonus = 0.10f;
         config.Healing.CustomTriageWeights.MissingHp = 0.10f;
@@ -242,14 +239,12 @@ public class ConfigValidatorTests
     [Fact]
     public void AutoFix_InvertedGcdOgcdThreshold_FixesValues()
     {
-        // When GCD >= oGCD (inverted — GCD heals firing before oGCDs, wrong), AutoFix lowers GCD.
         var config = CreateValidConfig();
         config.Healing.OgcdEmergencyThreshold = 0.50f;
         config.Healing.GcdEmergencyThreshold = 0.60f; // GCD > oGCD = invalid
 
         var fixCount = ConfigValidator.AutoFix(config);
 
-        // After fix, GCD must be strictly lower than oGCD
         Assert.True(config.Healing.GcdEmergencyThreshold < config.Healing.OgcdEmergencyThreshold);
     }
 

@@ -5,148 +5,70 @@ using Daedalus.Services.Targeting;
 
 namespace Daedalus.Rotation.Common.Modules;
 
-/// <summary>
-/// Base damage module for healer jobs.
-/// Handles common DPS patterns: DoT maintenance, AoE damage, single-target fallback.
-/// Job-specific implementations override methods for unique behavior (e.g., oGCD damage, special abilities).
-/// </summary>
-/// <typeparam name="TContext">The job-specific context type that implements IHealerRotationContext.</typeparam>
+/// <summary>Shared healer damage: DoT upkeep, AoE, single-target filler.</summary>
 public abstract class BaseDamageModule<TContext> : IHealerRotationModule<TContext>
     where TContext : IHealerRotationContext
 {
-    public virtual int Priority => 50; // Low priority - DPS after healing
+    public virtual int Priority => 50;
     public virtual string Name => "Damage";
 
     #region Abstract Properties - Must be implemented by job-specific modules
 
-    /// <summary>
-    /// Whether damage is enabled in configuration.
-    /// </summary>
     protected abstract bool IsDamageEnabled(TContext context);
 
-    /// <summary>
-    /// Whether DoT is enabled in configuration.
-    /// </summary>
     protected abstract bool IsDoTEnabled(TContext context);
 
-    /// <summary>
-    /// Whether AoE damage is enabled in configuration.
-    /// </summary>
     protected abstract bool IsAoEDamageEnabled(TContext context);
 
-    /// <summary>
-    /// Minimum targets required for AoE damage from configuration.
-    /// </summary>
     protected abstract int AoEMinTargets(TContext context);
 
-    /// <summary>
-    /// DoT refresh threshold in seconds from configuration.
-    /// </summary>
+    /// <summary>Seconds.</summary>
     protected abstract float DoTRefreshThreshold(TContext context);
 
     #endregion
 
     #region Abstract Methods - Must be implemented by job-specific modules
 
-    /// <summary>
-    /// Gets the DoT status ID for the current player level.
-    /// </summary>
     protected abstract uint GetDoTStatusId(TContext context);
 
-    /// <summary>
-    /// Gets the DoT action for the current player level.
-    /// </summary>
     protected abstract ActionDefinition? GetDoTAction(TContext context);
 
-    /// <summary>
-    /// Gets the AoE damage action for the current player level.
-    /// </summary>
     protected abstract ActionDefinition? GetAoEDamageAction(TContext context);
 
-    /// <summary>
-    /// Gets the single-target damage action for the current player level.
-    /// </summary>
     protected abstract ActionDefinition GetSingleTargetAction(TContext context, bool isMoving);
 
-    /// <summary>
-    /// Sets the DPS state debug string.
-    /// </summary>
     protected abstract void SetDpsState(TContext context, string state);
 
-    /// <summary>
-    /// Sets the AoE DPS state debug string.
-    /// </summary>
     protected abstract void SetAoEDpsState(TContext context, string state);
 
-    /// <summary>
-    /// Sets the AoE DPS enemy count debug value.
-    /// </summary>
     protected abstract void SetAoEDpsEnemyCount(TContext context, int count);
 
-    /// <summary>
-    /// Sets the engaged enemy count for AoE DPS debug display.
-    /// </summary>
     protected abstract void SetAoEDpsEngagedCount(TContext context, int count);
 
-    /// <summary>
-    /// Sets the planned action debug string.
-    /// </summary>
     protected abstract void SetPlannedAction(TContext context, string action);
 
     #endregion
 
     #region Virtual Methods - Can be overridden for job-specific behavior
 
-    /// <summary>
-    /// Whether to return true when an action is executed (blocking other modules).
-    /// Default: true. Override to return false for modules that shouldn't block (like WHM).
-    /// </summary>
+    /// <summary>When false, an executed action does not stop lower-priority modules.</summary>
     protected virtual bool BlocksOnExecution => true;
 
-    /// <summary>
-    /// Override to try job-specific oGCD damage abilities (e.g., Chain Stratagem, Energy Drain).
-    /// Called before GCD damage when oGCD is available.
-    /// Default returns false.
-    /// </summary>
     protected virtual bool TryOgcdDamage(TContext context) => false;
 
-    /// <summary>
-    /// Override to try job-specific special damage abilities (e.g., Afflatus Misery, Sacred Sight).
-    /// Called at the start of damage execution, highest priority after oGCDs.
-    /// Default returns false.
-    /// </summary>
+    /// <summary>Job-specific GCDs tried before DoT upkeep.</summary>
     protected virtual bool TrySpecialDamage(TContext context, bool isMoving) => false;
 
-    /// <summary>
-    /// Override to add job-specific checks before DoT (e.g., check if moving for cast-time DoTs).
-    /// Default returns true (DoT is allowed).
-    /// </summary>
     protected virtual bool CanDoT(TContext context, bool isMoving) => !isMoving;
 
-    /// <summary>
-    /// Override to add job-specific checks before single-target damage.
-    /// Default returns true when not moving.
-    /// </summary>
     protected virtual bool CanSingleTarget(TContext context, bool isMoving) => !isMoving;
 
-    /// <summary>
-    /// Returns true if a cast-time damage GCD should be blocked because a mechanic is imminent.
-    /// Delegates to <see cref="MechanicCastGate.ShouldBlock"/> for the shared decision logic.
-    /// Only applies to cast-time spells (instant GCDs are never blocked).
-    /// </summary>
     protected bool ShouldBlockCastForMechanic(TContext context, float castTime)
         => MechanicCastGate.ShouldBlock(context, castTime);
 
-    /// <summary>
-    /// Override to try job-specific instant cast damage while moving (e.g., Ruin II).
-    /// Called when moving and regular damage can't be cast.
-    /// Default returns false.
-    /// </summary>
+    /// <summary>Instant damage while moving.</summary>
     protected virtual bool TryMovementDamage(TContext context) => false;
 
-    /// <summary>
-    /// Override to check if a specific damage action is enabled in configuration.
-    /// </summary>
     protected virtual bool IsActionEnabled(TContext context, ActionDefinition action) => true;
 
     #endregion
@@ -159,17 +81,14 @@ public abstract class BaseDamageModule<TContext> : IHealerRotationModule<TContex
             return false;
         }
 
-        // Gaze-safety: player has no target, PauseWhenNoTarget is on.
-        // Healers damage as a side effect, so pausing here preserves player intent during
-        // look-away mechanics without interfering with healing (which uses party targeting).
+        // Gaze safety: pause damage only; healing uses party targeting and keeps running.
         if (context.TargetingService.IsDamageTargetingPaused())
         {
             SetDpsState(context, "Paused (no target)");
             return false;
         }
 
-        // Forced-movement safety: suppress damage while a Forward/Backward/Left/Right March
-        // or Confusion debuff is active — cast-time GCDs would fail every frame and spam logs.
+        // Cast-time GCDs fail every frame under March or Confusion.
         if (context.Configuration.Targeting.SuppressDamageOnForcedMovement
             && PlayerSafetyHelper.IsForcedMovementActive(context.Player))
         {
@@ -177,33 +96,26 @@ public abstract class BaseDamageModule<TContext> : IHealerRotationModule<TContex
             return false;
         }
 
-        // oGCD damage abilities first
         if (context.CanExecuteOgcd)
         {
             if (TryOgcdDamage(context))
                 return BlocksOnExecution;
         }
 
-        // GCD damage
         if (context.CanExecuteGcd)
         {
-            // Priority 1: Special damage (job-specific, highest priority)
             if (TrySpecialDamage(context, isMoving))
                 return BlocksOnExecution;
 
-            // Priority 2: DoT maintenance
             if (CanDoT(context, isMoving) && TryDoT(context))
                 return BlocksOnExecution;
 
-            // Priority 3: AoE damage
             if (TryAoEDamage(context))
                 return BlocksOnExecution;
 
-            // Priority 4: Single-target damage
             if (CanSingleTarget(context, isMoving) && TrySingleTargetDamage(context, isMoving))
                 return BlocksOnExecution;
 
-            // Priority 5: Movement damage (instant casts while moving)
             if (isMoving && TryMovementDamage(context))
                 return BlocksOnExecution;
         }
@@ -213,14 +125,10 @@ public abstract class BaseDamageModule<TContext> : IHealerRotationModule<TContex
 
     public virtual void UpdateDebugState(TContext context)
     {
-        // Base implementation - override for job-specific gauge display
     }
 
     #region Protected Implementation Methods
 
-    /// <summary>
-    /// Attempts to apply or refresh DoT on an enemy.
-    /// </summary>
     protected virtual bool TryDoT(TContext context)
     {
         if (!IsDoTEnabled(context))
@@ -230,8 +138,7 @@ public abstract class BaseDamageModule<TContext> : IHealerRotationModule<TContex
         if (dotAction == null)
             return false;
 
-        // Skip DoT when enough enemies are present for AoE — AoE GCDs are more damage
-        // than maintaining a single-target DoT during dungeon packs.
+        // With enough enemies for AoE, the AoE GCD beats a single-target DoT.
         if (IsAoEDamageEnabled(context))
         {
             var aoeAction = GetAoEDamageAction(context);
@@ -246,7 +153,6 @@ public abstract class BaseDamageModule<TContext> : IHealerRotationModule<TContex
             }
         }
 
-        // Block cast-time DoTs when a mechanic is imminent
         var dotCastTime = context.HasSwiftcast ? 0f : dotAction.CastTime;
         if (ShouldBlockCastForMechanic(context, dotCastTime))
         {
@@ -284,9 +190,6 @@ public abstract class BaseDamageModule<TContext> : IHealerRotationModule<TContex
         return false;
     }
 
-    /// <summary>
-    /// Attempts AoE damage when enough enemies are in range.
-    /// </summary>
     protected virtual bool TryAoEDamage(TContext context)
     {
         if (!IsAoEDamageEnabled(context))
@@ -299,7 +202,6 @@ public abstract class BaseDamageModule<TContext> : IHealerRotationModule<TContex
         if (!IsActionEnabled(context, aoeAction))
             return false;
 
-        // Block cast-time AoE when a mechanic is imminent
         var aoeCastTime = context.HasSwiftcast ? 0f : aoeAction.CastTime;
         if (ShouldBlockCastForMechanic(context, aoeCastTime))
         {
@@ -318,7 +220,6 @@ public abstract class BaseDamageModule<TContext> : IHealerRotationModule<TContex
             return false;
         }
 
-        // For self-targeted AoE (most healer AoEs)
         var targetId = aoeAction.TargetType == ActionTargetType.Self
             ? context.Player.GameObjectId
             : FindBestAoETarget(context, aoeAction);
@@ -337,9 +238,6 @@ public abstract class BaseDamageModule<TContext> : IHealerRotationModule<TContex
         return false;
     }
 
-    /// <summary>
-    /// Attempts single-target damage on the current enemy.
-    /// </summary>
     protected virtual bool TrySingleTargetDamage(TContext context, bool isMoving)
     {
         if (!IsDamageEnabled(context))
@@ -355,7 +253,6 @@ public abstract class BaseDamageModule<TContext> : IHealerRotationModule<TContex
             return false;
         }
 
-        // Block cast-time filler when a mechanic is imminent
         var stCastTime = context.HasSwiftcast ? 0f : action.CastTime;
         if (ShouldBlockCastForMechanic(context, stCastTime))
         {
@@ -385,10 +282,6 @@ public abstract class BaseDamageModule<TContext> : IHealerRotationModule<TContex
         return false;
     }
 
-    /// <summary>
-    /// Finds the best target for a targeted AoE ability.
-    /// Override for job-specific AoE targeting logic.
-    /// </summary>
     protected virtual ulong FindBestAoETarget(TContext context, ActionDefinition aoeAction)
     {
         var (target, _) = context.TargetingService.FindBestAoETarget(

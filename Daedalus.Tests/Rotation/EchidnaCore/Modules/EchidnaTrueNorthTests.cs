@@ -13,10 +13,8 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.EchidnaCore.Modules;
 
 /// <summary>
-/// RSR only presses True North automatically when the NEXT GCD owes a positional the player isn't at
-/// (StateUpdater.ShouldAddPositional), and only in the last weave slot (CustomRotation_Ability,
-/// WeaponRemain &lt;= 1.35s). Viper used to press it whenever it stood at the front — in packs, during
-/// Reawaken, before Dens — and in any weave slot.
+/// As in RSR, True North is pressed only when the next GCD owes a positional the player is not at, and only
+/// in the last weave slot (GCD remaining &lt;= 1.35s).
 /// </summary>
 public class EchidnaTrueNorthTests
 {
@@ -41,7 +39,7 @@ public class EchidnaTrueNorthTests
     [Fact]
     public void AtFlank_SwiftskinsCoilNext_UsesTrueNorth()
     {
-        // Hunter's Coil used (game byte 2) → Swiftskin's Coil is a rear hit; the flank doesn't cover it.
+        // Hunter's Coil used (byte 2), so Swiftskin's Coil is owed: a rear hit.
         var scheduler = Collect(1.0f, dreadCombo: VPRActions.DreadCombo.SwiftskinCoilReady, isAtFlank: true);
 
         Assert.Contains(scheduler.InspectOgcdQueue(), c => c.Behavior == EchidnaAbilities.TrueNorth);
@@ -58,7 +56,7 @@ public class EchidnaTrueNorthTests
     [Fact]
     public void PackComboStep_NoPositionalOwed_NoTrueNorth()
     {
-        // After Hunter's Bite (AoE step 2) the next GCD is a Bane — no positional.
+        // After Hunter's Bite (AoE step 2) the next GCD is a Bane, which has no positional.
         var scheduler = Collect(1.0f, lastComboAction: 34616, comboStep: 2);
 
         Assert.DoesNotContain(scheduler.InspectOgcdQueue(), c => c.Behavior == EchidnaAbilities.TrueNorth);

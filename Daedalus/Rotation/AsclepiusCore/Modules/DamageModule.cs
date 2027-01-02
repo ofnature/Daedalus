@@ -14,10 +14,8 @@ using Daedalus.Services.Training;
 namespace Daedalus.Rotation.AsclepiusCore.Modules;
 
 /// <summary>
-/// SGE-specific damage module (scheduler-driven).
-/// Eukrasia activation for DoT bypasses the scheduler (direct dispatch) for the same
-/// reason as ShieldHealingHandler — Eukrasia must fire during the GCD pass and the
-/// scheduler's CanExecuteOgcd queue gate would block it.
+/// Sage damage. Eukrasia for the DoT is dispatched directly, since it must fire during the GCD pass and the
+/// scheduler's CanExecuteOgcd gate would block it.
 /// </summary>
 public sealed class DamageModule : BaseDamageModule<IAsclepiusContext>, IAsclepiusModule
 {
@@ -136,10 +134,6 @@ public sealed class DamageModule : BaseDamageModule<IAsclepiusContext>, IAsclepi
             });
     }
 
-    /// <summary>
-    /// Direct-dispatch Eukrasia for DoT setup. Uses ExecuteOgcd directly because the
-    /// scheduler's CanExecuteOgcd gate would block it during the GCD pass.
-    /// </summary>
     private void TryDirectDispatchEukrasiaForDoT(IAsclepiusContext context)
     {
         if (context.HasEukrasia) return;
@@ -201,8 +195,7 @@ public sealed class DamageModule : BaseDamageModule<IAsclepiusContext>, IAsclepi
         if (toxikonAction == null) { context.Debug.ToxikonState = "Level too low"; return; }
         if (context.AdderstingStacks < 1) { context.Debug.ToxikonState = "No Addersting"; return; }
 
-        // RSR burns Toxikon while moving or whenever Addersting is capped — standing still with a
-        // full gauge wastes shield-break procs from E.Diagnosis / E.Prognosis.
+        // Toxikon goes while moving or at cap, where further shield breaks would be wasted.
         if (!isMoving && !context.AdderstingService.IsAtMax)
         {
             context.Debug.ToxikonState = $"{context.AdderstingStacks} stacks (holding)";
@@ -237,7 +230,7 @@ public sealed class DamageModule : BaseDamageModule<IAsclepiusContext>, IAsclepi
 
         var dotAction = GetDoTAction(context);
         if (dotAction == null) return;
-        if (!context.HasEukrasia) return; // Eukrasia activates separately via direct dispatch
+        if (!context.HasEukrasia) return; // Eukrasia is dispatched directly above
 
         var enemy = AsclepiusDotHelper.FindEnemyNeedingEukrasianDosis(context, dotAction);
         if (enemy == null)

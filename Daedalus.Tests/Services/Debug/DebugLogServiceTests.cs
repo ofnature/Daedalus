@@ -4,10 +4,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Debug;
 
-/// <summary>
-/// Tests the curated debug-log ring buffer + coalescing. File output is skipped (no config directory),
-/// so these cover the in-memory behaviour that drives the Debug Log tab.
-/// </summary>
+/// <summary>Ring buffer and coalescing; file output is skipped because there is no config directory.</summary>
 public class DebugLogServiceTests
 {
     private static DebugLogService Create() => new(configuration: null, logDirectory: null, log: null);
@@ -90,7 +87,7 @@ public class DebugLogServiceTests
     public void RingBuffer_CapsAtMaxEntries()
     {
         var svc = Create();
-        // 350 unique messages — none coalesce; buffer caps at 300 keeping the most recent.
+        // 350 unique messages, none coalesce; the buffer keeps the most recent 300.
         for (var i = 0; i < 350; i++)
             svc.Log(DebugLogCategory.Action, DebugLogSeverity.Warning, $"msg {i}");
 

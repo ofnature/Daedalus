@@ -5,8 +5,8 @@ using Xunit;
 namespace Daedalus.Tests.Services.Occult;
 
 /// <summary>
-/// Trimming the untargetable mechanics — the Pages, Spheres, Beacons and Plumes that Occult Libra
-/// can never reach, so they can never carry an element and only drag the coverage figures down.
+/// Trimming untargetable mechanics (Pages, Spheres, Beacons, Plumes): Occult Libra can never reach them, so
+/// they never carry an element.
 /// </summary>
 public sealed class UntargetableTrimTests
 {
@@ -34,11 +34,7 @@ public sealed class UntargetableTrimTests
         Assert.False(ElementalWeaknessLog.IsWorthKeeping(e));
     }
 
-    /// <summary>
-    /// The guard that matters. 129 of 273 rows carried 20+ sightings while only 30 had been seen
-    /// since the flag shipped, so judging on sightings alone would delete real enemies whose
-    /// EverTargetable was false purely because nothing ever wrote it.
-    /// </summary>
+    /// <summary>Rows not seen since the flag existed have EverTargetable false only because nothing wrote it.</summary>
     [Fact]
     public void NeverSeenSinceTheFlagExisted_IsUnknown_NotAVerdict()
     {
@@ -58,7 +54,6 @@ public sealed class UntargetableTrimTests
         Assert.True(ElementalWeaknessLog.IsWorthKeeping(e));
     }
 
-    /// <summary>A glimpse is not evidence — the sighting floor still applies.</summary>
     [Fact]
     public void TooFewSightings_IsNotAVerdict()
     {
@@ -67,10 +62,7 @@ public sealed class UntargetableTrimTests
         Assert.True(ElementalWeaknessLog.IsWorthKeeping(e));
     }
 
-    /// <summary>
-    /// A learned element is the expensive part of this table — it only appears when Libra reveals
-    /// it — so it always wins, and its presence also proves the thing was reachable.
-    /// </summary>
+    /// <summary>A learned element only appears when Libra reveals it, which also proves the target was reachable.</summary>
     [Fact]
     public void KnownElement_IsNeverTrimmed()
     {
@@ -79,10 +71,6 @@ public sealed class UntargetableTrimTests
         Assert.True(ElementalWeaknessLog.IsWorthKeeping(e));
     }
 
-    /// <summary>
-    /// Self-correcting: one targetable sighting is enough to keep it forever. This is what lets
-    /// the trim be safe on a disputed row — if it really is an add, the next run restores it.
-    /// </summary>
     [Fact]
     public void OneTargetableSighting_KeepsItForever()
     {
@@ -91,7 +79,7 @@ public sealed class UntargetableTrimTests
         Assert.True(ElementalWeaknessLog.IsWorthKeeping(e));
     }
 
-    /// <summary>The cutoff is the version that introduced the flag, not an arbitrary date.</summary>
+    /// <summary>The cutoff is the version that introduced the flag.</summary>
     [Fact]
     public void TrackingCutoff_IsTheVersionThatAddedTheFlag()
         => Assert.Equal(

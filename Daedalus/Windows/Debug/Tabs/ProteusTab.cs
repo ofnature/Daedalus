@@ -4,10 +4,7 @@ using Daedalus.Rotation.ProteusCore.Context;
 
 namespace Daedalus.Windows.Debug.Tabs;
 
-/// <summary>
-/// Blue Mage tab: the role dropdown vs the ACTIVE mimicry buff (matching = no recast), mimicry
-/// scan/retry state, stance and module states.
-/// </summary>
+/// <summary>Blue Mage debug tab: configured role against the active mimicry buff, plus module states.</summary>
 public static class ProteusTab
 {
     private static readonly Vector4 Green = new(0.3f, 0.9f, 0.3f, 1f);
@@ -24,7 +21,6 @@ public static class ProteusTab
             return;
         }
 
-        // ── Role / Mimicry ──
         ImGui.TextColored(Dim, "Role & Mimicry");
         ImGui.Separator();
 
@@ -56,7 +52,6 @@ public static class ProteusTab
 
         ImGui.Spacing();
 
-        // ── Stance / survival ──
         ImGui.TextColored(Dim, "Stance & Survival");
         ImGui.Separator();
         ImGui.Text("Mighty Guard:");
@@ -69,7 +64,6 @@ public static class ProteusTab
 
         ImGui.Spacing();
 
-        // ── Module states ──
         ImGui.TextColored(Dim, "Modules");
         ImGui.Separator();
         ImGui.Text($"Damage: {state.DamageState}");

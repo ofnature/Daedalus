@@ -8,12 +8,7 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.Common;
 
 /// <summary>
-/// "Someone in my party is fighting" only counts as MY fight if they are near enough to be in it.
-/// <para>
-/// There was no distance limit, so one box pulling put every other box in combat anywhere in the
-/// zone — each then auto-engaged whatever hostile was within 25y of ITSELF, and healers began
-/// running heal logic while stood across the map. Field-reported 2026-08-02.
-/// </para>
+/// A party member's fight counts as ours only if they are near enough to be in it.
 /// </summary>
 public sealed class PartyCombatRadiusTests
 {
@@ -45,7 +40,7 @@ public sealed class PartyCombatRadiusTests
             PlayerAt(Vector3.Zero), AllyAt(new Vector3(0, 0, 600))));
     }
 
-    /// <summary>Wide enough for a real pull spread over a large arena, far short of a zone.</summary>
+    // Wide enough for a pull spread over a large arena, far short of a zone.
     [Fact]
     public void TheRadiusCoversAnArenaButNotAZone()
     {

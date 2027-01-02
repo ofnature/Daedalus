@@ -2,58 +2,28 @@ using System;
 
 namespace Daedalus.Models;
 
-/// <summary>
-/// Represents an active shield on a party member.
-/// Shields absorb damage before HP is reduced.
-/// </summary>
 public sealed record ShieldInfo
 {
-    /// <summary>
-    /// The entity ID of the target with this shield.
-    /// </summary>
     public uint TargetId { get; init; }
 
-    /// <summary>
-    /// The status ID of the shield effect.
-    /// </summary>
     public uint StatusId { get; init; }
 
-    /// <summary>
-    /// The estimated shield value in HP.
-    /// This is calculated from the shield potency and source stats.
-    /// </summary>
+    /// <summary>Estimated HP, from the shield potency and the source's stats.</summary>
     public int ShieldValue { get; init; }
 
-    /// <summary>
-    /// The remaining duration of the shield in seconds.
-    /// </summary>
+    /// <summary>Seconds.</summary>
     public float RemainingDuration { get; init; }
 
-    /// <summary>
-    /// When this shield was applied.
-    /// </summary>
     public DateTime AppliedTime { get; init; } = DateTime.UtcNow;
 
-    /// <summary>
-    /// The source entity ID (who applied the shield).
-    /// </summary>
     public uint SourceId { get; init; }
 
-    /// <summary>
-    /// Display name of the shield effect.
-    /// </summary>
     public string Name { get; init; } = "";
 
-    /// <summary>
-    /// Whether this is a percentage-based shield (like Divine Benison)
-    /// vs a flat value shield (like Galvanize).
-    /// </summary>
+    /// <summary>A percentage shield (Divine Benison) rather than a flat one (Galvanize).</summary>
     public bool IsPercentageBased { get; init; }
 }
 
-/// <summary>
-/// Known shield status IDs from FFXIV.
-/// </summary>
 public static class ShieldStatusIds
 {
     // White Mage shields

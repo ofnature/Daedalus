@@ -7,15 +7,9 @@ using Daedalus.Services.Debuff;
 
 namespace Daedalus.Rotation.Common.Helpers;
 
-/// <summary>
-/// Shared Esuna target-finding logic used by all healer rotations.
-/// </summary>
 public static class EsunaHelper
 {
-    /// <summary>
-    /// Finds the highest-priority cleansable debuff target among party members.
-    /// Prioritizes lethal debuffs, then by priority tier, then by shortest remaining time.
-    /// </summary>
+    /// <summary>Picks by debuff priority tier, then by shortest remaining time.</summary>
     public static (IBattleChara? target, uint statusId, DebuffPriority priority) FindBestTarget(
         IPlayerCharacter player,
         IEnumerable<IBattleChara> partyMembers,

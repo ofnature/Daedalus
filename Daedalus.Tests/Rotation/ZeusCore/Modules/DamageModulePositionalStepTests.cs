@@ -12,12 +12,8 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.ZeusCore.Modules;
 
 /// <summary>
-/// Regression from the Lv68 Inferno log (2026-07-04): every combo capped at 3 hits — Fang and
-/// Claw / Wheeling Thrust / Drakesbane NEVER fired at any level 56+. They were gated on the
-/// Fang-and-Claw-Bared / Wheel-in-Motion proc statuses, which Dawntrail 7.0 REMOVED (the steps
-/// are plain combo continuations now — RSR drives them via ComboIds), and the behaviors carried
-/// ProcBuff gates on the same dead statuses. Drakesbane was also mislabeled "Lv92 replacement"
-/// when it is the Lv64 step-5 finisher following either positional.
+/// Fang and Claw, Wheeling Thrust and Drakesbane are plain combo continuations with no proc status.
+/// Drakesbane is the Lv64 step-5 finisher after either positional.
 /// </summary>
 public class DamageModulePositionalStepTests
 {
@@ -36,7 +32,7 @@ public class DamageModulePositionalStepTests
     [Fact]
     public void Lv100_AfterHeavensThrust_PushesFangAndClaw()
     {
-        // The game reports the EXECUTED step-3 id — at 86+ that is Heavens' Thrust, not Full Thrust.
+        // The combo state reports the executed id: from Lv86 that is Heavens' Thrust.
         var (context, scheduler) = Setup(level: 100, lastComboAction: DRGActions.HeavensThrust.ActionId);
 
         _module.CollectCandidates(context, scheduler, isMoving: false);
@@ -67,7 +63,7 @@ public class DamageModulePositionalStepTests
     [Fact]
     public void Lv58_AfterWheelingThrust_NoDrakesbane_StarterRestarts()
     {
-        // Below Lv64 the combo is 4 hits — after the positional, restart with the starter.
+        // Below Lv64 the combo is 4 hits.
         var (context, scheduler) = Setup(level: 58, lastComboAction: DRGActions.WheelingThrust.ActionId);
 
         _module.CollectCandidates(context, scheduler, isMoving: false);
@@ -80,7 +76,7 @@ public class DamageModulePositionalStepTests
     [Fact]
     public void Lv68_FangAndClawQuestLocked_StarterStillQueued()
     {
-        // Both positionals are HW job-quest locked — level-met but unlearned must not stall.
+        // Both positionals are locked behind Heavensward job quests.
         var (context, scheduler) = Setup(
             level: 68, lastComboAction: DRGActions.FullThrust.ActionId,
             unlearnedActionId: DRGActions.FangAndClaw.ActionId);

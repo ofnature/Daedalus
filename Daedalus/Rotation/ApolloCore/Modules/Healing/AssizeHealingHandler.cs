@@ -8,9 +8,6 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.ApolloCore.Modules.Healing;
 
-/// <summary>
-/// Handles Assize as a healing oGCD when party needs healing.
-/// </summary>
 public sealed class AssizeHealingHandler : IHealingHandler
 {
     public HealingPriority Priority => HealingPriority.AssizeHealing;

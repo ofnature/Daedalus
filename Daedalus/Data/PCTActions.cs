@@ -3,19 +3,10 @@ using Daedalus.Services.Action;
 
 namespace Daedalus.Data;
 
-/// <summary>
-/// Pictomancer (PCT) action definitions.
-/// Action IDs and data sourced from FFXIV game data.
-/// Named after Iris, the Greek goddess of the rainbow.
-/// </summary>
 public static class PCTActions
 {
     #region Base Combo GCDs (Subtractive Colors)
 
-    /// <summary>
-    /// Fire in Red - Base combo starter (Lv.1)
-    /// Short cast, generates palette gauge
-    /// </summary>
     public static readonly ActionDefinition FireInRed = new()
     {
         ActionId = 34650,
@@ -31,9 +22,6 @@ public static class PCTActions
         DamagePotency = 440
     };
 
-    /// <summary>
-    /// Aero in Green - Base combo second hit (Lv.5)
-    /// </summary>
     public static readonly ActionDefinition AeroInGreen = new()
     {
         ActionId = 34651,
@@ -49,10 +37,6 @@ public static class PCTActions
         DamagePotency = 480
     };
 
-    /// <summary>
-    /// Water in Blue - Base combo finisher (Lv.15)
-    /// Grants White Paint stack
-    /// </summary>
     public static readonly ActionDefinition WaterInBlue = new()
     {
         ActionId = 34652,
@@ -72,10 +56,6 @@ public static class PCTActions
 
     #region Subtractive Combo GCDs (Additive Colors)
 
-    /// <summary>
-    /// Blizzard in Cyan - Subtractive combo starter (Lv.60)
-    /// Higher potency, requires Subtractive Palette
-    /// </summary>
     public static readonly ActionDefinition BlizzardInCyan = new()
     {
         ActionId = 34653,
@@ -91,9 +71,6 @@ public static class PCTActions
         DamagePotency = 840
     };
 
-    /// <summary>
-    /// Stone in Yellow - Subtractive combo second hit (Lv.60)
-    /// </summary>
     public static readonly ActionDefinition StoneInYellow = new()
     {
         ActionId = 34654,
@@ -109,10 +86,6 @@ public static class PCTActions
         DamagePotency = 880
     };
 
-    /// <summary>
-    /// Thunder in Magenta - Subtractive combo finisher (Lv.60)
-    /// Grants White Paint stack
-    /// </summary>
     public static readonly ActionDefinition ThunderInMagenta = new()
     {
         ActionId = 34655,
@@ -132,9 +105,6 @@ public static class PCTActions
 
     #region AoE Base Combo
 
-    /// <summary>
-    /// Fire II in Red - AoE base combo starter (Lv.25)
-    /// </summary>
     public static readonly ActionDefinition Fire2InRed = new()
     {
         ActionId = 34656,
@@ -151,9 +121,6 @@ public static class PCTActions
         DamagePotency = 140
     };
 
-    /// <summary>
-    /// Aero II in Green - AoE base combo second hit (Lv.35)
-    /// </summary>
     public static readonly ActionDefinition Aero2InGreen = new()
     {
         ActionId = 34657,
@@ -170,10 +137,6 @@ public static class PCTActions
         DamagePotency = 160
     };
 
-    /// <summary>
-    /// Water II in Blue - AoE base combo finisher (Lv.45)
-    /// Grants White Paint stack
-    /// </summary>
     public static readonly ActionDefinition Water2InBlue = new()
     {
         ActionId = 34658,
@@ -194,9 +157,6 @@ public static class PCTActions
 
     #region AoE Subtractive Combo
 
-    /// <summary>
-    /// Blizzard II in Cyan - AoE subtractive combo starter (Lv.60)
-    /// </summary>
     public static readonly ActionDefinition Blizzard2InCyan = new()
     {
         ActionId = 34659,
@@ -213,9 +173,6 @@ public static class PCTActions
         DamagePotency = 280
     };
 
-    /// <summary>
-    /// Stone II in Yellow - AoE subtractive combo second hit (Lv.60)
-    /// </summary>
     public static readonly ActionDefinition Stone2InYellow = new()
     {
         ActionId = 34660,
@@ -232,9 +189,6 @@ public static class PCTActions
         DamagePotency = 300
     };
 
-    /// <summary>
-    /// Thunder II in Magenta - AoE subtractive combo finisher (Lv.60)
-    /// </summary>
     public static readonly ActionDefinition Thunder2InMagenta = new()
     {
         ActionId = 34661,
@@ -255,10 +209,6 @@ public static class PCTActions
 
     #region Paint Spenders
 
-    /// <summary>
-    /// Holy in White - Instant White Paint spender (Lv.80)
-    /// Good for movement, instant cast
-    /// </summary>
     public static readonly ActionDefinition HolyInWhite = new()
     {
         ActionId = 34662,
@@ -275,10 +225,6 @@ public static class PCTActions
         DamagePotency = 560
     };
 
-    /// <summary>
-    /// Comet in Black - Instant Black Paint spender (Lv.90)
-    /// High damage, instant cast
-    /// </summary>
     public static readonly ActionDefinition CometInBlack = new()
     {
         ActionId = 34663,
@@ -299,10 +245,6 @@ public static class PCTActions
 
     #region Motif GCDs
 
-    /// <summary>
-    /// Creature Motif - Paint a creature on canvas (Lv.30)
-    /// Long cast, used pre-pull or in downtime
-    /// </summary>
     public static readonly ActionDefinition CreatureMotif = new()
     {
         ActionId = 34689,
@@ -316,9 +258,6 @@ public static class PCTActions
         MpCost = 0
     };
 
-    /// <summary>
-    /// Pom Motif - Paint a Pom creature (base form at Lv.30)
-    /// </summary>
     public static readonly ActionDefinition PomMotif = new()
     {
         ActionId = 34664,
@@ -332,9 +271,6 @@ public static class PCTActions
         MpCost = 0
     };
 
-    /// <summary>
-    /// Wing Motif - Paint a Winged creature (Lv.30)
-    /// </summary>
     public static readonly ActionDefinition WingMotif = new()
     {
         ActionId = 34665,
@@ -348,9 +284,6 @@ public static class PCTActions
         MpCost = 0
     };
 
-    /// <summary>
-    /// Claw Motif - Paint a Clawed creature (Lv.96)
-    /// </summary>
     public static readonly ActionDefinition ClawMotif = new()
     {
         ActionId = 34666,
@@ -364,9 +297,6 @@ public static class PCTActions
         MpCost = 0
     };
 
-    /// <summary>
-    /// Maw Motif - Paint a Fanged creature (Lv.96)
-    /// </summary>
     public static readonly ActionDefinition MawMotif = new()
     {
         ActionId = 34667,
@@ -380,9 +310,6 @@ public static class PCTActions
         MpCost = 0
     };
 
-    /// <summary>
-    /// Weapon Motif - Paint a Hammer on canvas (Lv.50)
-    /// </summary>
     public static readonly ActionDefinition WeaponMotif = new()
     {
         ActionId = 34690,
@@ -396,9 +323,6 @@ public static class PCTActions
         MpCost = 0
     };
 
-    /// <summary>
-    /// Hammer Motif - Upgraded weapon motif (Lv.50)
-    /// </summary>
     public static readonly ActionDefinition HammerMotif = new()
     {
         ActionId = 34668,
@@ -412,9 +336,6 @@ public static class PCTActions
         MpCost = 0
     };
 
-    /// <summary>
-    /// Landscape Motif - Paint Starry Sky on canvas (Lv.70)
-    /// </summary>
     public static readonly ActionDefinition LandscapeMotif = new()
     {
         ActionId = 34691,
@@ -428,9 +349,6 @@ public static class PCTActions
         MpCost = 0
     };
 
-    /// <summary>
-    /// Starry Sky Motif - Upgraded landscape motif (Lv.70)
-    /// </summary>
     public static readonly ActionDefinition StarrySkyMotif = new()
     {
         ActionId = 34669,
@@ -448,10 +366,6 @@ public static class PCTActions
 
     #region Muse oGCDs
 
-    /// <summary>
-    /// Living Muse - Summon creature from canvas (Lv.30)
-    /// Base form, upgrades based on painted creature
-    /// </summary>
     public static readonly ActionDefinition LivingMuse = new()
     {
         ActionId = 35347,
@@ -467,9 +381,6 @@ public static class PCTActions
         DamagePotency = 1100
     };
 
-    /// <summary>
-    /// Pom Muse - Summon Pom creature (Lv.30)
-    /// </summary>
     public static readonly ActionDefinition PomMuse = new()
     {
         ActionId = 34670,
@@ -485,9 +396,6 @@ public static class PCTActions
         DamagePotency = 1100
     };
 
-    /// <summary>
-    /// Winged Muse - Summon Winged creature (Lv.30)
-    /// </summary>
     public static readonly ActionDefinition WingedMuse = new()
     {
         ActionId = 34671,
@@ -503,9 +411,6 @@ public static class PCTActions
         DamagePotency = 1100
     };
 
-    /// <summary>
-    /// Clawed Muse - Summon Clawed creature (Lv.96)
-    /// </summary>
     public static readonly ActionDefinition ClawedMuse = new()
     {
         ActionId = 34672,
@@ -521,9 +426,6 @@ public static class PCTActions
         DamagePotency = 1100
     };
 
-    /// <summary>
-    /// Fanged Muse - Summon Fanged creature (Lv.96)
-    /// </summary>
     public static readonly ActionDefinition FangedMuse = new()
     {
         ActionId = 34673,
@@ -539,10 +441,6 @@ public static class PCTActions
         DamagePotency = 1100
     };
 
-    /// <summary>
-    /// Steel Muse - Summon weapon from canvas (Lv.50)
-    /// Unlocks Hammer combo
-    /// </summary>
     public static readonly ActionDefinition SteelMuse = new()
     {
         ActionId = 35348,
@@ -556,10 +454,6 @@ public static class PCTActions
         MpCost = 0
     };
 
-    /// <summary>
-    /// Striking Muse - Activate hammer from canvas (Lv.50)
-    /// Unlocks Hammer Stamp combo
-    /// </summary>
     public static readonly ActionDefinition StrikingMuse = new()
     {
         ActionId = 34674,
@@ -573,9 +467,6 @@ public static class PCTActions
         MpCost = 0
     };
 
-    /// <summary>
-    /// Scenic Muse - Activate landscape from canvas (Lv.70)
-    /// </summary>
     public static readonly ActionDefinition ScenicMuse = new()
     {
         ActionId = 35349,
@@ -589,10 +480,6 @@ public static class PCTActions
         MpCost = 0
     };
 
-    /// <summary>
-    /// Starry Muse - Party damage buff (Lv.70)
-    /// 20s window, +5% damage for party
-    /// </summary>
     public static readonly ActionDefinition StarryMuse = new()
     {
         ActionId = 34675,
@@ -613,10 +500,6 @@ public static class PCTActions
 
     #region Hammer Combo GCDs
 
-    /// <summary>
-    /// Hammer Stamp - Hammer combo starter (Lv.50)
-    /// Instant cast, high damage
-    /// </summary>
     public static readonly ActionDefinition HammerStamp = new()
     {
         ActionId = 34678,
@@ -633,9 +516,6 @@ public static class PCTActions
         DamagePotency = 560
     };
 
-    /// <summary>
-    /// Hammer Brush - Hammer combo second hit (Lv.86)
-    /// </summary>
     public static readonly ActionDefinition HammerBrush = new()
     {
         ActionId = 34679,
@@ -652,9 +532,6 @@ public static class PCTActions
         DamagePotency = 620
     };
 
-    /// <summary>
-    /// Polishing Hammer - Hammer combo finisher (Lv.86)
-    /// </summary>
     public static readonly ActionDefinition PolishingHammer = new()
     {
         ActionId = 34680,
@@ -675,9 +552,6 @@ public static class PCTActions
 
     #region Portraits
 
-    /// <summary>
-    /// Mog of the Ages - Portrait after 2 Living Muses (Lv.30)
-    /// </summary>
     public static readonly ActionDefinition MogOfTheAges = new()
     {
         ActionId = 34676,
@@ -693,9 +567,6 @@ public static class PCTActions
         DamagePotency = 1300
     };
 
-    /// <summary>
-    /// Retribution of the Madeen - Portrait after 4 Living Muses (Lv.96)
-    /// </summary>
     public static readonly ActionDefinition RetributionOfTheMadeen = new()
     {
         ActionId = 34677,
@@ -715,10 +586,6 @@ public static class PCTActions
 
     #region Finishers
 
-    /// <summary>
-    /// Rainbow Drip - Powerful finisher GCD (Lv.92)
-    /// Available with Rainbow Bright or during burst
-    /// </summary>
     public static readonly ActionDefinition RainbowDrip = new()
     {
         ActionId = 34688,
@@ -735,10 +602,6 @@ public static class PCTActions
         DamagePotency = 1000
     };
 
-    /// <summary>
-    /// Star Prism - Starry Muse finisher (Lv.100)
-    /// Available during Starstruck
-    /// </summary>
     public static readonly ActionDefinition StarPrism = new()
     {
         ActionId = 34681,
@@ -750,7 +613,7 @@ public static class PCTActions
         CastTime = 0f,
         RecastTime = 2.5f,
         Range = 25f,
-        Radius = 25f, // Party-wide damage + heal
+        Radius = 25f, // damage and party heal
         MpCost = 0,
         DamagePotency = 1400,
         HealPotency = 500
@@ -760,10 +623,6 @@ public static class PCTActions
 
     #region Utility oGCDs
 
-    /// <summary>
-    /// Subtractive Palette - Enable subtractive combo (Lv.60)
-    /// Requires 50 palette gauge
-    /// </summary>
     public static readonly ActionDefinition SubtractivePalette = new()
     {
         ActionId = 34683,
@@ -779,10 +638,6 @@ public static class PCTActions
         AppliedStatusDuration = 30f
     };
 
-    /// <summary>
-    /// Tempera Coat - Personal mitigation (Lv.10)
-    /// 20% damage reduction
-    /// </summary>
     public static readonly ActionDefinition TemperaCoat = new()
     {
         ActionId = 34685,
@@ -798,10 +653,6 @@ public static class PCTActions
         AppliedStatusDuration = 10f
     };
 
-    /// <summary>
-    /// Tempera Grassa - Party mitigation (Lv.88)
-    /// 10% damage reduction for party
-    /// </summary>
     public static readonly ActionDefinition TemperaGrassa = new()
     {
         ActionId = 34686,
@@ -818,10 +669,7 @@ public static class PCTActions
         AppliedStatusDuration = 10f
     };
 
-    /// <summary>
-    /// Smudge - 15-yalm FORWARD DASH in the facing direction, then a brief sprint buff (Lv.20).
-    /// NOT a plain sprint: an unguarded auto-use can dash off ledges — see ForwardDashGuard.
-    /// </summary>
+    /// <summary>Forward dash of 15 yalms in the facing direction, then a sprint buff. Guarded by ForwardDashGuard.</summary>
     public static readonly ActionDefinition Smudge = new()
     {
         ActionId = 34684,
@@ -841,34 +689,27 @@ public static class PCTActions
 
     #region Status IDs
 
-    /// <summary>
-    /// Status IDs for buff/debuff tracking.
-    /// </summary>
     public static class StatusIds
     {
-        // Role buffs
         public const uint Swiftcast = 167;
         public const uint LucidDreaming = 1204;
         public const uint Surecast = 160;
 
-        // Pictomancer core
-        public const uint SubtractivePalette = 3674;     // Enables subtractive combo
-        public const uint MonochromeTones = 3691;        // Monochrome mode active
-        public const uint StarryMuse = 3685;             // Party damage buff (20s)
-        public const uint Starstruck = 3681;             // Star Prism ready
-        public const uint Hyperphantasia = 3688;         // Enhanced state during Starry Muse
-        public const uint Inspiration = 3689;            // Motif cast time reduction
-        public const uint SubtractiveSpectrum = 3690;    // Enhanced subtractive spells
-        public const uint RainbowBright = 3679;          // Rainbow Drip ready
-        public const uint HammerTime = 3680;             // Hammer combo active
-        public const uint Aetherhues = 3675;             // Aetherhue stacks
+        public const uint SubtractivePalette = 3674;
+        public const uint MonochromeTones = 3691;
+        public const uint StarryMuse = 3685;
+        public const uint Starstruck = 3681;
+        public const uint Hyperphantasia = 3688;
+        public const uint Inspiration = 3689;
+        public const uint SubtractiveSpectrum = 3690;
+        public const uint RainbowBright = 3679;
+        public const uint HammerTime = 3680;
+        public const uint Aetherhues = 3675;
 
-        // Mitigation
-        public const uint TemperaCoat = 3686;            // Personal mitigation
-        public const uint TemperaGrassa = 3687;          // Party mitigation
-        public const uint Smudge = 3684;                 // Sprint buff
+        public const uint TemperaCoat = 3686;
+        public const uint TemperaGrassa = 3687;
+        public const uint Smudge = 3684;
 
-        // Debuffs
         public const uint Addle = 1203;
     }
 
@@ -876,9 +717,6 @@ public static class PCTActions
 
     #region Canvas State Enums
 
-    /// <summary>
-    /// Creature motif types that can be painted on the canvas.
-    /// </summary>
     public enum CreatureMotifType : byte
     {
         None = 0,
@@ -888,9 +726,6 @@ public static class PCTActions
         Maw = 4
     }
 
-    /// <summary>
-    /// Canvas flags for tracking what's been painted.
-    /// </summary>
     [System.Flags]
     public enum CanvasFlags : byte
     {
@@ -907,22 +742,14 @@ public static class PCTActions
 
     #region Lookup Helpers
 
-    /// <summary>
-    /// Gets the appropriate creature motif to paint based on level and current creature count.
-    /// </summary>
     public static ActionDefinition GetCreatureMotif(byte level, int creatureCount, IActionService? actionService = null)
     {
-        // At level 96+, alternate between Claw and Maw for Madeen
         if (ActionAvailability.MeetsLevelAndLearned(level, actionService, ClawMotif))
             return creatureCount % 2 == 0 ? ClawMotif : MawMotif;
 
-        // Before 96, alternate between Pom and Wing
         return creatureCount % 2 == 0 ? PomMotif : WingMotif;
     }
 
-    /// <summary>
-    /// Gets the Living Muse action based on the creature painted on canvas.
-    /// </summary>
     public static ActionDefinition GetLivingMuse(CreatureMotifType creatureType)
     {
         return creatureType switch
@@ -935,9 +762,6 @@ public static class PCTActions
         };
     }
 
-    /// <summary>
-    /// Gets the next hammer combo action based on combo step.
-    /// </summary>
     public static ActionDefinition? GetHammerComboAction(int comboStep, byte level, IActionService? actionService = null)
     {
         return comboStep switch
@@ -949,11 +773,6 @@ public static class PCTActions
         };
     }
 
-    /// <summary>
-    /// Gets the portrait action based on muse count.
-    /// After 2 muses: Mog of the Ages
-    /// After 4 muses: Retribution of the Madeen
-    /// </summary>
     public static ActionDefinition? GetPortrait(int museCount, byte level, IActionService? actionService = null)
     {
         if (museCount >= 4 && ActionAvailability.MeetsLevelAndLearned(level, actionService, RetributionOfTheMadeen))
@@ -963,9 +782,6 @@ public static class PCTActions
         return null;
     }
 
-    /// <summary>
-    /// Determines if we should use AoE rotation based on enemy count.
-    /// </summary>
     public static bool ShouldUseAoe(int enemyCount, byte level, int minTargets, bool aoeEnabled = true, IActionService? actionService = null)
     {
         if (!aoeEnabled)
@@ -974,9 +790,6 @@ public static class PCTActions
         return enemyCount >= minTargets && ActionAvailability.MeetsLevelAndLearned(level, actionService, Fire2InRed);
     }
 
-    /// <summary>
-    /// Gets the base combo action based on combo step and AoE mode.
-    /// </summary>
     public static ActionDefinition GetBaseComboAction(int comboStep, bool isAoe, byte level, IActionService? actionService = null)
     {
         if (isAoe && ActionAvailability.MeetsLevelAndLearned(level, actionService, Fire2InRed))
@@ -999,9 +812,6 @@ public static class PCTActions
         };
     }
 
-    /// <summary>
-    /// Gets the subtractive combo action based on combo step and AoE mode.
-    /// </summary>
     public static ActionDefinition GetSubtractiveComboAction(int comboStep, bool isAoe, byte level, IActionService? actionService = null)
     {
         if (!ActionAvailability.MeetsLevelAndLearned(level, actionService, BlizzardInCyan))

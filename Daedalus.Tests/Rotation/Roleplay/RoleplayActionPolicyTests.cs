@@ -4,11 +4,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.Roleplay;
 
-/// <summary>
-/// Pressing the kit of the character a quest battle makes you play, as the boss engine names it (The Will of the Moon,
-/// 2026-09-29: as Y'shtola, Hien had to be healed by hand). Each test changes one fact of a request that should be
-/// queued.
-/// </summary>
+// Each test changes one fact of a request that should be queued.
 public sealed class RoleplayActionPolicyTests
 {
     private const uint CureII = 13425;
@@ -60,7 +56,7 @@ public sealed class RoleplayActionPolicyTests
     [Fact]
     public void WhileAKitIsPlayed_TheJobDoesNotMove()
     {
-        // The Will of the Moon, 2026-09-30: a ninja's max-melee upkeep walked Y'shtola off her Stone IV casts
+        // Job movement would walk the played character out of its casts.
         Assert.False(RoleplayActionPolicy.JobMovementAllowed(jobAllows: true, kitActive: true));
     }
 

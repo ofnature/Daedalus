@@ -6,9 +6,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.PersephoneCore;
 
-/// <summary>
-/// Regression guards for SMN demi phase detection via Astral Flow button replacement (RSR parity).
-/// </summary>
+// The demi phase is read from the Astral Flow button replacement, as in RSR.
 public class PersephonePhaseDetectionTests
 {
     private static Mock<IActionService> WithAstralFlowAdjust(uint adjustedId)

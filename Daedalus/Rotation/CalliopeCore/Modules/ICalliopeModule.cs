@@ -3,9 +3,7 @@ using Daedalus.Rotation.CalliopeCore.Context;
 
 namespace Daedalus.Rotation.CalliopeCore.Modules;
 
-/// <summary>
-/// Interface for Bard (Calliope) rotation modules.
-/// </summary>
+/// <summary>Bard rotation module.</summary>
 public interface ICalliopeModule : IRangedDpsRotationModule<ICalliopeContext>
 {
 }

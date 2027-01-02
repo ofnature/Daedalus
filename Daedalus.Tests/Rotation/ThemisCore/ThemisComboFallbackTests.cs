@@ -15,11 +15,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.ThemisCore;
 
-/// <summary>
-/// Regression guards for combo continuation deadlocks: when the module pushes a
-/// combo finisher but the scheduler ActionStatus gate blocks it, the starter
-/// fallback at lower priority must still dispatch.
-/// </summary>
+/// <summary>When the ActionStatus gate blocks a combo finisher, the lower-priority starter still dispatches.</summary>
 public sealed class ThemisComboFallbackTests
 {
     private readonly DamageModule _module = new();
@@ -107,13 +103,9 @@ public sealed class ThemisComboFallbackTests
     [Fact]
     public void CollectCandidates_AoEStep2_PushesProminence_WithoutHotbarSubstitution()
     {
-        // In-game regression: PLD AoE is not a button-replacement combo, so GetAdjustedActionId never
-        // resolves Total Eclipse -> Prominence. Detection must work off pure combo state. Without this,
-        // the rotation spammed Total Eclipse forever and never fired the second AoE (Prominence).
+        // PLD AoE is not a button-replacement combo: in the game GetAdjustedActionId(Total Eclipse) stays Total Eclipse.
         var targeting = BuildMeleeTargeting(enemyCount: 3);
         var actionService = MockBuilders.CreateMockActionService();
-        // Deliberately do NOT mock any Total Eclipse -> Prominence adjustment: GetAdjustedActionId returns
-        // the input unchanged (mirrors the real game for this non-replacement combo).
         var enemy = CreateMockEnemy(12345UL);
         var objectTable = BuildObjectTableForMelee(targeting, enemyId: 12345UL);
         var scheduler = SchedulerFactory.CreateForTest(actionService: actionService);
@@ -136,9 +128,7 @@ public sealed class ThemisComboFallbackTests
     [Fact]
     public void Dispatch_AoEComboStep2_ProminenceDispatchesByOwnId_NotViaTotalEclipseBaseId()
     {
-        // PLD AoE is NOT a button-replacement combo: Prominence is a separate, combo-gated action and
-        // must dispatch by its own id. Routing through a Total Eclipse ReplacementBaseId would re-cast
-        // Total Eclipse and the AoE combo would never finish (observed in-game as endless Total Eclipse).
+        // Prominence is a separate combo-gated action; dispatching via the Total Eclipse base id re-casts Total Eclipse.
         var targeting = BuildMeleeTargeting(enemyCount: 3);
         var actionService = MockBuilders.CreateMockActionService();
         actionService.Setup(x => x.CanExecuteActionId(It.IsAny<uint>())).Returns(true);
@@ -158,7 +148,6 @@ public sealed class ThemisComboFallbackTests
                 It.Is<ActionDefinition>(a => a.ActionId == PLDActions.Prominence.ActionId),
                 It.IsAny<ulong>()),
             Times.Once);
-        // Never routed through the Total Eclipse base id (no ReplacementBaseId).
         actionService.Verify(
             x => x.ExecuteGcdRaw(
                 It.IsAny<ActionDefinition>(), PLDActions.TotalEclipse.ActionId, It.IsAny<ulong>()),
@@ -205,8 +194,7 @@ public sealed class ThemisComboFallbackTests
     [Fact]
     public void CollectCandidates_MidSingleTargetCombo_WithPack_BreaksToAoE()
     {
-        // w2w: arriving on a fresh pack while mid 1-2-3 (last GCD Fast Blade) must break the ST combo and
-        // AoE immediately, not finish the combo — AutoDuty only parks ~2 GCDs per pack.
+        // AutoDuty parks about 2 GCDs per pack, so the single-target combo is dropped for AoE.
         var targeting = BuildMeleeTargeting(enemyCount: 3);
         var actionService = MockBuilders.CreateMockActionService();
         var scheduler = SchedulerFactory.CreateForTest(actionService: actionService);

@@ -6,33 +6,21 @@ using Daedalus.Data;
 namespace Daedalus.Services.Calculation;
 
 /// <summary>
-/// Calculates heal amounts using the actual FFXIV healing formula.
+/// The FFXIV healing formula, with a correction factor learned from observed heals.
 /// Based on AkhMorning research: https://www.akhmorning.com/allagan-studies/how-to-be-a-math-wizard/shadowbringers/damage-and-healing/
-/// Includes auto-calibration to learn the correct multiplier from observed heals.
 /// </summary>
 public static class HealingCalculator
 {
-    // Thread safety lock for calibration data
     private static readonly object _calibrationLock = new();
 
-    // Per-job calibration: jobId -> (calibratedFactor, sampleCount).
-    // Job ID 0 is the fallback bucket used when the caller does not have job context.
-    // Storing per-job prevents, e.g., WHM calibration samples from contaminating the
-    // correction factor applied to SGE heal predictions and vice-versa.
+    // jobId -> (factor, samples); job 0 is the shared bucket for callers without job context.
     private static readonly Dictionary<uint, (double Factor, int Samples)> _jobCalibration = new();
 
     private const int MaxCalibrationSamples = 20;
-    private const double DefaultFactor = 1.10; // Starting point based on testing
+    private const double DefaultFactor = 1.10;
 
-    /// <summary>
-    /// Call this when an actual heal is observed to calibrate the formula.
-    /// </summary>
-    /// <param name="predicted">The predicted heal amount (before correction).</param>
-    /// <param name="actual">The actual heal amount observed.</param>
-    /// <param name="jobId">
-    /// The healer job ID (e.g., <c>JobRegistry.WhiteMage</c>). Pass 0 (default) when
-    /// the job is not available — samples accumulate in a shared fallback bucket.
-    /// </param>
+    /// <param name="predicted">Before correction.</param>
+    /// <param name="jobId">0 adds the sample to the shared bucket.</param>
     public static void CalibrateFromActual(int predicted, int actual, uint jobId = 0)
     {
         if (predicted <= 0 || actual <= 0)
@@ -40,7 +28,6 @@ public static class HealingCalculator
 
         var observedFactor = (double)actual / predicted;
 
-        // Sanity check - factor should be reasonable
         if (observedFactor < FFXIVConstants.MinCalibrationFactor || observedFactor > FFXIVConstants.MaxCalibrationFactor)
             return;
 
@@ -49,7 +36,6 @@ public static class HealingCalculator
             _jobCalibration.TryGetValue(jobId, out var existing);
             var (factor, samples) = existing;
 
-            // Weighted average: give more weight to existing samples as we accumulate
             double newFactor;
             if (samples == 0)
             {
@@ -66,20 +52,15 @@ public static class HealingCalculator
     }
 
     /// <summary>
-    /// Gets the current calibrated correction factor for a specific job.
-    /// Falls back to the shared (jobId=0) bucket if fewer than 3 per-job samples exist.
-    /// Returns <see cref="DefaultFactor"/> if neither bucket has sufficient data.
+    /// Uses the job's bucket with 3 or more samples, else the shared bucket, else <see cref="DefaultFactor"/>.
     /// </summary>
-    /// <param name="jobId">The healer job ID. Pass 0 to query the shared fallback bucket.</param>
     public static double GetCorrectionFactor(uint jobId = 0)
     {
         lock (_calibrationLock)
         {
-            // Try per-job bucket first (only use if enough samples)
             if (jobId != 0 && _jobCalibration.TryGetValue(jobId, out var jobEntry) && jobEntry.Samples >= 3)
                 return jobEntry.Factor;
 
-            // Fall back to shared bucket
             if (_jobCalibration.TryGetValue(0, out var sharedEntry) && sharedEntry.Samples >= 3)
                 return sharedEntry.Factor;
 
@@ -87,10 +68,7 @@ public static class HealingCalculator
         }
     }
 
-    /// <summary>
-    /// Resets calibration data for all jobs (or a specific job).
-    /// </summary>
-    /// <param name="jobId">Job ID to reset, or null to reset all jobs.</param>
+    /// <param name="jobId">Null resets all jobs.</param>
     public static void ResetCalibration(uint? jobId = null)
     {
         lock (_calibrationLock)
@@ -102,15 +80,11 @@ public static class HealingCalculator
         }
     }
 
-    /// <summary>
-    /// Loads calibration data from persisted configuration into the shared (jobId=0) bucket.
-    /// Only loads if the saved data is valid (has enough samples, is not too old, and factor is in valid range).
-    /// </summary>
+    /// <summary>Loads into the shared bucket only if the saved data is valid and in range.</summary>
     public static void LoadCalibration(CalibrationConfig config)
     {
         lock (_calibrationLock)
         {
-            // Validate data is recent, has enough samples, and factor is within valid range
             if (config.IsValid() &&
                 config.CalibratedFactor >= FFXIVConstants.MinCalibrationFactor &&
                 config.CalibratedFactor <= FFXIVConstants.MaxCalibrationFactor)
@@ -120,9 +94,7 @@ public static class HealingCalculator
         }
     }
 
-    /// <summary>
-    /// Saves current calibration data from the shared (jobId=0) bucket to configuration for persistence.
-    /// </summary>
+    /// <summary>Saves the shared bucket only.</summary>
     public static void SaveCalibration(CalibrationConfig config)
     {
         lock (_calibrationLock)
@@ -135,14 +107,7 @@ public static class HealingCalculator
     }
 
     /// <summary>
-    /// Level modifiers from the game data.
-    /// Format: (MAIN, SUB, DIV)
-    /// Exact values for decade breakpoints from AkhMorning.
-    /// Intermediate level values (51-59, 61-69, 71-79, 81-89, 91-99) are provided for
-    /// synced-content accuracy: exact values where available from AkhMorning, otherwise
-    /// linearly interpolated between the bounding decade breakpoints.
-    /// Without these entries, players synced to e.g. Lv55 would use Lv50 mods and see
-    /// significant heal prediction errors where DIV changes at the next breakpoint.
+    /// (MAIN, SUB, DIV) from AkhMorning; levels between decades are exact where published, else interpolated.
     /// </summary>
     private static readonly Dictionary<int, (int Main, int Sub, int Div)> LevelMods = new()
     {
@@ -153,7 +118,6 @@ public static class HealingCalculator
         { 40,  (140, 176, 216)  },
         { 50,  (202, 341, 341)  },
 
-        // Lv51-59: from AkhMorning (exact where published; interpolated otherwise)
         { 51,  (214, 344, 380)  },
         { 52,  (215, 345, 430)  },
         { 53,  (216, 346, 480)  },
@@ -166,7 +130,6 @@ public static class HealingCalculator
 
         { 60,  (218, 354, 858)  },
 
-        // Lv61-69: from AkhMorning (exact where published; interpolated otherwise)
         { 61,  (224, 360, 900)  },
         { 62,  (225, 361, 950)  },
         { 63,  (226, 362, 1000) },
@@ -179,7 +142,6 @@ public static class HealingCalculator
 
         { 70,  (292, 364, 2170) },
 
-        // Lv71-79: linearly interpolated between Lv70 and Lv80
         { 71,  (297, 366, 2143) },
         { 72,  (302, 367, 2116) },
         { 73,  (307, 368, 2089) },
@@ -192,7 +154,6 @@ public static class HealingCalculator
 
         { 80,  (340, 380, 1900) },
 
-        // Lv81-89: linearly interpolated between Lv80 and Lv90
         { 81,  (345, 382, 1900) },
         { 82,  (350, 384, 1900) },
         { 83,  (355, 386, 1900) },
@@ -205,7 +166,6 @@ public static class HealingCalculator
 
         { 90,  (390, 400, 1900) },
 
-        // Lv91-99: linearly interpolated between Lv90 and Lv100
         { 91,  (395, 402, 1988) },
         { 92,  (400, 404, 2076) },
         { 93,  (405, 406, 2164) },
@@ -219,25 +179,12 @@ public static class HealingCalculator
         { 100, (440, 420, 2780) },
     };
 
-    /// <summary>
-    /// Healer job modifier for Mind stat.
-    /// WHM, SCH, AST, SGE all use 115.
-    /// </summary>
+    /// <summary>WHM, SCH, AST and SGE all use 115.</summary>
     private const int HealerMindJobMod = 115;
 
-    /// <summary>
-    /// Calculates the expected heal amount using the FFXIV healing formula.
-    /// </summary>
-    /// <param name="potency">The healing potency of the action.</param>
-    /// <param name="mind">Player's current Mind stat.</param>
-    /// <param name="determination">Player's current Determination stat.</param>
-    /// <param name="weaponDamage">Player's weapon magic damage.</param>
-    /// <param name="level">Player's current level (synced if applicable).</param>
-    /// <param name="jobId">
-    /// The healer job ID (e.g., <c>JobRegistry.WhiteMage</c>).
-    /// Pass 0 (default) to use the shared correction factor bucket.
-    /// </param>
-    /// <returns>The estimated heal amount (average, no crit/variance).</returns>
+    /// <param name="level">Synced level where applicable.</param>
+    /// <param name="jobId">0 uses the shared correction factor bucket.</param>
+    /// <returns>The average heal, without crit or variance.</returns>
     public static int CalculateHeal(int potency, int mind, int determination, int weaponDamage, int level, uint jobId = 0)
     {
         if (potency <= 0)
@@ -245,39 +192,30 @@ public static class HealingCalculator
 
         var (levelMain, _, levelDiv) = GetLevelMod(level);
 
-        // f(HMP) - Healing Magic Potency (Mind)
-        // Formula: floor(100 * (MND - LevelMod[MAIN]) / 304) + 100
+        // f(HMP) = floor(100 * (MND - MAIN) / 304) + 100
         var fHmp = Math.Floor(100.0 * (mind - levelMain) / 304.0) + 100;
 
-        // f(DET) - Determination
-        // Formula: floor(140 * (DET - LevelMod[MAIN]) / LevelMod[DIV]) + 1000
-        // Note: Coefficient changed from 130 to 140 in patch 6.0 (Endwalker)
+        // f(DET) = floor(140 * (DET - MAIN) / DIV) + 1000; the coefficient is 140 since 6.0.
         var fDet = Math.Floor(140.0 * (determination - levelMain) / levelDiv) + 1000;
 
-        // f(WD) - Weapon Damage
-        // Formula: floor(LevelMod[MAIN] * JobMod[MND] / 1000) + WeaponDamage
+        // f(WD) = floor(MAIN * JobMod[MND] / 1000) + WeaponDamage
         var fWd = Math.Floor((double)levelMain * HealerMindJobMod / 1000.0) + weaponDamage;
 
-        // Trait - Maim and Mend II (30% bonus for level 40+ healers)
+        // Maim and Mend traits: +10% at 20, +30% at 40.
         var trait = level >= 40 ? 130.0 : (level >= 20 ? 110.0 : 100.0);
 
-        // Base healing formula:
         // H1 = floor(Potency * f(HMP) * f(DET) / 100 / 1000)
-        // H2 = floor(H1 * f(TNC) / 1000 * f(WD) / 100 * Trait / 100)
-        // Note: f(TNC) = 1000 for non-tanks (no effect)
+        // H2 = floor(H1 * f(TNC) / 1000 * f(WD) / 100 * Trait / 100), with f(TNC) = 1000 for non-tanks.
         var h1 = Math.Floor(potency * fHmp * fDet / 100.0 / 1000.0);
         var h2 = Math.Floor(h1 * 1000.0 / 1000.0 * fWd / 100.0 * trait / 100.0);
 
-        // Apply per-job calibrated correction factor (auto-learned from observed heals)
         var correctionFactor = GetCorrectionFactor(jobId);
         var corrected = (int)Math.Floor(h2 * correctionFactor);
 
         return corrected;
     }
 
-    /// <summary>
-    /// Calculates heal without correction factor - used for calibration.
-    /// </summary>
+    /// <summary>Without the correction factor, for calibration.</summary>
     public static int CalculateHealRaw(int potency, int mind, int determination, int weaponDamage, int level)
     {
         if (potency <= 0)
@@ -296,13 +234,9 @@ public static class HealingCalculator
         return (int)h2;
     }
 
-    /// <summary>
-    /// Gets the level modifier for a given level.
-    /// Interpolates for levels not in the table.
-    /// </summary>
+    /// <summary>The highest table level at or below <paramref name="level"/>; no interpolation.</summary>
     private static (int Main, int Sub, int Div) GetLevelMod(int level)
     {
-        // Find the highest level bracket at or below the given level
         var closestLevel = 1;
         foreach (var kvp in LevelMods)
         {

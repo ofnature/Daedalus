@@ -6,8 +6,6 @@ namespace Daedalus.Tests.Data;
 /// <summary>Going back in: Lauda's menu and the warning before a board, with the recorded wording.</summary>
 public class CrucibleLoopRulesTests
 {
-    // --- Loop until every beast is rank 25 (user 2026-11-05) ---
-
     [Fact]
     public void LevelingIsDoneWhenEveryCapturedBeastIsRank25()
         => Assert.Equal("Loop finished: every beast is rank 25.",
@@ -45,8 +43,7 @@ public class CrucibleLoopRulesTests
     public void OnlyTheBoardWarningIsConfirmed(string prompt, bool confirm)
         => Assert.Equal(confirm, CrucibleLoopRules.IsEntryWarning(prompt));
 
-    // --- The degree on the board layout (Korha 2026-11-04: callback 5 steps 0 -> 1 -> 2 -> 3) ---
-
+    // The degree on the board layout: callback 5 steps 0, 1, 2, 3.
     [Fact]
     public void AsSetInGameNeverTouchesTheDegree()
     {
@@ -66,7 +63,7 @@ public class CrucibleLoopRulesTests
         Assert.Equal(CrucibleLoopRules.DegreeAction.Ready, CrucibleLoopRules.NextDegreeAction(3, 3, 3));
     }
 
-    /// <summary>Korha 2026-11-04 16:16: setting Standard, board on Third — ▶ does not wrap, so it steps down (◀).</summary>
+    // Setting Standard with the board on Third: the up step does not wrap, so it steps down.
     [Theory]
     [InlineData(3, 0)]
     [InlineData(3, 2)]

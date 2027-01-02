@@ -3,11 +3,7 @@ using Daedalus.Services.Action;
 
 namespace Daedalus.Data;
 
-/// <summary>
-/// Machinist (MCH) action definitions.
-/// Action IDs and data sourced from FFXIV game data.
-/// Named after Prometheus, the Greek titan of fire and technology.
-/// </summary>
+/// <summary>Machinist (MCH) action definitions.</summary>
 public static class MCHActions
 {
     #region Single-Target Combo GCDs
@@ -532,7 +528,7 @@ public static class MCHActions
 
     /// <summary>
     /// Flamethrower - Channeled self-centered AoE (Lv.70)
-    /// 60s cooldown, 10s channel. Not used in standard rotation but useful for niche AoE.
+    /// 60s cooldown, 10s channel.
     /// </summary>
     public static readonly ActionDefinition Flamethrower = new()
     {
@@ -729,33 +725,18 @@ public static class MCHActions
 
     #region Lookup Helpers
 
-    /// <summary>
-    /// Gets the best combo starter for the player's level.
-    /// </summary>
     public static ActionDefinition GetComboStarter(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, HeatedSplitShot, SplitShot);
 
-    /// <summary>
-    /// Gets the best second combo action for the player's level.
-    /// </summary>
     public static ActionDefinition GetComboSecond(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, HeatedSlugShot, SlugShot);
 
-    /// <summary>
-    /// Gets the best third combo action for the player's level.
-    /// </summary>
     public static ActionDefinition GetComboFinisher(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, HeatedCleanShot, CleanShot);
 
-    /// <summary>
-    /// Gets the best AoE action for the player's level.
-    /// </summary>
     public static ActionDefinition GetAoeAction(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, Scattergun, SpreadShot);
 
-    /// <summary>
-    /// Gets the best overheated GCD for the player's level.
-    /// </summary>
     public static ActionDefinition GetOverheatedGcd(byte level, bool aoe, IActionService? actionService = null)
     {
         if (aoe && ActionAvailability.MeetsLevelAndLearned(level, actionService, AutoCrossbow))
@@ -767,33 +748,18 @@ public static class MCHActions
         return HeatBlast;
     }
 
-    /// <summary>
-    /// Gets the best pet summon action for the player's level.
-    /// </summary>
     public static ActionDefinition GetPetSummon(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, AutomatonQueen, RookAutoturret);
 
-    /// <summary>
-    /// Gets the best pet overdrive action for the player's level.
-    /// </summary>
     public static ActionDefinition GetPetOverdrive(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, QueenOverdrive, RookOverdrive);
 
-    /// <summary>
-    /// Gets the best Gauss Round replacement for the player's level.
-    /// </summary>
     public static ActionDefinition GetGaussRound(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, DoubleCheck, GaussRound);
 
-    /// <summary>
-    /// Gets the best Ricochet replacement for the player's level.
-    /// </summary>
     public static ActionDefinition GetRicochet(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, Checkmate, Ricochet);
 
-    /// <summary>
-    /// Gets the Air Anchor or Hot Shot for the player's level.
-    /// </summary>
     public static ActionDefinition GetAirAnchor(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, AirAnchor, HotShot);
 

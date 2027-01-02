@@ -37,18 +37,14 @@ public class RdmSoloBurstHelperTests
     [Fact]
     public void IsManaficationImminent_UnderLevel_ReturnsFalse()
     {
-        // Lv59: Manafication (Lv60) can never fire — nothing may wait on it.
+        // Manafication is Lv60.
         var ctx = MockContext(manaficationReady: false, manaficationCd: 3f, level: 59);
         Assert.False(RdmSoloBurstHelper.IsManaficationImminent(ctx.Object, 5f));
     }
 
-    // --- Melee hold: the combo must never be parked through a live buff window ---
-
     [Fact]
     public void ShouldHoldMeleeForSoloBurstChain_EmboldenActive_ManaficationFarOnCd_ReturnsFalse()
     {
-        // Regression (Vanguard log 2026-07-02): combo was held through the whole Embolden
-        // window and released only after it expired, landing fully unbuffed.
         var ctx = MockContext(hasEmbolden: true, manaficationReady: false, manaficationCd: 60f);
         Assert.False(RdmSoloBurstHelper.ShouldHoldMeleeForSoloBurstChain(ctx.Object, SoloBurst()));
     }
@@ -98,12 +94,10 @@ public class RdmSoloBurstHelperTests
     [Fact]
     public void ShouldGapCloseForMeleeEntry_DuringManafication_ReturnsFalse()
     {
-        // Manafication extends enchanted melee GCDs to 25y — never spend a dash to start.
+        // Manafication extends enchanted melee GCDs to 25y, so no dash is needed.
         var ctx = MockContext(hasManafication: true);
         Assert.False(RdmSoloBurstHelper.ShouldGapCloseForMeleeEntry(ctx.Object, SoloBurst(), target: null));
     }
-
-    // --- Filler oGCD hold: Fleche/Contre/Prefulgence leave the weave slot for Embolden ---
 
     [Fact]
     public void ShouldHoldFillerOgcdsForEmbolden_ChainMidFlight_ReturnsTrue()
@@ -126,9 +120,7 @@ public class RdmSoloBurstHelperTests
         Assert.False(RdmSoloBurstHelper.ShouldHoldFillerOgcdsForEmbolden(ctx.Object, SoloBurst()));
     }
 
-    // --- Pack viability: lone targets (bosses / big single trash) burst via TTK ---
-    // Regression (Mistwake log 2026-07-02): a 54s full-HP single-target pull got NO burst at
-    // all because viability required ≥2 enemies near the target.
+    // A lone target is burst-viable by time-to-kill, not by enemy count.
 
     [Fact]
     public void IsBurstPackViable_LoneHealthyTarget_ReturnsTrue()
@@ -167,8 +159,6 @@ public class RdmSoloBurstHelperTests
         npc.Setup(n => n.EntityId).Returns(42u);
         return npc.Object;
     }
-
-    // --- Embolden hold: chain order is Manafication → Embolden ---
 
     [Fact]
     public void ShouldHoldEmboldenForManafication_ManaficationReadyUnfired_ReturnsTrue()

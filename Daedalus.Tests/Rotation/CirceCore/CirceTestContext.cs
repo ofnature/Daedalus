@@ -13,14 +13,8 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Tests.Rotation.CirceCore;
 
-/// <summary>
-/// Factory for creating ICirceContext mocks for use in Circe module tests.
-/// </summary>
 public static class CirceTestContext
 {
-    /// <summary>
-    /// Creates an ICirceContext mock with configurable state for module tests.
-    /// </summary>
     public static ICirceContext Create(
         Configuration? config = null,
         Mock<IActionService>? actionService = null,
@@ -31,7 +25,6 @@ public static class CirceTestContext
         bool isMoving = false,
         bool canExecuteGcd = true,
         bool canExecuteOgcd = false,
-        // ICasterDpsRotationContext base
         int currentMp = 10000,
         int maxMp = 10000,
         float mpPercent = 1f,
@@ -41,9 +34,7 @@ public static class CirceTestContext
         bool hasTriplecast = false,
         int triplecastStacks = 0,
         bool hasInstantCast = false,
-        // IRotationContext base
         bool hasSwiftcast = false,
-        // Mana state
         int blackMana = 0,
         int whiteMana = 0,
         int manaImbalance = 0,
@@ -52,25 +43,21 @@ public static class CirceTestContext
         int manaStacks = 0,
         bool canStartMeleeCombo = false,
         int lowerMana = 0,
-        // Dualcast state
         bool hasDualcast = false,
         float dualcastRemaining = 0f,
         bool shouldHardcast = true,
-        // Procs
         bool hasVerfire = false,
         float verfireRemaining = 0f,
         bool hasVerstone = false,
         float verstoneRemaining = 0f,
         bool hasAnyProc = false,
         bool hasBothProcs = false,
-        // Melee combo state
         bool isInMeleeCombo = false,
         int meleeComboStep = 0,
         bool isFinisherReady = false,
         bool isScorchReady = false,
         bool isResolutionReady = false,
         bool isGrandImpactReady = false,
-        // Buffs
         bool hasEmbolden = false,
         float emboldenRemaining = 0f,
         bool hasManafication = false,
@@ -80,7 +67,6 @@ public static class CirceTestContext
         bool hasThornedFlourish = false,
         bool hasPrefulgenceReady = false,
         bool hasMagickBarrier = false,
-        // Cooldowns
         bool flecheReady = false,
         bool contreSixteReady = false,
         bool emboldenReady = false,
@@ -111,7 +97,6 @@ public static class CirceTestContext
 
         var mock = new Mock<ICirceContext>();
 
-        // IRotationContext
         mock.Setup(x => x.Player).Returns(player.Object);
         mock.Setup(x => x.InCombat).Returns(inCombat);
         mock.Setup(x => x.IsMoving).Returns(isMoving);
@@ -128,7 +113,6 @@ public static class CirceTestContext
         mock.Setup(x => x.PartyList).Returns(partyList.Object);
         mock.Setup(x => x.HasSwiftcast).Returns(hasSwiftcast);
 
-        // ICasterDpsRotationContext
         mock.Setup(x => x.CurrentMp).Returns(currentMp);
         mock.Setup(x => x.MaxMp).Returns(maxMp);
         mock.Setup(x => x.MpPercent).Returns(mpPercent);
@@ -139,11 +123,9 @@ public static class CirceTestContext
         mock.Setup(x => x.TriplecastStacks).Returns(triplecastStacks);
         mock.Setup(x => x.HasInstantCast).Returns(hasInstantCast);
 
-        // Helpers
         mock.Setup(x => x.StatusHelper).Returns(statusHelper);
         mock.Setup(x => x.PartyHelper).Returns(partyHelper);
 
-        // Mana state
         mock.Setup(x => x.BlackMana).Returns(blackMana);
         mock.Setup(x => x.WhiteMana).Returns(whiteMana);
         mock.Setup(x => x.ManaImbalance).Returns(manaImbalance);
@@ -153,12 +135,10 @@ public static class CirceTestContext
         mock.Setup(x => x.CanStartMeleeCombo).Returns(canStartMeleeCombo);
         mock.Setup(x => x.LowerMana).Returns(lowerMana);
 
-        // Dualcast state
         mock.Setup(x => x.HasDualcast).Returns(hasDualcast);
         mock.Setup(x => x.DualcastRemaining).Returns(dualcastRemaining);
         mock.Setup(x => x.ShouldHardcast).Returns(shouldHardcast);
 
-        // Procs
         mock.Setup(x => x.HasVerfire).Returns(hasVerfire);
         mock.Setup(x => x.VerfireRemaining).Returns(verfireRemaining);
         mock.Setup(x => x.HasVerstone).Returns(hasVerstone);
@@ -166,7 +146,6 @@ public static class CirceTestContext
         mock.Setup(x => x.HasAnyProc).Returns(hasAnyProc);
         mock.Setup(x => x.HasBothProcs).Returns(hasBothProcs);
 
-        // Melee combo state
         mock.Setup(x => x.IsInMeleeCombo).Returns(isInMeleeCombo);
         mock.Setup(x => x.MeleeComboStep).Returns(meleeComboStep);
         mock.Setup(x => x.IsFinisherReady).Returns(isFinisherReady);
@@ -174,7 +153,6 @@ public static class CirceTestContext
         mock.Setup(x => x.IsResolutionReady).Returns(isResolutionReady);
         mock.Setup(x => x.IsGrandImpactReady).Returns(isGrandImpactReady);
 
-        // Buffs
         mock.Setup(x => x.HasEmbolden).Returns(hasEmbolden);
         mock.Setup(x => x.EmboldenRemaining).Returns(emboldenRemaining);
         mock.Setup(x => x.HasManafication).Returns(hasManafication);
@@ -185,7 +163,6 @@ public static class CirceTestContext
         mock.Setup(x => x.HasPrefulgenceReady).Returns(hasPrefulgenceReady);
         mock.Setup(x => x.HasMagickBarrier).Returns(hasMagickBarrier);
 
-        // Cooldowns
         mock.Setup(x => x.FlecheReady).Returns(flecheReady);
         mock.Setup(x => x.ContreSixteReady).Returns(contreSixteReady);
         mock.Setup(x => x.EmboldenReady).Returns(emboldenReady);
@@ -196,7 +173,6 @@ public static class CirceTestContext
         mock.Setup(x => x.SwiftcastReady).Returns(swiftcastReady);
         mock.Setup(x => x.LucidDreamingReady).Returns(lucidDreamingReady);
 
-        // Coordination / party
         mock.Setup(x => x.PartyCoordinationService).Returns((IPartyCoordinationService?)null);
 
         mock.Setup(x => x.Debug).Returns(debug);

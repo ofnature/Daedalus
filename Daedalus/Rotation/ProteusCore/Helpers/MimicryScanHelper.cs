@@ -8,14 +8,8 @@ using Daedalus.Rotation.Common.Helpers;
 namespace Daedalus.Rotation.ProteusCore.Helpers;
 
 /// <summary>
-/// Finds an ally of the desired archetype for Aetheric Mimicry (Mimicry Helper parity): the role
-/// dropdown decides which archetype to copy. Scans the PARTY first (players AND Trust NPCs —
-/// mimicry works on trusts; zeroed trust jobs resolve via <see cref="TrustPartyRoleHelper"/>),
-/// then the surrounding AREA for any player of the desired role. The area scan is the critical
-/// half: in an all-BLU party everyone reads as DPS, so a Tank/Healer-role BLU can only source its
-/// mimicry from a REAL tank/healer standing nearby (grab it in town — the buff is permanent until
-/// recast, surviving death and zoning).
-/// Fail-open by design: no match → null → the rotation plays on without mimicry.
+/// Finds an ally of the wanted role for Aetheric Mimicry: the party first (Trust NPCs included), then any
+/// nearby player, since in an all-BLU party everyone reads as DPS. Null when none is in range.
 /// </summary>
 public static class MimicryScanHelper
 {
@@ -30,7 +24,6 @@ public static class MimicryScanHelper
         IBattleChara? best = null;
         var bestDistSq = BLUActions.AethericMimicry.Range * BLUActions.AethericMimicry.Range;
 
-        // Party first (includes Trust/support NPCs).
         foreach (var member in partyHelper.GetAllPartyMembers(player))
         {
             if (member.EntityId == player.EntityId) continue;
@@ -51,7 +44,6 @@ public static class MimicryScanHelper
         if (best != null)
             return best;
 
-        // Area scan: any nearby PLAYER of the desired role (Mimicry Helper behavior).
         foreach (var obj in objectTable)
         {
             if (obj is not IPlayerCharacter pc) continue;
@@ -75,7 +67,7 @@ public static class MimicryScanHelper
     {
         BluRole.Tank => JobRegistry.IsTank(jobId),
         BluRole.Healer => JobRegistry.IsHealer(jobId),
-        // DPS = anything that's a combat job and neither tank nor healer (BLU mimics all DPS kinds).
+        // DPS = any combat job that is neither tank nor healer.
         _ => jobId != 0 && !JobRegistry.IsTank(jobId) && !JobRegistry.IsHealer(jobId),
     };
 }

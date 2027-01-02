@@ -8,8 +8,8 @@ using Daedalus.Services.Action;
 namespace Daedalus.Rotation.PrometheusCore.Modules;
 
 /// <summary>
-/// Pre-pull MCH opener: Reassemble (~4.75s) then Air Anchor at pull (RSR CountDownAction).
-/// Uses pull intent when duty countdown is unavailable.
+/// Pre-pull opener: Reassemble at 4.75s on the countdown, then Air Anchor at pull. Without a countdown,
+/// Air Anchor follows Reassemble.
 /// </summary>
 public sealed class PrometheusPrePullCandidate : IPrePullCandidate
 {
@@ -31,9 +31,6 @@ public sealed class PrometheusPrePullCandidate : IPrePullCandidate
         return TryReassemble(mch, actions, player.GameObjectId);
     }
 
-    /// <summary>
-    /// GCD leg of the opener (Air Anchor at pull). Called from <see cref="Prometheus"/> when pre-pull GCD is ready.
-    /// </summary>
     internal static bool TryDispatchPrePullGcd(IPrometheusContext context)
     {
         if (context.InCombat) return false;

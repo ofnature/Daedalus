@@ -9,14 +9,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.ArtemisCore;
 
-/// <summary>
-/// The Beastmaster capture ledger and the auto-capture timing rule.
-/// <para>
-/// Ungated: these compile in Release too, because the ledger and the auto-capture rule ship. They
-/// must therefore never reference the DEBUG-only parser — real-reply tests live in
-/// <c>GaugeScanParserTests</c>, and re-parse is exercised here through a plain delegate.
-/// </para>
-/// </summary>
+/// <summary>Compiles in Release too, so it must not reference the DEBUG-only gauge scan parser.</summary>
 public sealed class BeastCaptureTests
 {
     private static BeastCaptureLedger Ledger() => new(configDirectory: null);
@@ -27,12 +20,6 @@ public sealed class BeastCaptureTests
         bool? cap = null, bool? owned = null, int level = 0)
         => l.Record(name, level, tier, cap, 1, "Zone", Vector3.Zero, owned, raw);
 
-    // ── the ledger ───────────────────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// Scanning is never gated on "not yet captured": a scan of a beast already in the Bestiary
-    /// still confirms its zone and level, which is most of what the table is for.
-    /// </summary>
     [Fact]
     public void AnAlreadyCapturedBeastIsStillRecorded()
     {
@@ -42,11 +29,6 @@ public sealed class BeastCaptureTests
         Assert.Equal(1, entry.Scans);
     }
 
-    /// <summary>
-    /// Scanning a beast you already own replies "already befriended" — and that must not overwrite
-    /// the one reply that carried its difficulty. One stored string was not enough; every distinct
-    /// reply is kept.
-    /// </summary>
     [Fact]
     public void AnOwnedRescanKeepsTheSampleThatCarriedTheDifficulty()
     {
@@ -57,13 +39,10 @@ public sealed class BeastCaptureTests
         var e = ledger.Find("Black Eft")!;
         Assert.Equal(["TIER REPLY", "OWNED REPLY"], e.RawSamples);
         Assert.Equal("OWNED REPLY", e.RawText);
-        Assert.Equal(BeastCaptureDifficulty.Trivial, e.Difficulty);   // not erased by the owned reply
+        Assert.Equal(BeastCaptureDifficulty.Trivial, e.Difficulty);
     }
 
-    /// <summary>
-    /// A reply seen again moves to the end, so the list stays in last-seen order — the order a
-    /// re-parse relies on to let the newest reply win.
-    /// </summary>
+    // Re-parse relies on last-seen order to let the newest reply win.
     [Fact]
     public void ARepeatedReplyMovesToTheEnd()
     {
@@ -84,10 +63,9 @@ public sealed class BeastCaptureTests
 
         var samples = ledger.Find("B")!.RawSamples;
         Assert.Equal(BeastCaptureLedger.MaxRawSamples, samples.Count);
-        Assert.Equal($"reply {BeastCaptureLedger.MaxRawSamples + 4}", samples[^1]);   // newest kept
+        Assert.Equal($"reply {BeastCaptureLedger.MaxRawSamples + 4}", samples[^1]);
     }
 
-    /// <summary>A rescan that understood nothing must not erase what an earlier one established.</summary>
     [Fact]
     public void ARescanThatUnderstoodNothingDoesNotDestroyKnownFields()
     {
@@ -103,10 +81,6 @@ public sealed class BeastCaptureTests
         Assert.Equal(2, e.Scans);
     }
 
-    /// <summary>
-    /// The shipped auto-capture rule must not act on a guess. Unscanned, not-understood, level-gated
-    /// and no-pact all fail — only positive evidence passes.
-    /// </summary>
     [Fact]
     public void OnlyPositiveEvidenceCountsAsKnownCapturable()
     {
@@ -124,10 +98,6 @@ public sealed class BeastCaptureTests
         Assert.False(ledger.IsKnownCapturable(null));
     }
 
-    /// <summary>
-    /// Capturing a beast you own adds nothing, and owned beasts get scanned constantly while
-    /// collecting data — so the auto-capture gate must exclude them even though they ARE capturable.
-    /// </summary>
     [Fact]
     public void AutoCaptureSkipsBeastsAlreadyInTheBestiary()
     {
@@ -136,11 +106,10 @@ public sealed class BeastCaptureTests
         Assert.True(ledger.ShouldAutoCapture("Black Eft"));
 
         Rec(ledger, "Black Eft", "owned", cap: true, owned: true);
-        Assert.True(ledger.IsKnownCapturable("Black Eft"));     // still a fact about the beast
-        Assert.False(ledger.ShouldAutoCapture("Black Eft"));    // but no longer worth a GCD
+        Assert.True(ledger.IsKnownCapturable("Black Eft"));
+        Assert.False(ledger.ShouldAutoCapture("Black Eft"));
     }
 
-    /// <summary>Name matching is case-insensitive; the game's casing is not worth trusting.</summary>
     [Fact]
     public void LookupIsCaseInsensitive()
     {
@@ -151,12 +120,6 @@ public sealed class BeastCaptureTests
         Assert.NotNull(ledger.Find("WILD COEURL"));
     }
 
-    // ── re-parse ─────────────────────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// Re-parse replays each beast's samples oldest-first, so the newest reply wins — the same rule
-    /// Record uses. A beast that was too strong and later became befriendable ends up befriendable.
-    /// </summary>
     [Fact]
     public void ReparseLetsTheNewestReplyWin()
     {
@@ -176,10 +139,6 @@ public sealed class BeastCaptureTests
         Assert.True(e.Capturable);
     }
 
-    /// <summary>
-    /// A sample the table does not recognise contributes nothing — and is KEPT, not deleted, in case
-    /// a later table learns it.
-    /// </summary>
     [Fact]
     public void UnrecognisedSamplesAreKeptAndIgnored()
     {
@@ -193,11 +152,6 @@ public sealed class BeastCaptureTests
         Assert.Equal(["mystery"], e.RawSamples);
     }
 
-    /// <summary>
-    /// Files written before RawSamples existed hold their only sample in RawText. Loading one must
-    /// seed RawSamples from it, or re-parse would have nothing to read for exactly the rows that
-    /// most needed correcting.
-    /// </summary>
     [Fact]
     public void ALegacyFileSeedsRawSamplesFromRawText()
     {
@@ -218,8 +172,6 @@ public sealed class BeastCaptureTests
         }
     }
 
-    // ── hand-supplied facts ──────────────────────────────────────────────────────────────
-
     private static string TempDir()
     {
         var dir = Path.Combine(Path.GetTempPath(), "daedalus-bst-" + Guid.NewGuid().ToString("N"));
@@ -227,11 +179,7 @@ public sealed class BeastCaptureTests
         return dir;
     }
 
-    /// <summary>
-    /// Levels read off the target by hand reach the live ledger through a one-shot import file —
-    /// the only safe route, because the running plugin writes its in-memory table over any direct
-    /// edit to the main file on its next save or reload.
-    /// </summary>
+    // The running plugin overwrites direct edits to the main file, so hand data goes through the import file.
     [Fact]
     public void AnImportFileSetsLevelsAndIsAppliedOnce()
     {
@@ -246,16 +194,12 @@ public sealed class BeastCaptureTests
             var ledger = new BeastCaptureLedger(dir);
 
             Assert.Equal(6, ledger.Find("Black Eft")!.Level);
-            Assert.False(File.Exists(Path.Combine(dir, "beast-captures.import.json")));        // consumed
-            Assert.Single(Directory.GetFiles(dir, "beast-captures.import.applied-*.json"));    // audit trail
+            Assert.False(File.Exists(Path.Combine(dir, "beast-captures.import.json")));
+            Assert.Single(Directory.GetFiles(dir, "beast-captures.import.applied-*.json"));
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
 
-    /// <summary>
-    /// An import may set informational fields only. Capturability drives auto-capture and must stay
-    /// evidence from real scans — a hand-typed "capturable" must never make the plugin press Capture.
-    /// </summary>
     [Fact]
     public void AnImportCannotTouchTheFieldsThatDriveAutoCapture()
     {
@@ -278,7 +222,6 @@ public sealed class BeastCaptureTests
         finally { Directory.Delete(dir, recursive: true); }
     }
 
-    /// <summary>An import never invents a row for a beast that was never scanned — the table stays scan-backed.</summary>
     [Fact]
     public void AnImportDoesNotInventRowsForUnscannedBeasts()
     {
@@ -293,13 +236,7 @@ public sealed class BeastCaptureTests
         finally { Directory.Delete(dir, recursive: true); }
     }
 
-    // ── the timing rule ──────────────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// No confident TTK means no action. The service reports float.MaxValue for "unknown", and
-    /// treating that as "loads of time" would apply Capture at the top of every pull — exactly the
-    /// case that wastes the window.
-    /// </summary>
+    // The TTK service reports float.MaxValue for unknown.
     [Theory]
     [InlineData(float.MaxValue)]
     [InlineData(float.NaN)]
@@ -312,7 +249,6 @@ public sealed class BeastCaptureTests
         Assert.Contains("no confident TTK", decision.Why);
     }
 
-    /// <summary>A beast that will outlive the debuff must not be tagged yet.</summary>
     [Fact]
     public void DoesNotFireWhenTheTargetWillOutliveTheDebuff()
     {
@@ -322,7 +258,6 @@ public sealed class BeastCaptureTests
         Assert.Contains("expire", decision.Why);
     }
 
-    /// <summary>Inside the window but not yet at the lead: hold, to waste less of the debuff.</summary>
     [Fact]
     public void HoldsWhileTheKillIsStillFurtherOutThanTheLead()
     {
@@ -339,10 +274,7 @@ public sealed class BeastCaptureTests
     public void FiresOnceTheKillIsWithinTheLead(float ttk)
         => Assert.True(CaptureModule.Decide(ttk, leadSeconds: 20f, safetyMargin: 10f).Fire);
 
-    /// <summary>
-    /// The lead is clamped to what the debuff can survive, so a 300s lead cannot apply a 120s debuff
-    /// five minutes early — the clamp is what makes the margin a guarantee.
-    /// </summary>
+    // The lead is clamped to the 120s debuff minus the safety margin.
     [Fact]
     public void AnAbsurdLeadCannotOutrunTheDebuffWindow()
     {
@@ -350,7 +282,6 @@ public sealed class BeastCaptureTests
         Assert.True(CaptureModule.Decide(ttkSeconds: 109f, leadSeconds: 300f, safetyMargin: 10f).Fire);
     }
 
-    /// <summary>A bigger safety margin must narrow the window, not widen it.</summary>
     [Fact]
     public void ABiggerSafetyMarginAppliesEarlier()
     {
@@ -362,9 +293,6 @@ public sealed class BeastCaptureTests
     public void TheCaptureWindowIsTwoMinutes()
         => Assert.Equal(120f, BSTActions.CaptureWindowSeconds);
 
-    // ── "no pact can be forged" is never kept ─────────────────────────────────────────────
-
-    /// <summary>Kobolds, NPCs and other untameables would only bloat the table.</summary>
     [Fact]
     public void NoPactIsNotStored()
     {
@@ -384,7 +312,6 @@ public sealed class BeastCaptureTests
         Assert.Null(l.Find("Odd Beast"));
     }
 
-    /// <summary>A row whose newest reply re-parses as "no pact" goes the same way.</summary>
     [Fact]
     public void ReparseDropsRowsThatTurnOutToBeNoPact()
     {
@@ -395,7 +322,6 @@ public sealed class BeastCaptureTests
         Assert.True(l.IsNoPact("Aurelia"));
     }
 
-    /// <summary>Files written before this change still carry "no pact" rows: pruned on load and rewritten.</summary>
     [Fact]
     public void LoadPrunesNoPactRowsAndRewritesTheFile()
     {
@@ -422,12 +348,9 @@ public sealed class BeastCaptureTests
         }
     }
 
-    /// <summary>The readout says why, rather than asking for a scan that was already done.</summary>
     [Fact]
     public void ANoPactTargetReadsAsNoPactNotUnscanned()
         => Assert.Contains("no pact", CaptureModule.DescribeSkip("Kobold Priest", null, noPact: true));
-
-    // ── the community enemy-name list ───────────────────────────────────────────────────
 
     [Theory]
     [InlineData("Black Eft", 41)]
@@ -439,7 +362,7 @@ public sealed class BeastCaptureTests
     [InlineData("Sundrake", 35)]
     public void TheListNamesTheBeast(string enemy, int no) => Assert.Equal(no, BstCaptureMobs.BeastFor(enemy)!.BestiaryNo);
 
-    /// <summary>Left out: untameables, and names the sources flag as wrong or ambiguous.</summary>
+    // Left out of the list: untameables, and names the sources flag as wrong or ambiguous.
     [Theory]
     [InlineData("Kobold Priest")]
     [InlineData("Ocean Roseling")]
@@ -501,7 +424,6 @@ public sealed class BeastCaptureTests
     [Fact]
     public void NoPactWinsOverTheList() => Assert.False(Check("Black Eft", noPact: true).Go);
 
-    /// <summary>A scan is direct evidence: an unlisted enemy scanned capturable is captured.</summary>
     [Fact]
     public void AScanCoversAnUnlistedEnemy()
     {
@@ -510,7 +432,6 @@ public sealed class BeastCaptureTests
         Assert.True(Check("Odd Beast", scan).Go);
     }
 
-    /// <summary>"Not yet strong enough" was true when scanned; the level check re-decides now.</summary>
     [Fact]
     public void AnOldLevelGatedScanIsRedecidedByLevel()
     {
@@ -520,7 +441,6 @@ public sealed class BeastCaptureTests
         Assert.False(Check("Black Eft", scan, player: 5, target: 6).Go);
     }
 
-    /// <summary>The game's own Bestiary beats a scan that predates the catch.</summary>
     [Fact]
     public void TheBestiaryBeatsAnOldScan()
     {

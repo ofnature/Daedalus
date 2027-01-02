@@ -7,9 +7,8 @@ using Daedalus.Services.Occult;
 namespace Daedalus.Windows.Config.Shared;
 
 /// <summary>
-/// Variant dungeon config section: per-action toggles/thresholds, which roles can select
-/// each action in the V&amp;C Dungeon Finder, and — inside a variant territory — a live
-/// SELECTED chip per action (the instance grants a Set status for each of the two picks).
+/// Variant dungeon actions: per-action options, which roles can pick each one, and a SELECTED chip
+/// in zone (the instance grants a Set status for each of the two picks).
 /// </summary>
 public sealed class VariantSection
 {

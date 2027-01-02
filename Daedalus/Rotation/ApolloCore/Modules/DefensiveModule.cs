@@ -14,9 +14,6 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.ApolloCore.Modules;
 
-/// <summary>
-/// Handles all defensive cooldowns for the WHM rotation (scheduler-driven).
-/// </summary>
 public sealed class DefensiveModule : IApolloModule
 {
     public int Priority => 20;

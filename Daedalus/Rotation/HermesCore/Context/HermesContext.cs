@@ -20,10 +20,6 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation.HermesCore.Context;
 
-/// <summary>
-/// Ninja-specific context implementation.
-/// Provides all state needed for Hermes rotation modules.
-/// </summary>
 public sealed class HermesContext : IHermesContext
 {
     #region IRotationContext Implementation
@@ -53,7 +49,7 @@ public sealed class HermesContext : IHermesContext
     public IPluginLog? Log { get; }
 
     public (float avgHpPercent, float lowestHpPercent, int injuredCount) PartyHealthMetrics { get; }
-    public bool HasSwiftcast => false; // Melee DPS don't use Swiftcast
+    public bool HasSwiftcast => false;
 
     #endregion
 
@@ -71,11 +67,9 @@ public sealed class HermesContext : IHermesContext
 
     #region IHermesContext Implementation
 
-    // Gauge
     public int Ninki { get; }
     public int Kazematoi { get; }
 
-    // Mudra state
     public bool HasGameMudraStatus { get; }
     public bool IsMudraSequenceActive { get; }
     public bool IsMudraActive { get; }
@@ -87,7 +81,6 @@ public sealed class HermesContext : IHermesContext
     public bool HasTenChiJin { get; }
     public int TenChiJinStacks { get; }
 
-    // Buffs
     public bool HasSuiton { get; }
     public float SuitonRemaining { get; }
     public bool HasBunshin { get; }
@@ -98,7 +91,6 @@ public sealed class HermesContext : IHermesContext
     public bool HasMeisui { get; }
     public bool HasTenriJindoReady { get; }
 
-    // Debuffs on target
     public bool HasKunaisBaneOnTarget { get; }
     public float KunaisBaneRemaining { get; }
     public bool HasDokumoriOnTarget { get; }
@@ -106,16 +98,13 @@ public sealed class HermesContext : IHermesContext
     public bool InMug { get; }
     public bool InTrickAttack { get; }
 
-    // Helpers
     public HermesStatusHelper StatusHelper { get; }
     public MeleeDpsPartyHelper PartyHelper { get; }
     public MudraHelper MudraHelper { get; }
     public HermesDebugState Debug { get; }
 
-    // Party Coordination
     public IPartyCoordinationService? PartyCoordinationService { get; }
 
-    // Training
     public ITrainingService? TrainingService { get; }
 
     #endregion
@@ -189,25 +178,21 @@ public sealed class HermesContext : IHermesContext
         MudraHelper = mudraHelper;
         Debug = debugState;
 
-        // Combo state
         ComboStep = comboStep;
         LastComboAction = lastComboAction;
         ComboTimeRemaining = comboTimeRemaining;
 
-        // Positional state
         IsAtRear = isAtRear;
         IsAtFlank = isAtFlank;
         TargetHasPositionalImmunity = targetHasPositionalImmunity;
         HasTrueNorth = statusHelper.HasTrueNorth(player);
 
-        // Gauge state
         Ninki = ninki;
         Kazematoi = kazematoi;
 
         InMug = HermesBurstWindowHelper.IsInMugWindow(actionService, (byte)player.Level);
         InTrickAttack = HermesBurstWindowHelper.IsInTrickAttackWindow(actionService, (byte)player.Level);
 
-        // Mudra state from helper
         HasGameMudraStatus = statusHelper.IsMudraActive(player);
         IsMudraSequenceActive = mudraHelper.IsSequenceActive;
         IsMudraActive = HasGameMudraStatus || IsMudraSequenceActive;
@@ -216,7 +201,6 @@ public sealed class HermesContext : IHermesContext
         Mudra2 = mudraHelper.Mudra2;
         Mudra3 = mudraHelper.Mudra3;
 
-        // Buff state
         HasKassatsu = statusHelper.HasKassatsu(player);
         HasTenChiJin = statusHelper.HasTenChiJin(player);
         TenChiJinStacks = statusHelper.GetTenChiJinStacks(player);
@@ -232,16 +216,13 @@ public sealed class HermesContext : IHermesContext
         HasMeisui = statusHelper.HasMeisui(player);
         HasTenriJindoReady = statusHelper.HasTenriJindoReady(player);
 
-        // Calculate party health metrics
         PartyHealthMetrics = CalculatePartyHealth(player);
 
-        // Get current target for debuff tracking using game API range check for accuracy
         _currentTarget = targetingService.FindEnemyForAction(
             configuration.Targeting.EnemyStrategy,
             NINActions.SpinningEdge.ActionId,
             player);
 
-        // Debuff state
         if (_currentTarget != null)
         {
             HasKunaisBaneOnTarget = statusHelper.HasKunaisBane(_currentTarget, player.EntityId);
@@ -257,7 +238,6 @@ public sealed class HermesContext : IHermesContext
             DokumoriRemaining = 0f;
         }
 
-        // Update debug state
         UpdateDebugState();
     }
 
@@ -287,11 +267,9 @@ public sealed class HermesContext : IHermesContext
 
     private void UpdateDebugState()
     {
-        // Gauge
         Debug.Ninki = Ninki;
         Debug.Kazematoi = Kazematoi;
 
-        // Mudra
         Debug.IsMudraActive = IsMudraActive;
         Debug.HasGameMudraStatus = HasGameMudraStatus;
         Debug.IsMudraSequenceActive = IsMudraSequenceActive;
@@ -306,7 +284,6 @@ public sealed class HermesContext : IHermesContext
         Debug.HasTenChiJin = HasTenChiJin;
         Debug.TenChiJinStacks = TenChiJinStacks;
 
-        // Buffs
         Debug.HasSuiton = HasSuiton;
         Debug.SuitonRemaining = SuitonRemaining;
         Debug.HasBunshin = HasBunshin;
@@ -317,7 +294,6 @@ public sealed class HermesContext : IHermesContext
         Debug.HasMeisui = HasMeisui;
         Debug.HasTenriJindoReady = HasTenriJindoReady;
 
-        // Debuffs
         Debug.HasKunaisBaneOnTarget = HasKunaisBaneOnTarget;
         Debug.KunaisBaneRemaining = KunaisBaneRemaining;
         Debug.HasDokumoriOnTarget = HasDokumoriOnTarget;
@@ -329,17 +305,14 @@ public sealed class HermesContext : IHermesContext
         Debug.CanPushTenChiJinOgcd = HermesNinjutsuDiagnostics.TryGetTcjOgcdBlockReason(this, out var tcjBlock);
         Debug.TcjOgcdBlockReason = tcjBlock;
 
-        // Combo
         Debug.ComboStep = ComboStep;
         Debug.ComboTimeRemaining = ComboTimeRemaining;
 
-        // Positional
         Debug.IsAtRear = IsAtRear;
         Debug.IsAtFlank = IsAtFlank;
         Debug.HasTrueNorth = HasTrueNorth;
         Debug.TargetHasPositionalImmunity = TargetHasPositionalImmunity;
 
-        // Target
         Debug.CurrentTarget = _currentTarget?.Name?.TextValue ?? "None";
     }
 }

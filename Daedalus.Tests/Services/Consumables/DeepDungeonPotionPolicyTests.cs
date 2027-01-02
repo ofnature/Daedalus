@@ -5,8 +5,8 @@ using Xunit;
 namespace Daedalus.Tests.Services.Consumables;
 
 /// <summary>
-/// The deep dungeon's regen potion on low HP. Item rows verified 2026-11-24 against XIVAPI (20309/23163/38944/47102):
-/// each is usable only in its own dungeon, so the tests pin the dungeon-to-potion table.
+/// The deep dungeon's regen potion on low HP. Item rows from XIVAPI (20309/23163/38944/47102); each potion is
+/// usable only in its own dungeon.
 /// </summary>
 public sealed class DeepDungeonPotionPolicyTests
 {

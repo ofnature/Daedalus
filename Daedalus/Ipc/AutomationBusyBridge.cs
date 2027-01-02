@@ -8,36 +8,14 @@ using Dalamud.Plugin.Services;
 namespace Daedalus.Ipc;
 
 /// <summary>
-/// Generic automation-plugin bridge: polls a bool IPC gate on another plugin and holds the
-/// external-combat override while that plugin reports a running task. Instantiated per source:
-/// <list type="bullet">
-/// <item>Henchman — <c>Henchman.IsBusy</c> == true while a task runs (BumpOnALog hunt logs,
-/// OnYourMark hunt bills, BringYour[A/B]Game rank farming). Henchman picks its rotation plugin by
-/// installed internal name ("RotationSolver"), so the RSR-compat gates can't hook it; without a
-/// rotation its kill loop waits forever for the mark to die.</item>
-/// <item>AutoDuty — <c>AutoDuty.IsStopped</c> == false while a duty run is active. Covers both
-/// standalone AutoDuty farming and Henchman's duty hunt-log marks, which Henchman delegates to
-/// AutoDuty (solo-unsync or duty support) and merely waits on — inside the dungeon AutoDuty is
-/// the driver, and it too selects its rotation plugin by internal name.</item>
-/// <item>Theseus — <c>Theseus.IsBusy</c> == true while a dungeon run is driving the character.
-/// The fleet's AutoDuty replacement, and the one source that publishes its gate for this bridge on
-/// purpose: Theseus owns movement, pathing and the boss handoff, and hands every kill to Daedalus,
-/// so the override is the whole contract between the two plugins.</item>
-/// <item>Odysseus — <c>Odysseus.IsBusy</c> == true while an MSQ run is driving the character.
-/// Same contract as Theseus, for the overworld: Odysseus owns the quest, travel and dialogue, and
-/// hands quest combat to Daedalus.</item>
-/// <item>Parcae — <c>Parcae.IsBusy</c> == true while a FATE-farming run is driving the character.
-/// Parcae picks the FATE, teleports/paths to it and holds the FATE-tagged target; every kill is
-/// ours. (It also calls the RSR-compat <c>ChangeOperatingMode</c> per engage, which shows as
-/// "Quest" — this bridge is what names the source "Parcae" and keeps the override up between FATEs.)</item>
-/// </list>
+/// Polls a bool IPC gate on an automation plugin and holds the external-combat override while it
+/// reports a running task. Gates: <c>Henchman.IsBusy</c>, <c>Theseus.IsBusy</c>, <c>Odysseus.IsBusy</c>
+/// and <c>Parcae.IsBusy</c> are true while busy; <c>AutoDuty.IsStopped</c> is false while a run is active.
+/// Henchman and AutoDuty pick their rotation plugin by internal name, so the RSR-compat gates never see them.
 /// </summary>
 /// <remarks>
-/// Fail-open to idle: plugin missing or IPC errors read as not busy. The override is only cleared
-/// on a busy→idle edge, never re-cleared while idle, so one bridge can't stomp an override another
-/// source (or Questionable via <see cref="RsrCompatIpc"/>) set. While busy the override is
-/// re-asserted every poll, so a Questionable fight-end Off or another bridge's clear mid-task
-/// can't strand a run.
+/// A missing plugin or an IPC error reads as idle. The override is re-asserted every poll while busy
+/// and cleared only on the busy-to-idle edge, so an idle bridge never clears another source's override.
 /// </remarks>
 public sealed class AutomationBusyBridge : IDisposable
 {
@@ -55,12 +33,10 @@ public sealed class AutomationBusyBridge : IDisposable
     private ICallGateSubscriber<bool>? _gate;
     private bool? _lastLoggedBusy;
 
-    /// <summary>Fired when this bridge flips the external-combat override.</summary>
     public event Action<bool>? OverrideChanged;
 
-    /// <param name="pluginInternalName">Dalamud internal name of the automation plugin (also used in log/chat text).</param>
-    /// <param name="gateName">Bool IPC gate to poll (e.g. "Henchman.IsBusy", "AutoDuty.IsStopped").</param>
-    /// <param name="busyGateValue">The gate value that means "task running" (true for IsBusy, false for IsStopped).</param>
+    /// <param name="pluginInternalName">Dalamud internal name of the automation plugin, also shown in log and chat text.</param>
+    /// <param name="busyGateValue">The gate value that means a task is running: true for IsBusy, false for IsStopped.</param>
     public AutomationBusyBridge(
         IDalamudPluginInterface pluginInterface,
         Configuration configuration,
@@ -79,7 +55,7 @@ public sealed class AutomationBusyBridge : IDisposable
 
     public string PluginName => _pluginInternalName;
 
-    /// <summary>Framework-thread poll; internally throttled to once per second.</summary>
+    /// <summary>Framework thread; throttled to once per second.</summary>
     public void Update()
     {
         if (_pollClock.Elapsed < PollInterval)
@@ -129,7 +105,7 @@ public sealed class AutomationBusyBridge : IDisposable
         }
         catch (Exception ex)
         {
-            // Gate missing/not ready (old plugin version, plugin mid-load) — read as idle.
+            // Gate missing or not ready yet (old plugin version, plugin mid-load): read as idle.
             if (_lastLoggedBusy != false)
                 _log.Debug("[AutomationBridge:{0}] {1} unavailable ({2}) — reading idle.", _pluginInternalName, _gateName, ex.GetType().Name);
             return false;
@@ -151,7 +127,7 @@ public sealed class AutomationBusyBridge : IDisposable
 
     public void Dispose()
     {
-        // Only release the override if this bridge is the one currently holding it.
+        // Release the override only if this bridge was busy.
         if (_tracker.Observe(false) == AutomationOverrideTracker.OverrideAction.Clear)
         {
             _configuration.ExternalCombatOverride = false;
@@ -160,11 +136,7 @@ public sealed class AutomationBusyBridge : IDisposable
     }
 }
 
-/// <summary>
-/// Pure busy-signal edge logic for automation bridges: assert while busy (level-triggered, so a
-/// cleared override is re-asserted mid-task), clear only on the busy→idle edge (so an idle source
-/// never stomps an override another plugin owns).
-/// </summary>
+/// <summary>Assert on every busy poll, clear only on the busy-to-idle edge.</summary>
 public sealed class AutomationOverrideTracker
 {
     public enum OverrideAction

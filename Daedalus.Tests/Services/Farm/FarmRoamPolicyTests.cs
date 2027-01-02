@@ -62,7 +62,7 @@ public class FarmRoamPolicyTests
     [Fact]
     public void DecideApproach_EngagedMob_HoldsAtAnyDistance()
     {
-        // Tagged mob is running to us — stand and shoot it on the way in.
+        // A tagged mob is running to us: stand and hit it on the way in.
         Assert.Equal(FarmApproachAction.Hold, FarmRoamPolicy.DecideApproach(true, 30f, 0));
         Assert.Equal(FarmApproachAction.Hold, FarmRoamPolicy.DecideApproach(true, 10f, 0));
         Assert.Equal(FarmApproachAction.Hold, FarmRoamPolicy.DecideApproach(true, 1f, 99));
@@ -77,7 +77,6 @@ public class FarmRoamPolicyTests
     [Fact]
     public void DecideApproach_AtTagRange_HoldsThroughTagWindow()
     {
-        // Standing at tag range: give the rotation time to land the ranged tag.
         Assert.Equal(FarmApproachAction.Hold, FarmRoamPolicy.DecideApproach(false, 15f, 1.0));
         Assert.Equal(FarmApproachAction.Hold, FarmRoamPolicy.DecideApproach(false, 15f, 3.9));
     }
@@ -85,7 +84,7 @@ public class FarmRoamPolicyTests
     [Fact]
     public void DecideApproach_TagWindowExpired_WalksToMelee()
     {
-        // Kits with no ranged attack (MNK) never tag — walk in instead.
+        // Kits with no ranged attack (MNK) never tag, so they walk in.
         Assert.Equal(FarmApproachAction.MoveToMelee, FarmRoamPolicy.DecideApproach(false, 15f, 4.1));
     }
 

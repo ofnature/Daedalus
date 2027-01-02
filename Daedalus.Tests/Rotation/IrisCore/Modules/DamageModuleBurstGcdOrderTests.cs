@@ -12,17 +12,8 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.IrisCore.Modules;
 
-/// <summary>
-/// Regression suite (2026-07-20 field report: "PCT doesn't do much damage") — three RSR-parity
-/// deviations in the burst GCD order:
-/// (1) Rainbow Drip HARDCAST inside every burst window at priority 3 (above hammer/Comet/
-///     subtractive), re-pushed on each 6s recast — the buffed Starry window drained into ~4s
-///     unbuffed-tier hardcasts. In combat the spell is Rainbow Bright (instant) ONLY.
-/// (2) Comet in Black sat below the hammer combo during Starry; RSR makes it the FIRST GCD
-///     priority under the buff.
-/// (3) Holy in White ran as generic filler above the subtractive spells (and spammed inside
-///     Starry); RSR keeps stationary Holy for paint-cap protection only, outside Starry.
-/// </summary>
+// Burst GCD order as in RSR: Rainbow Drip only with Rainbow Bright, Comet in Black first under
+// Starry Muse, stationary Holy only for paint-cap protection outside Starry.
 public class DamageModuleBurstGcdOrderTests
 {
     private readonly DamageModule _module = new();
@@ -60,7 +51,6 @@ public class DamageModuleBurstGcdOrderTests
     [Fact]
     public void Holy_NotPushed_DuringStarry_Stationary()
     {
-        // The Starry GCDs belong to Comet/hammer/subtractive — no stationary Holy spam.
         var scheduler = Collect(hasStarryMuse: true, isInBurstWindow: true, whitePaint: 5);
         Assert.DoesNotContain(scheduler.InspectGcdQueue(), c => c.Behavior == IrisAbilities.HolyInWhite);
     }
@@ -68,7 +58,7 @@ public class DamageModuleBurstGcdOrderTests
     [Fact]
     public void Holy_NotPushed_BelowPaintCap_Stationary()
     {
-        // Cap protection only: at 4 paint the color cycle still has room.
+        // Paint caps at 5.
         var scheduler = Collect(whitePaint: 4);
         Assert.DoesNotContain(scheduler.InspectGcdQueue(), c => c.Behavior == IrisAbilities.HolyInWhite);
     }

@@ -5,12 +5,8 @@ using Daedalus.Rotation.IrisCore.Helpers;
 
 namespace Daedalus.Rotation.IrisCore.Abilities;
 
-/// <summary>
-/// Declarative <see cref="AbilityBehavior"/> for every ability the Pictomancer rotation fires.
-/// </summary>
 public static class IrisAbilities
 {
-    // --- Base combo (single-target) ---
     public static readonly AbilityBehavior FireInRed = new()
     {
         Action = PCTActions.FireInRed,
@@ -29,7 +25,6 @@ public static class IrisAbilities
         ReplacementBaseId = PCTActions.FireInRed.ActionId,
     };
 
-    // --- Subtractive combo (single-target) ---
     public static readonly AbilityBehavior BlizzardInCyan = new()
     {
         Action = PCTActions.BlizzardInCyan,
@@ -47,14 +42,11 @@ public static class IrisAbilities
     {
         Action = PCTActions.ThunderInMagenta,
         Toggle = cfg => cfg.Pictomancer.EnableSubtractiveCombo,
-        // Probe the combo STARTER (Blizzard in Cyan) — only it morphs through the chain. StoneInYellow
-        // never morphs, so this step's gate never passed and the ST subtractive stalled at Thunder (the
-        // same bug as the AoE Thunder II step). Matches Stone in Yellow + the AoE Thunder II behavior.
+        // Probe the starter: only Blizzard in Cyan morphs through the chain.
         AdjustedActionProbe = PCTActions.BlizzardInCyan.ActionId,
         ReplacementBaseId = PCTActions.BlizzardInCyan.ActionId,
     };
 
-    // --- AoE base combo ---
     public static readonly AbilityBehavior Fire2InRed = new()
     {
         Action = PCTActions.Fire2InRed,
@@ -76,7 +68,6 @@ public static class IrisAbilities
         ReplacementBaseId = PCTActions.Fire2InRed.ActionId,
     };
 
-    // --- AoE subtractive ---
     public static readonly AbilityBehavior Blizzard2InCyan = new()
     {
         Action = PCTActions.Blizzard2InCyan,
@@ -98,19 +89,15 @@ public static class IrisAbilities
         ReplacementBaseId = PCTActions.Blizzard2InCyan.ActionId,
     };
 
-    // --- Paint spenders ---
     public static readonly AbilityBehavior HolyInWhite = new() { Action = PCTActions.HolyInWhite, Toggle = cfg => cfg.Pictomancer.EnableHolyInWhite };
-    // Comet is its OWN action (it shares a recast with Holy but does NOT replace its button) — dispatch
-    // its own id directly, RSR parity. Do NOT set ReplacementBaseId=Holy here: that dispatches Holy's id,
-    // which the game genuinely refuses (582) while Monochrome Tones is active — Comet then never lands,
-    // Monochrome never clears, and the whole Holy/weave loop deadlocks.
+    // Comet shares Holy's recast but not its button. No ReplacementBaseId: the game refuses Holy's id (582)
+    // under Monochrome Tones, so Comet would never land and the Holy loop deadlocks.
     public static readonly AbilityBehavior CometInBlack = new()
     {
         Action = PCTActions.CometInBlack,
         Toggle = cfg => cfg.Pictomancer.EnableCometInBlack,
     };
 
-    // --- Motifs ---
     public static readonly AbilityBehavior PomMotif = new()
     {
         Action = PCTActions.PomMotif,
@@ -155,7 +142,6 @@ public static class IrisAbilities
         return IrisBurstHelper.IsLivingMuseInBurst(iris);
     });
 
-    // --- Living Muses ---
     public static readonly AbilityBehavior PomMuse = new()
     {
         Action = PCTActions.PomMuse,
@@ -189,7 +175,6 @@ public static class IrisAbilities
         ChargeHold = LivingMuseBurstHold,
     };
 
-    // --- Steel/Scenic Muses & Starry Muse ---
     public static readonly AbilityBehavior StrikingMuse = new()
     {
         Action = PCTActions.StrikingMuse,
@@ -203,7 +188,6 @@ public static class IrisAbilities
         AdjustedActionProbe = PCTActions.ScenicMuse.ActionId,
     };
 
-    // --- Hammer combo ---
     public static readonly AbilityBehavior HammerStamp = new() { Action = PCTActions.HammerStamp };
     public static readonly AbilityBehavior HammerBrush = new()
     {
@@ -218,21 +202,17 @@ public static class IrisAbilities
         ReplacementBaseId = PCTActions.HammerStamp.ActionId,
     };
 
-    // --- Portraits ---
     public static readonly AbilityBehavior MogOfTheAges = new() { Action = PCTActions.MogOfTheAges, Toggle = cfg => cfg.Pictomancer.EnablePortraits };
     public static readonly AbilityBehavior RetributionOfTheMadeen = new() { Action = PCTActions.RetributionOfTheMadeen, Toggle = cfg => cfg.Pictomancer.EnablePortraits };
 
-    // --- Rainbow Drip / Star Prism ---
     public static readonly AbilityBehavior RainbowDrip = new() { Action = PCTActions.RainbowDrip, Toggle = cfg => cfg.Pictomancer.EnableRainbowDrip };
     public static readonly AbilityBehavior StarPrism = new() { Action = PCTActions.StarPrism, Toggle = cfg => cfg.Pictomancer.EnableStarPrism };
 
-    // --- Other oGCDs ---
     public static readonly AbilityBehavior SubtractivePalette = new() { Action = PCTActions.SubtractivePalette, Toggle = cfg => cfg.Pictomancer.EnableSubtractivePalette };
     public static readonly AbilityBehavior TemperaCoat = new() { Action = PCTActions.TemperaCoat, Toggle = cfg => cfg.Pictomancer.EnableTemperaCoat };
     public static readonly AbilityBehavior TemperaGrassa = new() { Action = PCTActions.TemperaGrassa, Toggle = cfg => cfg.Pictomancer.EnableTemperaGrassa };
     public static readonly AbilityBehavior Smudge = new() { Action = PCTActions.Smudge, Toggle = cfg => cfg.Pictomancer.EnableSmudge };
 
-    // --- Role ---
     public static readonly AbilityBehavior Swiftcast = new() { Action = RoleActions.Swiftcast };
     public static readonly AbilityBehavior LucidDreaming = new() { Action = RoleActions.LucidDreaming, Toggle = cfg => cfg.CasterShared.EnableLucidDreaming };
     public static readonly AbilityBehavior Addle = new() { Action = RoleActions.Addle, Toggle = cfg => cfg.Pictomancer.EnableAddle };

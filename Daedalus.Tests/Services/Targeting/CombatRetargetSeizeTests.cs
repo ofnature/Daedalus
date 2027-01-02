@@ -4,19 +4,12 @@ using Xunit;
 namespace Daedalus.Tests.Services.Targeting;
 
 /// <summary>
-/// The auto-retarget exists to recover from "the thing I was hitting died". It must never take the
-/// target away from a player who is deliberately holding something else.
-///
-/// <para>
-/// Field 2026-08-04: a Sage on a CONTROLLER could not select anything but the boss while in combat.
-/// Cycling onto a party member set a hard target that is not an <c>IBattleNpc</c>, the damage
-/// targeting classified that as "hard target invalid", and the retarget snapped straight back to
-/// the boss on the next frame — so a healer could not manually target anyone to heal them.
-/// </para>
+/// The auto-retarget recovers from a dead target and never takes the target from a player holding
+/// something else.
 /// </summary>
 public class CombatRetargetSeizeTests
 {
-    /// <summary>The recovery case this feature exists for: enemy died, nothing else held.</summary>
+    /// <summary>Defaults to the recovery case: the enemy died and nothing else is held.</summary>
     private static bool Seize(
         bool scenario = true,
         bool validEnemy = false,
@@ -33,8 +26,7 @@ public class CombatRetargetSeizeTests
     [Fact]
     public void Never_seizes_an_ally_target()
     {
-        // A party member is not an IBattleNpc, so the damage code calls it "invalid" — but the
-        // player picked it on purpose, and for a healer it is the entire job.
+        // A party member is not an IBattleNpc, so the damage code calls it invalid.
         Assert.False(Seize(nonEnemy: true));
     }
 
@@ -63,7 +55,6 @@ public class CombatRetargetSeizeTests
     [Fact]
     public void Player_intent_wins_over_every_combination()
     {
-        // Whatever else is true, holding a non-enemy or having just retargeted stops the seize.
         foreach (var validEnemy in new[] { true, false })
         {
             Assert.False(Seize(validEnemy: validEnemy, nonEnemy: true));
@@ -75,8 +66,6 @@ public class CombatRetargetSeizeTests
     [Fact]
     public void Recovery_resumes_once_the_grace_expires_and_the_ally_is_dropped()
     {
-        // The guards are transient, not a permanent opt-out: drop back to no target with the
-        // grace expired and the feature works again.
         Assert.True(Seize(nonEnemy: false, grace: false));
     }
 }

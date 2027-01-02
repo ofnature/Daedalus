@@ -4,12 +4,8 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.NyxCore.Modules;
 
-/// <summary>
-/// Regression: the Delirium combo (Scarlet Delirium → Comeuppance → Torcleaver) and the AoE Impalement
-/// are button-replacements over Bloodspiller / Quietus during Delirium. They must carry ReplacementBaseId
-/// + AdjustedActionProbe so the scheduler dispatches the live morph and the chain advances — otherwise the
-/// combo deadlocks after step 1 (Comeuppance/Torcleaver never fire).
-/// </summary>
+// The Delirium combo and Impalement replace Bloodspiller / Quietus on the button, so they need
+// ReplacementBaseId and AdjustedActionProbe or the chain stalls after step 1.
 public sealed class NyxDeliriumComboTests
 {
     public static System.Collections.Generic.IEnumerable<object[]> StSteps()

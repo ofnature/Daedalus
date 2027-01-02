@@ -21,10 +21,6 @@ using static Daedalus.Data.PCTActions;
 
 namespace Daedalus.Rotation.IrisCore.Context;
 
-/// <summary>
-/// Pictomancer-specific context implementation.
-/// Provides all state needed for Iris rotation modules.
-/// </summary>
 public sealed class IrisContext : IIrisContext
 {
     #region IRotationContext Implementation
@@ -70,7 +66,7 @@ public sealed class IrisContext : IIrisContext
     public bool CanSlidecast { get; }
 
     public bool HasSwiftcast { get; }
-    public bool HasTriplecast { get; } // PCT doesn't have Triplecast
+    public bool HasTriplecast { get; }
     public int TriplecastStacks { get; }
     public bool HasInstantCast { get; }
 
@@ -78,41 +74,33 @@ public sealed class IrisContext : IIrisContext
 
     #region IIrisContext Implementation
 
-    // Palette Gauge
     public int PaletteGauge { get; }
     public bool CanUseSubtractivePalette { get; }
 
-    // Paint stacks
     public int WhitePaint { get; }
     public bool HasWhitePaint { get; }
     public bool HasBlackPaint { get; }
 
-    // Canvas state
     public bool HasCreatureCanvas { get; }
     public CreatureMotifType CreatureMotifType { get; }
     public bool HasWeaponCanvas { get; }
     public bool HasLandscapeCanvas { get; }
 
-    // Muse state
     public int LivingMuseCharges { get; }
     public bool LivingMuseReady { get; }
     public bool StrikingMuseReady { get; }
     public bool StarryMuseReady { get; }
 
-    // Portrait state
     public bool MogReady { get; }
     public bool MadeenReady { get; }
 
-    // Hammer combo state
     public bool IsInHammerCombo { get; }
     public int HammerComboStep { get; }
     public int HammerTimeStacks { get; }
 
-    // Base combo state
     public int BaseComboStep { get; }
     public bool IsInSubtractiveCombo { get; }
 
-    // Buff state
     public bool HasStarryMuse { get; }
     public float StarryMuseRemaining { get; }
     public bool HasHyperphantasia { get; }
@@ -126,7 +114,6 @@ public sealed class IrisContext : IIrisContext
     public float SubtractivePaletteRemaining { get; }
     public bool HasMonochromeTones { get; }
 
-    // Cooldown state
     public bool SubtractivePaletteReady { get; }
     public bool TemperaCoatReady { get; }
     public bool TemperaGrassaReady { get; }
@@ -134,12 +121,10 @@ public sealed class IrisContext : IIrisContext
     public bool SwiftcastReady { get; }
     public bool LucidDreamingReady { get; }
 
-    // Helpers
     public IrisStatusHelper StatusHelper { get; }
     public CasterPartyHelper PartyHelper { get; }
     public IrisDebugState Debug { get; }
 
-    // Utility
     public bool ShouldUseAoe { get; }
     public int NearbyEnemyCount { get; }
     public bool IsInBurstWindow { get; }
@@ -218,44 +203,34 @@ public sealed class IrisContext : IIrisContext
         PartyHelper = partyHelper;
         Debug = debugState;
 
-        // MP state
         CurrentMp = (int)player.CurrentMp;
         MaxMp = (int)player.MaxMp;
         MpPercent = MaxMp > 0 ? (float)CurrentMp / MaxMp : 0f;
 
-        // Cast state
         IsCasting = player.IsCasting;
         CastRemaining = player.TotalCastTime - player.CurrentCastTime;
         CanSlidecast = IsCasting && CastRemaining <= 0.5f;
 
-        // PCT doesn't have Triplecast
         HasTriplecast = false;
         TriplecastStacks = 0;
 
-        // Palette Gauge. Subtractive Spectrum (Starry Muse proc) makes Subtractive Palette FREE —
-        // RSR parity: PaletteGauge >= 50 || HasSubtractiveSpectrum (never gauge-gate the free press).
+        // Subtractive Spectrum makes Subtractive Palette free, so it needs no gauge.
         PaletteGauge = paletteGauge;
         CanUseSubtractivePalette = paletteGauge >= 50 || statusHelper.HasSubtractiveSpectrum(player);
 
-        // Paint stacks. There is NO black-paint gauge flag — black paint is paint stacks + the
-        // Monochrome Tones STATUS (RSR: Holy = Paint>0 && !Monochrome, Comet = Paint>0 && Monochrome).
-        // The old read probed CreatureFlags & 0x10 (a creature-canvas bit) → always false → Comet never
-        // fired → Monochrome never cleared → Holy morph-rejected + Subtractive locked for the whole run.
+        // There is no black paint gauge flag: black paint is paint stacks plus the Monochrome Tones status.
         WhitePaint = whitePaint;
         HasWhitePaint = whitePaint > 0;
         HasBlackPaint = whitePaint > 0 && statusHelper.HasMonochromeTones(player);
 
-        // Canvas state
         CreatureMotifType = (CreatureMotifType)creatureMotif;
         HasCreatureCanvas = creatureMotif != 0;
         HasWeaponCanvas = hasWeaponCanvas;
         HasLandscapeCanvas = hasLandscapeCanvas;
 
-        // Portrait state
         MogReady = mogReady;
         MadeenReady = madeenReady;
 
-        // Buff state
         HasSwiftcast = BaseStatusHelper.HasSwiftcast(player);
         HasStarryMuse = statusHelper.HasStarryMuse(player);
         StarryMuseRemaining = statusHelper.GetStarryMuseRemaining(player);
@@ -271,10 +246,9 @@ public sealed class IrisContext : IIrisContext
         SubtractivePaletteRemaining = statusHelper.GetSubtractivePaletteRemaining(player);
         HasMonochromeTones = statusHelper.HasMonochromeTones(player);
 
-        // Instant cast check
         HasInstantCast = HasSwiftcast || HasRainbowBright || HasHyperphantasia;
 
-        // Enemy count / AoE mode must be resolved before combo step (adjusted-id probes are AoE-aware).
+        // Resolve AoE mode before the combo step: the adjusted-id probes depend on it.
         _currentTarget = targetingService.FindEnemy(
             configuration.Targeting.EnemyStrategy,
             FFXIVConstants.CasterTargetingRange,
@@ -294,10 +268,7 @@ public sealed class IrisContext : IIrisContext
             configuration.Pictomancer.AoEMinTargets,
             configuration.Pictomancer.EnableAoERotation);
 
-        // Only the Subtractive Palette STACKS morph the combo buttons — Spectrum alone does NOT
-        // (it merely makes the Subtractive Palette press free; RSR gates all subtractive spells on
-        // HasSubtractivePalette). Routing on Spectrum pushed Blizzard ids the game rejects while
-        // suppressing the base combo — a stall window during Starry.
+        // Only Subtractive Palette stacks morph the combo buttons; Spectrum alone does not.
         var useSubtractiveRoute = configuration.Pictomancer.EnableSubtractiveCombo
                                   && HasSubtractivePalette;
 
@@ -318,24 +289,17 @@ public sealed class IrisContext : IIrisContext
             actionService, hammerStep, HasHammerTime, HammerTimeStacks);
         IsInHammerCombo = inHammer || HasHammerTime;
 
-        // Burst window check
         IsInBurstWindow = HasStarryMuse;
 
-        // Motif needs
         CanPaintMotif = !inCombat || !IsCasting;
         NeedsCreatureMotif = !HasCreatureCanvas && player.Level >= PCTActions.CreatureMotif.MinLevel;
         NeedsWeaponMotif = !HasWeaponCanvas && player.Level >= PCTActions.WeaponMotif.MinLevel;
         NeedsLandscapeMotif = !HasLandscapeCanvas && player.Level >= PCTActions.LandscapeMotif.MinLevel;
 
-        // Calculate party health metrics
         PartyHealthMetrics = CalculatePartyHealth(player);
 
-        // Cooldown tracking
         var level = player.Level;
-        // Muse readiness reads the cooldown on the BASE gauge action (Living/Steel/Scenic Muse), NOT the
-        // morphed button (Pom.../Striking/Starry Muse) — the recast lives on the base. Living Muse already
-        // did this; Striking/Starry were checking the morphed id, so Striking Muse never read ready (→ no
-        // Hammer combo) and Starry's readiness was flaky.
+        // Muse recasts live on the base action (Living, Steel, Scenic Muse), not the morphed button.
         StarryMuseReady = level >= PCTActions.StarryMuse.MinLevel &&
                          HasLandscapeCanvas &&
                          actionService.IsActionReady(PCTActions.ScenicMuse.ActionId) &&
@@ -366,7 +330,6 @@ public sealed class IrisContext : IIrisContext
         LucidDreamingReady = level >= RoleActions.LucidDreaming.MinLevel &&
                             actionService.IsActionReady(RoleActions.LucidDreaming.ActionId);
 
-        // Update debug state
         UpdateDebugState();
     }
 
@@ -434,15 +397,12 @@ public sealed class IrisContext : IIrisContext
 
     private void UpdateDebugState()
     {
-        // Palette Gauge
         Debug.PaletteGauge = PaletteGauge;
         Debug.CanUseSubtractive = CanUseSubtractivePalette;
 
-        // Paint stacks
         Debug.WhitePaint = WhitePaint;
         Debug.HasBlackPaint = HasBlackPaint;
 
-        // Canvas state
         Debug.CreatureMotif = CreatureMotifType switch
         {
             CreatureMotifType.None => "None",
@@ -456,11 +416,9 @@ public sealed class IrisContext : IIrisContext
         Debug.HasWeaponCanvas = HasWeaponCanvas;
         Debug.HasLandscapeCanvas = HasLandscapeCanvas;
 
-        // Portrait state
         Debug.MogReady = MogReady;
         Debug.MadeenReady = MadeenReady;
 
-        // Hammer combo
         Debug.IsInHammerCombo = IsInHammerCombo;
         Debug.HammerComboStep = HammerComboStep;
         Debug.HammerComboStepName = HammerComboStep switch
@@ -471,11 +429,9 @@ public sealed class IrisContext : IIrisContext
             _ => "None"
         };
 
-        // Base combo
         Debug.BaseComboStep = BaseComboStep;
         Debug.IsInSubtractiveCombo = IsInSubtractiveCombo;
 
-        // Buff state
         Debug.HasStarryMuse = HasStarryMuse;
         Debug.StarryMuseRemaining = StarryMuseRemaining;
         Debug.HasHyperphantasia = HasHyperphantasia;
@@ -488,7 +444,6 @@ public sealed class IrisContext : IIrisContext
         Debug.HasHammerTime = HasHammerTime;
         Debug.HammerTimeStacks = HammerTimeStacks;
 
-        // Cooldown state
         Debug.StarryMuseReady = StarryMuseReady;
         Debug.LivingMuseReady = LivingMuseReady;
         Debug.LivingMuseCharges = LivingMuseCharges;
@@ -498,15 +453,12 @@ public sealed class IrisContext : IIrisContext
         Debug.TemperaGrassaReady = TemperaGrassaReady;
         Debug.SmudgeReady = SmudgeReady;
 
-        // Resources
         Debug.CurrentMp = CurrentMp;
         Debug.MaxMp = MaxMp;
 
-        // Target
         Debug.CurrentTarget = _currentTarget?.Name?.TextValue ?? "None";
         Debug.NearbyEnemies = NearbyEnemyCount;
 
-        // Phase determination
         if (HasStarstruck)
             Debug.Phase = "Star Prism";
         else if (HasRainbowBright)

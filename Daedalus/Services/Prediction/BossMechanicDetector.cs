@@ -8,11 +8,7 @@ using Daedalus.Data;
 
 namespace Daedalus.Services.Prediction;
 
-/// <summary>
-/// Detects boss mechanic patterns (raidwides, tank busters) for proactive healing.
-/// Uses interval-based pattern detection similar to DamageTrendService.
-/// Automatically subscribes to damage events to detect raidwides and tank busters.
-/// </summary>
+/// <summary>Learns raidwide and tank buster intervals from damage events to predict the next one.</summary>
 public sealed class BossMechanicDetector : IBossMechanicDetector, IDisposable
 {
     private readonly HealingConfig _config;
@@ -21,32 +17,29 @@ public sealed class BossMechanicDetector : IBossMechanicDetector, IDisposable
     private readonly IPartyList _partyList;
     private readonly IObjectTable _objectTable;
 
-    // Pattern detection constants
     private const int MaxEventHistory = 20;
-    private const float EventHistoryWindowSeconds = 180f; // 3 minutes
-    private const float MinPatternIntervalSeconds = 10f;  // Minimum interval for pattern detection
-    private const float MaxPatternIntervalSeconds = 90f;  // Maximum interval for pattern detection
-    private const float IntervalTolerancePercent = 0.25f; // 25% tolerance for interval matching
+    private const float EventHistoryWindowSeconds = 180f;
+    private const float MinPatternIntervalSeconds = 10f;
+    private const float MaxPatternIntervalSeconds = 90f;
+    private const float IntervalTolerancePercent = 0.25f;
 
-    // Damage aggregation for raidwide detection
-    private const float DamageAggregationWindowMs = 150f; // 150ms window to aggregate simultaneous hits
-    private const float TankBusterDamageThreshold = 0.15f; // 15% HP = tank buster
+    // Hits within this window count as one simultaneous raidwide.
+    private const float DamageAggregationWindowMs = 150f;
+    // Fraction of max HP in one hit on a tank.
+    private const float TankBusterDamageThreshold = 0.15f;
     private readonly ConcurrentQueue<(DateTime time, uint entityId, int damage, uint maxHp)> _pendingDamageEvents = new();
     private DateTime _lastAggregationCheck = DateTime.MinValue;
 
-    // Lock guarding all mutable history/pattern collections accessed from both the
-    // hook-callback thread (RecordRaidwideDamage, RecordTankBusterDamage) and the
-    // framework thread (Update, Detect*, Cleanup*, PredictedRaidwide, PredictedTankBuster).
+    // Guards the history and pattern collections, which the damage hook and the framework thread both touch.
     private readonly object _historyLock = new();
 
-    // Raidwide tracking
     private readonly List<RaidwideEvent> _raidwideHistory = new();
     private float _lastRaidwideTime = float.MinValue;
     private float _detectedRaidwideInterval = 0f;
     private float _raidwideIntervalConfidence = 0f;
     private float _lastRaidwideDamagePercent = 0f;
 
-    // Tank buster tracking (per tank)
+    // Keyed by tank entity id.
     private readonly Dictionary<uint, List<TankBusterEvent>> _tankBusterHistory = new();
     private readonly Dictionary<uint, float> _detectedTankBusterIntervals = new();
     private readonly Dictionary<uint, float> _tankBusterConfidences = new();
@@ -54,10 +47,9 @@ public sealed class BossMechanicDetector : IBossMechanicDetector, IDisposable
     private float _lastTankBusterTime = float.MinValue;
     private int _lastTankBusterDamage = 0;
 
-    // Timer (seconds since combat started)
+    // Seconds since the last Clear().
     private float _currentTime = 0f;
 
-    // Wall-clock time of the last Update() call, used to compute actual frame delta
     private DateTime _lastUpdateTime = DateTime.MinValue;
 
     private record RaidwideEvent(float Timestamp, float DamagePercent, int AffectedCount);
@@ -76,7 +68,6 @@ public sealed class BossMechanicDetector : IBossMechanicDetector, IDisposable
         _partyList = partyList;
         _objectTable = objectTable;
 
-        // Subscribe to damage events for automatic detection
         combatEventService.OnDamageReceived += OnDamageReceived;
     }
 
@@ -85,14 +76,10 @@ public sealed class BossMechanicDetector : IBossMechanicDetector, IDisposable
         _combatEventService.OnDamageReceived -= OnDamageReceived;
     }
 
-    /// <summary>
-    /// Handles incoming damage events to detect raidwides and tank busters.
-    /// </summary>
     private void OnDamageReceived(uint entityId, int damageAmount)
     {
         if (!_config.EnableMechanicAwareness) return;
 
-        // Get entity info to determine max HP and role
         var entity = _objectTable.SearchById(entityId);
         if (entity is not Dalamud.Game.ClientState.Objects.Types.ICharacter character)
             return;
@@ -100,7 +87,6 @@ public sealed class BossMechanicDetector : IBossMechanicDetector, IDisposable
         var maxHp = character.MaxHp;
         if (maxHp == 0) return;
 
-        // Check if this entity is in our party
         var isPartyMember = false;
         var isTank = false;
         foreach (var member in _partyList)
@@ -113,7 +99,7 @@ public sealed class BossMechanicDetector : IBossMechanicDetector, IDisposable
             }
         }
 
-        // Also check if solo (party list empty but player is target)
+        // Solo: the party list is empty.
         if (!isPartyMember)
         {
             var localPlayer = _objectTable.LocalPlayer;
@@ -126,10 +112,8 @@ public sealed class BossMechanicDetector : IBossMechanicDetector, IDisposable
 
         if (!isPartyMember) return;
 
-        // Add to pending events for aggregation (ConcurrentQueue is thread-safe for cross-thread Add/Drain)
         _pendingDamageEvents.Enqueue((DateTime.UtcNow, entityId, damageAmount, maxHp));
 
-        // Check for tank buster immediately (high single-target damage to tank)
         var damagePercent = (float)damageAmount / maxHp;
         if (isTank && damagePercent >= TankBusterDamageThreshold)
         {
@@ -137,17 +121,11 @@ public sealed class BossMechanicDetector : IBossMechanicDetector, IDisposable
         }
     }
 
-    /// <summary>
-    /// Processes pending damage events to detect raidwides.
-    /// Called during Update() to aggregate events within the time window.
-    /// Drains the ConcurrentQueue — safe to call from the game thread while OnDamageReceived
-    /// enqueues from a hook callback thread.
-    /// </summary>
+    // Drains the queue once per aggregation window; events older than the window are dropped.
     private void ProcessPendingDamageEvents()
     {
         if (_pendingDamageEvents.IsEmpty) return;
 
-        // Skip if we just checked (avoid processing same batch multiple times)
         var now = DateTime.UtcNow;
         if ((now - _lastAggregationCheck).TotalMilliseconds < DamageAggregationWindowMs)
             return;
@@ -156,14 +134,13 @@ public sealed class BossMechanicDetector : IBossMechanicDetector, IDisposable
 
         var cutoffTime = now.AddMilliseconds(-DamageAggregationWindowMs);
 
-        // Drain all queued events; discard those outside the aggregation window
         var hitEntities = new HashSet<uint>();
         var totalDamagePercent = 0f;
 
         while (_pendingDamageEvents.TryDequeue(out var evt))
         {
             if (evt.time < cutoffTime)
-                continue; // Too old — discard
+                continue;
 
             if (!hitEntities.Contains(evt.entityId))
             {
@@ -172,14 +149,12 @@ public sealed class BossMechanicDetector : IBossMechanicDetector, IDisposable
             }
         }
 
-        // Detect raidwide: 3+ party members hit simultaneously
         if (hitEntities.Count >= _config.RaidwideMinTargets)
         {
             var avgDamagePercent = totalDamagePercent / hitEntities.Count;
             if (avgDamagePercent >= _config.RaidwideMinDamagePercent)
             {
                 RecordRaidwideDamage(hitEntities.Count, avgDamagePercent);
-                // Queue is already drained — no need for an explicit clear
             }
         }
     }
@@ -233,11 +208,10 @@ public sealed class BossMechanicDetector : IBossMechanicDetector, IDisposable
                 if (_raidwideIntervalConfidence < _config.MechanicPatternConfidence) return null;
                 if (_detectedRaidwideInterval <= 0) return null;
 
-                // Calculate time until next raidwide based on detected interval
                 var timeSinceLast = _currentTime - _lastRaidwideTime;
                 var timeUntilNext = _detectedRaidwideInterval - timeSinceLast;
 
-                if (timeUntilNext <= 0) return null; // Already passed predicted time
+                if (timeUntilNext <= 0) return null;
 
                 return new RaidwidePrediction(
                     timeUntilNext,
@@ -258,7 +232,6 @@ public sealed class BossMechanicDetector : IBossMechanicDetector, IDisposable
             {
                 if (_lastTankBusterTarget == 0) return null;
 
-                // Find the tank with the best detected pattern
                 uint bestTank = 0;
                 float bestConfidence = 0f;
                 float bestInterval = 0f;
@@ -275,7 +248,6 @@ public sealed class BossMechanicDetector : IBossMechanicDetector, IDisposable
 
                 if (bestTank == 0 || bestInterval <= 0) return null;
 
-                // Get last tank buster time for this tank
                 if (!_tankBusterHistory.TryGetValue(bestTank, out var history) || history.Count == 0)
                     return null;
 
@@ -322,20 +294,17 @@ public sealed class BossMechanicDetector : IBossMechanicDetector, IDisposable
 
     public void Update()
     {
-        // Compute actual frame delta from wall-clock time instead of using a fixed 16ms assumption.
-        // Real frame time varies 14-20ms; the fixed value caused prediction drift of 5-15s over a 3-minute fight.
+        // Wall-clock frame delta, capped at 0.1s so a stall does not jump the clock.
         var now = DateTime.UtcNow;
         var deltaSeconds = _lastUpdateTime == DateTime.MinValue
-            ? 0.016f // first call: use default to avoid a large spike
+            ? 0.016f
             : (float)(now - _lastUpdateTime).TotalSeconds;
         _lastUpdateTime = now;
 
-        // Clamp to avoid large spikes during lag or when Update is suspended temporarily
         deltaSeconds = Math.Min(deltaSeconds, 0.1f);
 
         _currentTime += deltaSeconds;
 
-        // Process pending damage events to detect raidwides
         ProcessPendingDamageEvents();
 
         CleanupOldEvents();
@@ -352,15 +321,12 @@ public sealed class BossMechanicDetector : IBossMechanicDetector, IDisposable
             var timestamp = _currentTime;
             _raidwideHistory.Add(new RaidwideEvent(timestamp, averageDamagePercent, affectedCount));
 
-            // Trim history
             while (_raidwideHistory.Count > MaxEventHistory)
                 _raidwideHistory.RemoveAt(0);
 
-            // Update last raidwide tracking
             _lastRaidwideTime = timestamp;
             _lastRaidwideDamagePercent = averageDamagePercent;
 
-            // Attempt to detect interval pattern
             DetectRaidwidePattern();
         }
     }
@@ -382,16 +348,13 @@ public sealed class BossMechanicDetector : IBossMechanicDetector, IDisposable
 
             history.Add(new TankBusterEvent(timestamp, damageAmount, damagePercent));
 
-            // Trim history
             while (history.Count > MaxEventHistory)
                 history.RemoveAt(0);
 
-            // Update last tank buster tracking
             _lastTankBusterTarget = tankEntityId;
             _lastTankBusterTime = timestamp;
             _lastTankBusterDamage = damageAmount;
 
-            // Attempt to detect interval pattern for this tank
             DetectTankBusterPattern(tankEntityId);
         }
     }
@@ -426,7 +389,6 @@ public sealed class BossMechanicDetector : IBossMechanicDetector, IDisposable
             return;
         }
 
-        // Calculate intervals between raidwides
         var intervals = new List<float>();
         for (int i = 1; i < _raidwideHistory.Count; i++)
         {
@@ -442,7 +404,6 @@ public sealed class BossMechanicDetector : IBossMechanicDetector, IDisposable
             return;
         }
 
-        // Find the most common interval (mode) with tolerance
         var (bestInterval, matchCount) = FindBestInterval(intervals);
 
         _detectedRaidwideInterval = bestInterval;
@@ -458,7 +419,6 @@ public sealed class BossMechanicDetector : IBossMechanicDetector, IDisposable
             return;
         }
 
-        // Calculate intervals between tank busters
         var intervals = new List<float>();
         for (int i = 1; i < history.Count; i++)
         {
@@ -480,6 +440,7 @@ public sealed class BossMechanicDetector : IBossMechanicDetector, IDisposable
         _tankBusterConfidences[tankEntityId] = (float)matchCount / intervals.Count;
     }
 
+    // Mode within tolerance, then the mean of the intervals that match it.
     private (float BestInterval, int MatchCount) FindBestInterval(List<float> intervals)
     {
         if (intervals.Count == 0)
@@ -488,7 +449,6 @@ public sealed class BossMechanicDetector : IBossMechanicDetector, IDisposable
         if (intervals.Count == 1)
             return (intervals[0], 1);
 
-        // Try each interval as the reference and count matches
         float bestInterval = 0f;
         int bestMatchCount = 0;
 
@@ -509,7 +469,6 @@ public sealed class BossMechanicDetector : IBossMechanicDetector, IDisposable
             }
         }
 
-        // Average the matching intervals for better accuracy
         if (bestMatchCount > 0)
         {
             var sum = 0f;

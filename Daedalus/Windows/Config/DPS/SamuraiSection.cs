@@ -6,9 +6,6 @@ using Daedalus.Localization;
 
 namespace Daedalus.Windows.Config.DPS;
 
-/// <summary>
-/// Renders the Samurai (Nike) settings section.
-/// </summary>
 public sealed class SamuraiSection
 {
     private readonly Configuration config;

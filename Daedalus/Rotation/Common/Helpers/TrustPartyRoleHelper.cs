@@ -9,14 +9,11 @@ using Daedalus.Data;
 namespace Daedalus.Rotation.Common.Helpers;
 
 /// <summary>
-/// Resolves party member roles for trust allies and player buff targeting.
-/// Trust NPCs are <see cref="IBattleNpc"/> — never gate role checks on <see cref="IPlayerCharacter"/> alone.
+/// Resolves party member roles. Trust NPCs are <see cref="IBattleNpc"/>, so role checks must not require <see cref="IPlayerCharacter"/>.
 /// </summary>
 public static class TrustPartyRoleHelper
 {
-    /// <summary>
-    /// Resolves ClassJob from the battle character, then party list entry when the object has no job set.
-    /// </summary>
+    /// <summary>The object's ClassJob, else its party list entry's; 0 when neither is set.</summary>
     public static uint ResolveJobId(IBattleChara chara, IPartyList partyList)
     {
         var jobId = chara.ClassJob.RowId;
@@ -74,19 +71,12 @@ public static class TrustPartyRoleHelper
     public static bool IsDps(IBattleChara chara, IPartyList partyList) =>
         IsMeleeDps(chara, partyList) || IsRangedOrCasterDps(chara, partyList);
 
-    /// <summary>
-    /// Ambient source of the coordination layer's designated off-tank character name (from the LAN
-    /// window's off-tank picker / tank role settings). Set once by Plugin; null / empty = no
-    /// designation. Static-backed so party helpers can consult it without service plumbing.
-    /// </summary>
+    /// <summary>The designated off-tank's character name from the LAN settings; set once by Plugin, null or empty for none.</summary>
     public static Func<string?>? DesignatedOffTankNameSource;
 
     /// <summary>
-    /// Finds the party tank: ClassJob/stance first, then trust fallback via enemy aggro.
-    /// With TWO tanks the main tank is preferred — the one the biggest engaged enemy (boss) is
-    /// targeting, falling back to the LAN off-tank designation (skip the designated OT), then party
-    /// order. Buff/heal anchors (Kardia, tank oGCD heals) must sit on the MT, not whichever tank
-    /// happens to be listed first.
+    /// The party tank by job or stance, else the member an enemy is targeting (Trust). With two tanks, the main
+    /// tank: buff and heal anchors such as Kardia belong on it.
     /// </summary>
     public static IBattleChara? FindTankInParty(
         IPlayerCharacter player,
@@ -128,6 +118,7 @@ public static class TrustPartyRoleHelper
             {
                 if (obj is not IBattleNpc enemy)
                     continue;
+                // 0xE0000000 is the invalid object id: no target.
                 if (enemy.TargetObjectId is 0 or 0xE0000000)
                     continue;
 
@@ -151,10 +142,8 @@ public static class TrustPartyRoleHelper
     }
 
     /// <summary>
-    /// Two-plus-tank disambiguation. Aggro reality wins: the tank targeted by the largest-MaxHp
-    /// engaged enemy (the boss picks the MT; a trash mob on the OT must not out-vote it). This
-    /// also tracks coordinated tank swaps automatically. Out of combat (no enemy targeting any
-    /// tank) the LAN off-tank designation breaks the tie; last resort is party order.
+    /// The tank targeted by the enemy with the largest MaxHp; with none, the first tank that is not the
+    /// designated off-tank; then party order.
     /// </summary>
     private static IBattleChara PickMainTank(List<IBattleChara> tanks, IObjectTable objectTable)
     {

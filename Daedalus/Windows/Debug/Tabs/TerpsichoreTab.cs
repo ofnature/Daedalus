@@ -8,9 +8,7 @@ using Daedalus.Windows.Debug;
 
 namespace Daedalus.Windows.Debug.Tabs;
 
-/// <summary>
-/// Dancer tab: Terpsichore-specific debug info including dance steps, Esprit, and partner tracking.
-/// </summary>
+/// <summary>Dancer debug tab.</summary>
 public static class TerpsichoreTab
 {
     public static void Draw(TerpsichoreDebugState? state, Configuration config)
@@ -22,23 +20,18 @@ public static class TerpsichoreTab
             return;
         }
 
-        // Dance Section
         DrawDanceSection(state);
         ImGui.Spacing();
 
-        // Gauge Section
         DrawGaugeSection(state);
         ImGui.Spacing();
 
-        // Procs Section
         DrawProcSection(state);
         ImGui.Spacing();
 
-        // Buffs Section
         DrawBuffSection(state);
         ImGui.Spacing();
 
-        // Target Section
         DrawTargetSection(state);
     }
 
@@ -46,7 +39,6 @@ public static class TerpsichoreTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Dance, "Dance"), "DncDanceTable", () =>
         {
-            // Dancing State
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Dancing, "Dancing:"));
@@ -60,7 +52,6 @@ public static class TerpsichoreTab
                 ImGui.TextDisabled(Loc.T(LocalizedStrings.Debug.No, "No"));
             }
 
-            // Current Step
             if (state.IsDancing)
             {
                 ImGui.TableNextRow();
@@ -70,14 +61,12 @@ public static class TerpsichoreTab
                 ImGui.TextColored(new Vector4(0.5f, 1f, 0.5f, 1f), state.CurrentStep);
             }
 
-            // Standard Finish
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.StandardFinish, "Standard Finish:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasStandardFinish);
 
-            // Technical Finish
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.TechnicalFinish, "Technical Finish:"));
@@ -90,7 +79,6 @@ public static class TerpsichoreTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Gauge, "Gauge"), "DncGaugeTable", () =>
         {
-            // Esprit
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Esprit, "Esprit:"));
@@ -98,7 +86,6 @@ public static class TerpsichoreTab
             var espritPercent = state.Esprit / 100f;
             ImGui.ProgressBar(espritPercent, new Vector2(-1, 0), $"{state.Esprit}/100");
 
-            // Feathers
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Feathers, "Feathers:"));
@@ -112,63 +99,54 @@ public static class TerpsichoreTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Procs, "Procs"), "DncProcTable", () =>
         {
-            // Silken Symmetry
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.SilkenSymmetry, "Silken Symmetry:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasSilkenSymmetry);
 
-            // Silken Flow
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.SilkenFlow, "Silken Flow:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasSilkenFlow);
 
-            // Threefold Fan Dance
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.ThreefoldFan, "Threefold Fan:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasThreefoldFanDance);
 
-            // Fourfold Fan Dance
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.FourfoldFan, "Fourfold Fan:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasFourfoldFanDance);
 
-            // Flourishing Finish
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.FlourishingFinish, "Flourishing Finish:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasFlourishingFinish);
 
-            // Flourishing Starfall
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.FlourishingStarfall, "Flourishing Starfall:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasFlourishingStarfall);
 
-            // Last Dance Ready
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.LastDance, "Last Dance:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasLastDanceReady);
 
-            // Finishing Move Ready
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.FinishingMove, "Finishing Move:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasFinishingMoveReady);
 
-            // Dance of the Dawn Ready
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.DanceOfDawn, "Dance of Dawn:"));
@@ -181,7 +159,6 @@ public static class TerpsichoreTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Buffs, "Buffs"), "DncBuffTable", () =>
         {
-            // Devilment
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Devilment, "Devilment:"));
@@ -201,7 +178,6 @@ public static class TerpsichoreTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.TargetPartner, "Target & Partner"), "DncTargetTable", () =>
         {
-            // Dance Partner
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.DancePartner, "Dance Partner:"));
@@ -215,7 +191,6 @@ public static class TerpsichoreTab
                 ImGui.TextColored(new Vector4(1f, 0.5f, 0.5f, 1f), Loc.T(LocalizedStrings.Debug.NoneLabel, "None"));
             }
 
-            // Current Target
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.TargetLabel, "Target:"));

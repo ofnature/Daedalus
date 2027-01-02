@@ -5,9 +5,6 @@ using Daedalus.Services.Positional.Navigation;
 
 namespace Daedalus.Tests.Services.Positional;
 
-/// <summary>
-/// Pure-math tests for <see cref="PositionalStandCalculator"/> — no vNav or BMR runtime.
-/// </summary>
 public class PositionalStandCalculatorTests
 {
     private const float Epsilon = 0.01f;
@@ -26,7 +23,7 @@ public class PositionalStandCalculatorTests
     [Fact]
     public void Calculate_WithFullGcdWindow_ReachesIdealRear()
     {
-        // dist to ideal rear z=-5.5 is 10.5y; budget (2.5 - 0.1) * 5 = 12y → full ideal.
+        // Distance to the ideal rear (z = -5.5) is 10.5y; budget (2.5 - 0.1) * 5 = 12y, so the full ideal.
         var request = RearFromFrontRequest(gcdRemainingSeconds: 2.5f);
         var result = PositionalStandCalculator.Calculate(in request);
 
@@ -38,7 +35,7 @@ public class PositionalStandCalculatorTests
     [Fact]
     public void Calculate_WithHalfGcdWindow_CapsAtFiveYalms()
     {
-        // budget (1.1 - 0.1) * 5 = 5y from z=5 → z=0
+        // Budget (1.1 - 0.1) * 5 = 5y from z = 5, so z = 0.
         var request = RearFromFrontRequest(gcdRemainingSeconds: 1.1f);
         var result = PositionalStandCalculator.Calculate(in request);
 
@@ -50,7 +47,7 @@ public class PositionalStandCalculatorTests
     [Fact]
     public void Calculate_WithoutGcdRemaining_UsesMaxMoveYalmsPerGcdWindowFallback()
     {
-        // dist 10.5y capped to MaxMoveYalmsPerGcdWindow (10y) → z=-5
+        // 10.5y capped to MaxMoveYalmsPerGcdWindow (10y), so z = -5.
         var request = RearFromFrontRequest();
         var result = PositionalStandCalculator.Calculate(in request);
 
@@ -63,7 +60,7 @@ public class PositionalStandCalculatorTests
     [Fact]
     public void ComputeMaxHorizontalMoveYalms_NearFinisherWindow_IsTiny()
     {
-        // (0.12 - 0.1) * 5 = 0.1y — clip guard in service skips before queueing.
+        // (0.12 - 0.1) * 5 = 0.1y; the service's clip guard skips a move this small.
         var cap = PositionalStandCalculator.ComputeMaxHorizontalMoveYalms(distToIdeal: 10.5f, gcdRemainingSeconds: 0.12f);
 
         Assert.Equal(0.1f, cap, Epsilon);
@@ -194,7 +191,6 @@ public class PositionalStandCalculatorTests
     [Fact]
     public void CalculateMaxMeleeBackoff_WhenHugging_BacksOutToSafeMaxMelee()
     {
-        // Player standing almost on top of the target (z = 1) should be pushed out to the stand ring.
         var request = new MeleeApproachStandRequest(
             PlayerPosition: new Vector3(0f, 0f, 1f),
             PlayerHitboxRadius: 0.5f,
@@ -210,7 +206,6 @@ public class PositionalStandCalculatorTests
     [Fact]
     public void CalculateMaxMeleeBackoff_KeepsCurrentBearing()
     {
-        // Hugging from the +X side stays on the +X side, just farther out.
         var request = new MeleeApproachStandRequest(
             PlayerPosition: new Vector3(0.5f, 0f, 0f),
             PlayerHitboxRadius: 0.5f,
@@ -222,8 +217,6 @@ public class PositionalStandCalculatorTests
         Assert.Equal(5.0f, result.X, Epsilon);
         Assert.Equal(0f, result.Z, Epsilon);
     }
-
-    // ── Boundary camping (BoundaryBiasRadians) ─────────────────────────────────────────────────────────
 
     private const float TenDegrees = MathF.PI / 18f;
 
@@ -247,7 +240,7 @@ public class PositionalStandCalculatorTests
     [Fact]
     public void Calculate_RearBias_RightSide_LandsAtBoundaryPlusBias()
     {
-        // Player on the target's right (+X): boundary at +135°, rear-biased → 145° off facing.
+        // Player on the target's right (+X): boundary at 135°, rear-biased to 145° off facing.
         var request = BiasRequest(PositionalType.Rear, new Vector3(5f, 0f, 0f), TenDegrees);
         var result = PositionalStandCalculator.Calculate(in request);
 
@@ -266,7 +259,7 @@ public class PositionalStandCalculatorTests
     [Fact]
     public void Calculate_FlankBias_LandsAtBoundaryMinusBias()
     {
-        // Flank-biased on the right side: 135° − 10° = 125° off facing (inside the 45–135° flank arc).
+        // Flank-biased on the right: 135° - 10° = 125° off facing, inside the 45° to 135° flank arc.
         var request = BiasRequest(PositionalType.Flank, new Vector3(5f, 0f, 0f), TenDegrees);
         var result = PositionalStandCalculator.Calculate(in request);
 
@@ -276,8 +269,7 @@ public class PositionalStandCalculatorTests
     [Fact]
     public void Calculate_FlankToRearSwap_TravelIsShortChord()
     {
-        // The whole point of boundary camping: at 10° bias the flank↔rear swap is a ~1.9y chord
-        // (2·r·sin(10°), r = 5.5), not a quarter-circle run.
+        // At 10° bias the flank to rear swap is a chord of 2 * r * sin(10°) = 1.9y with r = 5.5.
         var flank = PositionalStandCalculator.Calculate(BiasRequest(PositionalType.Flank, new Vector3(5f, 0f, 0f), TenDegrees));
         var rear = PositionalStandCalculator.Calculate(BiasRequest(PositionalType.Rear, new Vector3(5f, 0f, 0f), TenDegrees));
 
@@ -288,7 +280,7 @@ public class PositionalStandCalculatorTests
     [Fact]
     public void Calculate_ZeroBias_UsesArcCenter()
     {
-        // Slider at 0 restores the old arc-center behavior: rear = straight behind (180°).
+        // Bias 0 stands at the arc centre: rear is straight behind (180°).
         var request = BiasRequest(PositionalType.Rear, new Vector3(5f, 0f, 0f), 0f);
         var result = PositionalStandCalculator.Calculate(in request);
 

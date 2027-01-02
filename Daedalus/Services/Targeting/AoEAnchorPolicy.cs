@@ -3,14 +3,7 @@ using System.Numerics;
 
 namespace Daedalus.Services.Targeting;
 
-/// <summary>
-/// Which enemy a targeted circle AoE is aimed at, and how many it is credited with hitting.
-/// <para>
-/// Only enemies in OUR fight may be the anchor, and only they count. The scan used to take every attackable
-/// hostile in range: in Eureka Pagos (2026-11-17) an Astrologian's Gravity and a Pictomancer's AoE went to
-/// whichever cluster of mobs was densest, pulled or not, and each cast brought a fresh pack onto the group.
-/// </para>
-/// </summary>
+/// <summary>Which enemy a targeted circle AoE is aimed at, and how many it hits. Only enemies in our fight may be the anchor or count.</summary>
 internal static class AoEAnchorPolicy
 {
     internal readonly record struct Candidate(ulong Id, Vector3 Position, bool InOurFight);

@@ -7,12 +7,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.ArtemisCore;
 
-/// <summary>
-/// Artemis is registered and reachable. Every job in this plugin reaches the RotationManager through
-/// exactly one route — a [Rotation] attribute discovered by reflection — so a job with a complete
-/// action catalog and working modules is still entirely inert without it. Beastmaster sat in exactly
-/// that state from the scaffold until 2026-09-08.
-/// </summary>
+/// <summary>A job reaches the RotationManager only through its [Rotation] attribute, found by reflection.</summary>
 public sealed class ArtemisWiringTests
 {
     private static RotationAttribute Attribute() =>
@@ -28,10 +23,7 @@ public sealed class ArtemisWiringTests
         Assert.Contains(JobRegistry.Beastmaster, attr.JobIds);
     }
 
-    /// <summary>
-    /// No other rotation may claim job 43, or the factory registers two competing factories for it
-    /// and which one wins depends on reflection order.
-    /// </summary>
+    // Two rotations claiming job 43 would make the winner depend on reflection order.
     [Fact]
     public void OnlyArtemisClaimsBeastmaster()
     {
@@ -45,22 +37,16 @@ public sealed class ArtemisWiringTests
         Assert.Equal(["Artemis"], claimants);
     }
 
-    /// <summary>
-    /// Declared MeleeDps — the user's call, 2026-09-08. RotationRole is metadata and is read nowhere
-    /// outside the attribute, so declaring it costs nothing behaviourally; the movement suppression
-    /// is done by LimitedJobContentPolicy instead. Pinned together so the pairing is not separated.
-    /// </summary>
+    // Declared MeleeDps, but auto-movement is suppressed by LimitedJobContentPolicy.
     [Fact]
     public void BeastmasterIsMeleeButOptsOutOfAutoMovement()
     {
         Assert.Equal(RotationRole.MeleeDps, Attribute().Role);
         Assert.False(LimitedJobContentPolicy.AllowsAutoMovement(JobRegistry.Beastmaster));
 
-        // Unlimited melee jobs are untouched by the new gate.
         Assert.True(LimitedJobContentPolicy.AllowsAutoMovement(JobRegistry.Samurai));
         Assert.True(LimitedJobContentPolicy.AllowsAutoMovement(JobRegistry.Reaper));
 
-        // Blue Mage is the other limited job and is suppressed the same way.
         Assert.False(LimitedJobContentPolicy.AllowsAutoMovement(JobRegistry.BlueMage));
     }
 
@@ -72,23 +58,16 @@ public sealed class ArtemisWiringTests
     public void ComboStepFollowsTheAxeChain(uint lastAction, int expected)
         => Assert.Equal(expected, Artemis.ComputeComboStep(lastAction, comboTimer: 10f));
 
-    /// <summary>An expired combo timer means no chain, whatever the last action was.</summary>
     [Fact]
     public void ComboStepIsZeroOnceTheTimerLapses()
         => Assert.Equal(0, Artemis.ComputeComboStep(44879u, comboTimer: 0f));
 
-    /// <summary>
-    /// Beastmaster resolves a job icon. The lookup was bounded at job 42 (Pictomancer), so 43
-    /// returned 0 and the sidebar drew a bare label with no icon — the one visible symptom of the
-    /// job not being wired. The bound must move with every new job.
-    /// </summary>
+    // The icon lookup has an upper job-id bound that must move with every new job.
     [Fact]
     public void BeastmasterHasAJobIcon()
     {
         Assert.Equal(62043u, JobRegistry.GetJobIconId(JobRegistry.Beastmaster));
 
-        // The neighbours still resolve, and an out-of-range id still yields 0 rather than a
-        // plausible-looking icon for a job that does not exist.
         Assert.Equal(62042u, JobRegistry.GetJobIconId(JobRegistry.Pictomancer));
         Assert.Equal(0u, JobRegistry.GetJobIconId(JobRegistry.Beastmaster + 1));
         Assert.Equal(0u, JobRegistry.GetJobIconId(0));

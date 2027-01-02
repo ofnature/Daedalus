@@ -6,7 +6,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Action;
 
-/// <summary>V2.4 loadout auto-apply: composing a reference loadout into the 24-slot array.</summary>
 public class BluLoadoutComposerTests
 {
     [Fact]
@@ -34,10 +33,9 @@ public class BluLoadoutComposerTests
         var slots = BluLoadoutComposer.Compose(BLULoadouts.Dps, _ => true);
         var filled = slots.Where(s => s != 0).ToArray();
 
-        // Every core spell must be present before any flex spell is considered.
         foreach (var coreId in BLULoadouts.Dps.Core)
             Assert.Contains(coreId, filled);
-        // 22 core + flex fills the remaining slots to exactly 24.
+        // 22 core, then flex fills the remaining slots to exactly 24.
         Assert.Equal(BluLoadoutService.SlotCount, filled.Length);
         Assert.Equal(BLULoadouts.Dps.Core, filled.Take(BLULoadouts.Dps.Core.Length));
     }
@@ -63,21 +61,19 @@ public class BluLoadoutComposerTests
         Assert.Equal(expectedName, BluLoadoutComposer.ForRole(role).Name);
     }
 
-    // ── Death-immunity ledger ───────────────────────────────────────────────
-
     [Fact]
     public void DeathLedger_ResolveProbe_VerdictMath()
     {
-        // Died/despawned during the window → the spell wasn't refused.
+        // Died or despawned during the window: the spell was not refused.
         Assert.Equal(Daedalus.Services.Blu.DeathImmunityVerdict.Vulnerable,
             Daedalus.Services.Blu.DeathImmunityLedger.ResolveProbe(50_000f, 0f, deadOrGone: true));
-        // ~50% of current HP removed → the Missile landed.
+        // About 50% of current HP removed: the Missile landed.
         Assert.Equal(Daedalus.Services.Blu.DeathImmunityVerdict.Vulnerable,
             Daedalus.Services.Blu.DeathImmunityLedger.ResolveProbe(100_000f, 52_000f, deadOrGone: false));
-        // HP essentially untouched → immune (or an invuln phase — a later hit corrects it).
+        // HP untouched: immune, or an invulnerable phase that a later hit corrects.
         Assert.Equal(Daedalus.Services.Blu.DeathImmunityVerdict.Immune,
             Daedalus.Services.Blu.DeathImmunityLedger.ResolveProbe(100_000f, 97_000f, deadOrGone: false));
-        // Middle band (heavy unrelated damage, no halving) → inconclusive, record nothing.
+        // Middle band (other damage, no halving): inconclusive, nothing recorded.
         Assert.Equal(Daedalus.Services.Blu.DeathImmunityVerdict.Unknown,
             Daedalus.Services.Blu.DeathImmunityLedger.ResolveProbe(100_000f, 80_000f, deadOrGone: false));
     }
@@ -91,9 +87,7 @@ public class BluLoadoutComposerTests
         {
             var ledger = new Daedalus.Services.Blu.DeathImmunityLedger(dir, objectTable: null);
             ledger.NotifyProbeCast(1UL, 4242u, "Koshchei", 80_000, 80_000);
-            // Target unresolvable (null object table) → dead/gone → Vulnerable; resolve is
-            // time-gated at 3s, so we can't drive it synchronously here — instead verify the
-            // load path with a hand-written file.
+            // The probe resolves after 3s, so this checks the load path with a hand-written file.
             System.IO.File.WriteAllText(
                 System.IO.Path.Combine(dir, "death-immunity-ledger.json"),
                 "[{\"id\":4242,\"n\":\"Koshchei\",\"z\":\"The Stone Vigil\",\"tid\":168,\"v\":1,\"c\":3,\"hp\":80000,\"ts\":0}]");
@@ -101,7 +95,6 @@ public class BluLoadoutComposerTests
             Assert.Equal(Daedalus.Services.Blu.DeathImmunityVerdict.Vulnerable, reloaded.GetVerdict(4242u));
             Assert.Single(reloaded.Entries);
             Assert.Equal(Daedalus.Services.Blu.DeathImmunityVerdict.Unknown, reloaded.GetVerdict(9999u));
-            // The Raid window's per-duty filter:
             Assert.Single(reloaded.EntriesForTerritory(168));
             Assert.Empty(reloaded.EntriesForTerritory(999));
             Assert.Empty(reloaded.EntriesForTerritory(0));
@@ -112,9 +105,7 @@ public class BluLoadoutComposerTests
         }
     }
 
-    // ── Death-immunity ledger: probe lifecycle (manual-cast feed, 2026-07-16) ──
-    // The action-effect hook now feeds manual Missiles into NotifyProbeCast, so a
-    // rotation-dispatched cast is seen TWICE (dispatch path + effect hook) — the ledger
+    // A dispatched cast reaches NotifyProbeCast twice (dispatch path and effect hook); the ledger
     // dedups per target. The injectable clock drives the 3s resolve synchronously.
 
     private static Daedalus.Services.Blu.DeathImmunityLedger TempLedger(
@@ -141,8 +132,8 @@ public class BluLoadoutComposerTests
             ledger.NotifyProbeCast(2UL, 777u, "Enkidu", 500_000, 500_000); // different target
             Assert.Equal(2, ledger.PendingProbeCount);
 
-            now = now.AddSeconds(5); // past dedup + resolve windows — a NEW cast may probe again
-            ledger.Update();         // resolves the old probes (null table → dead/gone)
+            now = now.AddSeconds(5); // past the dedup and resolve windows
+            ledger.Update();         // resolves the old probes (null table reads as dead)
             ledger.NotifyProbeCast(1UL, 4242u, "Gilgamesh", 1_000_000, 1_000_000);
             Assert.Equal(1, ledger.PendingProbeCount);
         }
@@ -152,8 +143,6 @@ public class BluLoadoutComposerTests
     [Fact]
     public void DeathLedger_FullResist_ResolvesImmune()
     {
-        // The user's Gilgamesh log: "Full resist! ... takes no damage" — HP untouched after the
-        // cast resolves → Immune. Driven end-to-end through Update() via the injected clock.
         var target = new Moq.Mock<Dalamud.Game.ClientState.Objects.Types.IBattleChara>();
         target.Setup(x => x.IsDead).Returns(false);
         target.Setup(x => x.CurrentHp).Returns(1_000_000u); // untouched
@@ -181,7 +170,7 @@ public class BluLoadoutComposerTests
     {
         var target = new Moq.Mock<Dalamud.Game.ClientState.Objects.Types.IBattleChara>();
         target.Setup(x => x.IsDead).Returns(false);
-        target.Setup(x => x.CurrentHp).Returns(490_000u); // ~50% of before — the Missile signature
+        target.Setup(x => x.CurrentHp).Returns(490_000u); // about 50% of before: the Missile signature
         var table = new Moq.Mock<Dalamud.Plugin.Services.IObjectTable>();
         table.Setup(x => x.SearchById(Moq.It.IsAny<ulong>())).Returns(target.Object);
 
@@ -203,8 +192,7 @@ public class BluLoadoutComposerTests
     [Fact]
     public void DeathLedger_VulnerableEvidence_SurvivesLaterFullResist()
     {
-        // Invuln-phase safeguard: once a real hit proved Vulnerable, a later full resist
-        // (phase transition) must NOT flip the verdict to Immune.
+        // A later full resist (an invulnerable phase) must not flip a proven Vulnerable to Immune.
         var currentHp = 490_000u;
         var target = new Moq.Mock<Dalamud.Game.ClientState.Objects.Types.IBattleChara>();
         target.Setup(x => x.IsDead).Returns(false);
@@ -223,7 +211,7 @@ public class BluLoadoutComposerTests
             ledger.Update();
             Assert.Equal(Daedalus.Services.Blu.DeathImmunityVerdict.Vulnerable, ledger.GetVerdict(4242u));
 
-            currentHp = 490_000u; // untouched this time — full resist during a phase
+            currentHp = 490_000u; // untouched this time: full resist during a phase
             ledger.NotifyProbeCast(1UL, 4242u, "Gilgamesh", 1_000_000, 490_000);
             now = now.AddSeconds(3.5);
             ledger.Update();
@@ -233,11 +221,9 @@ public class BluLoadoutComposerTests
         finally { try { System.IO.Directory.Delete(dir, recursive: true); } catch { } }
     }
 
-    // ── Death-immunity ledger: packet-observed outcomes (2026-07-16) ────────
-    // The action-effect packet's effect TYPE is authoritative: Damage=Hit, Miss=roll failure
-    // (NO information — Missile can whiff on vulnerable targets), FullResist/Invulnerable=
-    // NoEffect. A miss must also cancel the pending HP probe, which would otherwise misread
-    // the untouched HP bar as a false Immune and blacklist a vulnerable species forever.
+    // The action-effect packet's effect type decides: Damage is Hit, FullResist and Invulnerable are
+    // NoEffect, Miss carries no information (Missile can miss a vulnerable target). A Miss also cancels
+    // the pending HP probe, which would read the untouched HP bar as Immune.
 
     [Fact]
     public void DeathLedger_HitObservation_RecordsVulnerableImmediately()
@@ -266,7 +252,7 @@ public class BluLoadoutComposerTests
 
             ledger.NotifyProbeObservation(1UL, 4242u, "Hoptrap", 80_000, Daedalus.Services.Blu.ProbeObservation.Missed);
 
-            Assert.Equal(0, ledger.PendingProbeCount); // the false-Immune HP probe is gone
+            Assert.Equal(0, ledger.PendingProbeCount); // the HP probe is cancelled
             now = now.AddSeconds(5);
             ledger.Update();
             Assert.Equal(Daedalus.Services.Blu.DeathImmunityVerdict.Unknown, ledger.GetVerdict(4242u));
@@ -290,7 +276,7 @@ public class BluLoadoutComposerTests
             ledger.NotifyProbeObservation(1UL, 4242u, "Gilgamesh", 1_000_000, Daedalus.Services.Blu.ProbeObservation.Hit);
             Assert.Equal(Daedalus.Services.Blu.DeathImmunityVerdict.Vulnerable, ledger.GetVerdict(4242u));
 
-            // ...and the Vulnerable verdict survives any later NoEffect (invuln-phase rule).
+            // The Vulnerable verdict survives a later NoEffect.
             now = now.AddSeconds(3);
             ledger.NotifyProbeObservation(1UL, 4242u, "Gilgamesh", 1_000_000, Daedalus.Services.Blu.ProbeObservation.NoEffect);
             Assert.Equal(Daedalus.Services.Blu.DeathImmunityVerdict.Vulnerable, ledger.GetVerdict(4242u));
@@ -318,12 +304,10 @@ public class BluLoadoutComposerTests
         finally { try { System.IO.Directory.Delete(dir, recursive: true); } catch { } }
     }
 
-    // ── Final Sting calculator ──────────────────────────────────────────────
-
     [Fact]
     public void StingCalc_UnbuffedScalesByPotencyRatio()
     {
-        // 1000 observed on Sonic Boom (210p) → 2000p sting ≈ 9524 unbuffed.
+        // 1000 observed on Sonic Boom (210p), so a 2000p sting is about 9524 unbuffed.
         var est = Daedalus.Rotation.ProteusCore.Helpers.FinalStingCalculator.Estimate(1000f, 210f);
         Assert.Equal(1000f * (2000f / 210f), est, 1);
     }
@@ -349,14 +333,12 @@ public class BluLoadoutComposerTests
     [Fact]
     public void StingCalc_StingersNeeded_CeilsWithSafetyFactor()
     {
-        // 100k HP, 20k per sting at 0.75 safety → each credited 15k → 7 stingers.
+        // 100k HP, 20k per sting at 0.75 safety: each is credited 15k, so 7 stingers.
         Assert.Equal(7, Daedalus.Rotation.ProteusCore.Helpers.FinalStingCalculator.StingersNeeded(100_000, 20_000f, 0.75f));
         // Exactly divisible: 60k / (20k × 1.0) = 3.
         Assert.Equal(3, Daedalus.Rotation.ProteusCore.Helpers.FinalStingCalculator.StingersNeeded(60_000, 20_000f, 1.0f));
         Assert.Equal(0, Daedalus.Rotation.ProteusCore.Helpers.FinalStingCalculator.StingersNeeded(0, 20_000f, 0.75f));
     }
-
-    // ── Apply handshake (game-call-free paths only; the mimicry strip is in-game validation) ──
 
     [Fact]
     public void RequestApply_BadSlotCount_FailsImmediately()
@@ -385,8 +367,7 @@ public class BluLoadoutComposerTests
     [Fact]
     public void RequestApply_MimicryActive_WaitsInsteadOfFailing()
     {
-        // Mimicry can't be cancelled programmatically (field-verified 2026-07-11) — the apply
-        // must WAIT for the user to drop it (job swap), surviving the off-BLU frames in between.
+        // Mimicry cannot be cancelled by code, so the apply waits for the user to drop it with a job swap.
         var mimicry = new System.Collections.Generic.List<uint> { 2125u };
         uint jobId = Daedalus.Data.JobRegistry.BlueMage;
         var svc = new BluLoadoutService(

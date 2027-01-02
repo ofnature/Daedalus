@@ -16,10 +16,6 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.EchidnaCore.Modules;
 
-/// <summary>
-/// Handles the Viper damage rotation (scheduler-driven).
-/// Manages Reawaken sequences, twinblade combos, dual wield combos, resource building.
-/// </summary>
 public sealed class DamageModule : IEchidnaModule
 {
     public int Priority => 30;
@@ -67,11 +63,8 @@ public sealed class DamageModule : IEchidnaModule
             player);
         if (target == null)
         {
-            // Automation engage beyond melee (melee audit 2026-07-18, the MNK Henchman lesson):
-            // a PASSIVE hard-targeted mark is invisible to the engaged-enemy scans, so this
-            // branch pushed nothing and the driver waited forever. Keep the combo starter
-            // QUEUED at the override's hard target — the dispatch range-gate holds it until
-            // the driver walks us into reach, then the opener fires. Manual play unchanged.
+            // A passive hard-targeted mark is invisible to the engaged-enemy scans. Under an automation
+            // override, queue the starter at the hard target; the range gate holds it until in reach.
             if (context.Configuration.ExternalCombatOverride
                 && context.TargetingService.GetUserEnemyTarget() is { IsDead: false } engageTarget)
             {
@@ -95,21 +88,16 @@ public sealed class DamageModule : IEchidnaModule
         var enemyCount = aoeEnabled ? pack.AoeRange : 0;
         var useAoe = aoeEnabled && pack.AoeRange >= aoeThreshold;
 
-        // oGCDs
         TryPushLegacyOgcd(context, scheduler, target);
         TryPushPoisedOgcd(context, scheduler, target, useAoe);
         TryPushUncoiledOgcd(context, scheduler, target);
         TryPushRoleActions(context, scheduler, target);
 
-        // GCDs (priority order)
         if (context.IsReawakened)
             TryPushReawakenGcd(context, scheduler, target);
         TryPushReawaken(context, scheduler, target);
         TryPushTwinbladeCombo(context, scheduler, target, enemyCount);
-        // isMoving is intentionally not forwarded as a filler trigger: VPR's kit is all-instant, so moving
-        // while in melee range should keep casting the higher-potency instant combo. The ranged fillers
-        // (Uncoiled Fury / Writhing Snap) gate on actual out-of-melee-range, which already covers movement
-        // that pulls you off the target.
+        // isMoving is not passed: the kit is all instant, and the ranged fillers already gate on being out of melee range.
         TryPushUncoiledFury(context, scheduler, target, isMoving: false);
         TryPushVicewinder(context, scheduler, target, useAoe, forceUse: false);
         if (ShouldRefreshNoxiousGnash(context))
@@ -322,8 +310,7 @@ public sealed class DamageModule : IEchidnaModule
             }
         }
 
-        // RSR StateUpdater.ShouldAddPositional: only when the NEXT GCD owes a positional we're not at (not in
-        // packs, Reawaken or Dens), and only in the last weave slot so the player can still walk there.
+        // Only when the next GCD owes a positional we are not at, and only in the last weave slot so the player can still walk there.
         if (context.Configuration.MeleeShared.EnableTrueNorth
             && !context.HasTrueNorth
             && !context.TargetHasPositionalImmunity
@@ -338,7 +325,7 @@ public sealed class DamageModule : IEchidnaModule
 
     private static bool NeedsTrueNorthForNextGcd(IEchidnaContext context)
     {
-        // Reawaken's Generations / Ouroboros have no positionals; the coil/finisher map can't see that.
+        // Generations and Ouroboros have no positionals.
         if (context.IsReawakened) return false;
 
         var next = Echidna.ComputeNextPositional(
@@ -367,9 +354,7 @@ public sealed class DamageModule : IEchidnaModule
         if (context.SerpentOffering < context.Configuration.Viper.AnguineMinStacks && !context.HasReadyToReawaken) return;
         if (!context.Configuration.Viper.UseReawakenDuringBurst && _burstWindowService?.IsInBurstWindow == true && !context.HasReadyToReawaken) return;
         if (context.Configuration.Viper.EnableBurstPooling && context.Configuration.Viper.SaveAnguineForBurst && ShouldHoldForBurst(8f) && !context.HasReadyToReawaken) return;
-        // Self-buffs must cover the burst, but do NOT gate on Noxious Gnash — it's a per-target debuff, so a
-        // pack target-swap would read 0 and block the whole Reawaken (overcapping Offering). Maintained
-        // separately by the Vicewinder/ShouldRefreshNoxiousGnash path. Matches RSR.
+        // Not gated on Noxious Gnash (see EchidnaReawakenPolicy); Vicewinder keeps it up.
         if (!EchidnaReawakenPolicy.BuffsReadyForReawaken(
                 context.HasHuntersInstinct, context.HuntersInstinctRemaining,
                 context.HasSwiftscaled, context.SwiftscaledRemaining)) return;
@@ -751,12 +736,7 @@ public sealed class DamageModule : IEchidnaModule
         if (level < action.MinLevel) { action = VPRActions.SteelFangs; ability = EchidnaAbilities.SteelFangs; }
         if (!context.ActionService.IsActionReady(action.ActionId)) return;
 
-        // GAME FACT (melee audit 2026-07-18, RSR-verified): patch 7.05 removed the positionals
-        // from the Flanksting/Flanksbane/Hindsting/Hindsbane finisher family — VPR's only
-        // remaining positionals are Hunter's/Swiftskin's Coil, which are order-CHOSEN, never
-        // held. The old enforce-hold here could stall the ST combo at the finisher (the MNK
-        // deadlock class). Never hold.
-
+        // Never hold the finisher for a positional: a hold can stall the combo.
         var actionRef = action;
         var abilityRef = ability;
         var positionalRef = isPositional;
@@ -821,11 +801,8 @@ public sealed class DamageModule : IEchidnaModule
                 }
             });
 
-        // Combo-desync fallback (GNB lesson): a continuation/finisher passes the module's cooldown-only
-        // IsActionReady yet gets rejected by the scheduler's status check when the game's combo/Venom state
-        // desynced — with no fallback the rotation stalls (Why Stuck: finisher rejected "ActionStatus" and
-        // nothing else). Queue the basic starter one priority lower so a rejected finisher restarts the
-        // combo. Only after a non-starter step was queued, so the positional-hold return above is preserved.
+        // When the game's combo state has desynced, the scheduler's status check rejects the continuation;
+        // queue the starter lower so the combo restarts instead of stalling.
         if (action != VPRActions.SteelFangs && action != VPRActions.ReavingFangs)
             TryPushComboStarterFallback(context, scheduler, target, useAoe: false);
     }
@@ -878,7 +855,7 @@ public sealed class DamageModule : IEchidnaModule
                 context.TrainingService?.RecordConceptApplication("vpr.combo_basics", true, "AoE combo");
             });
 
-        // Same combo-desync fallback as the ST combo (see TryPushSingleTargetDualWieldCombo).
+        // Combo-desync fallback, as in the single-target combo.
         if (action != VPRActions.SteelMaw && action != VPRActions.ReavingMaw)
             TryPushComboStarterFallback(context, scheduler, target, useAoe: true);
     }
@@ -949,11 +926,7 @@ public sealed class DamageModule : IEchidnaModule
         return EchidnaAbilities.SteelMaw;
     }
 
-    /// <summary>
-    /// Queues the basic dual-wield starter (Steel/Reaving Fangs ST, Steel/Reaving Maw AoE) at a low
-    /// priority so a rejected combo continuation/finisher can't stall the rotation. AoE starters are
-    /// point-blank, so they dispatch at the player; ST starters at the enemy.
-    /// </summary>
+    /// <summary>AoE starters are point-blank and dispatch at the player; single-target starters at the enemy.</summary>
     private void TryPushComboStarterFallback(IEchidnaContext context, RotationScheduler scheduler, IBattleChara target, bool useAoe)
     {
         var starter = useAoe ? GetAoeStarterAction(context) : GetStarterAction(context);

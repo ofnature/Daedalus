@@ -12,12 +12,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.HermesCore.Modules;
 
-/// <summary>
-/// Tests for Hermes (NIN) DamageModule.TryPushFeint. Pushes Feint via the
-/// scheduler at oGCD priority 7 once the player is Lv.22+ and Feint is off
-/// cooldown. Catches a regression where the push is wired to the wrong
-/// priority, the level gate is removed, or the IsActionReady gate is bypassed.
-/// </summary>
 [Collection("HermesMudraStaticState")] // HermesNinjutsuMudraExecutor holds per-frame statics
 public class DamageModuleFeintTests
 {
@@ -81,7 +75,6 @@ public class DamageModuleFeintTests
             .Returns(enemy.Object);
 
         var actionService = MockBuilders.CreateMockActionService();
-        // Default: IsActionReady returns false for everything (not set up here)
         actionService.Setup(x => x.IsActionReady(It.IsAny<uint>())).Returns(false);
 
         var scheduler = SchedulerFactory.CreateForTest(actionService: actionService);

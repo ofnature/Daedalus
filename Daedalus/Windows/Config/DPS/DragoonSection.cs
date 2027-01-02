@@ -6,9 +6,6 @@ using Daedalus.Localization;
 
 namespace Daedalus.Windows.Config.DPS;
 
-/// <summary>
-/// Renders the Dragoon (Zeus) settings section.
-/// </summary>
 public sealed class DragoonSection
 {
     private readonly Configuration config;

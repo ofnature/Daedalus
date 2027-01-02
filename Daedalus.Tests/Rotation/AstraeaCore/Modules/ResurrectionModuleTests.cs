@@ -12,8 +12,7 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.AstraeaCore.Modules;
 
 /// <summary>
-/// The Astrologian's "wait for Lightspeed" before a hardcast Ascend. Lightspeed is an oGCD and oGCD dispatch is
-/// combat-gated, so out of combat the wait (true even while Lightspeed sat ready) left the corpse unraised forever.
+/// oGCD dispatch is combat-gated, so out of combat Ascend must not wait for Lightspeed.
 /// </summary>
 public class ResurrectionModuleTests
 {

@@ -20,21 +20,14 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.ProteusCore;
 
-/// <summary>
-/// Spellbook wave (2026-12-06): the rest of the Blue Mage spellbook — 1000 Needles, the
-/// Whistle → Tingle → Triple Trident setup, the filler ladder, Phantom Flurry's channel, the
-/// shared-recast oGCDs, MP recovery, and the tank / healer additions. Each test slots only the
-/// spells it is about, the way a real loadout would.
-/// </summary>
-[Collection("BluStaticState")] // BluCoordinationState is static — serialize with the other Proteus tests
+// Each test slots only the spells it is about.
+[Collection("BluStaticState")] // BluCoordinationState is static, so serialize with the other Proteus tests
 public class ProteusSpellbookTests : IDisposable
 {
     public ProteusSpellbookTests() => BluCoordinationState.Reset();
     public void Dispose() => BluCoordinationState.Reset();
 
     private static readonly uint[] NeedlesKit = [BLUActions.ThousandNeedles.ActionId, BLUActions.SonicBoom.ActionId];
-
-    // ── 1000 Needles ────────────────────────────────────────────────────────
 
     [Fact]
     public void ThousandNeedles_Cast_WhenItKillsAHealthyTarget()
@@ -100,8 +93,6 @@ public class ProteusSpellbookTests : IDisposable
         Assert.DoesNotContain(off.Scheduler.InspectGcdQueue(), c => c.Behavior == ProteusAbilities.ThousandNeedles);
     }
 
-    // ── Whistle → Tingle → Triple Trident ───────────────────────────────────
-
     private static readonly uint[] TridentKit =
     [
         BLUActions.Whistle.ActionId, BLUActions.Tingle.ActionId, BLUActions.TripleTrident.ActionId,
@@ -150,8 +141,7 @@ public class ProteusSpellbookTests : IDisposable
     [Fact]
     public void PhysicalBurst_HoldsEveryOtherPhysicalSpell_WhileABuffIsArmed()
     {
-        // Tank role would normally Goblin Punch, and Sharpened Knife is a ladder spell: both
-        // are physical and would eat the Whistle meant for the Trident.
+        // Goblin Punch and Sharpened Knife are physical and would eat the Whistle meant for the Trident.
         var h = new Harness(role: BluRole.Tank, usable: TridentKit);
         Mock.Get(h.Context).Setup(x => x.HasHarmonized).Returns(true);
 
@@ -173,8 +163,6 @@ public class ProteusSpellbookTests : IDisposable
 
         Assert.DoesNotContain(h.Scheduler.InspectGcdQueue(), c => c.Behavior == ProteusAbilities.Whistle);
     }
-
-    // ── Filler ladder ───────────────────────────────────────────────────────
 
     [Fact]
     public void Filler_CarriesTheRotation_WhenItIsTheOnlyDamageSpellSlotted()
@@ -280,8 +268,6 @@ public class ProteusSpellbookTests : IDisposable
         Assert.Equal(3, BluSpellbookFillers.ConeHits(5)); // the one we face + half of the other four
     }
 
-    // ── Phantom Flurry ──────────────────────────────────────────────────────
-
     [Fact]
     public void PhantomFlurry_WhileChanneling_NothingElseIsQueued()
     {
@@ -343,8 +329,6 @@ public class ProteusSpellbookTests : IDisposable
 
         Assert.DoesNotContain(h.Scheduler.InspectOgcdQueue(), c => c.Behavior == ProteusAbilities.PhantomFlurry);
     }
-
-    // ── oGCDs ───────────────────────────────────────────────────────────────
 
     [Fact]
     public void Ogcds_SlottedOnesAreWeaved()
@@ -419,8 +403,6 @@ public class ProteusSpellbookTests : IDisposable
         Assert.DoesNotContain(ogcd, c => c.Behavior == ProteusAbilities.MountainBuster);
         Assert.DoesNotContain(ogcd, c => c.Behavior == ProteusAbilities.JKick);
     }
-
-    // ── Utility GCDs ────────────────────────────────────────────────────────
 
     [Fact]
     public void FlyingSardine_InterruptsAnInterruptibleCast_Only()
@@ -564,8 +546,6 @@ public class ProteusSpellbookTests : IDisposable
         Assert.Contains(dps.Scheduler.InspectGcdQueue(), c => c.Behavior == ProteusAbilities.MatraMagic);
     }
 
-    // ── Chelonian Gate / channel locks ──────────────────────────────────────
-
     [Fact]
     public void ChelonianGate_Up_DamageAndBuffsHold()
     {
@@ -589,8 +569,6 @@ public class ProteusSpellbookTests : IDisposable
 
         Assert.NotEmpty(h.Scheduler.InspectGcdQueue());
     }
-
-    // ── Mitigation ──────────────────────────────────────────────────────────
 
     [Fact]
     public void DragonForce_CastIntoAForecastTankbuster()
@@ -694,8 +672,6 @@ public class ProteusSpellbookTests : IDisposable
         Assert.Empty(single.Scheduler.InspectGcdQueue());
     }
 
-    // ── Healing ─────────────────────────────────────────────────────────────
-
     [Fact]
     public void AngelsSnack_HealerRole_WhenThePartyIsHurt()
     {
@@ -771,8 +747,6 @@ public class ProteusSpellbookTests : IDisposable
         Assert.DoesNotContain(withWind.Scheduler.InspectGcdQueue(), c => c.Behavior == ProteusAbilities.Rehydration);
     }
 
-    // ── Sheet data ──────────────────────────────────────────────────────────
-
     [Fact]
     public void SpellData_MatchesTheClientSheet_ForTheGimmickSpells()
     {
@@ -788,8 +762,6 @@ public class ProteusSpellbookTests : IDisposable
         Assert.Equal(2492u, BLUActions.StatusIds.Tingling);
         Assert.Equal(2502u, BLUActions.StatusIds.PhantomFlurry);
     }
-
-    // ── Harness ─────────────────────────────────────────────────────────────
 
     private sealed class Harness
     {
@@ -830,7 +802,7 @@ public class ProteusSpellbookTests : IDisposable
 
             ActionService = MockBuilders.CreateMockActionService();
             ActionService.Setup(x => x.IsActionLearned(It.IsAny<uint>())).Returns(true);
-            ActionService.Setup(x => x.GcdRemaining).Returns(1.2f); // mid-roll: weave slots open
+            ActionService.Setup(x => x.GcdRemaining).Returns(1.2f); // mid-GCD, so weave slots are open
 
             var hp = (uint)(100000L * playerHpPercent / 100);
             var player = MockBuilders.CreateMockPlayerCharacter(level: 80, currentHp: hp, maxHp: 100000);

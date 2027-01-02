@@ -2,9 +2,6 @@ using Daedalus.Services.Targeting;
 
 namespace Daedalus.Tests;
 
-/// <summary>
-/// Tests for Configuration class, focusing on ResetToDefaults behavior.
-/// </summary>
 public class ConfigurationTests
 {
     #region ResetToDefaults - State Preservation
@@ -16,7 +13,7 @@ public class ConfigurationTests
         {
             Enabled = true
         };
-        config.Healing.EnableCure = false; // Changed from default
+        config.Healing.EnableCure = false; // not the default
 
         config.ResetToDefaults();
 
@@ -281,7 +278,7 @@ public class ConfigurationTests
     {
         var config = new Configuration();
 
-        Assert.False(config.Enabled); // Disabled by default for safety
+        Assert.False(config.Enabled);
         Assert.True(config.EnableHealing);
         Assert.True(config.EnableDamage);
         Assert.True(config.EnableDoT);
@@ -304,15 +301,12 @@ public class ConfigurationTests
     {
         var config = new Configuration();
 
-        // Esuna enabled with medium priority
         Assert.True(config.RoleActions.EnableEsuna);
         Assert.Equal(2, config.RoleActions.EsunaPriorityThreshold);
 
-        // Surecast disabled by default
         Assert.False(config.RoleActions.EnableSurecast);
         Assert.Equal(0, config.RoleActions.SurecastMode);
 
-        // Rescue disabled by default (dangerous)
         Assert.False(config.RoleActions.EnableRescue);
         Assert.Equal(0, config.RoleActions.RescueMode);
     }
@@ -323,7 +317,7 @@ public class ConfigurationTests
         var config = new Configuration();
 
         Assert.True(config.Resurrection.EnableRaise);
-        Assert.False(config.Resurrection.AllowHardcastRaise); // Hardcast disabled by default
+        Assert.False(config.Resurrection.AllowHardcastRaise);
     }
 
     [Fact]

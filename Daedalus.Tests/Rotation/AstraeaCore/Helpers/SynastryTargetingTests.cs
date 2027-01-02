@@ -13,9 +13,7 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.AstraeaCore.Helpers;
 
 /// <summary>
-/// Synastry (3612) can't target self (game Action sheet: CanTargetSelf False). The lowest-HP fallback used to
-/// return the Astrologian when they were lowest; the game refused it every time and the next-lowest ally never
-/// got the link.
+/// Synastry (3612) cannot target self (Action sheet CanTargetSelf is false).
 /// </summary>
 public sealed class SynastryTargetingTests
 {
@@ -69,7 +67,7 @@ public sealed class SynastryTargetingTests
         Assert.Same(tank, helper.FindSynastryTarget(caster));
     }
 
-    /// <summary>Tank role reads ClassJob / stance status, neither mockable here, so the tank is named by id.</summary>
+    // Tank role reads ClassJob and stance status, which cannot be mocked, so the tank is named by id.
     private sealed class TankAwareHelper(IEnumerable<IBattleChara> members, uint tankId) : AstraeaPartyHelper(
         MockBuilders.CreateMockObjectTable().Object,
         new Mock<IPartyList>().Object,

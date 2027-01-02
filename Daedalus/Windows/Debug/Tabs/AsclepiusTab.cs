@@ -6,9 +6,6 @@ using Daedalus.Windows.Debug;
 
 namespace Daedalus.Windows.Debug.Tabs;
 
-/// <summary>
-/// Sage tab: Asclepius-specific debug info including Addersgall, Kardia, Eukrasia, shields, and DoTs.
-/// </summary>
 public static class AsclepiusTab
 {
     public static void Draw(AsclepiusDebugState? state, Configuration config)
@@ -280,7 +277,6 @@ public static class AsclepiusTab
             DrawStateRow(Loc.T(LocalizedStrings.Debug.SgeEukrasianDiagnosis, "Eukrasian Diagnosis:"), state.EukrasianDiagnosisState);
             DrawStateRow(Loc.T(LocalizedStrings.Debug.SgeEukrasianPrognosis, "Eukrasian Prognosis:"), state.EukrasianPrognosisState);
 
-            // Buffs that complement shields
             DrawStateRow(Loc.T(LocalizedStrings.Debug.SgePhysisII, "Physis II:"), state.PhysisIIState);
             DrawStateRow(Loc.T(LocalizedStrings.Debug.SgeHolos, "Holos:"), state.HolosState);
             DrawStateRow(Loc.T(LocalizedStrings.Debug.SgeKrasis, "Krasis:"), state.KrasisState);

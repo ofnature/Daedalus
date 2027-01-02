@@ -4,10 +4,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Data;
 
-/// <summary>
-/// The line the horn setter logs for each battle: how the horns compare with the plan. Three First Board degree
-/// fights on 2026-11-08 ran without the Wespe their plan names, and nothing recorded why.
-/// </summary>
+/// <summary>The line the horn setter logs for each battle: how the horns compare with the plan.</summary>
 public class CrucibleHornPlanNoteTests
 {
     private const int Wespe = 10, IceGolem = 47, Behemoth = 50, Damselfly = 44;

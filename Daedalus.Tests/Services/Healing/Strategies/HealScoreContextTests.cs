@@ -6,15 +6,11 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Healing.Strategies;
 
-/// <summary>
-/// Tests for HealScoreContext record used in scored heal selection.
-/// </summary>
 public class HealScoreContextTests
 {
     [Fact]
     public void HealScoreContext_RequiredProperties_AreRequired()
     {
-        // Verify the required properties exist via reflection
         var type = typeof(HealScoreContext);
 
         Assert.NotNull(type.GetProperty("Action"));
@@ -106,7 +102,7 @@ public class HealScoreContextTests
 
         var context2 = new HealScoreContext
         {
-            Action = WHMActions.CureII, // Different action
+            Action = WHMActions.CureII,
             HealAmount = 3000,
             MissingHp = 2500,
             HasFreecure = false,

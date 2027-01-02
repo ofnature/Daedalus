@@ -12,8 +12,8 @@ namespace Daedalus.Tests.Ipc;
 public class LanRosterIpcTests
 {
     [Theory]
-    [InlineData("Korha Ishere@Behemoth", "Behemoth")]
-    [InlineData("Xia Discord@Excalibur", "Excalibur")]
+    [InlineData("Kilo India@Siren", "Siren")]
+    [InlineData("Xray Delta@Excalibur", "Excalibur")]
     [InlineData("NoWorldSender", "")]
     [InlineData("Trailing@", "")]
     [InlineData("", "")]
@@ -23,18 +23,16 @@ public class LanRosterIpcTests
     [Fact]
     public void RosterEntry_SchemaMatchesCharonContract()
     {
-        // Serialize a DTO-shaped anonymous payload through the same serializer defaults the
-        // provider uses, then assert the exact key names Charon's parser binds to. Schema is
-        // extend-only: hp/entityId were ADDED for Heal Watch — never rename/remove older keys.
+        // Same serializer defaults as the provider. The schema is extend-only: never rename or remove a key.
         var json = JsonSerializer.Serialize(new[]
         {
-            new { name = "Korha Ishere", world = "Behemoth", machine = "DESKTOP-1", online = true, hp = 0.83f, entityId = 268503433u },
+            new { name = "Kilo India", world = "Siren", machine = "DESKTOP-1", online = true, hp = 0.83f, entityId = 268503433u },
         });
 
         using var doc = JsonDocument.Parse(json);
         var entry = doc.RootElement[0];
-        Assert.Equal("Korha Ishere", entry.GetProperty("name").GetString());
-        Assert.Equal("Behemoth", entry.GetProperty("world").GetString());
+        Assert.Equal("Kilo India", entry.GetProperty("name").GetString());
+        Assert.Equal("Siren", entry.GetProperty("world").GetString());
         Assert.Equal("DESKTOP-1", entry.GetProperty("machine").GetString());
         Assert.True(entry.GetProperty("online").GetBoolean());
         Assert.Equal(0.83f, entry.GetProperty("hp").GetSingle(), 3);

@@ -7,22 +7,12 @@ using Daedalus.Services.Positional;
 namespace Daedalus.Tests.Services.Positional;
 
 /// <summary>
-/// Tests for PositionalService geometry calculations.
-/// Verifies rear/flank/front detection relative to a target's facing direction.
-///
-/// FFXIV Positional Geometry (degrees from target's perspective):
-/// - Front: 315-45 (90 degree cone, wrapping through 0)
-/// - Right Flank: 45-135 (90 degree cone)
-/// - Rear: 135-225 (90 degree cone)
-/// - Left Flank: 225-315 (90 degree cone)
+/// Degrees from the target's facing: front 315 to 45, right flank 45 to 135, rear 135 to 225, left flank 225 to 315.
 /// </summary>
 public class PositionalServiceTests
 {
     private readonly PositionalService _service = new();
 
-    /// <summary>
-    /// Creates a mock IBattleChara at a given position with a given facing rotation.
-    /// </summary>
     private static Mock<IBattleChara> CreateActor(Vector3 position, float rotation = 0f)
     {
         var mock = new Mock<IBattleChara>();
@@ -31,9 +21,6 @@ public class PositionalServiceTests
         return mock;
     }
 
-    /// <summary>
-    /// Creates a mock IBattleNpc for positional immunity tests.
-    /// </summary>
     private static Mock<IBattleNpc> CreateNpc(byte subKind = 0)
     {
         var mock = new Mock<IBattleNpc>();
@@ -75,7 +62,7 @@ public class PositionalServiceTests
     [Fact]
     public void GetPositional_PlayerAtRearFlankBoundary135_ReturnsFlank()
     {
-        // At exactly 135° from facing — RSR rear starts above 135°, so this is still flank.
+        // Rear starts above 135°, so exactly 135° is still flank.
         var target = CreateActor(Vector3.Zero, rotation: 0f);
         var angle = 135f * (MathF.PI / 180f);
         var player = CreateActor(new Vector3(MathF.Sin(angle) * 5f, 0, MathF.Cos(angle) * 5f));
@@ -88,14 +75,12 @@ public class PositionalServiceTests
     [Fact]
     public void GetPositional_PlayerAtRearFlankBoundary225_IsNotRear()
     {
-        // At exactly 225 degrees (end of rear cone, start of left flank)
         var target = CreateActor(Vector3.Zero, rotation: 0f);
         var angle = 225f * (MathF.PI / 180f);
         var player = CreateActor(new Vector3(MathF.Sin(angle) * 5f, 0, MathF.Cos(angle) * 5f));
 
         var result = _service.GetPositional(player.Object, target.Object);
 
-        // 225 is the start of left flank, not rear
         Assert.Equal(PositionalType.Flank, result);
     }
 
@@ -161,7 +146,7 @@ public class PositionalServiceTests
     [Fact]
     public void GetPositional_PlayerAtFlankFrontBoundary315_ReturnsFlank()
     {
-        // 315° relative = 45° from facing — RSR classifies as flank, not front.
+        // 315° is 45° from facing, which counts as flank.
         var target = CreateActor(Vector3.Zero, rotation: 0f);
         var angle = 315f * (MathF.PI / 180f);
         var player = CreateActor(new Vector3(MathF.Sin(angle) * 5f, 0, MathF.Cos(angle) * 5f));
@@ -238,7 +223,6 @@ public class PositionalServiceTests
         // Target at origin facing east (rotation = PI/2), player to the west
         var targetRotation = MathF.PI / 2f; // Facing east
         var target = CreateActor(Vector3.Zero, rotation: targetRotation);
-        // Player to the west = directly behind a target facing east
         var player = CreateActor(new Vector3(-5, 0, 0));
 
         var result = _service.GetPositional(player.Object, target.Object);
@@ -252,7 +236,6 @@ public class PositionalServiceTests
         // Target facing south (rotation = PI), player to the south
         var targetRotation = MathF.PI;
         var target = CreateActor(Vector3.Zero, rotation: targetRotation);
-        // Player directly in front when target faces south = -Z direction
         var player = CreateActor(new Vector3(0, 0, -5));
 
         var result = _service.GetPositional(player.Object, target.Object);
@@ -267,7 +250,7 @@ public class PositionalServiceTests
     [Fact]
     public void GetPositional_BehindAndAboveTarget_ReturnsRear()
     {
-        // 3y behind, 4y higher: in 3D the angle is ~127° (Flank); on the ground it is 180°.
+        // 3y behind, 4y higher: in 3D the angle is about 127° (flank); on the ground it is 180°.
         var target = CreateActor(Vector3.Zero, rotation: 0f);
         var player = CreateActor(new Vector3(0, 4, -3));
 
@@ -300,7 +283,7 @@ public class PositionalServiceTests
     [Fact]
     public void HasPositionalImmunity_TrainingDummy_ReturnsTrue()
     {
-        // Training dummies (SubKind 2) have positional immunity
+        // SubKind 2 is a training dummy.
         var npc = CreateNpc(subKind: 2);
 
         Assert.True(_service.HasPositionalImmunity(npc.Object));
@@ -309,7 +292,6 @@ public class PositionalServiceTests
     [Fact]
     public void HasPositionalImmunity_NormalEnemy_ReturnsFalse()
     {
-        // Normal enemies (SubKind != 2) have positional requirements
         var npc = CreateNpc(subKind: 0);
 
         Assert.False(_service.HasPositionalImmunity(npc.Object));
@@ -318,7 +300,6 @@ public class PositionalServiceTests
     [Fact]
     public void HasPositionalImmunity_NonBattleNpc_ReturnsFalse()
     {
-        // Non-BattleNpc targets (using IBattleChara) always return false
         var actor = CreateActor(Vector3.Zero);
 
         Assert.False(_service.HasPositionalImmunity(actor.Object));

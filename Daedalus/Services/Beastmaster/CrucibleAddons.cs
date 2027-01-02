@@ -3,10 +3,10 @@ using FFXIVClientStructs.FFXIV.Component.GUI;
 
 namespace Daedalus.Services.Beastmaster;
 
-/// <summary>Reading and clicking the Crucible's game windows: the autopilot's and the loop's shared plumbing.</summary>
+/// <summary>Reads and clicks the Crucible's game windows.</summary>
 internal static unsafe class CrucibleAddons
 {
-    /// <summary>The window by name when it is on screen, else null.</summary>
+    /// <summary>Null unless the window is on screen.</summary>
     public static AtkUnitBase* Visible(string name)
     {
         var manager = RaptureAtkUnitManager.Instance();
@@ -14,7 +14,7 @@ internal static unsafe class CrucibleAddons
         return unit != null && unit->IsVisible ? unit : null;
     }
 
-    /// <summary>A window value as text (line breaks shown as " / "), "" when it is not a string.</summary>
+    /// <summary>Line breaks become " / "; "" when the value is not a string.</summary>
     public static string Text(AtkUnitBase* unit, int index)
     {
         if (index >= unit->AtkValuesCount)
@@ -25,7 +25,7 @@ internal static unsafe class CrucibleAddons
             : Dalamud.Memory.MemoryHelper.ReadSeStringNullTerminated((nint)value.String.Value).TextValue.Replace("\n", " / ");
     }
 
-    /// <summary>The text of one of the window's text elements, by node id; "" when there is none.</summary>
+    /// <summary>Text node by node id; "" when there is none.</summary>
     public static string NodeText(AtkUnitBase* unit, uint nodeId)
     {
         var node = unit->UldManager.SearchNodeById(nodeId);
@@ -33,11 +33,10 @@ internal static unsafe class CrucibleAddons
         return text == null ? "" : text->NodeText.ToString().Trim();
     }
 
-    /// <summary>A window value as a flag, false when it is not one.</summary>
     public static bool Bool(AtkUnitBase* unit, int index) =>
         index < unit->AtkValuesCount && unit->AtkValues[index].Type == AtkValueType.Bool && unit->AtkValues[index].Byte != 0;
 
-    /// <summary>A window value as a number, 0 when it is not one.</summary>
+    /// <summary>0 when the value is not an int or uint.</summary>
     public static long Number(AtkUnitBase* unit, int index)
     {
         if (index >= unit->AtkValuesCount)
@@ -51,10 +50,9 @@ internal static unsafe class CrucibleAddons
         };
     }
 
-    /// <summary>Send the window the same click the player's would (integer arguments).</summary>
     /// <summary>
-    /// A callback with mixed value types, exactly as the game sends them: int, uint, or null for an empty value. The
-    /// Crucible item menu answers "Use" with [i0, i0, u0, -, -] (recording, Korha 2026-10-27).
+    /// Callback with mixed value types: int, uint, or null for an empty value. The Crucible item
+    /// menu answers "Use" with [i0, i0, u0, -, -].
     /// </summary>
     public static void FireMixed(AtkUnitBase* unit, params object?[] parts)
     {
@@ -81,6 +79,7 @@ internal static unsafe class CrucibleAddons
         unit->FireCallback((uint)parts.Length, values, true);
     }
 
+    /// <summary>Sends the window the same click the player's would, with integer arguments.</summary>
     public static void Fire(AtkUnitBase* unit, params int[] ints)
     {
         var values = stackalloc AtkValue[ints.Length];

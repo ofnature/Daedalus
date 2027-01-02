@@ -13,9 +13,6 @@ using Daedalus.Timeline.Models;
 
 namespace Daedalus.Rotation.ApolloCore.Modules;
 
-/// <summary>
-/// Handles buff and utility oGCDs for the WHM rotation (scheduler-driven).
-/// </summary>
 public sealed class BuffModule : IApolloModule
 {
     private const int RaiseMpCost = 2400;
@@ -51,8 +48,7 @@ public sealed class BuffModule : IApolloModule
     {
         if (!context.InCombat) return;
 
-        // Push priorities mirror the legacy first-true-wins ordering inside this module.
-        // Healing/Defensive use lower numbers so they always win in the unified queue.
+        // Healing and Defensive push lower priorities, so they win the shared queue.
         TryPushThinAir(context, scheduler);
         TryPushPresenceOfMind(context, scheduler);
         TryPushAsylum(context, scheduler);

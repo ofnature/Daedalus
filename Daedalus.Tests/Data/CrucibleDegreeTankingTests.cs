@@ -4,14 +4,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Data;
 
-/// <summary>
-/// Who takes what on a degree (user, 2026-11-15, after TPLemont's and fuurie's Third Degree clears): a beast no later
-/// battle of the board needs does the tanking and takes the tankbusters; while the beast out is one a later battle
-/// needs, the beastmaster holds the enemy and the beast is kept out of it, a critical beastmaster included.
-/// <para>Korha, First Board Third Degree, 2026-11-15. Every beast tanking: battle 1 left the Wespe at 28%, Mandragora
-/// at 25% and Opo-opo at 3%, and the plan's Wespe never came out again. The beastmaster tanking for every beast: 28%
-/// HP a minute into each fight, and once critical all three beasts were fed to the Arch Demon.</para>
-/// </summary>
+/// <summary>On a degree a beast no later battle needs does the tanking; one a later battle needs is kept out of it.</summary>
 public class CrucibleDegreeTankingTests
 {
     private const int Wespe = 10, IceGolem = 47, Behemoth = 50, Mandragora = 12, OpoOpo = 5, Colibri = 32, Damselfly = 44,
@@ -29,8 +22,6 @@ public class CrucibleDegreeTankingTests
     public void OffADegreeTheFamiliarTanksAsBefore()
         => Assert.False(ArtemisCooldownRules.BeastmasterTanksOnDegree(0, beastNeededLater: true));
 
-    // --- "we take tank busters unless the pet is not needed later" ---
-
     [Fact]
     public void ABeastALaterBattleNeedsDoesNotTakeTheBuster()
         => Assert.False(ArtemisCooldownRules.FamiliarTakesTheBusterOnDegree(true, true, 1f, neededLater: true, anotherHornReady: true));
@@ -47,9 +38,7 @@ public class CrucibleDegreeTankingTests
     public void AndNotWithNoneOut()
         => Assert.False(ArtemisCooldownRules.FamiliarTakesTheBusterOnDegree(true, false, 0f, neededLater: false, anotherHornReady: true));
 
-    // --- which beasts a later battle still needs ---
-
-    /// <summary>Banemite (battle 4): the Geshunpest is on neither the Ogre's nor Pas de Seul's team.</summary>
+    // The Banemite is battle 4; the Geshunpest is on neither the Ogre's nor Pas de Seul's team.
     [Fact]
     public void AtTheBanemiteTheGeshunpestIsNotNeededLater()
     {
@@ -60,7 +49,6 @@ public class CrucibleDegreeTankingTests
         Assert.Contains(Colibri, later);
     }
 
-    /// <summary>The Bone pair: the Wespe is kept, the Mandragora and the Opo-opo tank.</summary>
     [Fact]
     public void AtTheFirstBattleTheWespeIsNeededAndItsTeammatesAreNot()
     {
@@ -71,10 +59,7 @@ public class CrucibleDegreeTankingTests
         Assert.Equal(Wespe, CrucibleDegreeTeams.For(3, 1)![0]); // first out: it stings the Bishop at once and leaves whole
     }
 
-    /// <summary>
-    /// Korha, 2026-11-15 16:24: at the Ogre the Damselfly was kept "for later" — for the Piscodemon, the side of the
-    /// fork she had not taken two battles before — so it neither tanked nor covered her, and she died 28 s in.
-    /// </summary>
+    // The Piscodemon is on the fork not taken, so its beasts are not needed later.
     [Fact]
     public void AtTheOgreOnlyPasDeSeulsBeastsAreNeededLater()
     {
@@ -84,7 +69,6 @@ public class CrucibleDegreeTankingTests
         Assert.Equal([Wespe, Behemoth, Colibri], later);
     }
 
-    /// <summary>A battle already behind is not "later": the Arch Demon's Ice Golem and Coeurl can be spent from the Banemite on.</summary>
     [Fact]
     public void ABattleBehindIsNotLater()
     {
@@ -93,7 +77,7 @@ public class CrucibleDegreeTankingTests
         Assert.DoesNotContain(Coeurl, later);
     }
 
-    /// <summary>At the Arch Demon the Geshunpest is ahead (the Banemite), so it is not on this team to be spent.</summary>
+    // At the Arch Demon the Geshunpest's battle (the Banemite) is still ahead.
     [Fact]
     public void AtTheArchDemonTheGeshunpestIsStillToCome()
     {
@@ -102,7 +86,6 @@ public class CrucibleDegreeTankingTests
         Assert.DoesNotContain(IceGolem, CrucibleDegreeTeams.NeededLater(3, 1, 2));
     }
 
-    /// <summary>The fork: at the Arch Demon the Piscodemon's team is not ahead, and the other way round.</summary>
     [Fact]
     public void TheOtherSideOfTheForkIsNotLater()
     {
@@ -121,13 +104,11 @@ public class CrucibleDegreeTankingTests
         Assert.Empty(CrucibleDegreeTeams.NeededLater(3, 2, 7));
     }
 
-    // --- the hits the familiar takes ---
-
-    /// <summary>The Arch Demon's Dismember: a 4.2 s cast that left Damage Down on every one of 62 recorded hits.</summary>
+    // The Arch Demon's Dismember is a 4.2 s cast that always leaves Damage Down.
     [Fact]
     public void DismemberIsTheFamiliars() => Assert.Contains(46879u, ArtemisCooldownRules.FamiliarTakesCastIds);
 
-    /// <summary>Deadly Thrust is a tankbuster (60-81% of a familiar's HP on Third Degree): not on the list.</summary>
+    // Deadly Thrust is a tankbuster: 60-81% of a familiar's HP on Third Degree.
     [Fact]
     public void DeadlyThrustIsNot() => Assert.DoesNotContain(46906u, ArtemisCooldownRules.FamiliarTakesCastIds);
 
@@ -142,8 +123,6 @@ public class CrucibleDegreeTankingTests
         Assert.False(ArtemisCooldownRules.ShouldSnarlForDebuffCast(true, true, true, 0.8f, 0.35f, casterOnFamiliar: true));
     }
 
-    // --- two or more enemies ---
-
     [Fact]
     public void WithTwoOnTheBeastmasterTheFamiliarTakesOne()
         => Assert.True(ArtemisCooldownRules.ShouldSnarlToHoldOne(true, true, true, 0.9f, 0.35f, familiarHoldsOne: false, anotherOnBeastmaster: true));
@@ -155,8 +134,6 @@ public class CrucibleDegreeTankingTests
     [Fact]
     public void WithOneEnemyTheBeastmasterHoldsIt()
         => Assert.False(ArtemisCooldownRules.ShouldSnarlToHoldOne(true, true, true, 0.9f, 0.35f, familiarHoldsOne: false, anotherOnBeastmaster: false));
-
-    // --- Cover after its job is done ---
 
     [Fact]
     public void ACoverWithNothingLeftToTakeIsEnded()
@@ -171,11 +148,8 @@ public class CrucibleDegreeTankingTests
         Assert.False(ArtemisCooldownRules.CoverNoLongerWanted(0f, float.MaxValue, false, 0.8f));
     }
 
-    // --- Poison, with an Antipoison serum in the bag ---
-
     private const int Offset = CrucibleAutoPilotRules.CrucibleItemIconOffset;
 
-    /// <summary>Korha, 2026-11-15: Deadly Thrust took her from 50% to 22%, the Poison did the rest, the serum stayed in the bag.</summary>
     [Fact]
     public void PoisonedAndHurtTheSerumIsDrunkInAnyBattle()
         => Assert.True(CrucibleAutoPilotRules.ShouldCurePoison(legendary: false, useItems: true, poisoned: true, selfHpPct: 0.22f));
@@ -200,12 +174,6 @@ public class CrucibleDegreeTankingTests
     [Fact]
     public void ThePoisonIsTheOneDeadlyThrustLeaves() => Assert.Equal(5140u, CrucibleAutoPilotRules.CruciblePoisonStatusId);
 
-    // --- Pas de Seul: the beastmaster takes every hit until the succubi are dead ---
-
-    /// <summary>
-    /// Korha, 2026-11-15 17:29: the Behemoth tanked Pas de Seul, took the first Cold Caress, was retreated at 28% and
-    /// its Meteor went on her alone 8 s before the succubi came. Now it is kept from the pull until they are dead.
-    /// </summary>
     [Fact]
     public void AtPasDeSeulTheBeastIsKeptUntilTheSuccubiHaveComeAndDied()
     {
@@ -221,7 +189,7 @@ public class CrucibleDegreeTankingTests
         Assert.False(ArtemisCooldownRules.KeepsBeastForSuccubi(0, true, false, 0));
     }
 
-    /// <summary>The Meteor waits for the succubi to come, then for them to close in, nine seconds at most.</summary>
+    // The Meteor waits for the succubi to come, then for them to close in, nine seconds at most.
     [Fact]
     public void TheMeteorWaitsForTheSuccubi()
     {
@@ -239,15 +207,12 @@ public class CrucibleDegreeTankingTests
         Assert.False(ArtemisCooldownRules.HoldMeteorForSuccubi(3, Behemoth, pasDeSeulFight: false, false, 0, false, 0, false));
     }
 
-    // --- a tankbuster being cast at the beastmaster: Tome of the Impervious (Blink) or Crucible Tannin ---
+    // A tankbuster cast at the beastmaster is met with Tome of the Impervious (Blink) or Crucible Tannin.
 
     private const uint DeadlyThrust = 46906, ColdCaress = 46935, BloodSword = 46934;
     private const int Tome = CrucibleAutoPilotRules.TomeOfTheImperviousRow, Tannin = CrucibleAutoPilotRules.CrucibleTanninRow;
 
-    /// <summary>
-    /// Korha, 2026-11-15: two Banemite fights with the same damage dealt. With a Blink up (Mirage Vest) the second
-    /// Deadly Thrust did 0 and left no Poison — won at 55% HP. Without, 473 and the Poison killed her 15 s later.
-    /// </summary>
+    // Under Blink, Deadly Thrust does 0 and leaves no Poison.
     [Fact]
     public void DeadlyThrustIsAnsweredWithTheTome()
         => Assert.Equal(1, CrucibleAutoPilotRules.PickBusterGuard([(uint)(Tannin + Offset), (uint)(Tome + Offset)], DeadlyThrust));
@@ -256,7 +221,7 @@ public class CrucibleDegreeTankingTests
     public void WithNoTomeTheTanninGoes()
         => Assert.Equal(0, CrucibleAutoPilotRules.PickBusterGuard([(uint)(Tannin + Offset), 243137], DeadlyThrust));
 
-    /// <summary>Cold Caress and Blood Sword are magic: Blink does nothing, the Tome stays in the bag.</summary>
+    // Cold Caress and Blood Sword are magic: Blink does nothing against them.
     [Theory]
     [InlineData(ColdCaress)]
     [InlineData(BloodSword)]
@@ -282,10 +247,7 @@ public class CrucibleDegreeTankingTests
         Assert.False(CrucibleAutoPilotRules.ShouldGuardBuster(true, true, DeadlyThrust));
     }
 
-    /// <summary>
-    /// Korha, 2026-11-15 18:22: the first Deadly Thrust was cast at her with the Ice Golem's Cover up. The Golem took
-    /// it (450) and her Tannin went for nothing, gone 15 s before the second Thrust, which was hers.
-    /// </summary>
+    // A familiar's Cover takes a buster cast at the beastmaster.
     [Fact]
     public void ATankbusterTheBeastTakesIsNotHersToAnswer()
     {
@@ -309,7 +271,7 @@ public class CrucibleDegreeTankingTests
         Assert.Equal(new[] { DeadlyThrust }, CrucibleAutoPilotRules.PhysicalBusterCastIds.ToArray());
     }
 
-    /// <summary>The First Board's only shop is before Pas de Seul: the Tannin is kept for her, the Tome is sold as before.</summary>
+    // The First Board's only shop is before Pas de Seul.
     [Fact]
     public void AtTheShopTheTanninIsKeptAndTheTomeSold()
     {
@@ -318,7 +280,6 @@ public class CrucibleDegreeTankingTests
         Assert.False(CrucibleAutoPilotRules.UsesItem(Tome, board: 1));
     }
 
-    /// <summary>The cast hint goes stale after a second: the rotation stopped writing it.</summary>
     [Fact]
     public void TheCastHintIsOnlyTrustedWhileFresh()
     {
@@ -338,14 +299,10 @@ public class CrucibleDegreeTankingTests
         }
     }
 
-    // --- the Crucible Antidote: cures the poison and heals a quarter ---
+    // The Crucible Antidote cures the poison and heals a quarter.
 
     private const int Antidote = CrucibleAutoPilotRules.CrucibleAntidoteRow;
 
-    /// <summary>
-    /// Korha, 2026-11-15 17:29: the last shop sold an Antidote for 70 tokens and was left with 328 unspent. Pas de
-    /// Seul's second Cold Caress took her to 54 HP and the poison killed her three seconds later, the boss at 30%.
-    /// </summary>
     [Fact]
     public void TheLastShopsAntidoteIsBoughtOnTheFirstBoard()
     {
@@ -364,7 +321,6 @@ public class CrucibleDegreeTankingTests
         Assert.Empty(CrucibleAutoPilotRules.ShopBuysForAntidote(offers, 398, 1, board: 4)); // Toxicosis: an Antidote does not cure it
     }
 
-    /// <summary>It is kept, not sold, on the First Board; elsewhere it is sold as before.</summary>
     [Fact]
     public void TheAntidoteIsKeptOnTheFirstBoardOnly()
     {
@@ -372,17 +328,10 @@ public class CrucibleDegreeTankingTests
         Assert.False(CrucibleAutoPilotRules.UsesItem(Antidote, board: 2));
     }
 
-    /// <summary>Poisoned, the Antidote goes before a serum: it cures and heals 25%.</summary>
     [Fact]
     public void PoisonedTheAntidoteGoesBeforeASerum()
         => Assert.Equal(1, CrucibleAutoPilotRules.PickAntipoison([(uint)(87 + Offset), (uint)(Antidote + Offset)]));
 
-    // --- a tankbuster with a kept beast out: a beast that can be spent comes out for it ---
-
-    /// <summary>
-    /// Korha, 2026-11-15: at 52% she took the Banemite's second Deadly Thrust for the Behemoth's sake (453, then
-    /// Poison) and died with the Banemite at 8%; the Ice Golem, needed in no later battle, sat on its horn.
-    /// </summary>
     [Fact]
     public void HurtAndWithAKeptBeastOutASpareIsWantedForTheBuster()
         => Assert.True(ArtemisCooldownRules.WantsSpareForBuster(3, busterSoon: true, beastOutIsKept: true, selfHpPct: 0.52f));
@@ -399,9 +348,8 @@ public class CrucibleDegreeTankingTests
         Assert.False(ArtemisCooldownRules.WantsSpareForBuster(3, true, beastOutIsKept: false, 0.5f));
     }
 
-    // --- the Geshunpest's Scouring Ash at the Banemite (2026-11-15) ---
-    // Korha's eight runs: a Deadly Thrust is 430-473, and the Poison after it ticks 81-96 every 3 s for 18 s (~515):
-    // together two thirds of 1,470 HP. fuminpapa's and marurun's Third Degree clears cleanse it with an Ashkin's card.
+    // At the Banemite a Deadly Thrust hits 430-473 and its Poison ticks 81-96 every 3 s for 18 s: together two thirds
+    // of 1,470 HP. The Geshunpest's Scouring Ash (an Ashkin's card) cleanses it.
 
     private const BeastClassification Ash = BeastClassification.Ashkin, Beast = BeastClassification.Beastkin;
 
@@ -436,7 +384,7 @@ public class CrucibleDegreeTankingTests
         Assert.False(ArtemisCooldownRules.BorrowsInPlaceOfRelease(true, Geshunpest, null, null, BSTActions.BeastMode.ActionId));
     }
 
-    /// <summary>The Behemoth is out at the second Thrust, a tankbuster is coming, she is under the skin line: Ash stays.</summary>
+    // The Behemoth is out at the second Thrust, a tankbuster is coming, the beastmaster is under the skin line.
     [Fact]
     public void NoSkinReplacesAHeldScouringAsh()
     {
@@ -458,7 +406,6 @@ public class CrucibleDegreeTankingTests
         Assert.Equal(BeastModeUse.Self, ArtemisCooldownRules.DecideBeastMode(true, BSTActions.ScouringAshId, 0.5f, 1f, true));
     }
 
-    /// <summary>Beastskin went out at 3-32 s in every recorded fight, mostly while a beast's Cover took the hits.</summary>
     [Fact]
     public void BeastskinWaitsOutACoverOnABoard()
     {
@@ -479,7 +426,7 @@ public class CrucibleDegreeTankingTests
     private static int Spare(int outSlot, bool[] usable, bool[] spare, bool canAct = true, double sinceTry = 60)
         => ArtemisFamiliarKeeper.PickSpareHorn(true, canAct, sinceTry, outSlot, usable, spare);
 
-    /// <summary>Banemite: Wespe, Ice Golem, Behemoth on the horns, the Behemoth out; the Ice Golem's horn is back.</summary>
+    // Wespe, Ice Golem, Behemoth on the horns, the Behemoth out; the Ice Golem's horn is ready.
     [Fact]
     public void TheReadyHornOfABeastThatCanBeSpentIsBlown()
         => Assert.Equal(1, Spare(outSlot: 2, usable: [true, true, false], spare: [false, true, false]));

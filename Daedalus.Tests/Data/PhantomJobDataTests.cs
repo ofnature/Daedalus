@@ -6,9 +6,7 @@ using Xunit;
 namespace Daedalus.Tests.Data;
 
 /// <summary>
-/// Tests for Occult Crescent phantom-job detection data (Phase 1,
-/// docs/occult-phantom-plan.md). The active phantom job and its level are carried
-/// by a player status whose stack count is the level; 255 stacks = no level (RSR rule).
+/// The active phantom job is a player status whose stack count is its level; 255 stacks means no level (RSR).
 /// </summary>
 public class PhantomJobDataTests
 {
@@ -24,7 +22,7 @@ public class PhantomJobDataTests
     [Fact]
     public void ResolveActiveJob_UnrelatedStatusesOnly_ReturnsNone()
     {
-        // Regen, Soteria-style stacked status, Medicated — none are phantom levels.
+        // Regen, a stacked status and Medicated: none are phantom levels.
         var statuses = new (uint, byte)[] { (158, 0), (1218, 3), (49, 1) };
 
         var (job, _) = PhantomJobData.ResolveActiveJob(statuses);
@@ -46,7 +44,6 @@ public class PhantomJobDataTests
     [Fact]
     public void ResolveActiveJob_255Stacks_TreatedAsNoLevel()
     {
-        // RSR rule: byte.MaxValue stacks means the status is present without a level.
         var statuses = new (uint, byte)[] { (4358, byte.MaxValue) };
 
         var (job, level) = PhantomJobData.ResolveActiveJob(statuses);
@@ -82,7 +79,7 @@ public class PhantomJobDataTests
         var jobs = PhantomJobData.LevelStatuses.Select(e => e.Key).ToList();
         var statusIds = PhantomJobData.LevelStatuses.Select(e => e.Value).ToList();
 
-        // 16 South Horn + 8 North Horn (status block 5328–5335, added 2026-07-30).
+        // 16 South Horn + 8 North Horn (status block 5328-5335).
         Assert.Equal(24, jobs.Count);
         Assert.Equal(jobs.Count, jobs.Distinct().Count());
         Assert.Equal(statusIds.Count, statusIds.Distinct().Count());
@@ -93,8 +90,7 @@ public class PhantomJobDataTests
     [Fact]
     public void NorthHornJobs_MapToTheNewStatusBlock()
     {
-        // XIVAPI Status sheet 2026-07-30; Necromancer field-confirmed via the status-gain
-        // flytext ("+ Phantom Necromancer") and the Duty tab's "none detected" gap.
+        // From the XIVAPI Status sheet.
         Assert.Equal(5328u, PhantomJobData.GetLevelStatusId(PhantomJob.PhantomNinja));
         Assert.Equal(5329u, PhantomJobData.GetLevelStatusId(PhantomJob.PhantomWhiteMage));
         Assert.Equal(5330u, PhantomJobData.GetLevelStatusId(PhantomJob.PhantomBlackMage));
@@ -117,9 +113,8 @@ public class PhantomJobDataTests
     [Fact]
     public void ConsumableItemIds_MatchFieldVerifiedIds()
     {
-        // Field-verified 2026-07-25 (Lumina names in Debug tab): 47740 Occult Coffer (Zeninage),
-        // 47741 Occult Potion, 47743 Occult Elixir. There is NO ether item — the Occult Ether
-        // ACTION consumes an Occult Potion, so exactly three consumables exist.
+        // 47740 Occult Coffer (Zeninage), 47741 Occult Potion, 47743 Occult Elixir. There is no ether item: the
+        // Occult Ether action consumes an Occult Potion.
         Assert.Equal(3, PhantomJobData.ConsumableItemIds.Count);
         Assert.Contains(47740u, PhantomJobData.ConsumableItemIds);
         Assert.Contains(47741u, PhantomJobData.ConsumableItemIds);
@@ -132,7 +127,7 @@ public class PhantomJobDataTests
         Assert.Contains((ushort)1252, (IEnumerable<ushort>)PhantomJobData.OccultTerritoryIds);
     }
 
-    // North Horn (added 2026-07-28, XIVAPI TerritoryType 1346; currencies are Obols not Pieces).
+    // North Horn is TerritoryType 1346; its currencies are Obols, not Pieces.
 
     [Fact]
     public void OccultTerritoryIds_ContainNorthHorn()

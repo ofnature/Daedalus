@@ -3,13 +3,10 @@ using System.Numerics;
 
 namespace Daedalus.Services.Farm;
 
-/// <summary>One mob kind the farm should kill, identified by BNpcName row id (language-independent).</summary>
+/// <summary>NameId is a BNpcName row id.</summary>
 public readonly record struct FarmMob(uint NameId, string Name);
 
-/// <summary>
-/// The working farm profile. Runtime-only by design — lost on plugin reload/logout (the user wants
-/// the list temp for now; <see cref="Config.SavedFarmProfile"/> exists for the future save/load UI).
-/// </summary>
+/// <summary>Runtime only, lost on reload or logout.</summary>
 public sealed class FarmProfile
 {
     private readonly List<FarmMob> _mobs = new();

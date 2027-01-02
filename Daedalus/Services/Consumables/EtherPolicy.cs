@@ -4,9 +4,7 @@ using Daedalus.Data;
 
 namespace Daedalus.Services.Consumables;
 
-/// <summary>Everything the ether decision needs, gathered live. Pure data so the policy is testable.</summary>
-/// <param name="Stock">Inventory count per variant, keyed by <see cref="EtherVariant.InventoryId"/>.</param>
-/// <param name="SecondsSinceOwnUse">Since the last successful ether — items share a short recast.</param>
+/// <param name="Stock">Keyed by <see cref="EtherVariant.InventoryId"/>.</param>
 /// <param name="SecondsSinceRefusal">Since the game last refused one (blocked duty, unseen recast).</param>
 public readonly record struct EtherSituation(
     bool Enabled,
@@ -20,37 +18,20 @@ public readonly record struct EtherSituation(
     double SecondsSinceRefusal,
     bool IsCasting);
 
-/// <summary>What the policy decided this tick.</summary>
-/// <param name="Fire">Whether to use <paramref name="Choice"/> now.</param>
-/// <param name="Choice">The variant to use — meaningless unless <paramref name="Fire"/>.</param>
+/// <param name="Choice">Meaningless unless <paramref name="Fire"/>.</param>
 public readonly record struct EtherDecision(bool Fire, EtherVariant Choice, string Reason);
 
-/// <summary>
-/// Cascading ether use: strongest restore first, falling down the ladder as stock runs out,
-/// with a running-low warning before the bag is actually empty.
-/// <para>
-/// Motivated by the field problem this was built for — a healer in the Occult Crescent raising
-/// repeatedly bottoms out near 200 MP, because a raise costs roughly 2,400 MP and Lucid Dreaming
-/// only returns 3,850 per minute. Note the Occult phantom kit cannot cover this: Occult Ether is
-/// a CHEMIST action, so a Phantom White Mage (the job carrying the instant Occult Raise) has no
-/// phantom MP tool at all. Real ethers are the cross-job answer.
-/// </para>
-/// </summary>
+/// <summary>Uses the strongest ether held, and warns when stock runs low before it is empty.</summary>
 public static class EtherPolicy
 {
-    /// <summary>Items share a recast the plugin cannot read directly — pace attempts instead.</summary>
+    /// <summary>Items share a recast the plugin cannot read, so attempts are paced.</summary>
     public const float RecastSeconds = 5f;
 
-    /// <summary>After the game refuses a use (item-blocked duty), wait before trying again.</summary>
     public const float RefusalBackoffSeconds = 30f;
 
-    /// <summary>Total ethers at or below this count raises the running-low warning.</summary>
     public const int RunningLowCount = 5;
 
-    /// <summary>
-    /// Picks the strongest ether actually held. Returns false when the bag is empty of every
-    /// grade. Selection is by real restore value, not grade name — see <see cref="EtherItems.BestFirst"/>.
-    /// </summary>
+    /// <summary>By restore value, in <see cref="EtherItems.BestFirst"/> order.</summary>
     public static bool TrySelect(IReadOnlyDictionary<uint, uint> stock, out EtherVariant choice)
     {
         foreach (var variant in EtherItems.BestFirst)
@@ -66,7 +47,6 @@ public static class EtherPolicy
         return false;
     }
 
-    /// <summary>Total ethers held across every grade and quality.</summary>
     public static int TotalHeld(IReadOnlyDictionary<uint, uint> stock)
     {
         var total = 0;
@@ -79,17 +59,14 @@ public static class EtherPolicy
         return total;
     }
 
-    /// <summary>
-    /// Whether the stock has thinned enough to tell the player. Deliberately fires while some
-    /// ethers remain — a warning at zero is a status report, not a warning.
-    /// </summary>
+    /// <summary>False at zero: the warning is for while some remain.</summary>
     public static bool IsRunningLow(IReadOnlyDictionary<uint, uint> stock)
     {
         var total = TotalHeld(stock);
         return total > 0 && total <= RunningLowCount;
     }
 
-    /// <summary>Ordered so the reason names the FIRST thing that would have to change.</summary>
+    /// <summary>Ordered so the reason names the first thing that would have to change.</summary>
     public static EtherDecision Decide(in EtherSituation s)
     {
         if (!s.Enabled)

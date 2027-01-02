@@ -6,12 +6,8 @@ using Daedalus.Rotation.ArtemisCore.Helpers;
 namespace Daedalus.Services.Beastmaster;
 
 /// <summary>
-/// Copies the Beastmaster job gauge out of the game.
-/// <para>
-/// <c>JobGaugeManager.Beastmaster</c> exists from ClientStructs <c>78975d83</c> (Dalamud 15.0.3.7). The
-/// gauge area is a union shared by every job, so this must only be called while the player IS a
-/// Beastmaster — on any other job the same bytes are that job's gauge.
-/// </para>
+/// Copies the Beastmaster job gauge. The gauge area is a union shared by every job, so call this
+/// only while the player is a Beastmaster.
 /// </summary>
 public sealed class BeastmasterGaugeReader
 {
@@ -20,10 +16,7 @@ public sealed class BeastmasterGaugeReader
 
     public BeastmasterGaugeReader(IPluginLog? log = null) => _log = log;
 
-    /// <summary>
-    /// The gauge this frame, or null when it cannot be read — in which case Artemis falls back to what it
-    /// did before the gauge existed, rather than acting on zeroes.
-    /// </summary>
+    /// <summary>Null when unreadable, so the rotation falls back to inference instead of acting on zeroes.</summary>
     public unsafe ArtemisGauge? TryRead()
     {
         if (_faulted)
@@ -51,7 +44,7 @@ public sealed class BeastmasterGaugeReader
         }
         catch (Exception ex)
         {
-            // One warning, then stop: a struct read that throws will throw every frame.
+            // A struct read that throws will throw every frame, so warn once and stop.
             _faulted = true;
             _log?.Warning(ex, "[Beastmaster] gauge read failed — falling back to inference this session");
             return null;
@@ -59,9 +52,8 @@ public sealed class BeastmasterGaugeReader
     }
 
     /// <summary>
-    /// The game's <c>BeastmasterAffinity</c> and our <see cref="InstinctAffinity"/> use the same numbers
-    /// (None 0, Volant 1, Rampant 2, Durant 3, Eldritch 4, Sunstrider 5, Moonstalker 6). Anything outside
-    /// that range is a value neither of us knows, and reads as None rather than as a made-up affinity.
+    /// <c>BeastmasterAffinity</c> and <see cref="InstinctAffinity"/> share numbers (None 0, Volant 1,
+    /// Rampant 2, Durant 3, Eldritch 4, Sunstrider 5, Moonstalker 6); anything else reads as None.
     /// </summary>
     public static InstinctAffinity ToAffinity(byte raw)
         => raw <= (byte)InstinctAffinity.Moonstalker ? (InstinctAffinity)raw : InstinctAffinity.None;

@@ -33,8 +33,7 @@ public sealed class ModifierKeyService : IModifierKeyService
         var burst = IsKeyHeld(configuration.Input.BurstOverrideKey);
         var conservative = IsKeyHeld(configuration.Input.ConservativeOverrideKey);
 
-        // Both keys held cancels each other out so the rotation falls back to
-        // its normal behavior. Avoids an ambiguous "which intent wins" state.
+        // Both keys held cancel each other out.
         if (burst && conservative)
         {
             burstOverride = false;

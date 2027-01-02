@@ -15,18 +15,13 @@ using Daedalus.Timeline;
 namespace Daedalus.Rotation.Phantom;
 
 /// <summary>
-/// Variant dungeon duty-action executor (docs/variant-actions-plan.md Phase 2) —
-/// sibling of <see cref="PhantomActionLayer"/> on the same BaseRotation pre/post hooks.
-/// Every push is gated on the instance-granted Set status, the duty-bar slot (per-tier
-/// action IDs resolve through the slot), cooldown and range. Inert outside the five
-/// variant territories.
+/// Variant dungeon duty actions, on the same BaseRotation pre/post hooks as <see cref="PhantomActionLayer"/>.
+/// Each push needs the instance-granted Set status and the action on the duty bar. Inert outside the variant
+/// territories.
 /// </summary>
 public sealed class VariantActionLayer
 {
-    // Lower wins (the scheduler sorts ascending). Raise outranks Cure: a body on the floor is worth
-    // more than topping somebody up, and Cure became party-wide on 2026-09-20 -- before that it only
-    // fired on our own HP, so the old ordering rarely collided. With Cure ahead of Raise, any ally
-    // under the threshold would starve the raise on every GCD.
+    // Lower wins. Raise goes ahead of Cure, or any ally under the Cure threshold would starve the raise.
     private const int PrioRaise = 5;
     private const int PrioCure = 10;
     private const int PrioRampart = 30;
@@ -34,7 +29,7 @@ public sealed class VariantActionLayer
     private const int PrioUltimatum = 50;
 
     private const ushort RaisePendingStatusId = 148;
-    private const float RaiseRangeSquared = 900f; // 30y cast range
+    private const float RaiseRangeSquared = 900f; // 30y
     private const int RaiseCastMs = 8000;
     private const float RangeBufferYalms = 0.5f;
 
@@ -74,7 +69,7 @@ public sealed class VariantActionLayer
         _scheduler = new RotationScheduler(actionService, jobGauges, configuration, timelineService, errorMetrics);
     }
 
-    /// <summary>Pre-modules: collect all bands; phantom GCDs (Cure, Raise) pre-empt the window.</summary>
+    /// <summary>Runs before the job's modules; Cure and Raise take the GCD ahead of the job.</summary>
     public void ExecutePreModules(IRotationContext ctx, bool isMoving, bool inCombat)
     {
         try
@@ -88,7 +83,7 @@ public sealed class VariantActionLayer
         }
     }
 
-    /// <summary>Post-modules: queued oGCDs into leftover weave slots (live capacity).</summary>
+    /// <summary>Runs after the job's modules; queued oGCDs go into leftover weave slots.</summary>
     public void ExecutePostModules(IRotationContext ctx, bool isMoving, bool inCombat)
     {
         try
@@ -137,28 +132,17 @@ public sealed class VariantActionLayer
         PushDamage(ctx, cfg, inCombat);
         PushUltimatum(ctx, cfg, inCombat);
 
-        // GCD pre-empt: Cure/Raise claim the window ahead of the job's filler -- but NOT ahead of the
-        // job's own raise. This layer runs before the job's modules, so taking the GCD with a body on
-        // the floor stops a healer ever casting Egeiro/Ascend/Resurrection, and no rezzing happens at
-        // all inside a variant dungeon (reported 2026-09-20). The phantom layer hit exactly this and
-        // carries the same guard; this one was never given it.
+        // Never ahead of the job's own raise, or a healer here would never cast it.
         if (_actionService.CanExecuteGcd && (_raiseQueuedThisFrame || !RaisePendingForJob(ctx)))
             _scheduler.DispatchGcd(ctx);
 
-        // oGCD pre-empt (field report: Spirit Dart starved behind the job's opener weaves
-        // until the pack was nearly dead): variant weaves take the FIRST weave slot. They
-        // are low-frequency (dart ~1/27s, Eagle Eye 1/60s, Rampart per buff cycle) and a
-        // 2,040-potency DoT outranks any single job weave. Real recasts block the
-        // post-pass from double-firing the same candidate.
+        // Variant weaves take the first weave slot, or Spirit Dart starves behind the job's opener.
+        // They are rare, and real recasts stop the post pass firing the same one twice.
         if (_actionService.CanExecuteOgcd)
             _scheduler.DispatchOgcd(ctx);
     }
 
-    /// <summary>
-    /// Variant Cure is a targetable 30y heal, not a self-heal. It used to read our own HP and cast on
-    /// ourselves, so a Cure slotted on a DPS could never be spent on the tank dying beside it. Picks
-    /// the lowest member under the threshold; self included, and self only when configured that way.
-    /// </summary>
+    /// <summary>Variant Cure is a targeted 30y heal; it goes on the lowest member under the threshold.</summary>
     private void PushCure(IRotationContext ctx, Config.VariantConfig cfg)
     {
         var target = PickCureTarget(ctx, cfg);
@@ -168,7 +152,6 @@ public sealed class VariantActionLayer
         TryPush(ctx, VariantAction.Cure, PrioCure, target.GameObjectId, target);
     }
 
-    /// <summary>The lowest party member below the cure threshold, or null when nobody needs it.</summary>
     private static IBattleChara? PickCureTarget(IRotationContext ctx, Config.VariantConfig cfg)
     {
         IBattleChara? worst = null;
@@ -200,11 +183,7 @@ public sealed class VariantActionLayer
         return worst;
     }
 
-    /// <summary>
-    /// A raisable body is waiting and this job can do something about it, so the variant layer must not
-    /// take the GCD. Deliberately broad, matching the phantom layer: any dead ally in raise range
-    /// without a raise already pending, on a job that can raise at all.
-    /// </summary>
+    /// <summary>A healer with any dead ally in raise range that has no raise pending.</summary>
     private bool RaisePendingForJob(IRotationContext ctx)
     {
         var jobCanRaise = JobRegistry.IsHealer(ctx.Player.ClassJob.RowId);
@@ -237,9 +216,7 @@ public sealed class VariantActionLayer
         PruneDeadSince(ctx);
         var (deadHealer, deadOther, livingHealer) = ScanParty(ctx);
 
-        // Step in once the healer has had its chance. Without this the deferral is permanent in any
-        // comp with a surviving healer -- which is every normal run -- so the variant raise simply
-        // never fired. The phantom layer already does this; this layer was never given it.
+        // Step in once the living healer has had its chance, or with a healer alive nobody else ever raises.
         if (livingHealer && deadOther is not null
             && SecondsDown(deadOther.GameObjectId) > VariantBandRules.LivingHealerGraceSeconds)
         {
@@ -250,8 +227,6 @@ public sealed class VariantActionLayer
         var decision = VariantBandRules.DecideRaise(cfg, deadHealer != null, deadOther != null, livingHealer);
         if (decision == VariantRaiseDecision.None)
         {
-            // Say why. Deferring used to return silently, so the status line read "idle — nothing
-            // eligible" and there was no way to tell a deliberate wait from a broken gate.
             if (deadOther is not null && livingHealer)
             {
                 var waiting = $"waiting on the healer ({SecondsDown(deadOther.GameObjectId):F0}s)";
@@ -266,10 +241,7 @@ public sealed class VariantActionLayer
             return;
         }
 
-        // Somebody needs raising and we are going to try, so a refusal from here has to be audible.
-        // The Set-status gate inside TryPush is deliberately silent (it fires for the four actions you
-        // did not pick, every frame), but silence with a body on the floor reads as "Daedalus ignored
-        // it" -- which is what sent us looking on 2026-09-20.
+        // TryPush's Set-status gate is silent, so with a body down the reason is reported here.
         var raiseDef = VariantActionData.Get(VariantAction.Raise);
         if (!_actionService.PlayerHasStatus(raiseDef.SetStatusId))
         {
@@ -281,8 +253,7 @@ public sealed class VariantActionLayer
         var target = decision == VariantRaiseDecision.RaiseHealer ? deadHealer! : deadOther!;
         var targetId = (uint)target.GameObjectId;
 
-        // Shared raise buffer: never double-cast a corpse another toon (or a real healer
-        // on another instance) is already raising. Rides LAN when enabled.
+        // Shared raise reservation, also over LAN when enabled.
         if (_partyCoordination?.IsRaiseTargetReservedByOther(targetId) == true)
         {
             _pushRejects.Add("raise target reserved by another toon");
@@ -315,9 +286,7 @@ public sealed class VariantActionLayer
         if (target is null || target.IsDead)
             return;
 
-        // Spirit Dart: DoT maintenance against OUR Sustained Damage on the target
-        // (per-source — another toon's dart never suppresses ours), TTK-gated so the
-        // 30s DoT never lands on a mob about to die.
+        // Sustained Damage stacks per source, so only our own dart counts.
         var ttk = _timeToKill?.GetTtkSeconds(target) ?? float.MaxValue;
         if (VariantBandRules.ShouldMaintainDart(cfg, GetOwnDotRemaining(ctx, target), ttk))
             TryPush(ctx, VariantAction.SpiritDart, PrioDartAndShot, target.GameObjectId, target);
@@ -339,13 +308,7 @@ public sealed class VariantActionLayer
 
         foreach (var status in target.StatusList)
         {
-            // EntityId, not GameObjectId. Sustained Damage stacks per source -- every toon's dart
-            // sits on the target at once -- so "is MY dart still up" is the whole question, and
-            // Status.SourceId carries the networked EntityId. GameObjectId is the local targeting
-            // handle and Dalamud's own docs say not to confuse the two; compared against it the
-            // match never fired, so our dart read as absent and was re-applied on every 2.5s recast
-            // instead of every ~27s. Every other DoT-ownership check in the codebase (Higanbana,
-            // Demolish, Noxious Gnash, Dokumori) already uses EntityId.
+            // Status.SourceId is the EntityId; compared with GameObjectId it never matches.
             if (status != null
                 && status.StatusId == VariantActionData.SustainedDamageStatusId
                 && status.SourceId == ctx.Player.EntityId)
@@ -355,10 +318,7 @@ public sealed class VariantActionLayer
         return 0f;
     }
 
-    /// <summary>
-    /// Dead-member triage + living-healer presence for the raise policy. Skips corpses
-    /// with a pending Raise (status 148) and anything out of the 30y cast range.
-    /// </summary>
+    /// <summary>Skips bodies with a raise pending and anything out of the 30y cast range.</summary>
     private (IBattleChara? DeadHealer, IBattleChara? DeadOther, bool LivingHealerPresent) ScanParty(IRotationContext ctx)
     {
         IBattleChara? deadHealer = null;
@@ -394,16 +354,12 @@ public sealed class VariantActionLayer
         return (deadHealer, deadOther, livingHealer);
     }
 
-    /// <summary>How long this corpse has been down, or 0 when it has only just been seen.</summary>
     private double SecondsDown(ulong gameObjectId)
         => _deadSince.TryGetValue(gameObjectId, out var since)
             ? (DateTime.UtcNow - since).TotalSeconds
             : 0d;
 
-    /// <summary>
-    /// Start a clock for anyone newly down and forget anyone who got up, so a later death starts fresh
-    /// rather than inheriting a grace that has already expired.
-    /// </summary>
+    /// <summary>Starts a clock for anyone newly down and forgets anyone who got up, so a later death starts fresh.</summary>
     private void PruneDeadSince(IRotationContext ctx)
     {
         var stillDown = new HashSet<ulong>();
@@ -444,10 +400,7 @@ public sealed class VariantActionLayer
         return false;
     }
 
-    /// <summary>
-    /// Gates: Set status granted → tier action ID resolved through the duty-bar slot →
-    /// cooldown → cast-while-moving → range. Target 0 = self.
-    /// </summary>
+    /// <summary>Target 0 is self.</summary>
     private bool TryPush(IRotationContext ctx, VariantAction kind, int priority,
         ulong targetId = 0, IBattleChara? rangeTarget = null, Action<uint>? onExtraDispatched = null)
     {
@@ -455,7 +408,7 @@ public sealed class VariantActionLayer
 
         if (!_actionService.PlayerHasStatus(def.SetStatusId))
         {
-            // Not one of this run's two picks — silent (not a fixable blocker).
+            // Not one of this run's two picks; not reported.
             return false;
         }
 
@@ -511,7 +464,7 @@ public sealed class VariantActionLayer
         return true;
     }
 
-    /// <summary>Which of the per-tier action IDs is on the duty bar (morph-aware), or 0.</summary>
+    /// <summary>Which per-tier action id is on the duty bar, allowing for button replacement, or 0.</summary>
     private uint ResolveSlottedId(VariantActionDef def)
     {
         var slots = _dutyState.GetDutySlotIds();

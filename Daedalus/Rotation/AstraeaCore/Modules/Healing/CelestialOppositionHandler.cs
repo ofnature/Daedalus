@@ -44,8 +44,7 @@ public sealed class CelestialOppositionHandler : IHealingHandler
         var minTargets = AoEHealTargetHelper.GetEffectiveMinTargets(
             context.Configuration.Healing, context.PartyHelper.GetPartySize(player));
 
-        // AoE emergency ("everyone to 1 HP" recovery): the instant AoE heal + regen must fire
-        // through the gates and the cross-healer reservation — see AoEEmergencyHelper.
+        // In an AoE emergency it fires through the gates and the cross-healer reservation.
         var emergency = AoEEmergencyHelper.IsAoEEmergency(
             context.PartyHelper, player, context.Configuration.Healing);
 
@@ -63,7 +62,7 @@ public sealed class CelestialOppositionHandler : IHealingHandler
         if (emergency)
             context.Debug.CelestialOppositionState = "AoE EMERGENCY";
 
-        // Emergency priority 8: above Essential Dignity (10) / Celestial Intersection (15).
+        // Emergency priority 8 sits above Essential Dignity (10) and Celestial Intersection (15).
         scheduler.PushOgcd(AstraeaAbilities.CelestialOpposition, player.GameObjectId,
             priority: emergency ? 8 : Priority,
             onDispatched: _ =>

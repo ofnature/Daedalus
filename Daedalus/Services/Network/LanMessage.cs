@@ -5,133 +5,108 @@ using System.Text.Json.Serialization;
 namespace Daedalus.Services.Network;
 
 /// <summary>
-/// LAN coordination message types. The first block mirrors the plan in CLAUDE.md; IpcMirror wraps
-/// any existing Dalamud-IPC <see cref="Daedalus.Ipc.PartyMessage"/> so every same-machine protocol
-/// message automatically crosses the LAN too (CoordinationBus handles routing + dedup).
+/// Values are wire ids: never renumber or reuse one.
 /// </summary>
 public enum LanMessageType
 {
-    /// <summary>IPC burn coordination — hold burst until signal.</summary>
     BurnSignal = 0,
 
-    /// <summary>Tank/healer/DPS role negotiation on zone-in.</summary>
+    /// <summary>Role negotiation on zone-in.</summary>
     RoleAssignment = 1,
 
-    /// <summary>RETIRED (value reserved so wire ids don't shift). The raw Provoke/Shirk signal was
-    /// never wired to a sender; coordinated swaps ride TankSwapIntent (IpcMirror) + TankSwapCommand.</summary>
+    /// <summary>Reserved; never sent.</summary>
     TankSwap_Retired = 2,
 
-    /// <summary>New hostile detected — designated add tank responds.</summary>
     AddSpawn = 3,
 
-    /// <summary>One or both healers dead — trigger Phoenix Down logic.</summary>
+    /// <summary>Payload is the dead healers' names.</summary>
     HealerDown = 4,
 
-    /// <summary>Designated carrier is executing Phoenix Down on target.</summary>
+    /// <summary>Payload is the target character name.</summary>
     PhoenixDown = 5,
 
-    /// <summary>Toon signals burst cooldowns are ready.</summary>
+    /// <summary>Party-group scoped.</summary>
     BurstReady = 6,
 
-    /// <summary>Coordinator signals all toons to dump burst simultaneously.</summary>
+    /// <summary>Party-group scoped.</summary>
     BurstFire = 7,
 
-    /// <summary>Lightweight roster heartbeat (job, HP%, role, status) every ~2s.</summary>
+    /// <summary>Every 2s.</summary>
     Heartbeat = 8,
 
-    /// <summary>A mirrored Dalamud-IPC PartyMessage; Payload = "{channel}\n{json}".</summary>
+    /// <summary>A Dalamud IPC PartyMessage; Payload is "{channel}\n{json}".</summary>
     IpcMirror = 9,
 
-    /// <summary>Per-toon DPS self-report for the parser (~2s cadence in combat + final on end).</summary>
     DpsReport = 10,
 
-    /// <summary>Party-wide targeting mode (Focus / Split / Kill Adds) set from the coordination window.</summary>
     TargetMode = 11,
 
-    /// <summary>Manual "swap tanks now" from the coordination window — arms a swap on every tank box,
-    /// which then run their normal request/confirm handshake per live aggro.</summary>
+    /// <summary>Arms a swap on every tank box. Party-group scoped.</summary>
     TankSwapCommand = 12,
 
-    /// <summary>Generic companion-plugin relay (Charon↔Charon etc.): opaque {channel, json} ferried
-    /// across machines AND same-machine siblings (loopback mirror). The bus never inspects the data.</summary>
+    /// <summary>Opaque companion-plugin message; the bus never reads the data.</summary>
     PluginRelay = 13,
 
-    /// <summary>BLU v3.4 fleet Final Sting: ordered stingers execute staggered on the target.</summary>
     ExecuteSting = 14,
 
-    /// <summary>Fleet-wide BLU mimicry command from the coordination window (mimic role / remove).</summary>
     BluMimicry = 15,
 
-    /// <summary>LAN Phase 2: pre-pull countdown T0 mirror for toons that can't see the local
-    /// countdown agent (unpartied fleet members). T0Ticks=0 = countdown cancelled.</summary>
+    /// <summary>Pull T0 for toons that cannot see the local countdown agent.</summary>
     CountdownStart = 16,
 
-    /// <summary>Operator picked the BLU freeze/shatter toon (empty SenderId = back to auto).
-    /// Each box sets its own preference flag; the pick then rides that box's heartbeat.</summary>
     BluPreferShatter = 17,
 
-    /// <summary>Endangered toon, judged against its OWN BossMod hints: still inside a forbidden
-    /// zone with too little time to escape — a party healer should pull it (docs/rescue-plan.md).
-    /// Party-group scoped.</summary>
+    /// <summary>Party-group scoped.</summary>
     RescueNeeded = 18,
 
-    /// <summary>A healer is executing the Rescue pull — other healers stand down. Party-group
-    /// scoped.</summary>
+    /// <summary>Party-group scoped.</summary>
     RescueClaim = 19,
 
-    /// <summary>Operator called a limit break for one role from the coordination window. Only the
-    /// toon whose job matches the role acts on it. Party-group scoped — the LB bar is per party.</summary>
+    /// <summary>Party-group scoped, since the LB bar is per party.</summary>
     LimitBreak = 20,
 
-    /// <summary>Operator asked every toon in the group to level-sync to the FATE it is in (the coordination
-    /// window's FATE sync button). No payload. Party-group scoped.</summary>
+    /// <summary>No payload. Party-group scoped.</summary>
     LevelSync = 21,
 }
 
 /// <summary>
-/// Which limit break the operator is calling for. The LB bar is shared, so this names the ROLE
-/// that should spend it — the game then resolves the tier and the actual action for whoever fires
-/// (Shield Wall/Stronghold/Last Bastion, Braver/Bladedance/Final Heaven, and so on).
+/// The role that should spend the shared LB bar; the game resolves the tier and action.
 /// </summary>
 public enum LimitBreakRole
 {
     Tank = 0,
     Healer = 1,
 
-    /// <summary>Melee DPS — the single-target LB (Braver line).</summary>
+    /// <summary>Single-target LB (Braver line).</summary>
     Melee = 2,
 
-    /// <summary>Physical ranged DPS — the line LB (Big Shot line).</summary>
+    /// <summary>Line LB (Big Shot line).</summary>
     RangedPhysical = 3,
 
-    /// <summary>Caster DPS — the circle LB (Skyshard line).</summary>
+    /// <summary>Circle LB (Skyshard line).</summary>
     Caster = 4,
 }
 
 /// <summary>
-/// Party-wide targeting intent set from the Party Coordination window and enforced by
-/// <c>PartyTargetingCoordinator</c> on every eligible toon. <see cref="None"/> = normal per-job
-/// targeting.
+/// Enforced by <c>PartyTargetingCoordinator</c> on every eligible toon.
 /// </summary>
 public enum PartyTargetMode
 {
-    /// <summary>No override — each toon targets normally.</summary>
     None = 0,
 
-    /// <summary>Everyone converges on one chosen enemy and ignores adds (single-target burn).</summary>
+    /// <summary>Everyone on one chosen enemy, adds ignored.</summary>
     Focus = 1,
 
-    /// <summary>DPS spread across mobs, TTK-balanced so the pack dies together.</summary>
+    /// <summary>DPS spread across mobs, balanced by time to kill so the pack dies together.</summary>
     Split = 2,
 
-    /// <summary>Eligible toons (DPS + off-tank) prioritize adds while the MT holds the boss.</summary>
+    /// <summary>DPS and off-tank take adds while the main tank holds the boss.</summary>
     KillAdds = 3,
 }
 
 /// <summary>
-/// The UDP envelope. Compact JSON (short property names) — combat signals should stay well under
-/// a single MTU. <see cref="SenderId"/> is unique per toon (character@world), <see cref="MachineId"/>
-/// unique per machine (GUID persisted in config) — the pair drives self-filtering and IPC/LAN dedup.
+/// The UDP envelope, short property names to stay under one MTU. <see cref="SenderId"/> is per toon,
+/// <see cref="MachineId"/> a GUID per machine.
 /// </summary>
 public sealed class LanMessage
 {
@@ -147,19 +122,16 @@ public sealed class LanMessage
     [JsonPropertyName("p")]
     public string Payload { get; set; } = "";
 
-    /// <summary>UTC ticks at send time — ordering + dedup key component.</summary>
+    /// <summary>UTC ticks at send time; part of the dedup key.</summary>
     [JsonPropertyName("ts")]
     public long Timestamp { get; set; }
 
-    /// <summary>Sender's in-game party id for group-scoped signals (BurstReady / BurstFire /
-    /// TankSwapCommand): receivers in a DIFFERENT non-zero party ignore the message, so two
-    /// parties on one LAN don't trip each other's bursts/swaps. 0 (ungrouped sender, zone-in
-    /// blip, or pre-field client — the serializer omits defaults) matches everyone, preserving
-    /// the old all-LAN behavior. Additive/back-compat.</summary>
+    /// <summary>Sender's party id for group-scoped signals. Receivers in a different non-zero party
+    /// ignore the message; 0 (omitted on the wire) matches everyone.</summary>
     [JsonPropertyName("g")]
     public ulong PartyGroupId { get; set; }
 
-    /// <summary>Protocol version — bump on incompatible schema changes.</summary>
+    /// <summary>Bump on incompatible schema changes; other versions are dropped.</summary>
     [JsonPropertyName("v")]
     public int Version { get; set; } = CurrentVersion;
 
@@ -172,7 +144,7 @@ public sealed class LanMessage
 
     public string ToJson() => JsonSerializer.Serialize(this, Options);
 
-    /// <summary>Deserializes; returns null on malformed input or version mismatch (never throws).</summary>
+    /// <summary>Null on malformed input or version mismatch; never throws.</summary>
     public static LanMessage? FromJson(string json)
     {
         try
@@ -189,7 +161,7 @@ public sealed class LanMessage
     }
 }
 
-/// <summary>Heartbeat payload — everything the LAN Party window needs per toon.</summary>
+/// <summary>Fields added later must default to "unknown" at their zero value: older clients omit them.</summary>
 public sealed class LanHeartbeatPayload
 {
     [JsonPropertyName("n")]
@@ -210,34 +182,29 @@ public sealed class LanHeartbeatPayload
     [JsonPropertyName("st")]
     public string Status { get; set; } = "";
 
-    /// <summary>Current enemy target GameObjectId (0 = none). Shared across clients in one instance,
-    /// so the window can resolve/compare it for target-agreement display. Additive/back-compat.</summary>
+    /// <summary>Enemy GameObjectId, 0 for none; the same across clients in one instance.</summary>
     [JsonPropertyName("tg")]
     public ulong TargetId { get; set; }
 
-    /// <summary>Whether this toon is currently in combat. Additive/back-compat (defaults false).</summary>
     [JsonPropertyName("ic")]
     public bool InCombat { get; set; }
 
-    /// <summary>The toon's in-game party id (0 = solo). Toons sharing a non-zero id are in the same
-    /// actual party — drives the roster's group indicator. Additive/back-compat.</summary>
+    /// <summary>In-game party id, 0 when solo.</summary>
     [JsonPropertyName("pg")]
     public ulong PartyGroupId { get; set; }
 
-    /// <summary>The toon's content id — required by the native party-invite call. Additive/back-compat.</summary>
+    /// <summary>Needed by the native party invite.</summary>
     [JsonPropertyName("cid")]
     public ulong ContentId { get; set; }
 
-    /// <summary>The toon's EntityId — lets companion plugins (Charon Heal Watch) resolve this toon
-    /// in their local object table without name collisions. Additive/back-compat.</summary>
+    /// <summary>Read by companion plugins to find the toon in their object table.</summary>
     [JsonPropertyName("eid")]
     public uint PlayerEntityId { get; set; }
 
-    /// <summary>The toon's home world row id — required by the native party-invite call.</summary>
+    /// <summary>World row id, needed by the native party invite.</summary>
     [JsonPropertyName("wid")]
     public ushort HomeWorldId { get; set; }
 
-    /// <summary>World position — used by the Split assigner's locality term. Additive/back-compat.</summary>
     [JsonPropertyName("px")]
     public float PosX { get; set; }
 
@@ -248,35 +215,28 @@ public sealed class LanHeartbeatPayload
     public float PosZ { get; set; }
 
     /// <summary>
-    /// BLU capability bitfield (<see cref="Daedalus.Services.Blu.BluCapabilities"/>): which
-    /// coordination-relevant spells are slotted + role hints. 0 off-BLU and from older clients —
-    /// consumers treat missing bits as "cannot be assigned". Additive/back-compat.
+    /// <see cref="Daedalus.Services.Blu.BluCapabilities"/> bits; 0 off BLU and from older clients. A missing bit
+    /// means "cannot be assigned".
     /// </summary>
     [JsonPropertyName("cap")]
     public uint BluCapabilities { get; set; }
 
     /// <summary>
-    /// Seconds since this toon's last burst window STARTED. Wire sentinel: 0/absent = no burst
-    /// seen yet (the compact serializer omits zeros, so "never" must be the zero value); a toon
-    /// bursting RIGHT NOW sends a small positive epsilon. Additive/back-compat.
+    /// 0 or absent means no burst seen yet, since zeros are omitted; a toon bursting now sends a small positive value.
     /// </summary>
     [JsonPropertyName("lb")]
     public float SecondsSinceLastBurst { get; set; }
 
-    /// <summary>Echo of the newest remote timestamp we've seen — latency = now - echo (one-way-ish).</summary>
+    /// <summary>Newest remote timestamp seen, echoed back for latency.</summary>
     [JsonPropertyName("e")]
     public long EchoTimestamp { get; set; }
 
     /// <summary>
-    /// How long (ms) the echoed timestamp sat waiting for this heartbeat to go out. Without it,
-    /// "RTT" included up to a full 2s heartbeat interval of dwell (981 ms shown on loopback).
-    /// Receivers subtract this; absent/0 from older clients degrades to the old behavior.
+    /// Milliseconds the echoed timestamp waited for this heartbeat; receivers subtract it from the round trip.
     /// </summary>
     [JsonPropertyName("eh")]
     public long EchoHeldMs { get; set; }
 
-    // Skip default-valued fields on the wire (a non-BLU heartbeat has no cap, an idle toon no
-    // target...) — every reader already defaults missing fields, so this only shrinks datagrams.
     private static readonly JsonSerializerOptions CompactOptions = new()
     {
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingDefault,
@@ -292,9 +252,7 @@ public sealed class LanHeartbeatPayload
 }
 
 /// <summary>
-/// DpsReport payload — a toon's own parse for the current encounter. Self-observed damage is
-/// exact (own action effects always arrive), so receivers treat these as authoritative and
-/// override their locally-observed row for this character.
+/// A toon's own parse of the encounter. Own damage is exact, so receivers replace their observed row with it.
 /// </summary>
 public sealed class LanDpsReportPayload
 {
@@ -304,11 +262,11 @@ public sealed class LanDpsReportPayload
     [JsonPropertyName("j")]
     public string JobAbbrev { get; set; } = "";
 
-    /// <summary>UTC ticks of the sender's encounter start.</summary>
+    /// <summary>UTC ticks.</summary>
     [JsonPropertyName("es")]
     public long EncounterStartTicks { get; set; }
 
-    /// <summary>Sender's territory id — receivers in a different zone drop the report.</summary>
+    /// <summary>Receivers in a different zone drop the report.</summary>
     [JsonPropertyName("t")]
     public ushort TerritoryId { get; set; }
 
@@ -324,7 +282,7 @@ public sealed class LanDpsReportPayload
     [JsonPropertyName("dh")]
     public float DirectHitPercent { get; set; }
 
-    /// <summary>True on the last report of an encounter (combat ended on the sender).</summary>
+    /// <summary>Last report of the encounter.</summary>
     [JsonPropertyName("f")]
     public bool IsFinal { get; set; }
 
@@ -337,17 +295,16 @@ public sealed class LanDpsReportPayload
     }
 }
 
-/// <summary>TargetMode payload — the party-wide targeting intent set from the coordination window.</summary>
 public sealed class LanTargetModePayload
 {
     [JsonPropertyName("md")]
     public PartyTargetMode Mode { get; set; }
 
-    /// <summary>Focus mode: the chosen enemy's GameObjectId (0 otherwise).</summary>
+    /// <summary>GameObjectId in Focus mode, 0 otherwise.</summary>
     [JsonPropertyName("f")]
     public ulong FocusTargetId { get; set; }
 
-    /// <summary>SenderId of the designated off-tank (empty = none; all tanks protected).</summary>
+    /// <summary>Empty when none is designated.</summary>
     [JsonPropertyName("ot")]
     public string OffTankSenderId { get; set; } = "";
 
@@ -360,17 +317,13 @@ public sealed class LanTargetModePayload
     }
 }
 
-/// <summary>
-/// PluginRelay payload — an opaque companion-plugin message. The bus ferries it verbatim
-/// (cross-machine + same-machine loopback) and never inspects <see cref="Data"/>.
-/// </summary>
 public sealed class LanPluginRelayPayload
 {
-    /// <summary>Consumer-defined channel, e.g. "charon.pillion".</summary>
+    /// <summary>Consumer-defined, e.g. "charon.pillion".</summary>
     [JsonPropertyName("ch")]
     public string Channel { get; set; } = "";
 
-    /// <summary>Opaque JSON payload owned by the publishing plugin.</summary>
+    /// <summary>Opaque JSON owned by the publishing plugin.</summary>
     [JsonPropertyName("data")]
     public string Data { get; set; } = "";
 
@@ -383,14 +336,14 @@ public sealed class LanPluginRelayPayload
     }
 }
 
-/// <summary>ExecuteSting payload — the fleet Final Sting order (v3.4).</summary>
+/// <summary>Fleet Final Sting order.</summary>
 public sealed class LanExecuteStingPayload
 {
-    /// <summary>The boss's GameObjectId (shared across clients in one instance).</summary>
+    /// <summary>Boss GameObjectId, the same across clients in one instance.</summary>
     [JsonPropertyName("t")]
     public ulong TargetId { get; set; }
 
-    /// <summary>Ordered stinger SenderIds — index × 3s = each toon's stagger offset.</summary>
+    /// <summary>Ordered SenderIds; each toon's stagger is its index times 3s.</summary>
     [JsonPropertyName("s")]
     public string[] Stingers { get; set; } = [];
 
@@ -403,10 +356,9 @@ public sealed class LanExecuteStingPayload
     }
 }
 
-/// <summary>BluMimicry payload — fleet-wide mimicry command (role buttons / remove).</summary>
 public sealed class LanBluMimicryPayload
 {
-    /// <summary>BluRole enum value to mimic; ignored when <see cref="Remove"/> is set.</summary>
+    /// <summary>BluRole value; ignored when <see cref="Remove"/> is set.</summary>
     [JsonPropertyName("r")]
     public int Role { get; set; }
 
@@ -422,7 +374,7 @@ public sealed class LanBluMimicryPayload
     }
 }
 
-/// <summary>BluPreferShatter payload — the picked freeze/shatter toon ("" = auto election).</summary>
+/// <summary>The picked freeze/shatter toon; "" means automatic election.</summary>
 public sealed class LanBluPreferShatterPayload
 {
     [JsonPropertyName("s")]
@@ -437,7 +389,7 @@ public sealed class LanBluPreferShatterPayload
     }
 }
 
-/// <summary>CountdownStart payload — shared pull T0 (UTC ticks; 0 = cancelled).</summary>
+/// <summary>Pull T0 in UTC ticks; 0 means cancelled.</summary>
 public sealed class LanCountdownPayload
 {
     [JsonPropertyName("t0")]
@@ -452,7 +404,6 @@ public sealed class LanCountdownPayload
     }
 }
 
-/// <summary>RoleAssignment payload — broadcast on zone-in, collected for ~3s.</summary>
 public sealed class LanRolePayload
 {
     [JsonPropertyName("n")]
@@ -474,17 +425,15 @@ public sealed class LanRolePayload
 }
 
 /// <summary>
-/// RescueNeeded payload — the endangered toon's own-hints danger snapshot (docs/rescue-plan.md).
-/// Re-broadcast every ~250ms while the condition holds; receivers must treat a request older
-/// than <c>RescuePolicy.RequestTtlSeconds</c> as expired (the toon escaped or died).
+/// Re-sent about every 250ms while the danger holds; a request older than
+/// <c>RescuePolicy.RequestTtlSeconds</c> is expired.
 /// </summary>
 public sealed class LanRescueNeededPayload
 {
-    /// <summary>The endangered toon's EntityId — healers resolve it via the object table.</summary>
     [JsonPropertyName("e")]
     public uint EntityId { get; set; }
 
-    /// <summary>Milliseconds until the forbidden zone activates, per the SENDER's BossMod.</summary>
+    /// <summary>Milliseconds until the forbidden zone activates, per the sender's BossMod.</summary>
     [JsonPropertyName("a")]
     public int ActivationInMs { get; set; }
 
@@ -497,8 +446,7 @@ public sealed class LanRescueNeededPayload
     [JsonPropertyName("z")]
     public float Z { get; set; }
 
-    /// <summary>Sender believes it is knockback-immune (Surecast/Arm's Length) — a hint only;
-    /// the healer's local status read is the gate.</summary>
+    /// <summary>A hint only; the healer's own status read decides.</summary>
     [JsonPropertyName("k")]
     public bool KnockbackImmune { get; set; }
 
@@ -512,35 +460,23 @@ public sealed class LanRescueNeededPayload
 }
 
 /// <summary>
-/// LimitBreak payload — which role the operator wants to spend the bar, or (with
-/// <see cref="Fired"/>) the acting toon reporting back that it went off.
+/// A call for a role, or a report back from the acting toon.
 /// </summary>
 public sealed class LanLimitBreakPayload
 {
     [JsonPropertyName("r")]
     public LimitBreakRole Role { get; set; }
 
-    /// <summary>
-    /// This is a CONFIRMATION, not a call. Needed because the operator's own window can otherwise
-    /// only report its own toon's fate, which for a role it does not answer for is silence.
-    /// Additive/back-compat (absent = a call).
-    /// </summary>
+    /// <summary>A success report; false with an empty <see cref="Outcome"/> is a call.</summary>
     [JsonPropertyName("f")]
     public bool Fired { get; set; }
 
-    /// <summary>Who fired it, for the confirmation line.</summary>
+    /// <summary>The reporting character.</summary>
     [JsonPropertyName("n")]
     public string Name { get; set; } = "";
 
     /// <summary>
-    /// Set on a REPORT to say what happened. Empty with <see cref="Fired"/> true is a plain
-    /// success; non-empty with <see cref="Fired"/> false is the acting toon explaining why it
-    /// could not cast.
-    /// <para>
-    /// Reporting failures matters as much as reporting successes. Without it the operator sees
-    /// "nobody answered", which reads identically whether the call never arrived or arrived and
-    /// the cast was refused — two completely different problems (field 2026-08-15).
-    /// </para>
+    /// Non-empty with <see cref="Fired"/> false: why the acting toon could not cast.
     /// </summary>
     [JsonPropertyName("o")]
     public string Outcome { get; set; } = "";
@@ -554,8 +490,7 @@ public sealed class LanLimitBreakPayload
     }
 }
 
-/// <summary>RescueClaim payload — the firing healer names the target it is pulling so the
-/// other healers stand down (<c>RescuePolicy.ClaimHoldOffSeconds</c>).</summary>
+/// <summary>Other healers stand down for <c>RescuePolicy.ClaimHoldOffSeconds</c>.</summary>
 public sealed class LanRescueClaimPayload
 {
     [JsonPropertyName("e")]

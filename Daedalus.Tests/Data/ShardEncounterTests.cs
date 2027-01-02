@@ -5,9 +5,8 @@ using Xunit;
 namespace Daedalus.Tests.Data;
 
 /// <summary>
-/// Oracle, Ranger, Berserker and Necromancer can only be unlocked from a Critical Encounter
-/// shard drop, and the encounters run on their own timers — so the window calls one out while
-/// it is live, but only while the job is still locked.
+/// Some phantom jobs unlock only from a Critical Encounter shard drop, so the window calls a live encounter out
+/// while its job is still locked.
 /// </summary>
 public sealed class ShardEncounterTests
 {
@@ -30,7 +29,6 @@ public sealed class ShardEncounterTests
         Assert.Equal(PhantomJob.Oracle, job);
     }
 
-    /// <summary>The whole point of the filter — once you have the job the shard is worthless.</summary>
     [Fact]
     public void UnclaimedShardEncounters_SuppressesEncounterForAnUnlockedJob()
     {
@@ -49,7 +47,6 @@ public sealed class ShardEncounterTests
         Assert.Empty(result);
     }
 
-    /// <summary>A job absent from the level array has not been unlocked.</summary>
     [Fact]
     public void UnclaimedShardEncounters_TreatsMissingJobAsLocked()
     {
@@ -101,15 +98,7 @@ public sealed class ShardEncounterTests
         Assert.Contains(PhantomJob.PhantomBlueMage, jobs);
     }
 
-    /// <summary>
-    /// Blue Mage was missed on the first pass — its unlock hint doesn't share the
-    /// "Critical Encounter:" wording, so a text search for the others skipped it and the banner
-    /// never fired when Appalling Behavior popped.
-    /// <para>
-    /// Derive the requirement from the unlock data instead of trusting a hand-written list:
-    /// every job unlocked by a CE must name the encounter that drops its shard.
-    /// </para>
-    /// </summary>
+    // Blue Mage's unlock hint does not use the "Critical Encounter:" wording, so the check reads the unlock data.
     [Fact]
     public void EveryCriticalEncounterUnlockedJob_NamesItsEncounter()
     {

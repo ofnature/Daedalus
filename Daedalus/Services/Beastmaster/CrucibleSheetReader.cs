@@ -8,17 +8,15 @@ using Lumina.Excel;
 namespace Daedalus.Services.Beastmaster;
 
 /// <summary>
-/// Reads the Crucible from the game's own XBM sheets (7.56+). Lumina has no typed rows for them, so the columns are read
-/// by index — the layout below was taken from the 2026.10.16 client and agrees with EXDSchema's XBMBattleDetail /
-/// XBMBattleDetailAction (Name → BNpcName, two moves → XBMBattleDetailAction, Element → XBMElement).
+/// Reads the Crucible from the game's XBM sheets (7.56+). Lumina has no typed rows for them, so columns are read by
+/// index. Any failure yields an empty index.
 /// <list type="bullet">
-/// <item>XBMContent: col 0 = ContentFinderCondition; col 1 = roster cap (10/12/14/12/15, as the boards say); cols 4-36 =
-/// the 33 score bonus values (XBMScoreBonus order).</item>
-/// <item>XBMContentBattle (subrows, one per board): col 0 = battle id; subrow 0 is the final battle.</item>
+/// <item>XBMContent: col 0 ContentFinderCondition; col 1 roster cap; cols 4-36 the 33 score bonus values in
+/// XBMScoreBonus order.</item>
+/// <item>XBMContentBattle (subrows, one per board): col 0 battle id; subrow 0 is the final battle.</item>
 /// <item>XBMBattleDetail (subrows, one per battle): 0 BNpcName, 1-5 ratings, 6-7 moves, 8 element, 9 BNpcResist.</item>
 /// <item>XBMBattleDetailAction: 0 Action, 1 XBMActionTarget, 2 XBMActionEffectType, 3 Status.</item>
 /// </list>
-/// Any failure yields an empty index — the window then says it has no data, and nothing else depends on it.
 /// </summary>
 public static class CrucibleSheetReader
 {
@@ -36,7 +34,7 @@ public static class CrucibleSheetReader
             var targets = excel.GetSheet<RawRow>(name: "XBMActionTarget").ToDictionary(r => r.RowId, r => Text(r, 0));
             var shapes = excel.GetSheet<RawRow>(name: "XBMActionEffectType").ToDictionary(r => r.RowId, r => Text(r, 0));
             var moveRows = excel.GetSheet<RawRow>(name: "XBMBattleDetailAction").ToDictionary(r => r.RowId);
-            // Which statuses each enemy shrugs off (true = immune), by BNpcResist row.
+            // true = immune, by BNpcResist row.
             var resists = excel.GetSheet<RawRow>(name: "BNpcResist")
                 .ToDictionary(r => r.RowId, r => (IReadOnlyList<bool>)Enumerable.Range(0, 11).Select(r.ReadBoolColumn).ToArray());
 
@@ -58,13 +56,11 @@ public static class CrucibleSheetReader
             foreach (var board in excel.GetSubrowSheet<RawSubrow>(name: "XBMContentBattle"))
                 battlesByBoard[board.RowId] = board.Select(r => (int)r.ReadUInt16Column(0)).ToList();
 
-            // The route: each board's spaces (XBMContentStageEvent), and what its random spaces can be
-            // (XBMContentRandomStageEvent → XBMRandomStageEvent). Layout in CrucibleRouteBuilder.
+            // Each board's spaces, and what its random spaces can be (XBMContentRandomStageEvent → XBMRandomStageEvent).
             var stageRows = new Dictionary<uint, List<CrucibleStageRow>>();
             foreach (var board in excel.GetSubrowSheet<RawSubrow>(name: "XBMContentStageEvent"))
                 stageRows[board.RowId] = board.Select(r => new CrucibleStageRow(r.ReadInt8Column(0), r.ReadUInt8Column(1), r.ReadInt8Column(2))).ToList();
 
-            // The board as the game draws it: where each space sits and where it leads (CrucibleMapRow).
             var maps = new Dictionary<uint, List<CrucibleMapRow>>();
             foreach (var board in excel.GetSubrowSheet<RawSubrow>(name: "XBMContentStageEventMap"))
                 maps[board.RowId] = board.Select(r => new CrucibleMapRow(
@@ -139,9 +135,8 @@ public static class CrucibleSheetReader
     }
 
     /// <summary>
-    /// The board's space positions: the player pop points on the <c>LVD_ROUTE_*</c> layers of its territory's
-    /// <c>planmap.lgb</c> (e.g. bg/ffxiv/fst_f1/xbm/f1x1/level/planmap.lgb). Empty when unreadable — the board is then
-    /// just not walked.
+    /// Space positions: the pop points on the <c>LVD_ROUTE_*</c> layers of the territory's <c>planmap.lgb</c>.
+    /// Empty when unreadable, and the board is then not walked.
     /// </summary>
     private static IReadOnlyList<System.Numerics.Vector3> RoutePoints(IDataManager data, string? bg, Action<string> log)
     {

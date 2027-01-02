@@ -11,12 +11,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.ZeusCore.Modules;
 
-/// <summary>
-/// Regression tests from the Porta Decumana DRG log (2026-07-03, 16:22:42): Life Surge was
-/// weaved after Vorpal Thrust while the boss was out of melee reach, so the guaranteed crit
-/// landed on Piercing Talon — the weakest GCD in the kit — instead of Full Thrust. Life Surge
-/// must hold until the target is back in reach (RSR gates the same block on HasHostilesInRange).
-/// </summary>
+/// <summary>Out of melee reach the next GCD is Piercing Talon, so Life Surge waits.</summary>
 public class BuffModuleLifeSurgeTests
 {
     private readonly BuffModule _module = new();
@@ -34,7 +29,6 @@ public class BuffModuleLifeSurgeTests
     [Fact]
     public void OutOfMeleeReach_AfterVorpal_HoldsLifeSurge()
     {
-        // The bug: next GCD out of reach is Piercing Talon, which must never eat the crit.
         var (context, scheduler) = Setup(targetDistance: 15f);
 
         _module.CollectCandidates(context, scheduler, isMoving: false);
@@ -65,7 +59,6 @@ public class BuffModuleLifeSurgeTests
     [Fact]
     public void NotAfterHighPotencySetup_HeldEvenInReach()
     {
-        // Combo idle (no Vorpal/proc pending) — the existing "wait for high-potency GCD" hold.
         var (context, scheduler) = Setup(targetDistance: 2f, lastComboAction: 0);
 
         _module.CollectCandidates(context, scheduler, isMoving: false);
@@ -73,8 +66,7 @@ public class BuffModuleLifeSurgeTests
         Assert.DoesNotContain(scheduler.InspectOgcdQueue(), c => c.Behavior == ZeusAbilities.LifeSurge);
     }
 
-    // Below Full Thrust (Lv26) the chain after Vorpal Thrust restarts on True Thrust — Life Surge was
-    // spent on it at Lv6-25. The Coerthan Torment branch used a raw level check (ignored learned state).
+    // Below Full Thrust (Lv26) the chain after Vorpal Thrust restarts on True Thrust.
 
     [Fact]
     public void Lv20_AfterVorpal_NoFullThrust_HoldsLifeSurge()

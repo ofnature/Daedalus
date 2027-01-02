@@ -1,88 +1,66 @@
 namespace Daedalus.Services.Beastmaster;
 
 /// <summary>
-/// What the boss engine knows about the next hit on the beastmaster, for Artemis on a Crucible board. Static on
-/// purpose, like <see cref="CrucibleTracker.Current"/>: rotations read a COPY of the configuration, and a transient
-/// value kept on an instance they never see is how flags have frozen before.
+/// Boss-engine hints for Artemis on a Crucible board. Static because rotations read a copy of the configuration,
+/// so a value on an instance they never see would freeze.
 /// </summary>
 public static class CrucibleHints
 {
     /// <summary>
-    /// Seconds until the next predicted tankbuster on the beastmaster; <see cref="float.MaxValue"/> when none is known.
-    /// Minerva ("Minerva.Hints.SecondsUntilTankbuster", NaN when none) or BossMod (the earlier of its two buster
-    /// forecasts), whichever engine is in charge. Written by the plugin each frame on a board.
+    /// Seconds until the next tankbuster on the beastmaster, <see cref="float.MaxValue"/> when none. From Minerva
+    /// ("Minerva.Hints.SecondsUntilTankbuster", NaN when none) or the earlier of BossMod's two buster forecasts.
     /// </summary>
     public static float SecondsUntilTankbuster { get; set; } = float.MaxValue;
 
-    /// <summary>
-    /// The board's degree (0 Standard, 1-3 First-Third Degree) while on a board, else 0: the layout agent's choice,
-    /// which the game keeps. Written by the plugin each frame.
-    /// </summary>
+    /// <summary>0 Standard, 1-3 First to Third Degree while on a board, else 0.</summary>
     public static int Degree { get; set; }
 
-    /// <summary>
-    /// The beastmaster holds gear that hits back when struck (Briar Armor): on a degree Artemis then has the beastmaster
-    /// take the hits (user, 2026-11-06). Written by the autopilot from the board HUD; false off a board.
-    /// </summary>
+    /// <summary>Gear that hits back when struck (Briar Armor) is held; on a degree the beastmaster then takes the hits.</summary>
     public static bool CounterArmorHeld { get; set; }
 
-    /// <summary>
-    /// The player paused the Crucible automation (autopilot, walker, loop, horn setter) — to do something by hand, e.g.
-    /// record using a potion or feeding (user, 2026-10-27). Combat is untouched. Not saved: a reload starts unpaused.
-    /// </summary>
+    /// <summary>Pauses the autopilot, walker, loop and horn setter; combat is untouched. Not saved.</summary>
     public static bool AutomationPaused { get; set; }
 
     /// <summary>
-    /// Seconds until the next raidwide that Snarl's Cover can take; <see cref="float.MaxValue"/> when none is known or
-    /// the next one is uncoverable (<c>ArtemisCooldownRules.UncoverableRaidwides</c>). Minerva
-    /// ("Minerva.Hints.SecondsUntilRaidwide" + "NextRaidwideActionId") or BossMod's raidwide forecast.
+    /// Seconds until the next raidwide Snarl's Cover can take, <see cref="float.MaxValue"/> when none or uncoverable.
+    /// From Minerva ("Minerva.Hints.SecondsUntilRaidwide" and "NextRaidwideActionId") or BossMod's raidwide forecast.
     /// </summary>
     public static float SecondsUntilRaidwide { get; set; } = float.MaxValue;
 
     /// <summary>
-    /// The beasts a later battle of this board still plans to use (<c>CrucibleDegreeTeams.NeededLater</c>), written by
-    /// the horn setter when it sets the horns for a battle. Empty off a degree or with no plan: every beast is then
-    /// treated as needed.
+    /// Beasts a later battle of this board still plans to use, written by the horn setter. Empty off a degree or with no
+    /// plan, and every beast is then treated as needed.
     /// </summary>
     public static System.Collections.Generic.IReadOnlyCollection<int> BeastsNeededLater { get; set; } = [];
 
-    /// <summary>True once the horn setter has written <see cref="BeastsNeededLater"/> for the battle being fought.</summary>
+    /// <summary>True once <see cref="BeastsNeededLater"/> is written for the battle being fought.</summary>
     public static bool BeastsNeededLaterKnown { get; set; }
 
     /// <summary>
-    /// The tankbuster an enemy is casting at the beastmaster right now (its action id, one of
-    /// <c>CrucibleAutoPilotRules.TankbusterCastIds</c>), 0 when none: the autopilot answers it with a held Tome of the
-    /// Impervious or Crucible Tannin. Written by Artemis each frame in a battle; only trusted while
-    /// <see cref="BusterCastUtc"/> is fresh.
+    /// Action id of a tankbuster being cast at the beastmaster, 0 when none. Written by Artemis each frame; trusted only
+    /// while <see cref="BusterCastUtc"/> is under a second old.
     /// </summary>
     public static uint BusterCastOnMe { get; set; }
 
-    /// <summary>When <see cref="BusterCastOnMe"/> was last written.</summary>
     public static System.DateTime BusterCastUtc { get; set; }
 
-    /// <summary>The tankbuster being cast at the beastmaster now, or 0.</summary>
     public static uint BusterCastNow(System.DateTime now)
         => (now - BusterCastUtc).TotalSeconds < 1.0 ? BusterCastOnMe : 0;
 
     /// <summary>
-    /// Enemies casting something that should be interrupted, from Minerva's "Minerva.Hints.TargetsToInterrupt"
-    /// (Bone Knight Ossify, Succubus Fanaticism, Younger Tablitaur Rallying Cheer, Pullet Caustic Vomit, Biloko Natural
-    /// Nurture, Progenitrix Massive Explosion, Cyclops Camaraderie, Sahagin Dreadwash, Administrator Confound, slime
-    /// Rupture). Empty when none, off a board, or with another boss engine.
+    /// Enemies casting something to interrupt, from Minerva's "Minerva.Hints.TargetsToInterrupt". Empty off a board or
+    /// with another boss engine.
     /// </summary>
     public static System.Collections.Generic.IReadOnlyList<ulong> TargetsToInterrupt { get; set; } = [];
 
     /// <summary>
-    /// The Siren's adds are bunched and the hard target catches them all: the autopilot may use a Fang. Written by Artemis
-    /// on Legendary; 0 when not. Only trusted while <see cref="FangAimUtc"/> is fresh (the rotation stops writing off a
-    /// target).
+    /// Set by Artemis when the Siren's adds are bunched on the hard target, so a Fang may go out; 0 when not. Trusted only
+    /// while <see cref="FangAimUtc"/> is under a second old.
     /// </summary>
     public static ulong FangTargetId { get; set; }
 
-    /// <summary>When <see cref="FangTargetId"/> was last written.</summary>
     public static System.DateTime FangAimUtc { get; set; }
 
-    /// <summary>A Fang may go out now.</summary>
     public static bool FangReady(System.DateTime now)
         => FangTargetId != 0 && (now - FangAimUtc).TotalSeconds < 1.0;
 }

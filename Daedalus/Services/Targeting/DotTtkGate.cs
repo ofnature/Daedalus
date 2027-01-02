@@ -3,17 +3,10 @@ using Daedalus.Services.Combat;
 
 namespace Daedalus.Services.Targeting;
 
-/// <summary>
-/// RSR TimeToKill parity for DoT application: skip targets that will die before the DoT pays for
-/// its GCD (e.g. Biolysis on a 4k-HP add that two Broils finish). Fail-open — an unknown TTK
-/// (no service wired, fresh pull, HP not declining) never skips, so opener DoTs are unaffected.
-/// </summary>
+/// <summary>Skips DoT targets that die before the DoT pays for its GCD. Fails open: an unknown TTK never skips.</summary>
 public static class DotTtkGate
 {
-    /// <summary>
-    /// The cutoff to use: the configured one, raised to <paramref name="minTimeToKillSeconds"/> when a caller
-    /// needs the DoT to outlive more (a pack the AoE would hit instead). Null when nothing gates.
-    /// </summary>
+    /// <summary>Configured cutoff, raised to <paramref name="minTimeToKillSeconds"/>; null when nothing gates.</summary>
     public static float? Cutoff(ITimeToKillService? timeToKill, TargetingConfig config, float minTimeToKillSeconds = 0f)
     {
         if (timeToKill == null)

@@ -22,15 +22,8 @@ using Daedalus.Tests.Mocks;
 
 namespace Daedalus.Tests.Rotation.AsclepiusCore;
 
-/// <summary>
-/// Factory for creating AsclepiusContext instances with mocked dependencies.
-/// Mirrors the ApolloContext pattern used in ApolloCore tests.
-/// </summary>
 public static class AsclepiusTestContext
 {
-    /// <summary>
-    /// Creates an AsclepiusContext with fully mocked dependencies.
-    /// </summary>
     public static IAsclepiusContext Create(
         Configuration? config = null,
         Mock<IPartyHelper>? partyHelper = null,
@@ -79,7 +72,6 @@ public static class AsclepiusTestContext
         debuffDetectionService ??= MockBuilders.CreateMockDebuffDetectionService();
         targetingService ??= MockBuilders.CreateMockTargetingService();
 
-        // SGE-specific services
         addersgallService ??= CreateMockAddersgallService(addersgallStacks, addersgallTimer);
         adderstingService ??= CreateMockAdderstingService(adderstingStacks);
         kardiaManager ??= CreateMockKardiaManager(
@@ -102,7 +94,6 @@ public static class AsclepiusTestContext
         var actionTracker = MockBuilders.CreateMockActionTracker(config);
         var statusHelper = new AsclepiusStatusHelper();
 
-        // Create a minimal IHealingSpellSelector mock
         var healingSpellSelector = new Mock<IHealingSpellSelector>();
         healingSpellSelector.Setup(x => x.SelectBestSingleHeal(
                 It.IsAny<IPlayerCharacter>(),
@@ -154,11 +145,7 @@ public static class AsclepiusTestContext
             dpsMeter: dpsMeter);
     }
 
-    /// <summary>
-    /// Creates an AsclepiusContext with a real IPartyHelper instance (not a Mock wrapper).
-    /// Use this overload when the test needs to exercise real party counting logic.
-    /// All other dependencies are still mocked.
-    /// </summary>
+    /// <summary>Uses a real IPartyHelper; everything else is mocked.</summary>
     public static IAsclepiusContext CreateWithRealPartyHelper(
         IPartyHelper realPartyHelper,
         Configuration? config = null,
@@ -253,9 +240,6 @@ public static class AsclepiusTestContext
             debugState: new AsclepiusDebugState());
     }
 
-    /// <summary>
-    /// Creates a default Configuration with Sage settings enabled.
-    /// </summary>
     public static Configuration CreateDefaultSageConfiguration()
     {
         var config = new Configuration
@@ -266,7 +250,6 @@ public static class AsclepiusTestContext
             EnableDoT = true,
         };
 
-        // Sage config - enable all by default
         config.Sage.AutoKardia = true;
         config.Sage.KardiaSwapEnabled = true;
         config.Sage.EnableSoteria = true;
@@ -298,21 +281,16 @@ public static class AsclepiusTestContext
         config.Sage.SoteriaThreshold = 0.65f;
         config.Sage.PhilosophiaThreshold = 0.75f;
 
-        // Resurrection
         config.Resurrection.EnableRaise = true;
         config.Resurrection.AllowHardcastRaise = true;
         config.Resurrection.RaiseMpThreshold = 0.10f;
 
-        // Role actions
         config.RoleActions.EnableEsuna = true;
         config.RoleActions.EsunaPriorityThreshold = 2;
 
         return config;
     }
 
-    /// <summary>
-    /// Creates a mock IAddersgallTrackingService.
-    /// </summary>
     public static Mock<IAddersgallTrackingService> CreateMockAddersgallService(
         int currentStacks = 3,
         float timerRemaining = 0f)
@@ -329,9 +307,6 @@ public static class AsclepiusTestContext
         return mock;
     }
 
-    /// <summary>
-    /// Creates a mock IAdderstingTrackingService.
-    /// </summary>
     public static Mock<IAdderstingTrackingService> CreateMockAdderstingService(int currentStacks = 0)
     {
         var mock = new Mock<IAdderstingTrackingService>();
@@ -342,9 +317,6 @@ public static class AsclepiusTestContext
         return mock;
     }
 
-    /// <summary>
-    /// Creates a mock IKardiaManager.
-    /// </summary>
     public static Mock<IKardiaManager> CreateMockKardiaManager(
         bool hasKardia = false,
         ulong kardiaTargetId = 0,
@@ -385,9 +357,6 @@ public static class AsclepiusTestContext
         return mock;
     }
 
-    /// <summary>
-    /// Creates a mock IEukrasiaStateService.
-    /// </summary>
     public static Mock<IEukrasiaStateService> CreateMockEukrasiaService(bool isActive = false)
     {
         var mock = new Mock<IEukrasiaStateService>();

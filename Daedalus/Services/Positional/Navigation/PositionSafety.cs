@@ -1,9 +1,6 @@
 namespace Daedalus.Services.Positional.Navigation;
 
-/// <summary>
-/// Tri-state safety for a stand position. Callers treat <see cref="Unknown"/> as
-/// <see cref="Safe"/> (fail-open) per burn-reference rules.
-/// </summary>
+/// <summary>Safety of a stand position; callers treat <see cref="Unknown"/> as <see cref="Safe"/>.</summary>
 public enum PositionSafety
 {
     Safe,

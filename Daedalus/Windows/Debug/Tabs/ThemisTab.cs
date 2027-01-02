@@ -6,9 +6,7 @@ using Daedalus.Windows.Debug;
 
 namespace Daedalus.Windows.Debug.Tabs;
 
-/// <summary>
-/// Paladin tab: Themis-specific debug info including Oath Gauge, combo state, and cooldowns.
-/// </summary>
+/// <summary>Paladin debug tab.</summary>
 public static class ThemisTab
 {
     public static void Draw(ThemisDebugState? state, Configuration config)

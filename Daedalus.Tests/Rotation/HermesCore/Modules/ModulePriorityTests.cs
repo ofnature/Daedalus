@@ -2,11 +2,7 @@ using Daedalus.Rotation.HermesCore.Modules;
 
 namespace Daedalus.Tests.Rotation.HermesCore.Modules;
 
-/// <summary>
-/// Verifies that Hermes modules have correct priority ordering.
-/// NinjutsuModule (10) fires before BuffModule (20) which fires before DamageModule (50).
-/// Lower number = higher priority (fires first).
-/// </summary>
+// Lower priority number fires first.
 public class ModulePriorityTests
 {
     [Fact]

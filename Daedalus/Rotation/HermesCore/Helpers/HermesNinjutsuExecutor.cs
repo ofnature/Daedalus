@@ -9,9 +9,7 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.HermesCore.Helpers;
 
-/// <summary>
-/// RSR DoTenChiJin — Track 1 only (Phase R1).
-/// </summary>
+/// <summary>Ten Chi Jin steps, as RSR's DoTenChiJin.</summary>
 public sealed class HermesNinjutsuExecutor : IHermesNinjutsuExecutor
 {
     public bool IsTcjStepPending { get; private set; }

@@ -16,12 +16,6 @@ using Daedalus.Services.Targeting;
 
 namespace Daedalus.Rotation.Base;
 
-/// <summary>
-/// Base class for melee DPS rotation implementations.
-/// Provides IMeleeDpsRotationContext interface implementation and melee-specific services.
-/// </summary>
-/// <typeparam name="TContext">The melee DPS job-specific context type.</typeparam>
-/// <typeparam name="TModule">The melee DPS job-specific module interface type.</typeparam>
 public abstract class BaseMeleeDpsRotation<TContext, TModule> : BaseRotation<TContext, TModule>, IHasPositionals
     where TContext : IMeleeDpsRotationContext
     where TModule : IRotationModule<TContext>
@@ -30,76 +24,44 @@ public abstract class BaseMeleeDpsRotation<TContext, TModule> : BaseRotation<TCo
 
     protected readonly IPositionalService PositionalService;
 
-    /// <summary>
-    /// Optional service for computing optimal directional AoE facing.
-    /// </summary>
     protected readonly ISmartAoEService? SmartAoEService;
 
-    /// <summary>
-    /// Optional service for coordinating anticipatory vNav positional movement.
-    /// </summary>
     protected readonly IPositionalMovementService? PositionalMovementService;
 
     #endregion
 
     #region Combo Tracking
 
-    /// <summary>
-    /// Current combo step (1-3, or 0 for no combo).
-    /// </summary>
+    /// <summary>1-3, or 0 for no combo.</summary>
     protected int ComboStep { get; set; }
 
-    /// <summary>
-    /// Last combo action ID.
-    /// </summary>
     protected uint LastComboAction { get; set; }
 
-    /// <summary>
-    /// Time remaining on current combo chain.
-    /// </summary>
     protected float ComboTimeRemaining { get; set; }
 
     #endregion
 
     #region Positional State
 
-    /// <summary>
-    /// Whether the player is at the target's rear.
-    /// </summary>
     protected bool IsAtRear { get; set; }
 
     /// <inheritdoc cref="IHasPositionals.AnticipatedPositional"/>
     public PositionalType? AnticipatedPositional { get; private set; }
 
-    /// <summary>
-    /// Whether the player is at the target's flank.
-    /// </summary>
     protected bool IsAtFlank { get; set; }
 
-    /// <summary>
-    /// Whether the target has positional immunity.
-    /// </summary>
     protected bool TargetHasPositionalImmunity { get; set; }
 
-    /// <summary>
-    /// Current positional snapshot — updated every frame by UpdatePositionalState.
-    /// Exposed publicly via IHasPositionals for MainWindow display.
-    /// </summary>
     public PositionalSnapshot Positionals { get; private set; }
 
-    /// <summary>
-    /// Current enemy target used for positional queries and movement.
-    /// </summary>
     protected IBattleChara? PositionalTarget { get; private set; }
 
     #endregion
 
     #region Debug State
 
-    // Melee DPS rotations typically have both job-specific and common debug states
     protected readonly DebugState CommonDebugState = new();
 
-    // Cached list to avoid per-frame heap allocation when passing player ID to DamageTrendService
     private readonly System.Collections.Generic.List<uint> _damageTrendIds = new(1);
 
     #endregion
@@ -156,37 +118,21 @@ public abstract class BaseMeleeDpsRotation<TContext, TModule> : BaseRotation<TCo
     #region Abstract Methods
 
     /// <summary>
-    /// Returns the action ID used for positional range checking via game API.
-    /// Override in derived classes to use the job's own basic melee GCD.
-    /// Defaults to Heavy Swing (WAR, ID 31) — valid for any 3y melee action.
+    /// Action whose game range check decides melee range. Heavy Swing (WAR, id 31) stands for any 3y melee action.
     /// </summary>
     protected virtual uint GetMeleeRangeActionId() => WARActions.HeavySwing.ActionId;
 
-    /// <summary>
-    /// Reads the job-specific gauge value(s).
-    /// Must be implemented by each melee DPS job.
-    /// </summary>
     protected abstract void ReadGaugeValues();
 
-    /// <summary>
-    /// Determines the current combo step based on the last combo action and timer.
-    /// Must be implemented by each melee DPS job since combo chains vary.
-    /// </summary>
     protected abstract int DetermineComboStep(uint comboAction, float comboTimer);
 
-    /// <summary>
-    /// Syncs melee DPS-specific debug state to common debug state for UI compatibility.
-    /// Override in derived classes to map job-specific fields.
-    /// </summary>
+    /// <summary>Copies job-specific debug fields into the common debug state the UI reads.</summary>
     protected abstract void SyncDebugState(TContext context);
 
     #endregion
 
     #region Combo State Management
 
-    /// <summary>
-    /// Updates combo state from game memory.
-    /// </summary>
     protected virtual void UpdateComboState()
     {
         LastComboAction = SafeGameAccess.GetComboAction(ErrorMetrics);
@@ -198,12 +144,8 @@ public abstract class BaseMeleeDpsRotation<TContext, TModule> : BaseRotation<TCo
 
     #region Positional State Management
 
-    /// <summary>
-    /// Updates positional state based on current target.
-    /// </summary>
     protected virtual void UpdatePositionalState(IPlayerCharacter player)
     {
-        // Find current target using game API range check for maximum accuracy
         var target = TargetingService.FindEnemyForAction(
             Configuration.Targeting.EnemyStrategy,
             GetMeleeRangeActionId(),
@@ -221,7 +163,6 @@ public abstract class BaseMeleeDpsRotation<TContext, TModule> : BaseRotation<TCo
 
         PositionalTarget = target;
 
-        // Check positional using the service
         var positional = PositionalService.GetPositional(player, target);
         IsAtRear = positional == PositionalType.Rear;
         IsAtFlank = positional == PositionalType.Flank;
@@ -236,24 +177,18 @@ public abstract class BaseMeleeDpsRotation<TContext, TModule> : BaseRotation<TCo
             TargetHasImmunity = TargetHasPositionalImmunity,
             HasTarget = true,
             RequiredPositional = (TargetHasPositionalImmunity || hasTrueNorth) ? null : ResolveNextRequiredPositional(player),
-            // Boundary camping live → BMR gets DesiredPositional=Any (it keeps range/dodges, Daedalus
-            // owns the angle). Deliberately WITHOUT the single-enemy check so BMR ownership doesn't
-            // flap per pack.
+            // While camping, BMR gets DesiredPositional=Any and Daedalus owns the angle. No single-enemy
+            // check here, so BMR ownership does not flap from pack to pack.
             BoundaryCampingActive = IsBoundaryCampingEnabled
                 && IsAutoMovementAllowed() && PositionalBoundaryBiasRadians > 0f,
         };
     }
 
-    /// <summary>
-    /// Positional enforcement, overlay, and vNav reposition only apply with one enemy in melee.
-    /// </summary>
+    /// <summary>Positional enforcement, overlay and vNav reposition apply only with one enemy in melee.</summary>
     protected bool ShouldApplyPositionalRequirements(IPlayerCharacter player)
         => PositionalRequirementHelper.ShouldApply(
             TargetingService.CountEngagedEnemies(PositionalRequirementHelper.EngagedScanYalms, player));
 
-    /// <summary>
-    /// Returns the upcoming positional when single-target; null on multi-enemy packs.
-    /// </summary>
     protected PositionalType? ResolveNextRequiredPositional(IPlayerCharacter player)
     {
         if (!ShouldApplyPositionalRequirements(player))
@@ -262,73 +197,49 @@ public abstract class BaseMeleeDpsRotation<TContext, TModule> : BaseRotation<TCo
         return GetNextRequiredPositional();
     }
 
-    /// <summary>
-    /// Override in job rotations to report what positional the next GCD requires.
-    /// Used by DrawCanvas to highlight where the player should stand.
-    /// </summary>
+    /// <summary>The positional the next GCD needs; DrawCanvas highlights it.</summary>
     protected virtual PositionalType? GetNextRequiredPositional() => null;
 
-    /// <summary>
-    /// Job-specific anticipation provider for vNav positional movement. Default null (disabled).
-    /// </summary>
     protected virtual IPositionalAnticipationProvider? GetPositionalAnticipationProvider() => null;
 
-    /// <summary>
-    /// Whether anticipatory vNav positional movement is enabled for this job.
-    /// </summary>
     protected virtual bool IsPositionalMovementEnabled() => false;
 
     /// <summary>
-    /// Ground-targeted teleport used for the max-melee return when the gap is large
-    /// (NIN Shukuchi). Null = this job always walks back.
+    /// Ground-targeted teleport for the max-melee return over a large gap (NIN Shukuchi). Null means walk back.
     /// </summary>
     protected virtual Daedalus.Models.Action.ActionDefinition? GetReturnGapCloser() => null;
 
     /// <summary>
-    /// When > 0, stand points target the flank/rear boundary ± this margin instead of the arc center
-    /// ("boundary camping" — a flank↔rear swap becomes a short chord hop). Global user tuning via the
-    /// Nav Control slider; 0 = center of arc (pre-camping behavior).
+    /// When above 0, stand points sit this far either side of the flank/rear boundary instead of the arc
+    /// centre, so a flank-to-rear swap is a short hop.
     /// </summary>
     protected virtual float PositionalBoundaryBiasRadians
         => Configuration.Nav.PositionalBoundaryBiasDegrees * System.MathF.PI / 180f;
 
     /// <summary>
-    /// Per-job validation gate for the restored positional arc queue. The user-facing per-job
-    /// EnablePositionalMovement toggles are persisted true everywhere, so re-enabling the arc block
-    /// would otherwise flip arcs on for every melee at once — flip this per job after its Trust
-    /// validation pass. NIN first (back-to-back finisher swaps, no filler GCD to travel in).
+    /// Per-job gate for the positional arc queue. The per-job EnablePositionalMovement toggles are saved
+    /// true everywhere, so only this keeps arcs off for jobs not yet validated.
     /// </summary>
     protected virtual bool IsPositionalArcRolloutEnabled => false;
 
-    /// <summary>
-    /// Boundary camping is live for this job: global experimental switch (default OFF) AND the per-job
-    /// rollout gate AND the per-job positional-movement toggle. Gates both the vNav hop arcs and the
-    /// BMR DesiredPositional=Any handoff.
-    /// </summary>
+    /// <summary>Gates both the vNav hop arcs and the BMR DesiredPositional=Any handoff.</summary>
     protected bool IsBoundaryCampingEnabled
         => Configuration.Nav.EnableBoundaryCamping
             && IsPositionalArcRolloutEnabled
             && IsPositionalMovementEnabled();
 
     /// <summary>
-    /// Whether vNav-driven auto movement (positional reposition, burst approach) is permitted right
-    /// now: requires the global master toggle AND allies present. Solo play never auto-moves —
-    /// positional uptime barely matters against overworld / solo-duty trash and pathing around every
-    /// target looks botty.
-    /// TRUST FIX (2026-07-20, field report — SAM anchor blocked "solo" in a trust party): the old
-    /// check was PartyList.Length &gt; 0 with a comment claiming trust NPCs count. They do NOT — the
-    /// party list is EMPTY in trust/duty-support content (bug class 6a); trust allies only exist in
-    /// the object table. Scan for them the same way the party helpers do.
-    /// </summary>
-    /// <summary>
-    /// The job this rotation is currently running as, read live off the player. Falls back to the
-    /// rotation's own declared job when the player is unavailable (zoning), so a policy check never
-    /// silently reads 0 and treats a limited job as unrestricted.
+    /// The player's live job, or the rotation's declared job while the player is unavailable (zoning), so a
+    /// limited job is never read as 0.
     /// </summary>
     protected uint PlayerJobId =>
         ObjectTable.LocalPlayer?.ClassJob.RowId
         ?? (SupportedJobIds.Length > 0 ? SupportedJobIds[0] : 0u);
 
+    /// <summary>
+    /// vNav auto movement needs the master toggle and allies present; solo play never auto-moves.
+    /// Trust NPCs are not in the party list, only in the object table.
+    /// </summary>
     protected bool IsAutoMovementAllowed() =>
         Daedalus.Rotation.Roleplay.RoleplayActionPolicy.JobMovementAllowed(
             Configuration.EnableAutoMovement
@@ -336,7 +247,7 @@ public abstract class BaseMeleeDpsRotation<TContext, TModule> : BaseRotation<TCo
             && HasPartyOrTrustAllies(),
             RotationServices.RoleplayActive);
 
-    /// <summary>Real party members OR trust/duty-support NPC allies (object-table scan).</summary>
+    /// <summary>Real party members or Trust and duty-support NPC allies.</summary>
     protected bool HasPartyOrTrustAllies()
     {
         if (PartyList.Length > 0)
@@ -351,9 +262,6 @@ public abstract class BaseMeleeDpsRotation<TContext, TModule> : BaseRotation<TCo
         return false;
     }
 
-    /// <summary>
-    /// Builds anticipation inputs shared by all melee jobs. Override to add job-specific fields.
-    /// </summary>
     protected virtual PositionalAnticipationContext CreatePositionalAnticipationContext(IPlayerCharacter player)
     {
         return new PositionalAnticipationContext(
@@ -372,18 +280,13 @@ public abstract class BaseMeleeDpsRotation<TContext, TModule> : BaseRotation<TCo
         return false;
     }
 
-    /// <summary>
-    /// Queues or skips anticipatory vNav reposition when a job provider predicts a finisher.
-    /// </summary>
     protected virtual void UpdatePositionalMovement(IPlayerCharacter player, bool inCombat)
     {
         if (PositionalMovementService == null)
             return;
 
-        // Use the melee-range positional target when available; then the player's RAW hard
-        // target (probe-free — the attackability probe false-negatives at range and parked
-        // melee outside walk-in distance); finally a wider strategy search so vNav can path
-        // toward a target that's currently out of melee range.
+        // The raw hard target skips the attackability probe, which fails at range; the 25y search lets vNav
+        // path to a target outside melee.
         var resolvedTarget = PositionalTarget
             ?? TargetingService.GetRawEnemyHardTarget() as IBattleChara
             ?? TargetingService.FindEnemy(
@@ -400,10 +303,8 @@ public abstract class BaseMeleeDpsRotation<TContext, TModule> : BaseRotation<TCo
         var provider = GetPositionalAnticipationProvider();
         var anticipationContext = CreatePositionalAnticipationContext(player);
 
-        // RSR ActionUpdater parity broadcast: positional-following movement plugins subscribe
-        // to RSR's next-GCD event and derive the desired flank/rear from the action id. Publish
-        // our anticipated finisher (0 clears it) so those plugins follow Daedalus. Deduped in
-        // the IPC layer; independent of our own vNav gates.
+        // Published on RSR's next-GCD IPC event, which positional-following plugins read the flank or rear
+        // from; 0 clears it. Independent of our own vNav gates.
         var anticipated = inCombat ? provider?.GetAnticipatedPositional(anticipationContext) : null;
         RotationServices.RsrCompat?.PublishNextGcd(anticipated?.UpcomingFinisherActionId ?? 0);
 
@@ -412,10 +313,7 @@ public abstract class BaseMeleeDpsRotation<TContext, TModule> : BaseRotation<TCo
         var singleTargetOk = PositionalRequirementHelper.ShouldApply(engagedEnemies);
         AnticipatedPositional = singleTargetOk && movementTarget != null ? anticipated?.Required : null;
 
-        // Minerva owns positioning when it is the engine: it is told the anticipated side per frame
-        // (Plugin.UpdateBmrAiConfig -> Minerva.RequestPositional) and does the moving itself, so the vNav
-        // arc hop stands down whatever the camping switch says -- two movers on one character was the
-        // half-step-and-stall this hop was benched for in the first place.
+        // With Minerva as the engine it does the positional moving itself, so the vNav arc hop stands down.
         var minervaOwnsPositioning = Configuration.BossHandling == Daedalus.Config.BossHandling.Minerva;
 
         var request = new PositionalMovementUpdateRequest(
@@ -438,7 +336,7 @@ public abstract class BaseMeleeDpsRotation<TContext, TModule> : BaseRotation<TCo
 
         PositionalMovementService.Update(in request);
 
-        // Anchor gate-chain diagnostics for the Nav Control window (static-backed — see class doc).
+        // Read by the Nav Control window.
         PositionalAnchorDiagnostics.JobName = Name;
         PositionalAnchorDiagnostics.UpdatedUtc = System.DateTime.UtcNow;
         PositionalAnchorDiagnostics.CampingSwitchOn = Configuration.Nav.EnableBoundaryCamping;
@@ -461,19 +359,14 @@ public abstract class BaseMeleeDpsRotation<TContext, TModule> : BaseRotation<TCo
     }
 
     /// <summary>
-    /// Whether to keep the character at the outer melee edge (back off when hugging the target). Unlike
-    /// positional/burst movement this is pure range-keeping, so it runs solo too — gated only by the global
-    /// master toggle and the dedicated <see cref="Configuration.MaintainMaxMelee"/> switch.
+    /// Keep the character at the outer melee edge. Pure range-keeping, so unlike positional movement it runs solo too.
     /// </summary>
     protected bool IsMaxMeleeMaintenanceAllowed()
     {
-        // Playing a role-play kit: the character on screen is not this job (RoleplayActionPolicy.JobMovementAllowed).
         if (!Daedalus.Rotation.Roleplay.RoleplayActionPolicy.JobMovementAllowed(true, RotationServices.RoleplayActive))
             return false;
 
-        // Limited jobs opt out (unlike the positional movers this runs solo and is not opt-in per job, so a limited job
-        // would otherwise inherit range-keeping by default) — except on a Crucible board, Beastmaster's own melee
-        // content, where its "keep in melee range" setting decides (see MeleeRangeKeeping).
+        // Limited jobs opt out, except on a Crucible board where Beastmaster's own setting decides.
         return MeleeRangeKeeping.Allowed(
             autoMovement: Configuration.EnableAutoMovement,
             maintainMaxMelee: Configuration.MaintainMaxMelee,
@@ -485,10 +378,8 @@ public abstract class BaseMeleeDpsRotation<TContext, TModule> : BaseRotation<TCo
     }
 
     /// <summary>
-    /// Snapshot of the player's <em>current</em> (hard) target for max-melee range-keeping, so maintenance
-    /// only follows the mob we're actually attacking — never a strategy-selected or merely-aggroed enemy.
-    /// Returns null when maintenance is disabled or there is no current enemy target. <paramref name="followsPlayer"/>
-    /// is set when that mob is targeting the player (solo / self-tanked), which suppresses the back-off.
+    /// The player's current hard target for max-melee range-keeping, never a strategy-picked enemy.
+    /// <paramref name="followsPlayer"/> is set when that mob targets the player, which suppresses the back-off.
     /// </summary>
     protected PositionalMovementTarget? ResolveMaxMeleeTarget(IPlayerCharacter player, out bool followsPlayer)
     {
@@ -497,9 +388,8 @@ public abstract class BaseMeleeDpsRotation<TContext, TModule> : BaseRotation<TCo
         if (!IsMaxMeleeMaintenanceAllowed())
             return null;
 
-        // Probe-passing target preferred (includes the sticky-target continuity), but fall back
-        // to the raw hard target: the attackability probe false-negatives while the mob is out
-        // of range — exactly when max-melee maintenance needs to walk IN.
+        // Fall back to the raw hard target: the attackability probe fails while the mob is out of range,
+        // which is when we need to walk in.
         if ((TargetingService.GetUserEnemyTarget() ?? TargetingService.GetRawEnemyHardTarget())
             is not IBattleChara current)
             return null;
@@ -517,27 +407,18 @@ public abstract class BaseMeleeDpsRotation<TContext, TModule> : BaseRotation<TCo
 
     #region Override Base Methods
 
-    /// <summary>
-    /// Updates melee DPS-specific state (gauge, combo, positionals).
-    /// </summary>
     protected override void UpdateJobSpecificServices(IPlayerCharacter player, bool inCombat)
     {
-        // Read job gauge
         ReadGaugeValues();
 
-        // Read combo state
         UpdateComboState();
 
-        // Update positional state
         UpdatePositionalState(player);
 
-        // Anticipatory vNav reposition (job-specific provider)
         UpdatePositionalMovement(player, inCombat);
 
-        // Update burst window tracking (pass current target for raid debuff detection)
         BurstWindowService?.Update(player, TargetingService.GetUserEnemyTarget(), inCombat);
 
-        // Update damage trend service with player entity ID (melee track their own damage for self-healing considerations)
         if (inCombat)
         {
             _damageTrendIds.Clear();
@@ -546,14 +427,10 @@ public abstract class BaseMeleeDpsRotation<TContext, TModule> : BaseRotation<TCo
         }
     }
 
-    /// <summary>
-    /// Override to sync debug state after module updates.
-    /// </summary>
     protected override void UpdateModuleDebugStates(TContext context)
     {
         base.UpdateModuleDebugStates(context);
 
-        // Sync melee DPS debug state to common state for UI
         if (Configuration.IsDebugWindowOpen)
         {
             SyncDebugState(context);

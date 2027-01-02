@@ -4,32 +4,24 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Healing.Models;
 
-/// <summary>
-/// Tests for HealSelectionContext and AoEHealSelectionContext records.
-/// NOTE: Full context testing requires Dalamud runtime for IPlayerCharacter/IBattleChara.
-/// These tests verify the record structures and default behaviors.
-/// </summary>
+// Building a full context needs IPlayerCharacter and IBattleChara from the Dalamud runtime.
 public class HealSelectionContextTests
 {
     [Fact]
     public void HealSelectionContext_RecordEquality_WorksCorrectly()
     {
-        // Record types should have value-based equality
-        // We can't fully test without Dalamud types, but we verify the type exists
         Assert.True(typeof(HealSelectionContext).IsClass);
     }
 
     [Fact]
     public void AoEHealSelectionContext_RecordEquality_WorksCorrectly()
     {
-        // Record types should have value-based equality
         Assert.True(typeof(AoEHealSelectionContext).IsClass);
     }
 
     [Fact]
     public void HealSelectionContext_RequiredProperties_AreRequired()
     {
-        // Verify the required properties exist via reflection
         var type = typeof(HealSelectionContext);
 
         Assert.NotNull(type.GetProperty("Player"));
@@ -54,7 +46,6 @@ public class HealSelectionContextTests
     [Fact]
     public void AoEHealSelectionContext_RequiredProperties_AreRequired()
     {
-        // Verify the required properties exist via reflection
         var type = typeof(AoEHealSelectionContext);
 
         Assert.NotNull(type.GetProperty("Player"));

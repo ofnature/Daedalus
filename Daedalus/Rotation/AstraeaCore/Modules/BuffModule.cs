@@ -14,9 +14,6 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.AstraeaCore.Modules;
 
-/// <summary>
-/// Astrologian-specific buff module (scheduler-driven).
-/// </summary>
 public sealed class BuffModule : BaseBuffModule<IAstraeaContext>, IAstraeaModule
 {
     private readonly IBurstWindowService? _burstWindowService;

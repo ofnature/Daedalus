@@ -6,10 +6,6 @@ using Daedalus.Rotation.Common.Scheduling;
 
 namespace Daedalus.Rotation.AstraeaCore.Modules;
 
-/// <summary>
-/// Coordinates healing for Astrologian. All 17 healing handlers are now scheduler-driven —
-/// EarthlyStarPlacement uses PushGroundTargetedOgcd, the rest push regular oGCD/GCD candidates.
-/// </summary>
 public sealed class HealingModule : IAstraeaModule
 {
     private readonly List<IHealingHandler> _handlers;
@@ -51,11 +47,8 @@ public sealed class HealingModule : IAstraeaModule
         if (!context.Configuration.EnableHealing) return;
         if (AstraeaCardHelper.HasAstlock(context)) return;
 
-        // The lockout holds only the routine GCD heals. Everything else still runs — above all the
-        // handlers that SPEND the lockout states (Stellar Detonation for a mature star, Microcosmos
-        // for Macrocosmos): returning before them, as this used to, held the very release the
-        // lockout waits for, and with it every heal. RSR's equivalent (MicroPrio) presses
-        // Detonation and Microcosmos before its hold, and holds nothing else.
+        // The lockout holds only the routine GCD heals; Microcosmos and Stellar Detonation must still run
+        // to release it.
         var lockout = AstraeaCardHelper.HasHealingLockout(context);
         if (lockout)
             context.Debug.PlanningState = "Healing lockout (Macrocosmos): GCD heals held";
@@ -68,13 +61,9 @@ public sealed class HealingModule : IAstraeaModule
         }
     }
 
-    /// <summary>The GCD heals the lockout holds; the detonations and oGCD heals are never held.</summary>
     internal static bool IsRoutineGcdHeal(IHealingHandler handler) =>
         handler is AspectedBeneficHandler or SingleTargetHandler or AoEHealingHandler;
 
-    /// <summary>
-    /// Whether this handler runs this frame, given the lockout state. Pure, for tests.
-    /// </summary>
     internal static bool RunsUnder(IHealingHandler handler, bool lockout) =>
         !lockout || !IsRoutineGcdHeal(handler);
 

@@ -5,7 +5,7 @@ using Daedalus.Data;
 
 namespace Daedalus.Services.Blu;
 
-/// <summary>The per-frame result of the multi-BLU owner election — what the rotation acts on.</summary>
+/// <summary>The per-frame result of the multi-BLU owner election.</summary>
 public readonly record struct BluCoordinationSnapshot(
     bool CoordinationActive,
     bool IsBleedOwner,
@@ -19,7 +19,7 @@ public readonly record struct BluCoordinationSnapshot(
     bool IsFreezeLead = true,
     bool IsShatterOwner = true)
 {
-    /// <summary>Solo / no-LAN / single-BLU fallback: self owns everything (v1 behavior unchanged).</summary>
+    /// <summary>Solo, no-LAN and single-BLU fallback.</summary>
     public static readonly BluCoordinationSnapshot SelfOwnsEverything = new(
         CoordinationActive: false,
         IsBleedOwner: true,
@@ -35,18 +35,15 @@ public readonly record struct BluCoordinationSnapshot(
 }
 
 /// <summary>
-/// Pure election → snapshot computation, one call per pump tick. Deterministic on every machine
-/// (capability filter + SenderId sort), so all boxes agree on owners with no negotiation round.
+/// Deterministic on every machine (capability filter and SenderId sort), so all boxes agree on owners with no
+/// negotiation round.
 /// </summary>
 public static class BluCoordinationCalculator
 {
     /// <summary>Group B's Moon Flute delay after a burst signal (T13 Gigaflare stagger).</summary>
     public const int StaggerDelaySeconds = 30;
 
-    /// <summary>
-    /// <paramref name="bluRoster"/> = every fresh BLU toon on the bus INCLUDING self.
-    /// Fewer than two → the solo fallback (self owns everything).
-    /// </summary>
+    /// <param name="bluRoster">Every fresh BLU toon on the bus, including self; fewer than two gives the solo fallback.</param>
     public static BluCoordinationSnapshot Compute(
         string localSenderId,
         IReadOnlyList<BluPeerCapability> bluRoster,
@@ -61,11 +58,8 @@ public static class BluCoordinationCalculator
         var gobskin = BluPartyElection.ElectGobskinOwner(bluRoster);
         var cactguard = BluPartyElection.ElectOwner(bluRoster, BluCapabilities.Cactguard);
 
-        // v3.6 co-op freeze→shatter: ONE toon freezes (simultaneous Ram's Voices are wasted GCDs
-        // and Deep Freeze re-application builds resistance), ONE shatters — possibly different
-        // toons. No capable ShatterOwner → NOBODY freezes (don't burn the GCD for nothing).
-        // The operator's "Shatter" pick (LAN window) rides the heartbeat as a preference bit and
-        // outranks the SenderId sort for BOTH roles.
+        // One toon freezes, since repeated Deep Freeze builds resistance, and one shatters. With no capable shatter
+        // owner nobody freezes. The operator's pick outranks the SenderId sort for both roles.
         var shatterOwner = BluPartyElection.ElectPreferredOwner(
             bluRoster, BluCapabilities.Ultravibration, BluCapabilities.PreferredFreezeShatter);
         var freezeLead = shatterOwner == null
@@ -101,18 +95,15 @@ public static class BluCoordinationCalculator
 }
 
 /// <summary>
-/// STATIC-BACKED bridge from the coordination bus to the Proteus rotation (the config-copy
-/// lesson: rotations read a copied Configuration, and the bus lives outside the rotation DI
-/// container — transient coordination state must ride a static, like BluMimicryCommand /
-/// ExternalCombatOverride). Plugin refreshes it every pump tick on the framework thread;
-/// modules only ever read. Defaults = self owns everything, so a box with LAN disabled (or
-/// tests that never touch this) keep the field-validated single-BLU behavior.
+/// Static bridge from the coordination bus to the Proteus rotation, because rotations read a copied configuration.
+/// The plugin refreshes it every pump tick on the framework thread; modules only read. Defaults to self owning
+/// everything.
 /// </summary>
 public static class BluCoordinationState
 {
     private static BluCoordinationSnapshot _snapshot = BluCoordinationSnapshot.SelfOwnsEverything;
 
-    /// <summary>True only when ≥2 fresh BLU toons share the bus — every ownership gate keys on this.</summary>
+    /// <summary>True only when two or more fresh BLU toons share the bus.</summary>
     public static bool CoordinationActive => _snapshot.CoordinationActive;
 
     public static bool IsBleedOwner => _snapshot.IsBleedOwner;
@@ -121,35 +112,32 @@ public static class BluCoordinationState
     public static bool IsGobskinOwner => _snapshot.IsGobskinOwner;
     public static bool IsCactguardOwner => _snapshot.IsCactguardOwner;
 
-    /// <summary>v3.6: the ONLY toon that starts the Ram's Voice freeze (false when no capable
-    /// ShatterOwner exists — a freeze nobody can shatter is a wasted GCD).</summary>
+    /// <summary>False when no capable shatter owner exists.</summary>
     public static bool IsFreezeLead => _snapshot.IsFreezeLead;
 
-    /// <summary>v3.6: the ONLY toon that casts Ultravibration; everyone else holds damage while
-    /// a nearby enemy carries Deep Freeze (local status read — no LAN message needed).</summary>
+    /// <summary>Everyone else holds damage while a nearby enemy carries Deep Freeze.</summary>
     public static bool IsShatterOwner => _snapshot.IsShatterOwner;
 
-    /// <summary>Moon Flute stagger group ('A'/'B'); B delays its Flute in stagger duties.</summary>
+    /// <summary>'A' or 'B'; B delays its Flute in stagger duties.</summary>
     public static char StaggerGroup => _snapshot.StaggerGroup;
 
-    /// <summary>Seconds group B waits after the burst signal before Fluting (0 outside T13).</summary>
+    /// <summary>0 outside T13.</summary>
     public static int MoonFluteStaggerDelaySeconds => _snapshot.MoonFluteStaggerDelaySeconds;
 
-    /// <summary>Owner/stagger one-liner for the Debug window.</summary>
     public static string Summary => _snapshot.Summary;
 
-    /// <summary>BMR tankbuster forecast (seconds; MaxValue = none/unavailable) — Cactguard's trigger.</summary>
+    /// <summary>BMR tankbuster forecast in seconds, MaxValue when none; Cactguard's trigger.</summary>
     public static float NextTankbusterInSeconds { get; set; } = float.MaxValue;
 
-    /// <summary>Wired by Plugin to <c>CoordinationBus.BroadcastBurstReady</c> (null without LAN).</summary>
+    /// <summary>Wired to <c>CoordinationBus.BroadcastBurstReady</c>; null without LAN.</summary>
     public static System.Action? SignalBurstReady { get; set; }
 
     private static DateTime _lastBurstFireUtc = DateTime.MinValue;
 
-    /// <summary>Plugin calls this from the bus's OnBurstFire — the synced Moon Flute start signal.</summary>
+    /// <summary>Called from the bus's OnBurstFire, the synced Moon Flute start signal.</summary>
     public static void NotifyBurstFire(DateTime utcNow) => _lastBurstFireUtc = utcNow;
 
-    /// <summary>Seconds since the last coordinated burst signal (MaxValue when none seen).</summary>
+    /// <summary>MaxValue when none seen.</summary>
     public static double SecondsSinceBurstFire(DateTime utcNow)
         => _lastBurstFireUtc == DateTime.MinValue
             ? double.MaxValue
@@ -157,7 +145,6 @@ public static class BluCoordinationState
 
     public static void Apply(in BluCoordinationSnapshot snapshot) => _snapshot = snapshot;
 
-    /// <summary>Back to the solo defaults (logout / leaving BLU / tests).</summary>
     public static void Reset()
     {
         _snapshot = BluCoordinationSnapshot.SelfOwnsEverything;

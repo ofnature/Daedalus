@@ -2,20 +2,12 @@ using System;
 
 namespace Daedalus.Config;
 
-/// <summary>
-/// Shared role-action configuration for caster DPS jobs (BLM/SMN/RDM/PCT).
-/// Holds toggles/thresholds for abilities that exist identically on every caster,
-/// so the user sets them once instead of four times.
-/// </summary>
+/// <summary>Role-action settings shared by the caster DPS jobs (BLM/SMN/RDM/PCT).</summary>
 public sealed class CasterSharedConfig
 {
-    /// <summary>Master toggle for Lucid Dreaming across all caster DPS.</summary>
     public bool EnableLucidDreaming { get; set; } = true;
 
-    /// <summary>
-    /// MP percentage threshold to trigger Lucid Dreaming (0.0 to 1.0).
-    /// Default 0.70 = fire when MP drops below 70%.
-    /// </summary>
+    /// <summary>MP fraction (0 to 1) below which Lucid Dreaming fires.</summary>
     private float _lucidDreamingThreshold = 0.70f;
     public float LucidDreamingThreshold
     {

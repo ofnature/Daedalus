@@ -6,10 +6,7 @@ using Daedalus.Services.Occult;
 
 namespace Daedalus.Windows.Config.Shared;
 
-/// <summary>
-/// Bozja config section: the Lost Actions Daedalus uses (RSR's set), each with its own toggle and a live
-/// SLOTTED chip read off the duty bar.
-/// </summary>
+/// <summary>Bozja Lost Actions (RSR's set), each with a toggle and a SLOTTED chip read off the duty bar.</summary>
 public sealed class BozjaSection
 {
     private static readonly Vector4 HeaderColor = new(0.8f, 0.8f, 0.8f, 1f);

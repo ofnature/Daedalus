@@ -12,9 +12,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.AresCore.Modules;
 
-/// <summary>
-/// Combo finisher at p6 with starter fallback at p7 (PLD parity).
-/// </summary>
+/// <summary>Combo finisher at priority 6 with the starter fallback at 7, as on PLD.</summary>
 public class AresComboFallbackTests
 {
     private readonly DamageModule _module = new();
@@ -22,8 +20,7 @@ public class AresComboFallbackTests
     [Fact]
     public void StCombo_LowLevel_Step2_NoDoomedFinisher_HeavySwingRestarts()
     {
-        // Below Storm's Path (Lv26) the finisher resolver falls back to Maim — there is no
-        // step 3, and pushing the finisher behavior dispatched an unlearned id every chain.
+        // Below Storm's Path (Lv26) there is no step 3: the finisher resolver falls back to Maim.
         var enemy = CreateMockEnemy();
         var targeting = MockBuilders.CreateMockTargetingService();
         targeting.Setup(x => x.FindEnemyForAction(

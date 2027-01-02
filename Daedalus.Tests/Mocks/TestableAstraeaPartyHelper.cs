@@ -12,20 +12,14 @@ using Daedalus.Services.Prediction;
 
 namespace Daedalus.Tests.Mocks;
 
-/// <summary>
-/// Testable subclass of AstraeaPartyHelper that overrides GetAllPartyMembers
-/// to return a pre-built party list without Dalamud runtime dependencies.
-/// Requires AstraeaPartyHelper to be non-sealed.
-/// </summary>
+/// <summary>Returns a fixed party from GetAllPartyMembers; needs AstraeaPartyHelper to stay unsealed.</summary>
 public sealed class TestableAstraeaPartyHelper : AstraeaPartyHelper
 {
     private readonly List<IBattleChara> _members;
 
     public TestableAstraeaPartyHelper(IEnumerable<IBattleChara> members, Configuration? config = null)
         : base(
-            // Use the shared object-table mock (empty but enumerable). A bare Mock<IObjectTable>
-            // returns a null enumerator, which NREs any code that iterates the table — e.g.
-            // FindTankInParty's aggro fallback. In-game the object table is always enumerable.
+            // A bare Mock<IObjectTable> returns a null enumerator, which throws in any code that iterates it.
             MockBuilders.CreateMockObjectTable().Object,
             new Mock<IPartyList>().Object,
             CreateHpPredictionService(),
@@ -38,9 +32,7 @@ public sealed class TestableAstraeaPartyHelper : AstraeaPartyHelper
     public override IEnumerable<IBattleChara> GetAllPartyMembers(
         IPlayerCharacter player, bool includeDead = false)
     {
-        // Return all members regardless of includeDead — production callers
-        // apply their own dead-member guards (e.g., the IsDead check in
-        // CountPartyMembersNeedingAoEHeal). This ensures tests exercise those guards.
+        // includeDead is ignored so tests exercise the callers' own dead-member guards.
         return _members;
     }
 

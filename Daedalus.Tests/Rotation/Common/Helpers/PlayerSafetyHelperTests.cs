@@ -3,11 +3,7 @@ using Daedalus.Rotation.Common.Helpers;
 namespace Daedalus.Tests.Rotation.Common.Helpers;
 
 /// <summary>
-/// Tests for <see cref="PlayerSafetyHelper"/>'s forced-movement status check.
-/// Dalamud's <c>StatusList</c> cannot be easily mocked, so the full
-/// <c>IsForcedMovementActive(IBattleChara)</c> path is exercised in-game. These
-/// tests target the pure <see cref="PlayerSafetyHelper.IsForcedMovementStatusId"/>
-/// predicate that owns the list itself.
+/// Covers the pure status-id predicate; StatusList cannot be mocked.
 /// </summary>
 public class PlayerSafetyHelperTests
 {
@@ -75,20 +71,17 @@ public class PlayerSafetyHelperTests
     [Fact]
     public void IsForcedMovementStatusId_BoundariesAroundForwardMarch()
     {
-        // Sanity: status IDs adjacent to Forward March (1140) must not leak in.
+        // Neighbours of Forward March (1140).
         Assert.False(PlayerSafetyHelper.IsForcedMovementStatusId(1139u));
         Assert.True(PlayerSafetyHelper.IsForcedMovementStatusId(1140u));
-        // 1141-1143 are the other three march directions, expected true.
+        // 1141-1143 are the other three march directions.
         Assert.True(PlayerSafetyHelper.IsForcedMovementStatusId(1141u));
         Assert.True(PlayerSafetyHelper.IsForcedMovementStatusId(1142u));
         Assert.True(PlayerSafetyHelper.IsForcedMovementStatusId(1143u));
         Assert.False(PlayerSafetyHelper.IsForcedMovementStatusId(1144u));
     }
 
-    /// <summary>
-    /// The march-setup debuffs and the march itself are facing-critical: nothing may turn the character while they run
-    /// (Minerva turns it onto a march that stays on the floor — Siren / Voidmancer, 2026-10-27).
-    /// </summary>
+    // The march-setup debuffs and the march itself: nothing may turn the character while they run.
     [Theory]
     [InlineData(1257u)] // Forced March
     [InlineData(2161u)] // Forward March

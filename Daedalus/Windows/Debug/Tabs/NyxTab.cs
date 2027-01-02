@@ -8,9 +8,7 @@ using Daedalus.Windows.Debug;
 
 namespace Daedalus.Windows.Debug.Tabs;
 
-/// <summary>
-/// Dark Knight tab: Nyx-specific debug info including Blood Gauge, Darkside, and defensive cooldowns.
-/// </summary>
+/// <summary>Dark Knight debug tab.</summary>
 public static class NyxTab
 {
     public static void Draw(NyxDebugState? state, Configuration config)

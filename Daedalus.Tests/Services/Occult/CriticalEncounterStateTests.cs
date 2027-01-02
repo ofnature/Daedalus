@@ -4,14 +4,10 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Occult;
 
-/// <summary>
-/// "A CE is up" was never actionable on its own — the arena seals partway through, so an
-/// encounter you can still run to and one you have already missed read identically. The game
-/// tracks the stage itself (DynamicEventState); these pin that we surface it faithfully.
-/// </summary>
+/// <summary>A CE's arena seals partway through; the game tracks the stage in DynamicEventState.</summary>
 public class CriticalEncounterStateTests
 {
-    /// <summary>Stage values are the game's own bytes — renumbering silently mislabels every CE.</summary>
+    /// <summary>Stage values are the game's own bytes.</summary>
     [Fact]
     public void Stage_values_match_the_games_DynamicEventState()
     {
@@ -33,7 +29,6 @@ public class CriticalEncounterStateTests
     [Fact]
     public void Warmup_and_battle_are_sealed_but_still_live()
     {
-        // The distinction that matters for the UI: visible, but the door is shut.
         Assert.False(Ce(CriticalEncounterStage.Register).IsSealed);
         Assert.True(Ce(CriticalEncounterStage.Warmup).IsSealed);
         Assert.True(Ce(CriticalEncounterStage.Battle).IsSealed);
@@ -62,8 +57,7 @@ public class CriticalEncounterStateTests
     [Fact]
     public void Shard_alert_keeps_the_stage_so_it_can_say_whether_you_can_still_get_in()
     {
-        // Oracle is locked (absent from the level table), so its shard CE should surface —
-        // and the caller needs the stage to know whether running there is worth anything.
+        // Oracle is locked (absent from the level table), so its shard CE surfaces.
         var active = new[]
         {
             new CriticalEncounterState("On the Hunt", CriticalEncounterStage.Register, 45, 8, 32, 0),
@@ -87,7 +81,6 @@ public class CriticalEncounterStateTests
     [Fact]
     public void An_unlocked_job_still_produces_no_alert()
     {
-        // The stage-aware path must keep the original rule: own the job, no banner.
         var active = new[]
         {
             new CriticalEncounterState("On the Hunt", CriticalEncounterStage.Register, 45, 8, 32, 0),
@@ -100,8 +93,6 @@ public class CriticalEncounterStateTests
     [Fact]
     public void Both_overloads_agree_on_which_encounters_match()
     {
-        // They share one matcher on purpose; if they ever diverge, the banner and any
-        // name-only caller would disagree about the same CE.
         var levels = new Dictionary<PhantomJob, byte>();
         var names = new[] { "On the Hunt", "Something Irrelevant" };
         var states = new[]
@@ -117,8 +108,6 @@ public class CriticalEncounterStateTests
         Assert.Equal(byName[0].Job, byState[0].Job);
     }
 
-    // ── the join countdown ──────────────────────────────────────────────────────────────
-
     [Fact]
     public void A_populated_SecondsLeft_is_used_as_is()
     {
@@ -128,18 +117,14 @@ public class CriticalEncounterStateTests
     [Fact]
     public void Register_falls_back_to_the_start_timestamp()
     {
-        // The case this exists for: JOIN NOW with SecondsLeft reading 0. If StartTimestamp marks
-        // when the battle begins, the gap to now IS the time left to get in.
+        // In Register SecondsLeft can read 0; StartTimestamp minus now is then the time left to join.
         Assert.Equal(45u, CriticalEncounterState.ResolveSecondsLeft(0, startTimestamp: 1045, nowUnix: 1000));
     }
 
     [Fact]
     public void A_start_timestamp_in_the_past_shows_nothing_rather_than_a_wrong_number()
     {
-        // If StartTimestamp turns out to mark when REGISTRATION opened rather than when the
-        // battle starts, the difference goes negative — and the honest answer is no timer, which
-        // is exactly the behaviour before this fallback existed. A wrong guess costs a missing
-        // countdown, never a misleading one.
+        // If StartTimestamp marks when registration opened, the difference is negative and no timer is shown.
         Assert.Equal(0u, CriticalEncounterState.ResolveSecondsLeft(0, startTimestamp: 900, nowUnix: 1000));
     }
 

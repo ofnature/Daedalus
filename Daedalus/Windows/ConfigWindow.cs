@@ -16,9 +16,6 @@ using Daedalus.Windows.Config.Tanks;
 
 namespace Daedalus.Windows;
 
-/// <summary>
-/// Main configuration window with sidebar navigation.
-/// </summary>
 public sealed class ConfigWindow : Window
 {
     private readonly Configuration configuration;
@@ -26,19 +23,15 @@ public sealed class ConfigWindow : Window
     private readonly UpdateCheckerService updateCheckerService;
     private ConfigurationPreset selectedPreset;
 
-    // Search state
     private string searchQuery = string.Empty;
     private HashSet<ConfigSection>? matchingSections;
     private readonly SettingRegistry settingRegistry = new();
 
-    // Clipboard import/export state
     private string _clipboardStatusMessage = string.Empty;
     private DateTime _clipboardStatusExpiry = DateTime.MinValue;
 
-    // Sidebar navigation
     private readonly ConfigSidebar sidebar;
 
-    // Section renderers
     private readonly GeneralSection generalSection;
     private readonly HealerSharedSection healerSharedSection;
     private readonly WhiteMageSection whiteMageSection;
@@ -51,7 +44,6 @@ public sealed class ConfigWindow : Window
     private readonly DarkKnightSection darkKnightSection;
     private readonly GunbreakerSection gunbreakerSection;
 
-    // DPS Section renderers
     private readonly MeleeSharedSection meleeSharedSection;
     private readonly CasterSharedSection casterSharedSection;
     private readonly DragoonSection dragoonSection;
@@ -91,7 +83,6 @@ public sealed class ConfigWindow : Window
         ConfigUIHelpers.TextureProvider = textureProvider;
         sidebar = new ConfigSidebar(textureProvider);
 
-        // Initialize all section renderers
         generalSection = new GeneralSection(configuration, saveConfiguration, dutyContentService, pluginStatusService);
         healerSharedSection = new HealerSharedSection(configuration, saveConfiguration);
         whiteMageSection = new WhiteMageSection(configuration, saveConfiguration);
@@ -104,7 +95,6 @@ public sealed class ConfigWindow : Window
         darkKnightSection = new DarkKnightSection(configuration, saveConfiguration);
         gunbreakerSection = new GunbreakerSection(configuration, saveConfiguration);
 
-        // Initialize DPS section renderers
         meleeSharedSection = new MeleeSharedSection(configuration, saveConfiguration);
         dragoonSection = new DragoonSection(configuration, saveConfiguration);
         ninjaSection = new NinjaSection(configuration, saveConfiguration);
@@ -146,7 +136,6 @@ public sealed class ConfigWindow : Window
         ImGui.Separator();
         ImGui.Spacing();
 
-        // Main layout: Sidebar + Content
         DrawMainLayout();
 
         ImGui.Spacing();
@@ -157,7 +146,6 @@ public sealed class ConfigWindow : Window
 
     private void DrawSearchBox()
     {
-        // Search box with icon hint
         ImGui.PushItemWidth(ImGui.GetContentRegionAvail().X - 30);
         if (ImGui.InputTextWithHint("##ConfigSearch",
             Loc.T(LocalizedStrings.Config.SearchPlaceholder, "Search settings..."),
@@ -167,7 +155,6 @@ public sealed class ConfigWindow : Window
         }
         ImGui.PopItemWidth();
 
-        // Clear button
         ImGui.SameLine();
         if (!string.IsNullOrEmpty(this.searchQuery))
         {
@@ -184,11 +171,9 @@ public sealed class ConfigWindow : Window
         }
         else
         {
-            // Placeholder for alignment
             ImGui.Dummy(new Vector2(20, 0));
         }
 
-        // Show result count when searching
         if (!string.IsNullOrEmpty(this.searchQuery))
         {
             var count = this.matchingSections?.Count ?? 0;
@@ -218,7 +203,6 @@ public sealed class ConfigWindow : Window
         this.matchingSections = this.settingRegistry.Search(this.searchQuery);
         ConfigUIHelpers.CurrentSearchQuery = this.searchQuery;
 
-        // Auto-navigate to first matching section if current section is not in results
         if (this.matchingSections.Count > 0 && !this.matchingSections.Contains(this.sidebar.CurrentSection))
         {
             foreach (var section in this.matchingSections)
@@ -242,23 +226,19 @@ public sealed class ConfigWindow : Window
 
         ImGui.Spacing();
 
-        // Configuration Preset selector
         DrawPresetSelector();
     }
 
     private void DrawMainLayout()
     {
-        // Calculate available height for the main area
-        var availableHeight = ImGui.GetContentRegionAvail().Y - 40; // Reserve space for footer
+        var availableHeight = ImGui.GetContentRegionAvail().Y - 40; // room for the footer
 
-        // Sidebar
         ImGui.BeginChild("##SidebarContainer", new Vector2(160, availableHeight), false);
         this.sidebar.Draw(this.searchQuery, this.matchingSections);
         ImGui.EndChild();
 
         ImGui.SameLine();
 
-        // Content area
         ImGui.BeginChild("##ContentArea", new Vector2(0, availableHeight), true);
         DrawCurrentSection();
         ImGui.EndChild();
@@ -346,7 +326,6 @@ public sealed class ConfigWindow : Window
                 gunbreakerSection.Draw();
                 break;
 
-            // Melee DPS
             case ConfigSection.MeleeShared:
                 meleeSharedSection.Draw();
                 break;
@@ -379,7 +358,6 @@ public sealed class ConfigWindow : Window
                 beastmasterSection.Draw();
                 break;
 
-            // Ranged Physical DPS
             case ConfigSection.RangedShared:
                 rangedSharedSection.Draw();
                 break;
@@ -396,7 +374,6 @@ public sealed class ConfigWindow : Window
                 dancerSection.Draw();
                 break;
 
-            // Casters
             case ConfigSection.CasterShared:
                 casterSharedSection.Draw();
                 break;
@@ -482,8 +459,7 @@ public sealed class ConfigWindow : Window
                 break;
             case UpdateCheckStatus.UpToDate:
                 ImGui.SameLine();
-                // Show the LOCAL version — printing the remote's version here made a stale CDN
-                // read look like the plugin itself was behind ("up to date (v0.1.11.0)" on v0.1.12).
+                // Local version: the remote one can be a stale CDN read.
                 ImGui.TextColored(new Vector4(0.4f, 1f, 0.4f, 1f),
                     $"{Loc.T(LocalizedStrings.Config.UpToDate, "Up to date")} (v{updateCheckerService.CurrentVersion})");
                 break;
@@ -523,7 +499,7 @@ public sealed class ConfigWindow : Window
             }
         }
 
-        // Local variable for popup close button state - must be true to show close button
+        // Must be true for the modal to show its close button.
         var popupOpen = true;
         if (ImGui.BeginPopupModal(Loc.T(LocalizedStrings.Config.ResetConfirmation, "Reset Confirmation"), ref popupOpen, ImGuiWindowFlags.AlwaysAutoResize))
         {
@@ -579,10 +555,7 @@ public sealed class ConfigWindow : Window
                 new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
             if (imported == null) throw new InvalidOperationException("Null result");
 
-            // Apply portable user settings only.
-            // Excluded: Enabled (runtime state — recipient keeps their own enable/disable preference),
-            //           MainWindowVisible, IsDebugWindowOpen, HasSeenWelcome,
-            //           Calibration, Debug (runtime state / infrastructure)
+            // Portable settings only: Enabled, window visibility, HasSeenWelcome, Calibration and Debug stay local.
             var previousEnablePartyCoordination = configuration.PartyCoordination.EnablePartyCoordination;
             configuration.ActivePreset        = imported.ActivePreset;
             configuration.MovementTolerance   = imported.MovementTolerance;
@@ -595,7 +568,6 @@ public sealed class ConfigWindow : Window
             configuration.ShowDuringCutscenes = imported.ShowDuringCutscenes;
             configuration.LanguageOverride    = imported.LanguageOverride;
 
-            // Nested behavioral configs — null-coalesce to defaults if the import was partial
             configuration.Healing           = imported.Healing           ?? new();
             configuration.Damage            = imported.Damage            ?? new();
             configuration.Dot               = imported.Dot               ?? new();

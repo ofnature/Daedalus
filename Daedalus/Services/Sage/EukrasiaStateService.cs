@@ -4,31 +4,15 @@ using Daedalus.Data;
 
 namespace Daedalus.Services.Sage;
 
-/// <summary>
-/// Tracks Sage's Eukrasia state.
-/// Eukrasia modifies the next Diagnosis, Dosis, Prognosis, or Dyskrasia spell:
-/// - Diagnosis → Eukrasian Diagnosis (shield)
-/// - Dosis → Eukrasian Dosis (DoT)
-/// - Prognosis → Eukrasian Prognosis (AoE shield)
-/// - Dyskrasia → Eukrasian Dyskrasia (AoE DoT)
-///
-/// Eukrasian spells have a fixed 2.5s GCD regardless of spell speed.
-/// </summary>
+/// <summary>Sage Eukrasia and Zoe state. Eukrasian spells have a fixed 2.5 s GCD.</summary>
 public sealed class EukrasiaStateService : IEukrasiaStateService
 {
-    /// <summary>
-    /// Fixed GCD time for Eukrasian spells (not affected by spell speed).
-    /// </summary>
     public const float EukrasianGcd = 2.5f;
 
     private const float EukrasianDosisDurationSeconds = 30f;
 
     private DateTime _lastEukrasianDosisAppliedUtc = DateTime.MinValue;
 
-    /// <summary>
-    /// Checks if Eukrasia is currently active on the player.
-    /// </summary>
-    /// <param name="player">The Sage player character.</param>
     public bool IsEukrasiaActive(IPlayerCharacter player)
     {
         if (player == null)
@@ -43,11 +27,6 @@ public sealed class EukrasiaStateService : IEukrasiaStateService
         return false;
     }
 
-    /// <summary>
-    /// Gets the remaining duration of Eukrasia buff.
-    /// Returns 0 if not active.
-    /// </summary>
-    /// <param name="player">The Sage player character.</param>
     public float GetEukrasiaRemaining(IPlayerCharacter player)
     {
         if (player == null)
@@ -82,12 +61,6 @@ public sealed class EukrasiaStateService : IEukrasiaStateService
     /// <inheritdoc/>
     public void ResetDotTracking() => _lastEukrasianDosisAppliedUtc = DateTime.MinValue;
 
-    /// <summary>
-    /// Determines the predicted spell that Eukrasia will modify.
-    /// This is context-dependent based on what spell is about to be cast.
-    /// </summary>
-    /// <param name="intendedSpell">The spell the player intends to cast.</param>
-    /// <returns>The Eukrasian version of the spell, or null if not applicable.</returns>
     public EukrasianSpellType? GetPredictedEukrasianSpell(EukrasianSpellType intendedSpell)
     {
         return intendedSpell switch
@@ -100,14 +73,8 @@ public sealed class EukrasiaStateService : IEukrasiaStateService
         };
     }
 
-    /// <summary>
-    /// Returns true if we should use Eukrasia before the next spell.
-    /// </summary>
-    /// <param name="player">The Sage player character.</param>
-    /// <param name="intendedSpell">The Eukrasian spell we want to cast.</param>
     public bool ShouldUseEukrasia(IPlayerCharacter player, EukrasianSpellType intendedSpell)
     {
-        // Only need Eukrasia for the Eukrasian versions
         if (intendedSpell is not (EukrasianSpellType.EukrasianDiagnosis or
             EukrasianSpellType.EukrasianDosis or
             EukrasianSpellType.EukrasianPrognosis or
@@ -116,14 +83,10 @@ public sealed class EukrasiaStateService : IEukrasiaStateService
             return false;
         }
 
-        // Check if Eukrasia is already active
         return !IsEukrasiaActive(player);
     }
 
-    /// <summary>
-    /// Checks if Zoe is active (+50% next GCD heal potency).
-    /// </summary>
-    /// <param name="player">The Sage player character.</param>
+    /// <summary>Zoe: +50% potency on the next GCD heal.</summary>
     public bool IsZoeActive(IPlayerCharacter player)
     {
         if (player == null)
@@ -138,10 +101,6 @@ public sealed class EukrasiaStateService : IEukrasiaStateService
         return false;
     }
 
-    /// <summary>
-    /// Gets the remaining duration of Zoe buff.
-    /// </summary>
-    /// <param name="player">The Sage player character.</param>
     public float GetZoeRemaining(IPlayerCharacter player)
     {
         if (player == null)
@@ -157,99 +116,44 @@ public sealed class EukrasiaStateService : IEukrasiaStateService
     }
 }
 
-/// <summary>
-/// Types of spells that can be modified by Eukrasia.
-/// </summary>
 public enum EukrasianSpellType
 {
-    /// <summary>
-    /// Base Diagnosis spell.
-    /// </summary>
     Diagnosis,
 
-    /// <summary>
-    /// Eukrasian Diagnosis (shield heal).
-    /// </summary>
     EukrasianDiagnosis,
 
-    /// <summary>
-    /// Base Dosis spell.
-    /// </summary>
     Dosis,
 
-    /// <summary>
-    /// Eukrasian Dosis (DoT).
-    /// </summary>
     EukrasianDosis,
 
-    /// <summary>
-    /// Base Prognosis spell.
-    /// </summary>
     Prognosis,
 
-    /// <summary>
-    /// Eukrasian Prognosis (AoE shield).
-    /// </summary>
     EukrasianPrognosis,
 
-    /// <summary>
-    /// Base Dyskrasia spell.
-    /// </summary>
     Dyskrasia,
 
-    /// <summary>
-    /// Eukrasian Dyskrasia (AoE DoT).
-    /// </summary>
     EukrasianDyskrasia
 }
 
-/// <summary>
-/// Interface for Eukrasia state service.
-/// </summary>
 public interface IEukrasiaStateService
 {
-    /// <summary>
-    /// Checks if Eukrasia is currently active.
-    /// </summary>
     bool IsEukrasiaActive(IPlayerCharacter player);
 
-    /// <summary>
-    /// Gets the remaining duration of Eukrasia buff.
-    /// </summary>
     float GetEukrasiaRemaining(IPlayerCharacter player);
 
-    /// <summary>
-    /// Determines the predicted spell that Eukrasia will modify.
-    /// </summary>
     EukrasianSpellType? GetPredictedEukrasianSpell(EukrasianSpellType intendedSpell);
 
-    /// <summary>
-    /// Returns true if we should use Eukrasia before the next spell.
-    /// </summary>
     bool ShouldUseEukrasia(IPlayerCharacter player, EukrasianSpellType intendedSpell);
 
-    /// <summary>
-    /// Checks if Zoe is active.
-    /// </summary>
     bool IsZoeActive(IPlayerCharacter player);
 
-    /// <summary>
-    /// Gets the remaining duration of Zoe buff.
-    /// </summary>
     float GetZoeRemaining(IPlayerCharacter player);
 
-    /// <summary>
-    /// Records a successful Eukrasian Dosis application for uptime fallback when StatusList is stale.
-    /// </summary>
+    /// <summary>Records an E.Dosis cast, as a fallback when the target's StatusList is stale.</summary>
     void RecordEukrasianDosisApplied(ulong targetId);
 
-    /// <summary>
-    /// Estimated seconds remaining on the last Eukrasian Dosis we applied (0 when none tracked).
-    /// </summary>
+    /// <summary>Estimated seconds left on our last E.Dosis; 0 when none is tracked.</summary>
     float GetEstimatedDotRemainingSeconds();
 
-    /// <summary>
-    /// Clears cast-time DoT tracking (e.g. leaving combat).
-    /// </summary>
     void ResetDotTracking();
 }

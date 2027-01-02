@@ -7,9 +7,8 @@ using Dalamud.Interface.Windowing;
 namespace Daedalus.Windows;
 
 /// <summary>
-/// The points a Crucible run scored, kept on screen after the game's result screen closes (the autopilot closes it within
-/// seconds). Opens after Clear and Legendary runs; for Legendary it also says how far the run was from the line and which
-/// of the board's bonuses it missed.
+/// A Crucible run's score, kept on screen after the autopilot closes the game's result screen. For Legendary runs it
+/// also shows the distance to the line and the board bonuses missed.
 /// </summary>
 public sealed class CrucibleResultWindow : Window
 {
@@ -22,7 +21,6 @@ public sealed class CrucibleResultWindow : Window
     {
     }
 
-    /// <summary>Show a run's result. <paramref name="board"/> gives the Legendary line and the bonuses on offer.</summary>
     public void Show(CrucibleRunResult result, CrucibleBoard? board, bool legendary)
     {
         _result = result;

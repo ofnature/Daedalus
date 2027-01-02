@@ -10,23 +10,20 @@ using Daedalus.Services.Action;
 namespace Daedalus.Services.Consumables;
 
 /// <summary>
-/// Phoenix Down safety net (lan-ipc-plan Phase 3): when every healer in the party is dead,
-/// hardcast item 4570 (8s, 15y) on the nearest dead healer. Runs from the framework tick
-/// beside the LAN healer-down detector, and works without LAN — the bus only adds the
-/// claim broadcast so two toons never burn an item on the same corpse.
-/// Ships dark: Consumables ▸ EnablePhoenixDown, default off.
+/// When every healer in the party is dead, casts Phoenix Down (item 4570, 8s, 15y) on the nearest dead healer.
+/// Works without LAN; the bus adds a claim broadcast so two toons do not use one on the same corpse.
 /// </summary>
 public sealed class PhoenixDownService
 {
-    /// <summary>Raise Pending — a raise is already incoming for this corpse.</summary>
+    /// <summary>Raise Pending: a raise is already incoming.</summary>
     private const ushort RaisePendingStatusId = 148;
 
-    /// <summary>Same threshold BaseRotation.UpdateMovement uses (~5cm per frame).</summary>
+    /// <summary>Same as BaseRotation.UpdateMovement, about 5cm per frame.</summary>
     private const float MovementThresholdSquared = 0.0025f;
 
     private const double CheckIntervalSeconds = 1.0;
 
-    /// <summary>ClientStructs <c>ActionType.Item</c> — what the cast bar reports while using an item.</summary>
+    /// <summary>ClientStructs <c>ActionType.Item</c>, what the cast bar reports while using an item.</summary>
     private const int ItemActionType = 2;
 
     /// <summary>Phoenix Down's Action row, which some cast bars report instead of the item id.</summary>
@@ -47,14 +44,9 @@ public sealed class PhoenixDownService
     private DateTime _lastMoved = DateTime.MinValue;
     private Vector3 _lastPosition;
 
-    /// <summary>Why the last decision did (not) fire — surfaced for debug UI.</summary>
     private string _lastState = "idle";
 
-    /// <summary>
-    /// Why the safety net did or did not fire. Mirrored to the Revive tab on every assignment — this
-    /// was computed once a second and displayed nowhere, so a toon quietly not using Phoenix Downs
-    /// looked identical to one that had decided against it.
-    /// </summary>
+    /// <summary>Why the safety net did or did not fire; mirrored to the Revive tab on every assignment.</summary>
     public string LastState
     {
         get => _lastState;
@@ -66,22 +58,22 @@ public sealed class PhoenixDownService
         }
     }
 
-    /// <summary>Optional LAN bus — claim broadcast + foreign-claim hold-off. Null solo.</summary>
+    /// <summary>Null solo.</summary>
     public Daedalus.Services.Network.CoordinationBus? Bus { get; set; }
 
-    /// <summary>Designated off-tank per the LAN tank-swap role — exempt from the tank hold.</summary>
+    /// <summary>The designated off-tank is exempt from the tank hold.</summary>
     public Func<bool>? IsDesignatedOffTank { get; set; }
 
     /// <summary>
-    /// Walks this toon to within range of a point (point, range, seconds) -- <c>Minerva.RequestStandNear</c> when
-    /// Minerva is the engine. Null or false: nothing walks, and an out-of-range corpse stays out of range.
+    /// (point, range, seconds), e.g. <c>Minerva.RequestStandNear</c>. Null or false: nothing walks, and an
+    /// out-of-range corpse stays out of range.
     /// </summary>
     public Func<Vector3, float, double, bool>? RequestApproach { get; set; }
 
-    /// <summary>How long each walk request lasts. Re-asserted every check (1s), so it lapses soon after it stops being wanted.</summary>
+    /// <summary>Re-asserted every 1s check, so it lapses soon after it stops being wanted.</summary>
     private const double ApproachRequestSeconds = 2.5;
 
-    /// <summary>The corpse being walked to, kept so the request can be held through the cast.</summary>
+    /// <summary>Kept so the walk request can be held through the cast.</summary>
     private Vector3? _approachPoint;
 
     public PhoenixDownService(
@@ -96,27 +88,25 @@ public sealed class PhoenixDownService
         _log = log;
     }
 
-    /// <summary>Another toon broadcast that it is casting one — hold off.</summary>
     public void OnForeignClaim(string sender, string targetName)
     {
         _foreignClaim = DateTime.UtcNow;
         _log.Information($"Phoenix Down: {sender} is casting on {targetName} — holding off");
     }
 
-    /// <summary>Framework tick. Cheap movement sample every frame; full decision at 1s cadence.</summary>
+    /// <summary>Framework thread, every frame; the decision runs once a second.</summary>
     public void Update(IPlayerCharacter? player, IPartyList partyList)
     {
         if (player is null)
             return;
 
-        // Movement must be sampled every frame — a 1s cadence would miss the stop windows.
+        // Sampled every frame; a 1s cadence would miss the stop windows.
         var now = DateTime.UtcNow;
         if (Vector3.DistanceSquared(player.Position, _lastPosition) > MovementThresholdSquared)
             _lastMoved = now;
         _lastPosition = player.Position;
 
-        // Resolve an attempt in flight every frame, before anything else, so turning the feature off
-        // mid-cast still reports how it ended and a finished cast is recorded the frame it finishes.
+        // Before the enabled check, so turning the feature off mid-cast still reports how it ended.
         TrackAttempt(player, now);
 
         if (!_configuration.Consumables.EnablePhoenixDown)
@@ -125,8 +115,7 @@ public sealed class PhoenixDownService
             return;
         _lastCheck = now;
 
-        // One attempt at a time; the tracker owns the status line until it resolves. Keep the walk request alive
-        // through the cast, or Minerva's uptime goal comes back and pulls toward the boss.
+        // Keep the walk request alive through the cast, or Minerva's uptime goal pulls toward the boss.
         if (_cast.InFlight)
         {
             if (_approachPoint is { } holdAt)
@@ -192,7 +181,7 @@ public sealed class PhoenixDownService
             || Daedalus.Rotation.Base.RotationServices.MovementArbiter?.IsExternalMovementActive == true;
 
         var situation = new PhoenixDownSituation(
-            Enabled: true, // config checked above; kept in the record for the pure tests
+            Enabled: true,
             InCombat: inCombat,
             SelfAlive: player.CurrentHp > 0,
             SelfCasting: player.IsCasting,
@@ -209,7 +198,7 @@ public sealed class PhoenixDownService
             SecondsSinceForeignClaim: (now - _foreignClaim).TotalSeconds,
             IsMoving: isMoving);
 
-        // The clock every toon starts from: when the last healer went down.
+        // Every toon's stagger counts from when the last healer went down.
         if (situation.AllHealersDead)
             _allHealersDownSince ??= now;
         else
@@ -219,9 +208,8 @@ public sealed class PhoenixDownService
         LastState = reason;
         var sinceDown = _allHealersDownSince is { } down ? (now - down).TotalSeconds : 0d;
 
-        // Walk to the corpse when it is our turn to: the nearest non-tank first, the next only if nobody has
-        // claimed by then. Asked even once in range, so the uptime goal does not pull the toon back out of it
-        // before the cast starts.
+        // Nearest non-tank walks first, the next only if nobody has claimed by then. Asked even in range, so
+        // the uptime goal does not pull the toon back out before the cast starts.
         if (target is not null && RequestApproach is { } approach && PhoenixDownPolicy.WantsApproach(in situation))
         {
             var corpseAt = target.Position;
@@ -249,7 +237,7 @@ public sealed class PhoenixDownService
         if (!fire)
             return;
 
-        // Wait our turn, so two toons deciding in the same second don't both cast (see PhoenixDownStagger).
+        // So two toons deciding in the same second do not both cast.
         var rank = PhoenixDownStagger.RankOf(player.EntityId, situation.SelfIsTank, livingNonTanks);
         if (!PhoenixDownStagger.MayFire(rank, sinceDown))
         {
@@ -261,8 +249,7 @@ public sealed class PhoenixDownService
         _lastAttempt = now;
         _cast.BeginAttempt(targetName);
 
-        // The return value is deliberately ignored: for an item it reads false even when the cast goes
-        // through (field 2026-09-25). The tracker decides what happened from the cast bar instead.
+        // Ignored: for an item it reads false even when the cast goes through. The cast bar decides instead.
         _actionService.ExecuteItem(ConsumableIds.PhoenixDown, preferHq: false, target.GameObjectId);
         LastState = $"starting on {targetName}";
     }
@@ -274,7 +261,7 @@ public sealed class PhoenixDownService
         switch (_cast.Observe(IsCastingPhoenixDown(player), player.CurrentCastTime, player.TotalCastTime))
         {
             case PhoenixDownAttemptOutcome.Started:
-                // Claim the moment the cast is real — not on the call's return, which lies for items.
+                // Claim once the cast bar shows it, not on the call's return.
                 LastState = $"casting on {name} (8s)";
                 Bus?.BroadcastPhoenixDown(name);
                 _log.Warning($"Phoenix Down: all healers down — casting on {name}");
@@ -286,7 +273,7 @@ public sealed class PhoenixDownService
                 break;
 
             case PhoenixDownAttemptOutcome.Cancelled:
-                // Nothing was spent. A short pause, not the refusal backoff and never the item recast.
+                // Nothing was spent: a short pause, not the refusal backoff or the item recast.
                 _lastAttempt = now.AddSeconds(
                     PhoenixDownPolicy.CancelledRetrySeconds - PhoenixDownPolicy.RetryBackoffSeconds);
                 LastState = $"cast on {name} was cancelled — retrying";

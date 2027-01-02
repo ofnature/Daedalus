@@ -4,14 +4,12 @@ using Daedalus.Rotation.HermesCore.Context;
 
 namespace Daedalus.Rotation.HermesCore.Helpers;
 
-/// <summary>
-/// Live gate evaluation for Hermes debug tab — mirrors NinjutsuModule / TCJ oGCD logic without changing it.
-/// </summary>
+/// <summary>Ninjutsu and TCJ oGCD gates, evaluated for the debug tab.</summary>
 internal static class HermesNinjutsuDiagnostics
 {
     /// <summary>
-    /// During AoE pulls, prefer Doton/combo over Suiton prep — KB can fire after the pack thins.
-    /// Also defers Suiton at 2+ targets until the first Doton is placed (trash opener).
+    /// In AoE pulls Doton and the combo come before Suiton prep; at 2+ targets Suiton also waits
+    /// until the first Doton is placed.
     /// </summary>
     public static bool ShouldDeferSuitonForAoE(IHermesContext context, byte level, int enemyCount)
     {
@@ -31,9 +29,7 @@ internal static class HermesNinjutsuDiagnostics
         return false;
     }
 
-    /// <summary>
-    /// While Doton is ticking in an AoE pull, skip Katon/Raiton filler — combo GCDs are higher value (ABB).
-    /// </summary>
+    /// <summary>While Doton ticks in an AoE pull, Katon and Raiton filler are skipped for combo GCDs.</summary>
     public static bool ShouldSkipAoEFillerForActiveDoton(
         IHermesContext context, byte level, int enemyCount)
     {

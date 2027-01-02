@@ -3,11 +3,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Debug;
 
-/// <summary>
-/// "The toons release while waiting on a rez" has two causes that look identical in the moment:
-/// a plugin clicking the return prompt, or the game's own death timer expiring. The marker
-/// separates them by distance, then reports the elapsed time so the cause is obvious.
-/// </summary>
+/// <summary>Tells a raise from a release by the distance moved, then reports the elapsed time.</summary>
 public sealed class DeathReleaseWatchTests
 {
     /// <summary>A raise leaves you exactly where you fell.</summary>
@@ -30,10 +26,7 @@ public sealed class DeathReleaseWatchTests
         Assert.Equal(RevivalKind.Released, DeathReleaseWatch.Classify(moved));
     }
 
-    /// <summary>
-    /// Distance is the discriminator rather than time, because time varies with who is raising
-    /// and how far away they are — a slow raise and a fast release would otherwise look alike.
-    /// </summary>
+    /// <summary>Distance decides, since a slow raise and a fast release can take the same time.</summary>
     [Fact]
     public void Classify_UsesTheDocumentedBoundary()
     {

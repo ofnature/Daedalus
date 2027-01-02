@@ -7,10 +7,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.NyxCore.Modules;
 
-/// <summary>
-/// Dark Missionary (16471) is learned at Lv66 per the game Action sheet; it was gated at 76, so the party
-/// magic mitigation never fired at 66-75.
-/// </summary>
+// Dark Missionary (16471) is Lv66 on the game Action sheet.
 public sealed class NyxDarkMissionaryLevelTests
 {
     [Fact]

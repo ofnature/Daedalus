@@ -6,27 +6,20 @@ namespace Daedalus.Data;
 /// <summary>
 /// Instinctual affinity. Each instinctual weaponskill has one and grants the matching
 /// "&lt;affinity&gt; Heart" buff for 7s; chaining into the successor completes an intentional combo.
-/// <para>
-/// The cycle is <b>Volant → Rampant → Durant → Eldritch → Volant</b>, read directly off the
-/// action tooltips in this client's sheets (2026-09-08). It is a four-cycle, but the affinities
-/// are NAMED, not colour-coded — the scaffold's original yellow/green/blue/red model was wrong.
-/// </para>
+/// The cycle is Volant, Rampant, Durant, Eldritch, then back to Volant.
 /// </summary>
 public enum InstinctAffinity : byte
 {
     None = 0,
 
-    // ── tier 1: the four Hearts ───────────────────────────────────────────────────────────
+    // Tier 1, the four Hearts.
     Volant = 1,
     Rampant = 2,
     Durant = 3,
     Eldritch = 4,
 
-    // ── tier 2: the upgraded skills ───────────────────────────────────────────────────────
-    // Sunstrider and Moonstalker are BOTH the names of the tier-1 combos AND affinities in their
-    // own right, carried by the upgraded instinctual skills (Brutal Rage, Hawkish Talons, Risen
-    // Fall, Calamity). Chaining one into the other completes the infinitive combo Universality.
-    // The naming collision is the game's, not ours — see IntentionalCombo.
+    // Tier 2, carried by the upgraded skills. The game also uses these names for the tier-1
+    // combos (see IntentionalCombo).
     Sunstrider = 5,
     Moonstalker = 6,
 }
@@ -36,40 +29,31 @@ public enum InstinctTier : byte
 {
     None = 0,
 
-    /// <summary>Volant / Rampant / Durant / Eldritch — the four Hearts.</summary>
+    /// <summary>Volant, Rampant, Durant, Eldritch.</summary>
     Hearts = 1,
 
-    /// <summary>Sunstrider / Moonstalker — carried by the upgraded instinctual skills.</summary>
+    /// <summary>Sunstrider and Moonstalker, carried by the upgraded instinctual skills.</summary>
     Upgraded = 2,
 }
 
-/// <summary>
-/// The two intentional combos. Which one a chain completes depends on the transition, and they
-/// alternate around the cycle: Volant→Rampant and Durant→Eldritch are Sunstrider;
-/// Rampant→Durant and Eldritch→Volant are Moonstalker.
-/// </summary>
+/// <summary>Which combo a transition completes; the two tier-1 combos alternate around the cycle.</summary>
 public enum IntentionalCombo : byte
 {
     None = 0,
 
-    /// <summary>Tier 1: Volant→Rampant, Durant→Eldritch.</summary>
+    /// <summary>Tier 1: Volant to Rampant, Durant to Eldritch.</summary>
     Sunstrider = 1,
 
-    /// <summary>Tier 1: Rampant→Durant, Eldritch→Volant.</summary>
+    /// <summary>Tier 1: Rampant to Durant, Eldritch to Volant.</summary>
     Moonstalker = 2,
 
-    /// <summary>
-    /// Tier 2, and the game calls it an <i>infinitive</i> combo rather than an intentional one:
-    /// chaining Sunstrider into Moonstalker or back again, with the upgraded skills. "Dealing
-    /// greater additional damage" — the top of the ladder.
-    /// </summary>
+    /// <summary>Tier 2 (the game calls it an infinitive combo): Sunstrider into Moonstalker or back.</summary>
     Universality = 3,
 }
 
 /// <summary>
-/// Familiar classification. <c>Borrow</c> converts the active familiar's classification into the
-/// matching Kinship, which in turn changes what <c>Beast Mode</c> does. Verified against the
-/// Borrow and Beast Mode tooltips.
+/// Familiar classification. Borrow turns it into the matching Kinship, which decides what Beast
+/// Mode does.
 /// </summary>
 public enum BeastClassification : byte
 {
@@ -89,10 +73,10 @@ public enum BstArchetype : byte
 {
     Unknown = 0,
 
-    /// <summary>The Smash Axe → Axeblade Bite → Shieldsplitter combo chain.</summary>
+    /// <summary>The Smash Axe, Axeblade Bite, Shieldsplitter chain.</summary>
     ComboWeaponskill = 1,
 
-    /// <summary>Instinctual weaponskill — carries an <see cref="InstinctAffinity"/>, spends TP.</summary>
+    /// <summary>Carries an <see cref="InstinctAffinity"/> and spends TP.</summary>
     Instinctual = 2,
 
     /// <summary>Summons a familiar. Three separate actions, one per Battlehorn slot.</summary>
@@ -119,11 +103,7 @@ public enum BstArchetype : byte
     /// <summary>Spends Instinct stacks to refill a TP gauge.</summary>
     Rally = 10,
 
-    /// <summary>
-    /// Shield Charge — a 20y forward rush with a 6y burst. A DASH, so it must go through the same
-    /// leap safety as every other gap closer (pit floors, hazard destinations) rather than being
-    /// treated as a plain attack.
-    /// </summary>
+    /// <summary>Shield Charge. A dash, so it goes through the same leap safety checks as other gap closers.</summary>
     GapCloser = 11,
 
     /// <summary>Everything else.</summary>
@@ -131,23 +111,9 @@ public enum BstArchetype : byte
 }
 
 /// <summary>
-/// Beastmaster action data, harvested from <b>this client's own Excel sheets</b> on 2026-09-08 via
-/// <c>/dae dumpjob 43</c> — XIVAPI still has nothing. 20 actions, ClassJob 43.
-///
-/// <para>
-/// Potencies below are transcribed from ActionTransient verbatim. Two rendered <b>blank in the
-/// dump</b> — Smash Axe as "a potency of ." and Shield Charge as "a potency of ". <b>Both have
-/// since been read off the in-game tooltips</b> (100 and 220 respectively), so no potency in this
-/// catalog is a guess.
-/// </para>
-///
-/// <para>
-/// <b>Known incomplete.</b> The dump covers every action keyed to ClassJob 43 and tops out at
-/// Lv40 (Rallying Cheer), while the job caps at 50. Note Trick is id 47093 against everything
-/// else's 448xx block, so BST actions are not contiguous — any Lv41-50 actions are likely keyed
-/// by ClassJobCategory rather than ClassJob and will need a second sweep. The familiar's own
-/// skills (what Trick and Parting Blow order) are not here either; they belong to the pet.
-/// </para>
+/// Beastmaster (ClassJob 43) action data from the client's sheets. Covers actions up to level 40;
+/// Trick's id (47093) sits outside the 448xx block, so later actions may be keyed differently.
+/// The familiar's own skills are not here.
 /// </summary>
 public static class BSTActions
 {
@@ -157,27 +123,22 @@ public static class BSTActions
     /// <param name="Archetype">Which kind of action this is.</param>
     /// <param name="Potency">Base potency; 0 where the sheet does not state one.</param>
     /// <param name="UpgradedPotency">
-    /// Potency from <paramref name="UpgradeLevel"/> on; 0 when the action has one potency at every level. The tooltip
-    /// holds both behind a level check (<c>&lt;if([gnum72&gt;=38],160,100)&gt;</c>), which is why a text dump renders
-    /// it blank. Read through <see cref="PotencyAt"/>.
+    /// Potency from <paramref name="UpgradeLevel"/> on; 0 when the action has one potency at every level.
+    /// Read through <see cref="PotencyAt"/>.
     /// </param>
     /// <param name="UpgradeLevel">The level <paramref name="UpgradedPotency"/> applies from.</param>
     /// <param name="ComboPotency">Potency when the combo condition is met; 0 if not a combo action.</param>
     /// <param name="Affinity">Instinct affinity for <see cref="BstArchetype.Instinctual"/>.</param>
     /// <param name="RecastSeconds">Recast from the sheet.</param>
     /// <param name="ComboTpGain">
-    /// TP the player's gauge gains when the combo condition is met; 0 if it grants none. This is
-    /// the job's TP generator — instinctual skills need <see cref="InstinctualMinTpCost"/> before
-    /// they can be pressed at all — so the rotation counts combos to reach that floor.
+    /// Player TP gained when the combo condition is met; 0 if none. The combos are the job's TP source,
+    /// and instinctual skills need <see cref="InstinctualMinTpCost"/> before they can be pressed.
     /// </param>
-    /// <param name="RangeYalms">Range from the tooltip. The melee chain is 3y; the pet orders are not.</param>
+    /// <param name="RangeYalms">Range from the tooltip.</param>
     /// <param name="EffectRadiusYalms">AoE radius around the target; 0 for single target.</param>
     /// <param name="IndependentRecast">
-    /// <b>The action's recast is its own — pressing it does NOT consume the GCD.</b> Stated verbatim
-    /// on every instinctual skill: "Instinctual skills do not share a recast timer with any other
-    /// actions." They are Weaponskills with a 5s recast that runs in parallel to the 2.5s combo
-    /// chain, so the rotation must dispatch them like oGCDs. Reading them as GCDs would halve the
-    /// job's throughput.
+    /// The recast is the action's own and does not consume the GCD. True for the instinctual skills,
+    /// which are weaponskills that must be dispatched like oGCDs.
     /// </param>
     public readonly record struct BstActionDef(
         uint ActionId,
@@ -195,16 +156,15 @@ public static class BSTActions
         int UpgradedPotency = 0,
         byte UpgradeLevel = 0)
     {
-        /// <summary>The potency at <paramref name="level"/> (a synced level counts: the First Board is 30).</summary>
+        /// <summary>The potency at <paramref name="level"/>, which may be a synced level.</summary>
         public int PotencyAt(byte level) => UpgradedPotency > 0 && level >= UpgradeLevel ? UpgradedPotency : Potency;
     }
 
-    /// <summary>The job's level cap.</summary>
     public const byte LevelCap = 50;
 
     /// <summary>
     /// Instinctual skills spend the whole TP gauge and scale with it: 400 at the 100 minimum,
-    /// rising to 1,000 as TP nears maximum. Stated identically on all four.
+    /// rising to 1,000 as TP nears maximum.
     /// </summary>
     public const int InstinctualMinPotency = 400;
 
@@ -212,27 +172,20 @@ public static class BSTActions
     public const int InstinctualMaxPotency = 1000;
 
     /// <summary>
-    /// TP the UPGRADED instinctual skills cost (Brutal Rage / Hawkish Talons / Risen Fall /
-    /// Calamity) — stated as "TP Gauge Cost: 250", a flat cost rather than the base skills'
-    /// "minimum". It also bounds the gauge: the maximum is at least 250, and the JobHudXBM0
-    /// readout is three digits, so the maximum lies between 250 and 999.
+    /// Flat TP cost of the upgraded instinctual skills (Brutal Rage, Hawkish Talons, Risen Fall,
+    /// Calamity). The gauge maximum is therefore between 250 and 999.
     /// </summary>
     public const int UpgradedInstinctualTpCost = 250;
 
-    /// <summary>Potency of every upgraded instinctual skill — all four state 1,200 in a 6y burst.</summary>
+    /// <summary>All four upgraded skills: 1,200 in a 6y burst.</summary>
     public const int UpgradedInstinctualPotency = 1200;
 
     /// <summary>
-    /// Minimum TP the instinctual skills and Trick require. Stated as "Minimum TP Gauge Cost: 100"
-    /// on both; the instinctual skills spend the PLAYER's gauge, Trick the FAMILIAR's.
+    /// Minimum TP for the instinctual skills (player gauge) and for Trick (familiar gauge).
     /// </summary>
     public const int InstinctualMinTpCost = 100;
 
-    /// <summary>
-    /// Familiar TP that Parting Blow grants ("Increases Familiar TP Gauge by 24"). Distinct from
-    /// the combo chain's player-side <c>ComboTpGain</c> — two different gauges, two different
-    /// numbers, and conflating them would mis-time Trick.
-    /// </summary>
+    /// <summary>Familiar TP that Parting Blow grants; a different gauge from the player's ComboTpGain.</summary>
     public const int PartingBlowFamiliarTpGain = 24;
 
     /// <summary>Rally's base player-TP refill, before Mastered Instinct stacks.</summary>
@@ -241,24 +194,13 @@ public static class BSTActions
     /// <summary>Rallying Cheer's base familiar-TP refill, before Natural Instinct stacks.</summary>
     public const int RallyingCheerBaseTpGain = 30;
 
-    /// <summary>
-    /// Each Mastered Instinct (Rally) or Natural Instinct (Rallying Cheer) stack is worth this
-    /// much TP — the same 70 on both, even though their base refills differ (40 vs 30).
-    /// </summary>
+    /// <summary>TP per Mastered Instinct (Rally) or Natural Instinct (Rallying Cheer) stack.</summary>
     public const int InstinctStackTpGain = 70;
 
-    /// <summary>
-    /// Borrow's Kinship lasts 90s, but "expiration timer is halted while your familiar is
-    /// summoned" — so it only burns down once the familiar is gone.
-    /// </summary>
+    /// <summary>Borrow's Kinship; the timer is paused while the familiar is summoned.</summary>
     public const float KinshipDurationSeconds = 90f;
 
-    /// <summary>
-    /// The Kinship that Borrow grants for a familiar of this classification. One-to-one, verified
-    /// against the Borrow tooltip: Beastkin→Beast, Vilekin→Vile, Cloudkin→Cloud, Seedkin→Seed,
-    /// Wavekin→Wave, Scalekin→Scale, Soulkin→Soul, Ashkin→Ash. Beast Mode then becomes an action
-    /// determined by that Kinship, so this is what tells the rotation what Beast Mode will DO.
-    /// </summary>
+    /// <summary>What Beast Mode does under the Kinship Borrow grants for this classification.</summary>
     public static string KinshipEffectFor(BeastClassification classification) => classification switch
     {
         BeastClassification.Beastkin => "reduces physical vulnerability",
@@ -272,57 +214,39 @@ public static class BSTActions
         _ => "unknown",
     };
 
-    /// <summary>Every Heart lasts 7 seconds — stated on all four tooltips, so this is measured, not assumed.</summary>
     public const float HeartDurationSeconds = 7f;
 
     public static readonly IReadOnlyList<BstActionDef> All =
     [
-        // ── the basic combo chain ─────────────────────────────────────────────────────────
-        // 100 below level 38, 160 from it: the tooltip is <if([gnum72>=38],160,100)> (ActionTransient macro,
-        // 2026-11-15), which is why the sheet dump rendered it blank. 3,300 recorded fights agree: its damage per
-        // potency is 1.59x the rest of the chain's on every board but the First (level 30).
         new(44879, "Smash Axe", 1, BstArchetype.ComboWeaponskill, Potency: 100, RecastSeconds: 2.5f, RangeYalms: 3f, UpgradedPotency: 160, UpgradeLevel: 38),
         new(44883, "Axeblade Bite", 2, BstArchetype.ComboWeaponskill, Potency: 260, ComboPotency: 500, RecastSeconds: 2.5f, ComboTpGain: 13, RangeYalms: 3f),
         new(44885, "Shieldsplitter", 12, BstArchetype.ComboWeaponskill, Potency: 280, ComboPotency: 600, RecastSeconds: 2.5f, ComboTpGain: 15, RangeYalms: 3f),
 
-        // ── instinctual skills ────────────────────────────────────────────────────────────
-        // Weaponskills, but they do NOT consume the GCD — see IndependentRecast. Verified on the
-        // Avalanche Axe and Mistral Axe tooltips 2026-09-08.
         new(44884, "Avalanche Axe", 4, BstArchetype.Instinctual, Potency: InstinctualMinPotency, Affinity: InstinctAffinity.Rampant, RecastSeconds: 5f, RangeYalms: 3f, IndependentRecast: true),
         new(44887, "Mistral Axe", 8, BstArchetype.Instinctual, Potency: InstinctualMinPotency, Affinity: InstinctAffinity.Durant, RecastSeconds: 5f, RangeYalms: 3f, IndependentRecast: true),
         new(44888, "Spinning Axe", 14, BstArchetype.Instinctual, Potency: InstinctualMinPotency, Affinity: InstinctAffinity.Eldritch, RecastSeconds: 5f, RangeYalms: 3f, IndependentRecast: true),
         new(44889, "Gale Axe", 16, BstArchetype.Instinctual, Potency: InstinctualMinPotency, Affinity: InstinctAffinity.Volant, RecastSeconds: 5f, RangeYalms: 3f, IndependentRecast: true),
 
-        // ── familiars ────────────────────────────────────────────────────────────────────
         new(44881, "First Battlehorn", 1, BstArchetype.Battlehorn, RecastSeconds: 2f),
         new(44892, "Second Battlehorn", 10, BstArchetype.Battlehorn, RecastSeconds: 2f),
         new(44894, "Third Battlehorn", 20, BstArchetype.Battlehorn, RecastSeconds: 2f),
-        // Trick orders the FAMILIAR's instinctual skill and grants one of the four Hearts — which
-        // one depends on the familiar, so it is not fixed to an affinity here.
+        // The Heart Trick grants depends on the familiar, so it has no fixed affinity.
         new(47093, "Trick", 8, BstArchetype.Trick, RecastSeconds: 3f, RangeYalms: 30f),
-        // Parting Blow is an 8y AoE around the target, combat-only, and the familiar retreats after.
         new(44891, "Parting Blow", 6, BstArchetype.PartingBlow, Potency: 1000, RecastSeconds: 10f, RangeYalms: 25f, EffectRadiusYalms: 8f),
         new(44890, "Tempered Release", 18, BstArchetype.TemperedRelease, RecastSeconds: 30f),
         new(44895, "Borrow", 22, BstArchetype.Borrow, RecastSeconds: 30f),
         new(44886, "Beast Mode", 22, BstArchetype.BeastMode, RecastSeconds: 2.5f),
 
-        // ── capture ──────────────────────────────────────────────────────────────────────
         new(44882, "Gauge", 1, BstArchetype.Capture, RecastSeconds: 3f),
         new(44880, "Capture", 1, BstArchetype.Capture, Potency: 100, RecastSeconds: 2.5f),
 
-        // ── utility ──────────────────────────────────────────────────────────────────────
-        // Gap closer: "Rushes forward and delivers an attack to target and all enemies nearby it."
-        // Cannot be executed while bound.
-        // 220 below level 38, 300 from it (same tooltip macro as Smash Axe). Three charges from level 36.
+        // Cannot be used while bound. Three charges from level 36.
         new(44893, "Shield Charge", 24, BstArchetype.GapCloser, Potency: 220, RecastSeconds: 60f, RangeYalms: 20f, EffectRadiusYalms: 6f, UpgradedPotency: 300, UpgradeLevel: 38),
         new(44905, "Rally", 28, BstArchetype.Rally, RecastSeconds: 120f),
         new(44904, "Rallying Cheer", 40, BstArchetype.Rally, RecastSeconds: 120f),
     ];
 
-    /// <summary>
-    /// The affinity that completes an intentional combo after <paramref name="previous"/>.
-    /// Cycle: Volant → Rampant → Durant → Eldritch → Volant.
-    /// </summary>
+    /// <summary>The affinity that completes an intentional combo after <paramref name="previous"/>.</summary>
     public static InstinctAffinity NextInCycle(InstinctAffinity previous) => previous switch
     {
         InstinctAffinity.Volant => InstinctAffinity.Rampant,
@@ -330,7 +254,7 @@ public static class BSTActions
         InstinctAffinity.Durant => InstinctAffinity.Eldritch,
         InstinctAffinity.Eldritch => InstinctAffinity.Volant,
 
-        // Tier 2 is a two-cycle, not a four-cycle: the two upgraded affinities simply alternate.
+        // Tier 2: the two upgraded affinities alternate.
         InstinctAffinity.Sunstrider => InstinctAffinity.Moonstalker,
         InstinctAffinity.Moonstalker => InstinctAffinity.Sunstrider,
 
@@ -338,8 +262,8 @@ public static class BSTActions
     };
 
     /// <summary>
-    /// The Heart whose clockwise neighbour is <paramref name="next"/>: a link of this colour sets <paramref name="next"/>
-    /// up to complete an intentional combo. None for anything but the four Hearts.
+    /// The Heart that sets <paramref name="next"/> up to complete an intentional combo. None for
+    /// anything but the four Hearts.
     /// </summary>
     public static InstinctAffinity PreviousInCycle(InstinctAffinity next) => next switch
     {
@@ -350,7 +274,6 @@ public static class BSTActions
         _ => InstinctAffinity.None,
     };
 
-    /// <summary>Which rung of the ladder an affinity sits on.</summary>
     public static InstinctTier TierOf(InstinctAffinity affinity) => affinity switch
     {
         InstinctAffinity.Volant or InstinctAffinity.Rampant
@@ -359,10 +282,7 @@ public static class BSTActions
         _ => InstinctTier.None,
     };
 
-    /// <summary>
-    /// Which intentional combo the transition scores, or None when it is not a valid one.
-    /// The two alternate around the cycle.
-    /// </summary>
+    /// <summary>Which intentional combo the transition scores, or None when it is not a valid one.</summary>
     public static IntentionalCombo ComboFor(InstinctAffinity previous, InstinctAffinity next)
     {
         if (next == InstinctAffinity.None || NextInCycle(previous) != next)
@@ -370,12 +290,11 @@ public static class BSTActions
 
         return previous switch
         {
-            InstinctAffinity.Volant => IntentionalCombo.Sunstrider,     // → Rampant
-            InstinctAffinity.Durant => IntentionalCombo.Sunstrider,     // → Eldritch
-            InstinctAffinity.Rampant => IntentionalCombo.Moonstalker,   // → Durant
-            InstinctAffinity.Eldritch => IntentionalCombo.Moonstalker,  // → Volant
+            InstinctAffinity.Volant => IntentionalCombo.Sunstrider,
+            InstinctAffinity.Durant => IntentionalCombo.Sunstrider,
+            InstinctAffinity.Rampant => IntentionalCombo.Moonstalker,
+            InstinctAffinity.Eldritch => IntentionalCombo.Moonstalker,
 
-            // Either direction across the tier-2 pair completes Universality.
             InstinctAffinity.Sunstrider or InstinctAffinity.Moonstalker => IntentionalCombo.Universality,
 
             _ => IntentionalCombo.None,
@@ -384,14 +303,9 @@ public static class BSTActions
 
     #region ActionDefinitions the rotation fires
 
-    // The records above are the HARVEST — the transcribed facts, and the test surface. These are
-    // the same actions in the shape the scheduler consumes. ArtemisCatalogTests asserts the two
-    // agree on id, level, potency, recast and range, so they cannot drift apart.
-    //
-    // Battlehorns are deliberately absent: which familiar to summon is the player's choice, made by
-    // assigning slots, and the rotation has no business overriding it.
+    // The same actions as All, in the scheduler's shape. ArtemisCatalogTests keeps the two in step.
 
-    /// <summary>Smash Axe — combo starter (Lv1).</summary>
+    /// <summary>Combo starter.</summary>
     public static readonly ActionDefinition SmashAxe = new()
     {
         ActionId = 44879, Name = "Smash Axe", MinLevel = 1,
@@ -400,7 +314,7 @@ public static class BSTActions
         RecastTime = 2.5f, Range = 3f, DamagePotency = 100,
     };
 
-    /// <summary>Axeblade Bite — combo from Smash Axe; +13 player TP (Lv2).</summary>
+    /// <summary>Combo from Smash Axe; +13 player TP.</summary>
     public static readonly ActionDefinition AxebladeBite = new()
     {
         ActionId = 44883, Name = "Axeblade Bite", MinLevel = 2,
@@ -409,7 +323,7 @@ public static class BSTActions
         RecastTime = 2.5f, Range = 3f, DamagePotency = 260,
     };
 
-    /// <summary>Shieldsplitter — combo from Axeblade Bite; +15 player TP (Lv12).</summary>
+    /// <summary>Combo from Axeblade Bite; +15 player TP.</summary>
     public static readonly ActionDefinition Shieldsplitter = new()
     {
         ActionId = 44885, Name = "Shieldsplitter", MinLevel = 12,
@@ -418,11 +332,10 @@ public static class BSTActions
         RecastTime = 2.5f, Range = 3f, DamagePotency = 280,
     };
 
-    // The four instinctual skills. Weaponskills in game, but Category is oGCD ON PURPOSE — their
-    // recast is independent of the global, so the scheduler must weave them rather than spend a
-    // GCD slot on them. See BstActionDef.IndependentRecast.
+    // The instinctual skills are weaponskills, but their recast is independent of the GCD, so they
+    // are oGCD here to be woven.
 
-    /// <summary>Avalanche Axe — Rampant (Lv4).</summary>
+    /// <summary>Rampant.</summary>
     public static readonly ActionDefinition AvalancheAxe = new()
     {
         ActionId = 44884, Name = "Avalanche Axe", MinLevel = 4,
@@ -431,7 +344,7 @@ public static class BSTActions
         RecastTime = 5f, Range = 3f, DamagePotency = InstinctualMinPotency,
     };
 
-    /// <summary>Mistral Axe — Durant (Lv8).</summary>
+    /// <summary>Durant.</summary>
     public static readonly ActionDefinition MistralAxe = new()
     {
         ActionId = 44887, Name = "Mistral Axe", MinLevel = 8,
@@ -440,7 +353,7 @@ public static class BSTActions
         RecastTime = 5f, Range = 3f, DamagePotency = InstinctualMinPotency,
     };
 
-    /// <summary>Spinning Axe — Eldritch (Lv14).</summary>
+    /// <summary>Eldritch.</summary>
     public static readonly ActionDefinition SpinningAxe = new()
     {
         ActionId = 44888, Name = "Spinning Axe", MinLevel = 14,
@@ -449,7 +362,7 @@ public static class BSTActions
         RecastTime = 5f, Range = 3f, DamagePotency = InstinctualMinPotency,
     };
 
-    /// <summary>Gale Axe — Volant (Lv16).</summary>
+    /// <summary>Volant.</summary>
     public static readonly ActionDefinition GaleAxe = new()
     {
         ActionId = 44889, Name = "Gale Axe", MinLevel = 16,
@@ -458,7 +371,7 @@ public static class BSTActions
         RecastTime = 5f, Range = 3f, DamagePotency = InstinctualMinPotency,
     };
 
-    /// <summary>Trick — orders the familiar's instinctual skill; 30y, spends FAMILIAR TP (Lv8).</summary>
+    /// <summary>Orders the familiar's instinctual skill; spends familiar TP.</summary>
     public static readonly ActionDefinition Trick = new()
     {
         ActionId = 47093, Name = "Trick", MinLevel = 8,
@@ -467,7 +380,7 @@ public static class BSTActions
         RecastTime = 3f, Range = 30f,
     };
 
-    /// <summary>Parting Blow — Aetheric Burst, 1,000 potency in 8y; the familiar retreats (Lv6).</summary>
+    /// <summary>The familiar's Aetheric Burst; the familiar then retreats.</summary>
     public static readonly ActionDefinition PartingBlow = new()
     {
         ActionId = 44891, Name = "Parting Blow", MinLevel = 6,
@@ -477,16 +390,9 @@ public static class BSTActions
     };
 
     /// <summary>
-    /// Tempered Release — orders the familiar's signature move, which differs per beast (Lv18). Only in combat
-    /// and under One with Nature, so once per summon.
-    /// <para>
-    /// <b>Sent at the ENEMY, like the hotbar button.</b> Row 44890 reads self-targeted with no range, and sent
-    /// at the player the game answered "Invalid target." every frame (field 2026-10-11, a Ziz, whose release
-    /// is the Petribreath cone). There is a second row of the same name, 47092, that takes a hostile target at
-    /// 30y — the form an attack release takes. Pressed with an enemy targeted the game sorts out which applies,
-    /// falling back to the player for the party-buff releases, so that is what the rotation does. 30y is the
-    /// order's reach; the familiar walks up to use the move itself.
-    /// </para>
+    /// Orders the familiar's signature move; combat only, under One with Nature, so once per summon.
+    /// Sent at the enemy: the sheet row reads self-targeted, but sent at the player the game answers
+    /// "Invalid target." The game falls back to the player for party-buff releases.
     /// </summary>
     public static readonly ActionDefinition TemperedRelease = new()
     {
@@ -496,7 +402,7 @@ public static class BSTActions
         RecastTime = 30f, Range = 30f,
     };
 
-    /// <summary>Rally — spends Mastered Instinct for TP: 40, plus 70 per diamond. In combat only (Lv28).</summary>
+    /// <summary>Spends Mastered Instinct for player TP: 40, plus 70 per stack. Combat only.</summary>
     public static readonly ActionDefinition Rally = new()
     {
         ActionId = 44905, Name = "Rally", MinLevel = 28,
@@ -504,7 +410,7 @@ public static class BSTActions
         RecastTime = 120f,
     };
 
-    /// <summary>Rallying Cheer — spends Natural Instinct for Familiar TP: 30, plus 70 per diamond (Lv40).</summary>
+    /// <summary>Spends Natural Instinct for familiar TP: 30, plus 70 per stack.</summary>
     public static readonly ActionDefinition RallyingCheer = new()
     {
         ActionId = 44904, Name = "Rallying Cheer", MinLevel = 40,
@@ -512,7 +418,7 @@ public static class BSTActions
         RecastTime = 120f,
     };
 
-    /// <summary>Shield Charge — rushes the target and hits everything within 6y of it; 60s charges (Lv24).</summary>
+    /// <summary>Rushes the target and hits everything within 6y of it.</summary>
     public static readonly ActionDefinition ShieldCharge = new()
     {
         ActionId = 44893, Name = "Shield Charge", MinLevel = 24,
@@ -521,10 +427,7 @@ public static class BSTActions
         RecastTime = 60f, Range = 20f, Radius = 6f, DamagePotency = 220,
     };
 
-    /// <summary>
-    /// Borrow — takes the familiar's Kinship (90s, paused while the familiar is out), which turns Beast Mode
-    /// into that kin's action. Needs One with Nature (Lv22).
-    /// </summary>
+    /// <summary>Takes the familiar's Kinship, which turns Beast Mode into that kin's action. Needs One with Nature.</summary>
     public static readonly ActionDefinition Borrow = new()
     {
         ActionId = 44895, Name = "Borrow", MinLevel = 22,
@@ -533,9 +436,8 @@ public static class BSTActions
     };
 
     /// <summary>
-    /// Snarl — Crucible duty action. The familiar uses Threaten (top of the enemy's enmity, 15s) and covers the
-    /// beastmaster, taking all damage meant for them (45s). Removes the beastmaster's Enmity Up. 25y, 15s recast.
-    /// Only usable while the duty has put it on the duty bar.
+    /// Crucible duty action: the familiar takes top enmity (15s) and covers the beastmaster, taking all
+    /// damage meant for them (45s). Only usable while the duty has put it on the duty bar.
     /// </summary>
     public static readonly ActionDefinition Snarl = new()
     {
@@ -545,8 +447,8 @@ public static class BSTActions
     };
 
     /// <summary>
-    /// Challenge — Crucible duty action. The beastmaster goes to the top of the enemy's enmity (30s) and the
-    /// familiar's Cover ends. 25y, 15s recast. Only usable while the duty has put it on the duty bar.
+    /// Crucible duty action: the beastmaster takes top enmity (30s) and the familiar's Cover ends. Only
+    /// usable while the duty has put it on the duty bar.
     /// </summary>
     public static readonly ActionDefinition Challenge = new()
     {
@@ -555,10 +457,10 @@ public static class BSTActions
         RecastTime = 15f, Range = 25f,
     };
 
-    /// <summary>"Covered" — on the beastmaster while the familiar takes their damage (Snarl).</summary>
+    /// <summary>"Covered": on the beastmaster while the familiar takes their damage (Snarl).</summary>
     public const uint CoveredStatusId = 4352;
 
-    /// <summary>Beast Mode — the button Borrow transforms. Pressed by its base id; the game substitutes (Lv22).</summary>
+    /// <summary>The button Borrow transforms. Pressed by its base id; the game substitutes.</summary>
     public static readonly ActionDefinition BeastMode = new()
     {
         ActionId = 44886, Name = "Beast Mode", MinLevel = 22,
@@ -587,7 +489,7 @@ public static class BSTActions
         RecastTime = 2.5f,
     };
 
-    // What Beast Mode becomes, one per Kinship (Action sheet, read 2026-10-11). None can sit on a hotbar.
+    // What Beast Mode becomes, one per Kinship. None can sit on a hotbar.
     public const uint BeastskinId = 44896;    // Beastkin: -25% physical damage taken, +5% crit, 30s
     public const uint VileskinId = 44897;     // Vilekin: 100% block, 15s
     public const uint CloudSkimId = 44898;    // Cloudkin: a 10y dash
@@ -598,9 +500,8 @@ public static class BSTActions
     public const uint ScouringAshId = 44903;  // Ashkin: cleanse, +10% HP when it removes something
 
     /// <summary>
-    /// The three Battlehorns, in slot order (Lv1 / 10 / 20). An Ability with a one-second cast: it summons the
-    /// beast assigned to that horn. In combat a horn's own cooldown starts when its beast retreats, which the
-    /// game's action status reports — nothing here models it.
+    /// The three Battlehorns in slot order. In combat a horn's cooldown starts when its beast retreats;
+    /// only the game's action status reports that.
     /// </summary>
     public static readonly ActionDefinition[] Battlehorns =
     [
@@ -624,7 +525,7 @@ public static class BSTActions
         },
     ];
 
-    /// <summary>Gauge — scans a beast's capture odds. Out of combat, 3s recast (Lv1).</summary>
+    /// <summary>Scans a beast's capture odds. Out of combat only.</summary>
     public static readonly ActionDefinition Gauge = new()
     {
         ActionId = 44882, Name = "Gauge", MinLevel = 1,
@@ -632,10 +533,7 @@ public static class BSTActions
         RecastTime = 3f, Range = 25f,
     };
 
-    /// <summary>
-    /// Capture — applies Interest Captured for 120s; the capture succeeds if the beast is defeated
-    /// while it is live (Lv1).
-    /// </summary>
+    /// <summary>Applies Interest Captured; the capture succeeds if the beast dies while it is up.</summary>
     public static readonly ActionDefinition Capture = new()
     {
         ActionId = 44880, Name = "Capture", MinLevel = 1,
@@ -644,10 +542,7 @@ public static class BSTActions
         RecastTime = 2.5f, Range = 3f, DamagePotency = 100,
     };
 
-    /// <summary>
-    /// How long Interest Captured lasts. The kill must land inside this window, which is what the
-    /// auto-capture timing is built around.
-    /// </summary>
+    /// <summary>How long Interest Captured lasts; the kill must land inside it.</summary>
     public const float CaptureWindowSeconds = 120f;
 
     /// <summary>The instinctual skill carrying each affinity, or null for None.</summary>
@@ -668,11 +563,11 @@ public static class BSTActions
         44887 => InstinctAffinity.Durant,
         44888 => InstinctAffinity.Eldritch,
 
-        // What the four become at 250 TP (Lv50, Instinctual Mastery). Action sheet, read 2026-10-13.
-        44930 => InstinctAffinity.Sunstrider,   // Brutal Rage      (Avalanche Axe) — rushes 25y
-        44931 => InstinctAffinity.Moonstalker,  // Hawkish Talons   (Mistral Axe)   — rushes 25y
-        44932 => InstinctAffinity.Sunstrider,   // Risen Fall       (Spinning Axe)  — 25y, no rush
-        44933 => InstinctAffinity.Moonstalker,  // Calamity         (Gale Axe)      — 10y line, no rush
+        // What the four become at 250 TP (level 50, Instinctual Mastery).
+        44930 => InstinctAffinity.Sunstrider,   // Brutal Rage      (Avalanche Axe), rushes 25y
+        44931 => InstinctAffinity.Moonstalker,  // Hawkish Talons   (Mistral Axe), rushes 25y
+        44932 => InstinctAffinity.Sunstrider,   // Risen Fall       (Spinning Axe), 25y, no rush
+        44933 => InstinctAffinity.Moonstalker,  // Calamity         (Gale Axe), 10y line, no rush
         _ => InstinctAffinity.None,
     };
 

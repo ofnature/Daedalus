@@ -6,9 +6,7 @@ using Daedalus.Services.Action;
 
 namespace Daedalus.Rotation.HermesCore.Helpers;
 
-/// <summary>
-/// Burst prep window: Shadow Walker up and Kunai's Bane / Trick Attack ready to fire.
-/// </summary>
+/// <summary>Burst prep window: Shadow Walker up and Kunai's Bane or Trick Attack ready.</summary>
 internal static class HermesBurstPrepHelper
 {
     public static bool IsBurstPrepWindow(IHermesContext context)
@@ -43,7 +41,7 @@ internal static class HermesBurstPrepHelper
             context.Configuration.Ninja.KunaisBaneHoldTime);
     }
 
-    /// <summary>ABB: never hold combo GCDs — filler was causing multi-second dead air.</summary>
+    /// <summary>Combo GCDs are never held; holding them left multi-second gaps.</summary>
     public static bool ShouldHoldComboGcds(
         IHermesContext context,
         MudraHelper mudraHelper,
@@ -53,7 +51,7 @@ internal static class HermesBurstPrepHelper
         return false;
     }
 
-    /// <summary>Only force ST during active burst prep (Suiton + KB ready), not all of Shadow Walker.</summary>
+    /// <summary>Single target is forced only during burst prep, not for all of Shadow Walker.</summary>
     public static bool ShouldSuppressAoE(IHermesContext context, int enemyCount, int aoeThreshold)
         => IsBurstPrepWindow(context);
 }

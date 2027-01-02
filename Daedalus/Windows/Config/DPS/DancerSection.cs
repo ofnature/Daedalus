@@ -6,9 +6,6 @@ using Daedalus.Localization;
 
 namespace Daedalus.Windows.Config.DPS;
 
-/// <summary>
-/// Renders the Dancer (Terpsichore) settings section.
-/// </summary>
 public sealed class DancerSection
 {
     private readonly Configuration config;

@@ -10,10 +10,7 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.HephaestusCore.Modules;
 
-/// <summary>
-/// Handles the Gunbreaker buff management.
-/// Manages tank stance, No Mercy, and Bloodfest.
-/// </summary>
+/// <summary>Tank stance, No Mercy and Bloodfest.</summary>
 public sealed class BuffModule : BaseTankBuffModule<IHephaestusContext>, IHephaestusModule
 {
     private readonly IBurstWindowService? _burstWindowService;
@@ -54,9 +51,8 @@ public sealed class BuffModule : BaseTankBuffModule<IHephaestusContext>, IHephae
 
     public void CollectCandidates(IHephaestusContext context, RotationScheduler scheduler, bool isMoving)
     {
-        // Royal Guard applies OUT of combat too (duty pop / between pulls) — flipping it on 3s into
-        // the first pull loses early enmity (W2W validation). Out of combat it's gated to instanced
-        // duties. Push before the damage gate so stance applies even if damage is disabled.
+        // Stance goes on out of combat too (instanced duties only), so the first pull does not lose
+        // enmity. Pushed before the damage gate so it applies with damage disabled.
         if (context.InCombat || PlayerSafetyHelper.IsInInstancedDuty())
             TryPushTankStance(context, scheduler);
 
@@ -164,8 +160,6 @@ public sealed class BuffModule : BaseTankBuffModule<IHephaestusContext>, IHephae
         if (level < GNBActions.Bloodfest.MinLevel)
             return;
 
-        // Diagnostic: surface Bloodfest's live readiness so we can see whether its 60s cooldown is being
-        // read at all (it was being re-dispatched every GCD / "rejected").
         var bfReady = context.ActionService.IsActionReady(GNBActions.Bloodfest.ActionId);
         var bfCd = context.ActionService.GetCooldownRemaining(GNBActions.Bloodfest.ActionId);
         var bfStatus = context.ActionService.GetActionStatusCode(GNBActions.Bloodfest.ActionId);
@@ -174,9 +168,7 @@ public sealed class BuffModule : BaseTankBuffModule<IHephaestusContext>, IHephae
         if (!context.ActionService.IsActionReady(GNBActions.Bloodfest.ActionId))
             return;
 
-        // Bloodfest is flagged CanTargetSelf=false / CanTargetHostile=true in the game data: despite being a
-        // self-buff (grants cartridges), UseAction silently no-ops unless it's dispatched at a hostile target.
-        // Dispatching with player.GameObjectId left it perpetually "ready" but never casting. Require an enemy.
+        // Bloodfest targets hostiles only (CanTargetSelf = false); UseAction on self silently does nothing.
         var bloodfestTarget = context.CurrentTarget;
         if (bloodfestTarget is null)
         {
@@ -184,13 +176,8 @@ public sealed class BuffModule : BaseTankBuffModule<IHephaestusContext>, IHephae
             return;
         }
 
-        // Patch 7.4: Bloodfest is a 60s cooldown (down from 120s) that grants a temporary 6-cartridge
-        // cap for 30s, so it can no longer overcap the gauge, and at Lv100 it grants Ready to Reign.
-        // It therefore belongs in *every* No Mercy window regardless of current cartridge count. The
-        // old "spend down to <=1 cartridge first" gate (maxBenefit < 2) is obsolete and was causing
-        // Bloodfest (and the Reign of Beasts combo it enables) to be skipped when entering No Mercy
-        // with 2-3 cartridges. Use it while No Mercy is active or imminent so Ready to Reign and the
-        // bonus cartridges are spent inside the buff window.
+        // Bloodfest raises the cartridge cap to 6 for 30s, so it cannot overcap: use it in every
+        // No Mercy window regardless of cartridges, so Ready to Reign is spent inside the buff.
         var nmCooldown = context.ActionService.GetCooldownRemaining(GNBActions.NoMercy.ActionId);
         var noMercyReadyOrImminent = context.HasNoMercy || nmCooldown < 7f;
         if (!noMercyReadyOrImminent)

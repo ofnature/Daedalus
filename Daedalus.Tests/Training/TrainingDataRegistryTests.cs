@@ -8,7 +8,6 @@ namespace Daedalus.Tests.Training;
 
 public sealed class TrainingDataRegistryTests
 {
-    // Shared instance — read-only after construction
     private static readonly TrainingDataRegistry Registry = new(new Mock<IPluginLog>().Object);
 
     [Fact]

@@ -9,16 +9,13 @@ using Daedalus.Services.Action;
 namespace Daedalus.Services.Occult;
 
 /// <summary>
-/// Live game access for <see cref="PhantomBuffCycleService"/>. Everything native is read here so
-/// the state machine stays testable; every read fails closed, because a bad read that looks like
-/// "job switched" or "buff landed" would advance the cycle on a lie.
+/// Every read fails closed, since a bad read that looks like "job switched" or "buff landed" would advance the cycle.
 /// </summary>
 public sealed class GamePhantomBuffWorld : IPhantomBuffWorld
 {
-    /// <summary>Knowledge Crystal EventObj, field-confirmed 2026-07-31 via the object labeller.</summary>
+    /// <summary>Knowledge Crystal EventObj.</summary>
     private const uint KnowledgeCrystalBaseId = 2007457;
 
-    /// <summary>Interaction range for the crystal — same order as the game's own object reach.</summary>
     private const float CrystalRangeYalms = 8f;
 
     private readonly PhantomJobService _phantomJobs;
@@ -73,7 +70,7 @@ public sealed class GamePhantomBuffWorld : IPhantomBuffWorld
         get
         {
             try { return _condition[ConditionFlag.InCombat]; }
-            catch { return true; } // fail closed: assume combat rather than start a cycle in one
+            catch { return true; }
         }
     }
 
@@ -106,11 +103,7 @@ public sealed class GamePhantomBuffWorld : IPhantomBuffWorld
     }
 
     /// <summary>
-    /// <c>PublicContentOccultCrescent.ChangeSupportJob(byte)</c>, verified present at ClientStructs
-    /// pin 8121cbbc. The byte is the MKDSupportJob RowId, which
-    /// <see cref="PhantomJobData.GetSupportJobRowIndex"/> already derives (enum order matches the
-    /// sheet, field-verified: Cannoneer = row 9) — reusing it rather than a second mapping keeps
-    /// the read and write sides from ever disagreeing about what a job id means.
+    /// The byte is the MKDSupportJob RowId from <see cref="PhantomJobData.GetSupportJobRowIndex"/>, shared with the read side.
     /// </summary>
     public unsafe bool ChangeSupportJob(PhantomJob job)
     {
@@ -130,11 +123,6 @@ public sealed class GamePhantomBuffWorld : IPhantomBuffWorld
         }
     }
 
-    /// <summary>
-    /// The game's own verdict — <c>GetActionStatus == 0</c> — which covers level, learned,
-    /// cooldown AND duty-bar slotting in one call. The duty bar is the one that actually bites:
-    /// a phantom action not slotted on that job's bar simply cannot be used.
-    /// </summary>
     public bool CanCast(uint actionId)
     {
         try { return _actionService.CanExecuteActionId(actionId); }
@@ -148,8 +136,7 @@ public sealed class GamePhantomBuffWorld : IPhantomBuffWorld
             if (_objectTable.LocalPlayer is not { } player)
                 return false;
 
-            // Raw: no GetActionStatus pre-check (CanCast already asked) and no combat gate, which
-            // is precisely why this path works out of combat where the scheduler does not run.
+            // Raw submit: no combat gate, so it works out of combat where the scheduler does not run.
             var definition = _phantomJobs.GetOrBuildDefinition(actionId, actionName);
             return _actionService.ExecuteOgcdRaw(definition, actionId, player.GameObjectId);
         }

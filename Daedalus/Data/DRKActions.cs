@@ -3,11 +3,7 @@ using Daedalus.Services.Action;
 
 namespace Daedalus.Data;
 
-/// <summary>
-/// Dark Knight (DRK) action definitions.
-/// Action IDs and data sourced from FFXIV game data.
-/// Named after Nyx, the Greek goddess of night and darkness.
-/// </summary>
+/// <summary>Dark Knight (DRK) action definitions.</summary>
 public static class DRKActions
 {
     #region Combo Actions (GCD)
@@ -427,8 +423,7 @@ public static class DRKActions
     /// </summary>
     public static readonly ActionDefinition SaltedEarth = new()
     {
-        ActionId = 3639, // Heavensward Lv52 ground AoE (verified via XIVAPI). Was wrongly 7394 (a
-                         // Stormblood-range id for another job → game refused it with status 574 "wrong job").
+        ActionId = 3639,
         Name = "Salted Earth",
         MinLevel = 52,
         Category = ActionCategory.oGCD,
@@ -484,8 +479,8 @@ public static class DRKActions
     };
 
     /// <summary>
-    /// Shadowstride - Gap closer, replaces Plunge in Dawntrail (Lv.54)
-    /// 2 charges, 20y range. Action ID 36926.
+    /// Shadowstride - Gap closer that replaced Plunge (3640) (Lv.54)
+    /// 2 charges, 20y range.
     /// </summary>
     public static readonly ActionDefinition Shadowstride = new()
     {
@@ -500,7 +495,6 @@ public static class DRKActions
         Range = 20f,
         MpCost = 0,
         DamagePotency = 150
-        // 2 charges. Replaces Plunge (3640) from Dawntrail onwards.
     };
 
     #endregion
@@ -688,7 +682,7 @@ public static class DRKActions
     };
 
     /// <summary>
-    /// Dark Missionary - Party magic mitigation (Lv.66; game Action sheet ClassJobLevel 66)
+    /// Dark Missionary - Party magic mitigation (Lv.66)
     /// 10% magic damage reduction for party for 15s
     /// </summary>
     public static readonly ActionDefinition DarkMissionary = new()
@@ -738,8 +732,6 @@ public static class DRKActions
     /// </summary>
     public static readonly ActionDefinition Unmend = new()
     {
-        // 3624 verified via XIVAPI (was 2580 = "Boulder Clap", a MONSTER ability — game status 574
-        // wrong-job on every dispatch; ranged pull / add-tag / transit filler were all dead on DRK).
         ActionId = 3624,
         Name = "Unmend",
         MinLevel = 15,
@@ -767,19 +759,19 @@ public static class DRKActions
 
         // Darkside and Dark Arts
         public const uint Darkside = 751;
-        public const uint DarkArts = 0; // Legacy: Dark Arts proc was removed in Shadowbringers. TBN refunds 3000 MP instead. Status kept as 0 to disable HasDarkArts checks.
+        public const uint DarkArts = 0; // Dark Arts is a gauge flag, not a status; 0 keeps status checks false.
 
         // Buff statuses
         public const uint BloodWeapon = 742;
         public const uint Delirium = 1972;     // Delirium buff, levels 68-95 (free Bloodspillers)
-        public const uint Delirium96 = 3836;   // Delirium buff, levels 96+ (enables Scarlet Delirium combo). RSR StatusID.Delirium_3836
+        public const uint Delirium96 = 3836;   // Delirium buff, levels 96+ (enables Scarlet Delirium combo)
         public const uint ScornfulEdge = 3837; // From Torcleaver at Lv.96+
 
         // Defensive buffs
         public const uint LivingDead = 810;
         public const uint WalkingDead = 811; // Critical state after Living Dead
         public const uint ShadowWall = 747;
-        public const uint ShadowedVigil = 3902; // Vigilant buff (confirmed via XIVAPI Row 3902). Applied by Shadowed Vigil at Lv.92+, heals when HP drops below 50%.
+        public const uint ShadowedVigil = 3902; // Vigilant: from Shadowed Vigil, heals when HP drops below 50%
         public const uint DarkMind = 746;
         public const uint DarkMissionary = 1894;
         public const uint TheBlackestNight = 1308;
@@ -796,42 +788,22 @@ public static class DRKActions
 
     #region Lookup Helpers
 
-    /// <summary>
-    /// Gets the best Edge action for single target at the player's level.
-    /// </summary>
     public static ActionDefinition GetEdgeAction(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, EdgeOfShadow, EdgeOfDarkness);
 
-    /// <summary>
-    /// Gets the best Flood action for AoE at the player's level.
-    /// </summary>
     public static ActionDefinition GetFloodAction(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, FloodOfShadow, FloodOfDarkness);
 
-    /// <summary>
-    /// Gets the best major defensive cooldown for the player's level.
-    /// </summary>
     public static ActionDefinition GetShadowWallAction(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, ShadowedVigil, ShadowWall);
 
-    /// <summary>
-    /// Gets the MP cost for Edge/Flood abilities.
-    /// </summary>
     public const int EdgeFloodMpCost = 3000;
 
-    /// <summary>
-    /// Gets the MP cost for The Blackest Night.
-    /// </summary>
     public const int TbnMpCost = 3000;
 
-    /// <summary>
-    /// Gets the Blood Gauge cost for Bloodspiller/Quietus.
-    /// </summary>
+    /// <summary>Blood Gauge cost of Bloodspiller and Quietus.</summary>
     public const int BloodspillerCost = 50;
 
-    /// <summary>
-    /// Gets the Blood Gauge cost for Living Shadow.
-    /// </summary>
     public const int LivingShadowCost = 50;
 
     #endregion

@@ -3,11 +3,6 @@ using Lumina.Excel.Sheets;
 
 namespace Daedalus.Services.Content;
 
-/// <summary>
-/// Classifies the current zone as high-end duty content
-/// (savage, extreme, ultimate, criterion, chaotic alliance) or not,
-/// using the Lumina TerritoryType and ContentFinderCondition sheets.
-/// </summary>
 public sealed class HighEndContentService : IHighEndContentService
 {
     private readonly IDataManager _dataManager;

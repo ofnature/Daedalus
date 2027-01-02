@@ -70,8 +70,8 @@ public class MovementArbiterTests
     [Fact]
     public void Submit_ZonesFarFromActivation_DoesNotSuppress()
     {
-        // Zones appear at cast START (5-7s before activation on trash). Yielding for the whole cast
-        // parked melee out of range — only activation-imminent (or BMR steering) may suppress.
+        // Zones appear at cast start, 5-7s before activation on trash, so only an imminent activation or BMR
+        // steering suppresses.
         _bossMod.Setup(x => x.ForbiddenZonesCount).Returns(2);
         _bossMod.Setup(x => x.ForbiddenZoneActivationInSeconds).Returns(5.3f);
 
@@ -104,7 +104,7 @@ public class MovementArbiterTests
         Assert.False(arbiter.IsExternalMovementActive);
     }
 
-    // ── Walk-in after a dodge (Crucible 2026-11-05: BMR follows nobody, so nobody walked back in) ──────
+    // BMR follows nobody, so after a dodge Daedalus walks back in.
 
     [Fact]
     public void WalkIn_BmrQuietPastSettle_GrantedInsideStickyWindow()
@@ -114,7 +114,7 @@ public class MovementArbiterTests
         arbiter.BeginFrame();
         _bossMod.Setup(x => x.IsBmrNavigating).Returns(false);
 
-        // 1.1s after BMR's last nav frame: still inside the 3s sticky, but BMR has stopped — walk back in.
+        // 1.1s after BMR's last nav frame: inside the 3s sticky, but BMR has stopped.
         Advance(1.1);
         arbiter.BeginFrame();
         Assert.Equal(VNavMoveResult.Queued, arbiter.PathfindAndMoveCloseTo(DestA, 0.35f));
@@ -187,7 +187,7 @@ public class MovementArbiterTests
         arbiter.BeginFrame();
         Assert.Equal(VNavMoveResult.Queued, arbiter.PathfindAndMoveCloseTo(DestA, 0.35f));
 
-        // Two raw onsets inside the 2s trigger: one escalation (0.75 → 1.5), not two (→ 3.0).
+        // Two raw onsets inside the 2s trigger escalate once (0.75 to 1.5), not twice (to 3.0).
         foreach (var _ in new[] { 1, 2 })
         {
             Advance(0.4);
@@ -247,7 +247,7 @@ public class MovementArbiterTests
     [Fact]
     public void BeginFrame_DangerWithForeignPath_NeverStops()
     {
-        // A path is running that the arbiter did not grant (AutoDuty / manual /vnav).
+        // A path is running that the arbiter did not grant (AutoDuty, manual, /vnav).
         _inner.Setup(x => x.IsPathRunning).Returns(true);
         _bossMod.Setup(x => x.ForbiddenZoneActivationInSeconds).Returns(1.0f);
 
@@ -318,12 +318,11 @@ public class MovementArbiterTests
         Advance(0.6); // past both interval and commitment
         arbiter.BeginFrame();
 
-        // 0.5y away from the running goal — below the 0.75y delta → jitter, keep the current path.
+        // 0.5y from the running goal is below the 0.75y delta, so the current path stays.
         var nearDuplicate = DestA + new Vector3(0.5f, 0f, 0f);
         Assert.Equal(VNavMoveResult.Suppressed, arbiter.PathfindAndMoveCloseTo(nearDuplicate, 0.35f));
         Assert.Equal(MovementSuppression.DestinationDelta, arbiter.Snapshot.Suppression);
 
-        // A genuinely different destination replaces it.
         Assert.Equal(VNavMoveResult.Queued, arbiter.PathfindAndMoveCloseTo(DestB, 0.35f));
     }
 
@@ -334,7 +333,7 @@ public class MovementArbiterTests
         _bossMod.Setup(x => x.ForbiddenZonesCount).Returns(1);
         arbiter.BeginFrame();
 
-        // Even under danger, Stop passes through (telegraph aborts must never be blocked).
+        // Stop passes through even under danger.
         arbiter.Stop();
         _inner.Verify(x => x.Stop(), Times.Once);
 
@@ -369,8 +368,8 @@ public class MovementArbiterTests
     {
         var arbiter = CreateArbiter();
 
-        // Danger without a nav target (e.g. unavoidable raidwide) must NOT flag external movement —
-        // that signal holds caster hard-casts, and blocking every cast before a raidwide is a DPS loss.
+        // Danger without a nav target (an unavoidable raidwide) does not flag external movement, which holds
+        // caster hard-casts.
         _bossMod.Setup(x => x.NextDamageInSeconds).Returns(1.0f);
         arbiter.BeginFrame();
         Assert.False(arbiter.IsExternalMovementActive);
@@ -387,12 +386,12 @@ public class MovementArbiterTests
         arbiter.BeginFrame();
         Assert.Equal(VNavMoveResult.Queued, arbiter.PathfindAndMoveCloseTo(DestA, 0.35f));
 
-        // Danger onset 1s after the grant (inside the 2s backoff trigger) → cooldown escalates to 1.5s.
+        // Danger onset 1s after the grant, inside the 2s backoff trigger: the cooldown escalates to 1.5s.
         Advance(1.0);
         _bossMod.Setup(x => x.ForbiddenZoneActivationInSeconds).Returns(1.0f);
         arbiter.BeginFrame();
 
-        // Danger clears; at base cooldown (0.75s) we'd re-grab — the escalated cooldown must still hold.
+        // Danger clears; the base cooldown (0.75s) would re-grab, the escalated one still holds.
         _bossMod.Setup(x => x.ForbiddenZoneActivationInSeconds).Returns(float.MaxValue);
         Advance(1.0); // 1.0s of calm: past 0.75 base, inside escalated 1.5
         arbiter.BeginFrame();
@@ -421,7 +420,7 @@ public class MovementArbiterTests
         Advance(5.5);
         arbiter.BeginFrame();
 
-        // New danger episode, then base-cooldown calm — a grab at 0.9s proves the cooldown is 0.75 again.
+        // New danger episode, then calm: a grab at 0.9s means the cooldown is 0.75 again.
         _bossMod.Setup(x => x.ForbiddenZoneActivationInSeconds).Returns(1.0f);
         arbiter.BeginFrame();
         _bossMod.Setup(x => x.ForbiddenZoneActivationInSeconds).Returns(float.MaxValue);
@@ -430,8 +429,6 @@ public class MovementArbiterTests
         Assert.Equal(VNavMoveResult.Queued, arbiter.PathfindAndMoveCloseTo(DestB, 0.35f));
     }
 
-    // ── Positional-arc intent (boundary camping carve-out) ─────────────────────────────────────────────
-
     [Fact]
     public void ArcIntent_DuringStickySteeeringOnly_Granted()
     {
@@ -439,7 +436,7 @@ public class MovementArbiterTests
         var arbiter = CreateArbiter();
         arbiter.BeginFrame();
 
-        // BMR is steering (no real danger): arcs run — BMR keeps range, Daedalus owns the angle.
+        // BMR steering without real danger: arcs run, BMR keeps range and Daedalus owns the angle.
         Assert.Equal(VNavMoveResult.Queued,
             arbiter.PathfindAndMoveCloseTo(DestA, 0.35f, MovementIntent.PositionalArc));
 
@@ -453,9 +450,7 @@ public class MovementArbiterTests
     [Fact]
     public void ArcIntent_SteeringWithZonesLive_Denied()
     {
-        // Field report 2026-07-26: BMR steering while forbidden zones exist IS a dodge in
-        // progress — the NIN's arc path fought it (75% out of the AoE, stutter, ate it).
-        // The steering-only carve-out must not apply while any zone is live.
+        // BMR steering while forbidden zones exist is a dodge, so the steering-only carve-out does not apply.
         _bossMod.Setup(x => x.IsBmrNavigating).Returns(true);
         _bossMod.Setup(x => x.ForbiddenZonesCount).Returns(2);
         var arbiter = CreateArbiter();
@@ -485,8 +480,7 @@ public class MovementArbiterTests
     [Fact]
     public void OwnedArcPath_SteeringOnlyNoZones_KeepsRunning()
     {
-        // The carve-out survives: steering without zones (follow/range adjust) never stops
-        // a ~0.4s arc hop.
+        // Steering without zones (follow or range adjust) never stops a 0.4s arc hop.
         var arbiter = CreateArbiter();
         arbiter.BeginFrame();
         Assert.Equal(VNavMoveResult.Queued,
@@ -534,8 +528,8 @@ public class MovementArbiterTests
     [Fact]
     public void ArcIntent_SteeringDrivenRegrab_NotDenied()
     {
-        // Steering refreshes the general danger clock every frame — the arc regrab must key off the
-        // REAL-danger clock or arcs would be cooldown-blocked forever while BMR AI is active.
+        // Steering refreshes the general danger clock every frame, so the arc regrab keys off the real-danger
+        // clock.
         _bossMod.Setup(x => x.IsBmrNavigating).Returns(true);
         var arbiter = CreateArbiter();
         arbiter.BeginFrame();
@@ -573,7 +567,7 @@ public class MovementArbiterTests
         _bossMod.Setup(x => x.IsBmrNavigating).Returns(true);
         arbiter.BeginFrame();
 
-        // Mid-hop arc survives steering-only danger (~0.4s hop; BMR isn't dodging anything).
+        // A mid-hop arc survives steering-only danger.
         _inner.Verify(x => x.Stop(), Times.Never);
     }
 
@@ -592,8 +586,6 @@ public class MovementArbiterTests
         _inner.Verify(x => x.Stop(), Times.Once);
     }
 
-    // ── Destination memory (chase machine-gun protection) ──────────────────────────────────────────────
-
     [Fact]
     public void DestinationMemory_NearDuplicateAfterCompletion_Denied()
     {
@@ -601,14 +593,14 @@ public class MovementArbiterTests
         arbiter.BeginFrame();
         Assert.Equal(VNavMoveResult.Queued, arbiter.PathfindAndMoveCloseTo(DestA, 0.35f));
 
-        // Path completed instantly (inner idle) — ownership cleared, but the grant is remembered.
+        // The path completed at once: ownership cleared, but the grant is remembered.
         Advance(0.35); // past the repath interval, inside the 1s memory
         arbiter.BeginFrame();
-        var nearDuplicate = DestA + new Vector3(0.2f, 0f, 0f); // the field-logged 0.1-0.2y creep
+        var nearDuplicate = DestA + new Vector3(0.2f, 0f, 0f); // 0.1-0.2y creep
         Assert.Equal(VNavMoveResult.Suppressed, arbiter.PathfindAndMoveCloseTo(nearDuplicate, 0.35f));
         Assert.Equal(MovementSuppression.DestinationDelta, arbiter.Snapshot.Suppression);
 
-        // A real correction (mob actually moved) passes immediately.
+        // A real correction (the mob moved) passes at once.
         Assert.Equal(VNavMoveResult.Queued, arbiter.PathfindAndMoveCloseTo(DestB, 0.35f));
     }
 
@@ -643,10 +635,7 @@ public class MovementArbiterTests
         Assert.Equal(DestB, arbiter.SnapToFloor(DestA));
     }
 
-    // ── cast-hold signal (field 2026-07-28, Treno: Midare queued in a navigating false-flicker
-    //    frame mid-dodge — and once with a zone activating in 1.5s before steering began —
-    //    dropped at fire time with "Cannot use yet.") ──
-
+    // The cast-hold signal is sticky: a cast queued in a one-frame navigating flicker is dropped as "Cannot use yet."
     [Fact]
     public void CastHold_BridgesNavigatingFlicker()
     {
@@ -655,7 +644,7 @@ public class MovementArbiterTests
         arbiter.BeginFrame();
         Assert.True(arbiter.IsExternalMovementActive);
 
-        // Raw signal drops for a flicker frame 0.4s later — still inside the 0.75s cast-hold sticky.
+        // The raw signal drops for a flicker frame 0.4s later, inside the 0.75s cast-hold sticky.
         _bossMod.Setup(x => x.IsBmrNavigating).Returns(false);
         Advance(0.4);
         arbiter.BeginFrame();
@@ -682,7 +671,7 @@ public class MovementArbiterTests
     [Fact]
     public void CastHold_ZoneActivationFar_DoesNotHold()
     {
-        // Zones appear at cast START, 5-7s out — holding casts the whole time starves Iaijutsu.
+        // Zones appear at cast start, 5-7s out.
         _bossMod.Setup(x => x.ForbiddenZonesCount).Returns(2);
         _bossMod.Setup(x => x.ForbiddenZoneActivationInSeconds).Returns(5.3f);
 
@@ -695,7 +684,7 @@ public class MovementArbiterTests
     [Fact]
     public void CastHold_RaidwideDamageOnly_DoesNotHold()
     {
-        // NextDamageIn also fires on raidwides nobody dodges — casts keep flowing.
+        // NextDamageIn also fires on raidwides nobody dodges.
         _bossMod.Setup(x => x.NextDamageInSeconds).Returns(1.0f);
 
         var arbiter = CreateArbiter();

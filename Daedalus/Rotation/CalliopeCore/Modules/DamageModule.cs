@@ -12,8 +12,7 @@ using Daedalus.Services.Training;
 namespace Daedalus.Rotation.CalliopeCore.Modules;
 
 /// <summary>
-/// Handles the Bard damage rotation (scheduler-driven).
-/// Manages procs, DoTs, Apex Arrow, filler GCDs, and Head Graze interrupt.
+/// Bard GCDs and the Head Graze interrupt.
 /// </summary>
 public sealed class DamageModule : ICalliopeModule
 {
@@ -21,9 +20,8 @@ public sealed class DamageModule : ICalliopeModule
     public string Name => "Damage";
 
     /// <summary>
-    /// Pre-Iron-Jaws (sub-56) hardcast DoT refresh window: recast Windbite/Venomous Bite when
-    /// this much duration remains. Tight on purpose — recasting early wastes remaining ticks,
-    /// but waiting for the status to fully drop costs seconds of downtime per cycle.
+    /// Seconds left at which a DoT is recast below Iron Jaws (level 56). Waiting for the status to drop costs
+    /// seconds of downtime each cycle.
     /// </summary>
     internal const float HardcastDotRefreshSeconds = 3f;
 
@@ -78,10 +76,8 @@ public sealed class DamageModule : ICalliopeModule
         EnemyPackDebugHelper.Apply(context.Debug, pack);
         var enemyCount = aoeEnabled ? pack.AoeRange : 0;
 
-        // oGCD interrupt
         TryPushInterrupt(context, scheduler, target);
 
-        // GCD priority order
         TryPushResonantArrow(context, scheduler, target);
         TryPushRadiantEncore(context, scheduler, target);
         TryPushBlastArrow(context, scheduler, target);
@@ -250,9 +246,7 @@ public sealed class DamageModule : ICalliopeModule
         if (!context.HasHawksEye) return;
         var aoeThreshold = context.Configuration.Bard.AoEMinTargets;
 
-        // AoE proc consumer chain: Wide Volley (25+) -> Shadowbite (72+). Wide Volley is the
-        // pre-72 AoE Hawk's Eye spender — without it, packs at 25-71 dumped procs into the
-        // single-target shot.
+        // AoE Hawk's Eye spender: Wide Volley from 25, Shadowbite from 72.
         if (enemyCount >= aoeThreshold && level >= BRDActions.WideVolley.MinLevel)
         {
             var aoeProc = BRDActions.GetAoeProcAction((byte)level, context.ActionService);
@@ -384,11 +378,7 @@ public sealed class DamageModule : ICalliopeModule
         var dotRefreshThreshold = context.Configuration.Bard.DotRefreshThreshold;
         const float dotRefreshMin = 3f;
         bool needsRefresh = context.CausticBiteRemaining <= dotRefreshThreshold || context.StormbiteRemaining <= dotRefreshThreshold;
-        // Buffed re-snapshot (RSR parity, confirmed vs 7.3 M5S rank-1 parse 2026-07-22): refresh in
-        // the LAST seconds of Raging Strikes so ~40s of DoT ticks carry the +15% snapshot. The old
-        // condition (RS up && dots < 20s) was a no-op in openers — dots applied at the pull still
-        // have ~30s left when RS expires, so the buffed window came and went without a re-snapshot
-        // (top parse: Iron Jaws ~17s in, dots at ~30s remaining, full buff stack).
+        // Re-snapshot in the last seconds of Raging Strikes, so about 40s of DoT ticks carry the buff.
         bool snapshotBuffs = context.HasRagingStrikes
             && context.RagingStrikesRemaining < 4f
             && context.CausticBiteRemaining < 40f;
@@ -403,10 +393,8 @@ public sealed class DamageModule : ICalliopeModule
             return;
         }
 
-        // RSR parity: Iron Jaws is the TOP GCD priority — at 6 it sat below every proc and Apex,
-        // and during Raging/Battle Voice the near-continuous Hawk's Eye parade could starve a
-        // ≤3s refresh past expiry (dropping BOTH DoTs mid-burst). The gates above already keep
-        // it from firing early, so top priority only ever costs a proc one GCD of delay.
+        // Top GCD priority: under a lower one the burst's stream of procs can starve the refresh past expiry and
+        // drop both DoTs. The gates above keep it from firing early.
         scheduler.PushGcd(CalliopeAbilities.IronJaws, target.GameObjectId, priority: 0,
             onDispatched: _ =>
             {
@@ -441,17 +429,14 @@ public sealed class DamageModule : ICalliopeModule
         var level = context.Player.Level;
         if (target.MaxHp > 0 && (float)target.CurrentHp / target.MaxHp < context.Configuration.Bard.DotMinTargetHp) return;
 
-        // Below Iron Jaws (Lv56) the hardcast IS the refresh — start it while the DoT is about
-        // to drop, not after it's gone: waiting for the status to vanish costs 3-8s of DoT
-        // downtime every 45s cycle (status-poll latency + GCD queue position; field log
-        // 2026-07-04, Lv49 Aurum Vale). At 56+ Iron Jaws owns refresh; apply-when-missing only.
+        // Below Iron Jaws (level 56) the hardcast is the refresh, so start it just before the DoT drops. From 56,
+        // apply only when missing.
         var canIronJaws = level >= BRDActions.IronJaws.MinLevel;
         var stormbiteNeeded = !context.HasStormbite
             || (!canIronJaws && context.StormbiteRemaining <= HardcastDotRefreshSeconds);
         var causticNeeded = !context.HasCausticBite
             || (!canIronJaws && context.CausticBiteRemaining <= HardcastDotRefreshSeconds);
 
-        // Stormbite first
         if (stormbiteNeeded && context.Configuration.Bard.EnableStormbite && level >= BRDActions.Windbite.MinLevel)
         {
             var action = BRDActions.GetStormbite((byte)level, context.ActionService);
@@ -488,7 +473,6 @@ public sealed class DamageModule : ICalliopeModule
             }
         }
 
-        // Caustic Bite
         if (causticNeeded && context.Configuration.Bard.EnableCausticBite && level >= BRDActions.VenomousBite.MinLevel)
         {
             var action = BRDActions.GetCausticBite((byte)level, context.ActionService);
@@ -531,7 +515,6 @@ public sealed class DamageModule : ICalliopeModule
         if (!brdCfg.SpreadDots) return;
         var level = context.Player.Level;
 
-        // Try to spread Stormbite to a secondary target
         if (brdCfg.EnableStormbite && level >= BRDActions.Windbite.MinLevel)
         {
             var stormbiteStatusId = BRDActions.GetStormbiteStatusId((byte)level);
@@ -560,7 +543,6 @@ public sealed class DamageModule : ICalliopeModule
             }
         }
 
-        // Try to spread Caustic Bite to a secondary target
         if (brdCfg.EnableCausticBite && level >= BRDActions.VenomousBite.MinLevel)
         {
             var causticStatusId = BRDActions.GetCausticBiteStatusId((byte)level);
@@ -608,11 +590,8 @@ public sealed class DamageModule : ICalliopeModule
                     return;
                 }
 
-                // NOTE: no early return after this push — the single-target filler below stays
-                // queued at lower priority as the fallback (combo-starter-fallback rule), so a
-                // dispatch-rejected AoE filler can never stall the GCD.
-                // Quick Nock/Ladonsbite are TARGETED 12y cones (Range 12y, CanTargetSelf false) —
-                // dispatching at self is refused by the game ("invalid target" spam in the field).
+                // No early return: the single-target filler stays queued below as the fallback if this is refused.
+                // Quick Nock and Ladonsbite are targeted 12y cones; the game refuses them at self.
                 scheduler.PushGcd(aoeAbility, target.GameObjectId, priority: 8,
                     onDispatched: _ =>
                     {

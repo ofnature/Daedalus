@@ -9,9 +9,6 @@ using Daedalus.Windows.Debug;
 
 namespace Daedalus.Windows.Debug.Tabs;
 
-/// <summary>
-/// Ninja tab: Hermes-specific debug info including mudra, Ninki, and buff tracking.
-/// </summary>
 public static class HermesTab
 {
     public static void Draw(HermesDebugState? state, Configuration config)
@@ -26,7 +23,6 @@ public static class HermesTab
         DrawDowntimeProbeSection(state);
         ImGui.Spacing();
 
-        // Mudra Section
         DrawMudraSection(state);
         ImGui.Spacing();
 
@@ -36,19 +32,15 @@ public static class HermesTab
         DrawNinjutsuGateSection(state);
         ImGui.Spacing();
 
-        // Gauge Section
         DrawGaugeSection(state);
         ImGui.Spacing();
 
-        // Buffs Section
         DrawBuffSection(state);
         ImGui.Spacing();
 
-        // Debuffs Section
         DrawDebuffSection(state);
         ImGui.Spacing();
 
-        // Positional Section
         DrawPositionalSection(state);
     }
 
@@ -113,21 +105,18 @@ public static class HermesTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Mudra, "Mudra"), "NinMudraTable", () =>
         {
-            // Game mudra status (496)
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text("Game Mudra (496):");
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasGameMudraStatus);
 
-            // Helper sequence (execute-wait does not block GCD/oGCD)
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text("Helper Sequence:");
             ImGui.TableNextColumn();
             DrawProcStatus(state.IsMudraSequenceActive);
 
-            // Ten charges (live every frame)
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text("Ten charges:");
@@ -141,7 +130,6 @@ public static class HermesTab
                 $"pressable in {state.MudraTenSecondsUntilPressable:F1}s " +
                 $"(~{TenMudraChargeTracker.KnownChargeRecastSeconds:F0}s/charge)");
 
-            // Combined (debug)
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.MudraActive, "Mudra Active:"));
@@ -155,7 +143,6 @@ public static class HermesTab
                 ImGui.TextDisabled(Loc.T(LocalizedStrings.Debug.No, "No"));
             }
 
-            // Mudra Sequence
             if (state.IsMudraActive && !string.IsNullOrEmpty(state.MudraSequence))
             {
                 ImGui.TableNextRow();
@@ -165,7 +152,6 @@ public static class HermesTab
                 ImGui.TextColored(new Vector4(1f, 0.8f, 0.5f, 1f), state.MudraSequence);
             }
 
-            // Pending Ninjutsu
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.PendingNinjutsu, "Pending Ninjutsu:"));
@@ -173,7 +159,6 @@ public static class HermesTab
             var ninjutsuColor = state.PendingNinjutsu != 0 ? new Vector4(0.5f, 1f, 0.5f, 1f) : new Vector4(0.7f, 0.7f, 0.7f, 1f);
             ImGui.TextColored(ninjutsuColor, state.PendingNinjutsu.ToString());
 
-            // Live AdjustId(Ninjutsu) slot probe
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text("Ninjutsu Slot ID:");
@@ -202,7 +187,6 @@ public static class HermesTab
                     $"WasLast T/C/J={state.MudraWasLastTen}/{state.MudraWasLastChi}/{state.MudraWasLastJin}");
             }
 
-            // Kassatsu
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Kassatsu, "Kassatsu:"));
@@ -216,7 +200,6 @@ public static class HermesTab
                 ImGui.TextDisabled(Loc.T(LocalizedStrings.Debug.JobInactiveLabel, "Inactive"));
             }
 
-            // Ten Chi Jin
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.TenChiJin, "Ten Chi Jin:"));
@@ -254,7 +237,6 @@ public static class HermesTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Gauge, "Gauge"), "NinGaugeTable", () =>
         {
-            // Ninki
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Ninki, "Ninki:"));
@@ -262,7 +244,6 @@ public static class HermesTab
             var ninkiPercent = state.Ninki / 100f;
             ImGui.ProgressBar(ninkiPercent, new Vector2(-1, 0), $"{state.Ninki}/100");
 
-            // Kazematoi
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Kazematoi, "Kazematoi:"));
@@ -270,7 +251,6 @@ public static class HermesTab
             var kazColor = state.Kazematoi >= 4 ? new Vector4(0.5f, 1f, 0.5f, 1f) : new Vector4(0.7f, 0.7f, 0.7f, 1f);
             ImGui.TextColored(kazColor, $"{state.Kazematoi}/5");
 
-            // Combo Step
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Combo, "Combo:"));
@@ -284,7 +264,6 @@ public static class HermesTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Buffs, "Buffs"), "NinBuffTable", () =>
         {
-            // Suiton
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Suiton, "Shadow Walker:"));
@@ -298,7 +277,6 @@ public static class HermesTab
                 ImGui.TextDisabled(Loc.T(LocalizedStrings.Debug.JobInactiveLabel, "Inactive"));
             }
 
-            // Bunshin
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Bunshin, "Bunshin:"));
@@ -312,14 +290,12 @@ public static class HermesTab
                 ImGui.TextDisabled(Loc.T(LocalizedStrings.Debug.JobInactiveLabel, "Inactive"));
             }
 
-            // Phantom Kamaitachi
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.PhantomReady, "Phantom Ready:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasPhantomKamaitachiReady);
 
-            // Raiju Ready
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.RaijuReady, "Raiju Ready:"));
@@ -333,7 +309,6 @@ public static class HermesTab
                 ImGui.TextDisabled(Loc.T(LocalizedStrings.Debug.No, "No"));
             }
 
-            // Tenri Jindo
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.TenriJindoReady, "Tenri Jindo Ready:"));
@@ -346,7 +321,6 @@ public static class HermesTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.TargetDebuffs, "Target Debuffs"), "NinDebuffTable", () =>
         {
-            // Kunai's Bane
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.KunaisBane, "Kunai's Bane:"));
@@ -360,7 +334,6 @@ public static class HermesTab
                 ImGui.TextDisabled(Loc.T(LocalizedStrings.Debug.NotApplied, "Not applied"));
             }
 
-            // Dokumori
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Dokumori, "Dokumori:"));
@@ -374,7 +347,6 @@ public static class HermesTab
                 ImGui.TextDisabled(Loc.T(LocalizedStrings.Debug.NotApplied, "Not applied"));
             }
 
-            // Burst windows
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text("In Mug:");
@@ -393,7 +365,6 @@ public static class HermesTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Positional, "Positional"), "NinPositionalTable", () =>
         {
-            // Current Position
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Position, "Position:"));
@@ -415,7 +386,6 @@ public static class HermesTab
                 ImGui.TextColored(new Vector4(1f, 0.5f, 0.5f, 1f), Loc.T(LocalizedStrings.Debug.Front, "Front"));
             }
 
-            // True North
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.TrueNorth, "True North:"));
@@ -430,7 +400,6 @@ public static class HermesTab
                 ? "—"
                 : $"{state.PositionalMovementPhase} {state.PositionalMovementSkipReason}".Trim());
 
-            // Target
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.TargetLabel, "Target:"));

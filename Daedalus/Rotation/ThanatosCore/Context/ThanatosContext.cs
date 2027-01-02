@@ -20,10 +20,6 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation.ThanatosCore.Context;
 
-/// <summary>
-/// Reaper-specific context implementation.
-/// Provides all state needed for Thanatos rotation modules.
-/// </summary>
 public sealed class ThanatosContext : IThanatosContext
 {
     #region IRotationContext Implementation
@@ -71,7 +67,6 @@ public sealed class ThanatosContext : IThanatosContext
 
     #region IThanatosContext Implementation
 
-    // Gauge state
     public int Soul { get; }
     public int Shroud { get; }
     public int LemureShroud { get; }
@@ -79,7 +74,6 @@ public sealed class ThanatosContext : IThanatosContext
     public bool IsEnshrouded { get; }
     public float EnshroudTimer { get; }
 
-    // Soul Reaver state
     public bool HasSoulReaver { get; }
     public int SoulReaverStacks { get; }
     public bool HasExecutioner { get; }
@@ -89,32 +83,26 @@ public sealed class ThanatosContext : IThanatosContext
     public bool HasEnhancedVoidReaping { get; }
     public bool HasEnhancedCrossReaping { get; }
 
-    // Buff state
     public bool HasArcaneCircle { get; }
     public float ArcaneCircleRemaining { get; }
     public bool HasBloodsownCircle { get; }
     public int ImmortalSacrificeStacks { get; }
     public bool HasSoulsow { get; }
 
-    // Proc state
     public bool HasPerfectioParata { get; }
     public bool HasOblatio { get; }
     public bool HasIdealHost { get; }
     public bool HasEnhancedHarpe { get; }
 
-    // Target state
     public bool HasDeathsDesign { get; }
     public float DeathsDesignRemaining { get; }
 
-    // Helpers
     public ThanatosStatusHelper StatusHelper { get; }
     public MeleeDpsPartyHelper PartyHelper { get; }
     public ThanatosDebugState Debug { get; }
 
-    // Party Coordination
     public IPartyCoordinationService? PartyCoordinationService { get; }
 
-    // Training
     public ITrainingService? TrainingService { get; }
 
     #endregion
@@ -189,18 +177,15 @@ public sealed class ThanatosContext : IThanatosContext
         PartyHelper = partyHelper;
         Debug = debugState;
 
-        // Combo state
         ComboStep = comboStep;
         LastComboAction = lastComboAction;
         ComboTimeRemaining = comboTimeRemaining;
 
-        // Positional state
         IsAtRear = isAtRear;
         IsAtFlank = isAtFlank;
         TargetHasPositionalImmunity = targetHasPositionalImmunity;
         HasTrueNorth = statusHelper.HasTrueNorth(player);
 
-        // Gauge state
         Soul = soul;
         Shroud = shroud;
         LemureShroud = lemureShroud;
@@ -208,7 +193,6 @@ public sealed class ThanatosContext : IThanatosContext
         EnshroudTimer = enshroudTimer;
         IsEnshrouded = lemureShroud > 0 || enshroudTimer > 0;
 
-        // Soul Reaver state
         HasSoulReaver = statusHelper.HasSoulReaver(player);
         SoulReaverStacks = statusHelper.GetSoulReaverStacks(player);
         HasExecutioner = statusHelper.HasExecutioner(player);
@@ -218,29 +202,24 @@ public sealed class ThanatosContext : IThanatosContext
         HasEnhancedVoidReaping = statusHelper.HasEnhancedVoidReaping(player);
         HasEnhancedCrossReaping = statusHelper.HasEnhancedCrossReaping(player);
 
-        // Buff state
         HasArcaneCircle = statusHelper.HasArcaneCircle(player);
         ArcaneCircleRemaining = statusHelper.GetArcaneCircleRemaining(player);
         HasBloodsownCircle = statusHelper.HasBloodsownCircle(player);
         ImmortalSacrificeStacks = statusHelper.GetImmortalSacrificeStacks(player);
         HasSoulsow = statusHelper.HasSoulsow(player);
 
-        // Proc state
         HasPerfectioParata = statusHelper.HasPerfectioParata(player);
         HasOblatio = statusHelper.HasOblatio(player);
         HasIdealHost = statusHelper.HasIdealHost(player);
         HasEnhancedHarpe = statusHelper.HasEnhancedHarpe(player);
 
-        // Calculate party health metrics
         PartyHealthMetrics = CalculatePartyHealth(player);
 
-        // Get current target for debuff tracking using game API range check for accuracy
         _currentTarget = targetingService.FindEnemyForAction(
             configuration.Targeting.EnemyStrategy,
             RPRActions.Slice.ActionId,
             player);
 
-        // Target state
         if (_currentTarget != null)
         {
             HasDeathsDesign = statusHelper.HasDeathsDesign(_currentTarget, player.EntityId);
@@ -252,7 +231,6 @@ public sealed class ThanatosContext : IThanatosContext
             DeathsDesignRemaining = 0f;
         }
 
-        // Update debug state
         UpdateDebugState();
     }
 
@@ -282,50 +260,41 @@ public sealed class ThanatosContext : IThanatosContext
 
     private void UpdateDebugState()
     {
-        // Gauge
         Debug.Soul = Soul;
         Debug.Shroud = Shroud;
         Debug.LemureShroud = LemureShroud;
         Debug.VoidShroud = VoidShroud;
         Debug.EnshroudTimer = EnshroudTimer;
 
-        // State
         Debug.IsEnshrouded = IsEnshrouded;
         Debug.HasSoulReaver = HasSoulReaver;
         Debug.SoulReaverStacks = SoulReaverStacks;
         Debug.HasExecutioner = HasExecutioner;
         Debug.ExecutionerStacks = ExecutionerStacks;
 
-        // Enhanced buffs
         Debug.HasEnhancedGibbet = HasEnhancedGibbet;
         Debug.HasEnhancedGallows = HasEnhancedGallows;
         Debug.HasEnhancedVoidReaping = HasEnhancedVoidReaping;
         Debug.HasEnhancedCrossReaping = HasEnhancedCrossReaping;
 
-        // Procs
         Debug.HasPerfectioParata = HasPerfectioParata;
         Debug.HasOblatio = HasOblatio;
         Debug.HasSoulsow = HasSoulsow;
 
-        // Arcane Circle
         Debug.HasArcaneCircle = HasArcaneCircle;
         Debug.ImmortalSacrificeStacks = ImmortalSacrificeStacks;
         Debug.HasBloodsownCircle = HasBloodsownCircle;
 
-        // Target
         Debug.HasDeathsDesign = HasDeathsDesign;
         Debug.DeathsDesignRemaining = DeathsDesignRemaining;
 
-        // Positional
         Debug.IsAtRear = IsAtRear;
         Debug.IsAtFlank = IsAtFlank;
         Debug.HasTrueNorth = HasTrueNorth;
         Debug.TargetHasPositionalImmunity = TargetHasPositionalImmunity;
 
-        // Combo
         Debug.ComboStep = ComboStep;
 
-        // Target
         Debug.CurrentTarget = _currentTarget?.Name?.TextValue ?? "None";
     }
 }

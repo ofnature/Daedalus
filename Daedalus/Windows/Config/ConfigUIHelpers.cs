@@ -9,35 +9,22 @@ using Daedalus.Localization;
 
 namespace Daedalus.Windows.Config;
 
-/// <summary>
-/// Reusable UI helper methods for consistent styling across config sections.
-/// </summary>
 public static class ConfigUIHelpers
 {
     private const float SliderWidth = 200f;
     private const float SmallSliderWidth = 150f;
 
-    /// <summary>
-    /// Accent blue used for active/highlighted UI elements.
-    /// </summary>
     public static readonly Vector4 AccentBlue = new(0.4f, 0.8f, 1.0f, 1.0f);
 
-    /// <summary>
-    /// Highlight color for search matches (yellow-gold).
-    /// </summary>
     public static readonly Vector4 SearchHighlightColor = new(1.0f, 0.9f, 0.4f, 1.0f);
 
-    /// <summary>
-    /// Current search query for highlighting. Set by ConfigWindow.
-    /// </summary>
+    /// <summary>Set by ConfigWindow.</summary>
     public static string? CurrentSearchQuery { get; set; }
 
-    /// <summary>
-    /// Texture provider for rendering job icons. Set by ConfigWindow.
-    /// </summary>
+    /// <summary>Set by ConfigWindow.</summary>
     public static ITextureProvider? TextureProvider { get; set; }
 
-    // Maps job display names (as passed to JobHeader) to their primary job IDs.
+    // Keys are the display names passed to JobHeader.
     private static readonly Dictionary<string, uint> JobNameToId = new(StringComparer.OrdinalIgnoreCase)
     {
         { "White Mage",    JobRegistry.WhiteMage },
@@ -65,19 +52,16 @@ public static class ConfigUIHelpers
 
     #region Job Header Colors
 
-    // Healers
     public static readonly Vector4 WhiteMageColor = new(1.0f, 1.0f, 0.8f, 1.0f);
     public static readonly Vector4 ScholarColor = new(0.8f, 0.9f, 1.0f, 1.0f);
     public static readonly Vector4 AstrologianColor = new(1.0f, 0.9f, 0.6f, 1.0f);
     public static readonly Vector4 SageColor = new(0.6f, 1.0f, 0.8f, 1.0f);
 
-    // Tanks
     public static readonly Vector4 PaladinColor = new(0.9f, 0.9f, 1.0f, 1.0f);
     public static readonly Vector4 WarriorColor = new(1.0f, 0.6f, 0.5f, 1.0f);
     public static readonly Vector4 DarkKnightColor = new(0.7f, 0.5f, 0.8f, 1.0f);
     public static readonly Vector4 GunbreakerColor = new(0.6f, 0.7f, 0.9f, 1.0f);
 
-    // Melee DPS
     public static readonly Vector4 DragoonColor = new(0.4f, 0.5f, 0.9f, 1.0f);
     public static readonly Vector4 NinjaColor = new(0.7f, 0.3f, 0.5f, 1.0f);
     public static readonly Vector4 SamuraiColor = new(0.9f, 0.5f, 0.3f, 1.0f);
@@ -85,15 +69,12 @@ public static class ConfigUIHelpers
     public static readonly Vector4 ReaperColor = new(0.6f, 0.3f, 0.4f, 1.0f);
     public static readonly Vector4 ViperColor = new(0.4f, 0.7f, 0.4f, 1.0f);
 
-    /// <summary>Beastmaster — the job's tawny gold.</summary>
     public static readonly Vector4 BeastmasterColor = new(0.78f, 0.60f, 0.30f, 1.0f);
 
-    // Ranged Physical DPS
     public static readonly Vector4 BardColor = new(0.6f, 0.8f, 0.5f, 1.0f);
     public static readonly Vector4 MachinistColor = new(0.5f, 0.8f, 0.9f, 1.0f);
     public static readonly Vector4 DancerColor = new(0.9f, 0.7f, 0.8f, 1.0f);
 
-    // Casters
     public static readonly Vector4 BlackMageColor = new(0.6f, 0.4f, 0.8f, 1.0f);
     public static readonly Vector4 SummonerColor = new(0.3f, 0.7f, 0.5f, 1.0f);
     public static readonly Vector4 RedMageColor = new(0.9f, 0.4f, 0.5f, 1.0f);
@@ -103,9 +84,6 @@ public static class ConfigUIHelpers
 
     #region Headers
 
-    /// <summary>
-    /// Renders a job header with the job name and Greek deity name, with an icon when available.
-    /// </summary>
     public static void JobHeader(string jobName, string deityName, Vector4 color)
     {
         if (TextureProvider != null && JobNameToId.TryGetValue(jobName, out var jobId))
@@ -124,27 +102,18 @@ public static class ConfigUIHelpers
         ImGui.Spacing();
     }
 
-    /// <summary>
-    /// Renders a collapsible section header.
-    /// </summary>
     public static bool SectionHeader(string label, bool defaultOpen = true)
     {
         var flags = defaultOpen ? ImGuiTreeNodeFlags.DefaultOpen : ImGuiTreeNodeFlags.None;
         return ImGui.CollapsingHeader(label, flags);
     }
 
-    /// <summary>
-    /// Renders a collapsible section header with a unique ID suffix.
-    /// </summary>
     public static bool SectionHeader(string label, string idSuffix, bool defaultOpen = true)
     {
         var flags = defaultOpen ? ImGuiTreeNodeFlags.DefaultOpen : ImGuiTreeNodeFlags.None;
         return ImGui.CollapsingHeader($"{label}##{idSuffix}", flags);
     }
 
-    /// <summary>
-    /// Renders a section label (non-collapsible).
-    /// </summary>
     public static void SectionLabel(string label)
     {
         ImGui.TextDisabled(label);
@@ -154,9 +123,6 @@ public static class ConfigUIHelpers
 
     #region Checkboxes
 
-    /// <summary>
-    /// Renders a checkbox with an optional description tooltip.
-    /// </summary>
     public static bool ToggleCheckbox(string label, ref bool value, string? description, Action save)
     {
         var changed = ImGui.Checkbox(label, ref value);
@@ -169,9 +135,6 @@ public static class ConfigUIHelpers
         return changed;
     }
 
-    /// <summary>
-    /// Renders a checkbox on the same line as the previous element.
-    /// </summary>
     public static bool ToggleCheckboxSameLine(string label, ref bool value, Action save)
     {
         ImGui.SameLine();
@@ -181,11 +144,7 @@ public static class ConfigUIHelpers
         return changed;
     }
 
-    /// <summary>
-    /// Binds a boolean config property to a checkbox using getter/setter lambdas.
-    /// When actionId is non-zero, renders a 16x16 action icon before the checkbox and shows
-    /// a structured game-data tooltip on hover. When actionId is zero, delegates to ToggleCheckbox.
-    /// </summary>
+    /// <summary>With a non-zero actionId, draws the action icon and a game-data tooltip.</summary>
     public static void Toggle(string label, Func<bool> get, Action<bool> set, string? tooltip, Action save, uint actionId = 0)
     {
         if (actionId != 0)
@@ -217,10 +176,7 @@ public static class ConfigUIHelpers
         }
         else
         {
-            // set() MUST run before save(): save refreshes the rotation-facing config copy
-            // (DutyConfigurationService.Refresh) and writes to disk — saving first persisted and
-            // propagated the OLD value, so toggles never reached the live rotation (found via
-            // BLU Auto Mimicry ignoring its toggle, 2026-07-11).
+            // set() must run before save(): save refreshes the rotation-facing config copy and writes to disk.
             var val = get();
             if (ToggleCheckbox(label, ref val, tooltip, () => { }))
             {
@@ -230,9 +186,6 @@ public static class ConfigUIHelpers
         }
     }
 
-    /// <summary>
-    /// Renders a disabled checkbox group.
-    /// </summary>
     public static void BeginDisabledGroup(bool disabled)
     {
         ImGui.BeginDisabled(disabled);
@@ -247,10 +200,7 @@ public static class ConfigUIHelpers
 
     #region Sliders
 
-    /// <summary>
-    /// Renders a percentage threshold slider (0-100%).
-    /// Returns the new value if changed, or the original value if unchanged.
-    /// </summary>
+    /// <summary>value is 0 to 1, shown as 0-100%.</summary>
     public static float ThresholdSlider(string label, float value, float min, float max, string? description, Action save, Action<float>? setter = null)
     {
         var displayValue = value * 100f;
@@ -271,10 +221,7 @@ public static class ConfigUIHelpers
         return value;
     }
 
-    /// <summary>
-    /// Renders a small percentage threshold slider.
-    /// Returns the new value if changed, or the original value if unchanged.
-    /// </summary>
+    /// <summary>value is 0 to 1, shown as 0-100%.</summary>
     public static float ThresholdSliderSmall(string label, float value, float min, float max, string? description, Action save, Action<float>? setter = null)
     {
         var displayValue = value * 100f;
@@ -295,10 +242,6 @@ public static class ConfigUIHelpers
         return value;
     }
 
-    /// <summary>
-    /// Renders an integer slider.
-    /// Returns the new value if changed, or the original value if unchanged.
-    /// </summary>
     public static int IntSlider(string label, int value, int min, int max, string? description, Action save, Action<int>? setter = null)
     {
         var localValue = value;
@@ -318,10 +261,6 @@ public static class ConfigUIHelpers
         return value;
     }
 
-    /// <summary>
-    /// Renders a small integer slider.
-    /// Returns the new value if changed, or the original value if unchanged.
-    /// </summary>
     public static int IntSliderSmall(string label, int value, int min, int max, string? description, Action save, Action<int>? setter = null)
     {
         var localValue = value;
@@ -341,10 +280,6 @@ public static class ConfigUIHelpers
         return value;
     }
 
-    /// <summary>
-    /// Renders a float slider with custom format.
-    /// Returns the new value if changed, or the original value if unchanged.
-    /// </summary>
     public static float FloatSlider(string label, float value, float min, float max, string format, string? description, Action save, Action<float>? setter = null)
     {
         var localValue = value;
@@ -368,9 +303,6 @@ public static class ConfigUIHelpers
 
     #region Combos
 
-    /// <summary>
-    /// Renders an enum dropdown combo.
-    /// </summary>
     public static bool EnumCombo<T>(string label, ref T value, string? description, Action save) where T : struct, Enum
     {
         var names = Enum.GetNames<T>();
@@ -389,9 +321,6 @@ public static class ConfigUIHelpers
         return changed;
     }
 
-    /// <summary>
-    /// Renders a string array dropdown combo.
-    /// </summary>
     public static bool StringCombo(string label, ref int index, string[] options, string? description, Action save)
     {
         ImGui.SetNextItemWidth(SliderWidth);
@@ -409,57 +338,36 @@ public static class ConfigUIHelpers
 
     #region Layout Helpers
 
-    /// <summary>
-    /// Adds standard spacing.
-    /// </summary>
     public static void Spacing()
     {
         ImGui.Spacing();
     }
 
-    /// <summary>
-    /// Adds a separator line.
-    /// </summary>
     public static void Separator()
     {
         ImGui.Separator();
     }
 
-    /// <summary>
-    /// Begins an indented section.
-    /// </summary>
     public static void BeginIndent()
     {
         ImGui.Indent();
     }
 
-    /// <summary>
-    /// Ends an indented section.
-    /// </summary>
     public static void EndIndent()
     {
         ImGui.Unindent();
     }
 
-    /// <summary>
-    /// Renders a warning text in orange.
-    /// </summary>
     public static void WarningText(string text)
     {
         ImGui.TextColored(new Vector4(1f, 0.7f, 0.3f, 1f), text);
     }
 
-    /// <summary>
-    /// Renders a danger warning text in red-orange.
-    /// </summary>
     public static void DangerText(string text)
     {
         ImGui.TextColored(new Vector4(1f, 0.5f, 0f, 1f), text);
     }
 
-    /// <summary>
-    /// Renders an info tooltip (?) with hover text.
-    /// </summary>
     public static void InfoTooltip(string tooltipText)
     {
         ImGui.SameLine();
@@ -476,17 +384,11 @@ public static class ConfigUIHelpers
 
     #region Tree Nodes
 
-    /// <summary>
-    /// Begins an advanced/nested tree node section.
-    /// </summary>
     public static bool BeginTreeNode(string label)
     {
         return ImGui.TreeNode(label);
     }
 
-    /// <summary>
-    /// Ends a tree node section.
-    /// </summary>
     public static void EndTreeNode()
     {
         ImGui.TreePop();
@@ -496,9 +398,6 @@ public static class ConfigUIHelpers
 
     #region Search Highlighting
 
-    /// <summary>
-    /// Checks if the given text matches the current search query.
-    /// </summary>
     public static bool IsSearchMatch(string? text)
     {
         if (string.IsNullOrEmpty(CurrentSearchQuery) || string.IsNullOrEmpty(text))
@@ -507,18 +406,12 @@ public static class ConfigUIHelpers
         return text.Contains(CurrentSearchQuery, StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>
-    /// Checks if either the label or description matches the current search query.
-    /// </summary>
     public static bool IsSearchMatch(string? label, string? description)
     {
         return IsSearchMatch(label) || IsSearchMatch(description);
     }
 
-    /// <summary>
-    /// Begins search highlight styling if the text matches.
-    /// Returns true if highlighting was applied (caller must call EndSearchHighlight).
-    /// </summary>
+    /// <summary>When this returns true the caller must call EndSearchHighlight.</summary>
     public static bool BeginSearchHighlight(string? text)
     {
         if (!IsSearchMatch(text))
@@ -528,10 +421,7 @@ public static class ConfigUIHelpers
         return true;
     }
 
-    /// <summary>
-    /// Begins search highlight styling if either label or description matches.
-    /// Returns true if highlighting was applied (caller must call EndSearchHighlight).
-    /// </summary>
+    /// <summary>When this returns true the caller must call EndSearchHighlight.</summary>
     public static bool BeginSearchHighlight(string? label, string? description)
     {
         if (!IsSearchMatch(label, description))
@@ -541,17 +431,11 @@ public static class ConfigUIHelpers
         return true;
     }
 
-    /// <summary>
-    /// Ends search highlight styling.
-    /// </summary>
     public static void EndSearchHighlight()
     {
         ImGui.PopStyleColor();
     }
 
-    /// <summary>
-    /// Renders text with search highlighting if it matches.
-    /// </summary>
     public static void HighlightedText(string text)
     {
         var highlighted = BeginSearchHighlight(text);
@@ -560,14 +444,10 @@ public static class ConfigUIHelpers
             EndSearchHighlight();
     }
 
-    /// <summary>
-    /// Renders disabled text with search highlighting if it matches.
-    /// </summary>
     public static void HighlightedTextDisabled(string text)
     {
         if (IsSearchMatch(text))
         {
-            // Use highlight color instead of disabled
             ImGui.TextColored(SearchHighlightColor, text);
         }
         else
@@ -576,11 +456,7 @@ public static class ConfigUIHelpers
         }
     }
 
-    /// <summary>
-    /// Renders a checkbox with search highlighting support.
-    /// When actionId is non-zero, renders a 16x16 action icon before the checkbox and shows
-    /// a structured game-data tooltip on hover.
-    /// </summary>
+    /// <summary>With a non-zero actionId, draws the action icon and a game-data tooltip.</summary>
     public static bool HighlightedCheckbox(string label, ref bool value, string? description, Action save, uint actionId = 0)
     {
         var highlighted = BeginSearchHighlight(label, description);
@@ -619,9 +495,7 @@ public static class ConfigUIHelpers
         return changed;
     }
 
-    /// <summary>
-    /// Renders a slider with search highlighting support.
-    /// </summary>
+    /// <summary>value is 0 to 1, shown as 0-100%.</summary>
     public static float HighlightedThresholdSlider(string label, float value, float min, float max, string? description, Action save, Action<float>? setter = null)
     {
         var highlighted = BeginSearchHighlight(label, description);
@@ -649,9 +523,6 @@ public static class ConfigUIHelpers
         return value;
     }
 
-    /// <summary>
-    /// Renders an int slider with search highlighting support.
-    /// </summary>
     public static int HighlightedIntSlider(string label, int value, int min, int max, string? description, Action save, Action<int>? setter = null)
     {
         var highlighted = BeginSearchHighlight(label, description);

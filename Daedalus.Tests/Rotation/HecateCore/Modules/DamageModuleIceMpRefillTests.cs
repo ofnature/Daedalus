@@ -11,13 +11,8 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.HecateCore.Modules;
 
 /// <summary>
-/// BLM field regression (2026-07-05, Origenics): Umbral Ice does NOT passively regenerate MP
-/// on the current patch — the refill triggers on CASTING an ice spell (full refill from
-/// Blizzard/Blizzard IV at UI3). The ice phase's "Waiting for MP" tail queued nothing, so a
-/// pull entered with 3 carried-over Umbral Hearts (Blizzard IV branch skipped) and
-/// Despair-emptied MP idled 60-90s on natural regen alone (21% uptime pull). The phase must
-/// actively cast an ice GCD to refill, and the fire-transition gate is 9600 MP (RSR-aligned)
-/// — the old 99% gate sat one natural-regen tick short forever ("Waiting for MP (98%)").
+/// Umbral Ice does not regenerate MP passively: casting an ice spell refills it. The fire transition
+/// gate is 9600 MP, as in RSR.
 /// </summary>
 public class DamageModuleIceMpRefillTests
 {
@@ -26,7 +21,7 @@ public class DamageModuleIceMpRefillTests
     [Fact]
     public void IcePhase_HeartsFullLowMp_QueuesBlizzardIvRefill()
     {
-        // The exact field state: UI3, hearts carried over at 3, MP dumped by Despair.
+        // UI3, 3 hearts carried over, MP emptied by Despair.
         var (context, scheduler) = Setup(currentMp: 1600);
 
         _module.CollectCandidates(context, scheduler, isMoving: false);
@@ -37,7 +32,6 @@ public class DamageModuleIceMpRefillTests
     [Fact]
     public void IcePhase_HeartsFullLowMp_NeverLeavesGcdQueueEmpty()
     {
-        // The core deadlock: nothing queued means nothing casts, and no cast means no MP refill.
         var (context, scheduler) = Setup(currentMp: 1600);
 
         _module.CollectCandidates(context, scheduler, isMoving: false);
@@ -48,9 +42,6 @@ public class DamageModuleIceMpRefillTests
     [Fact]
     public void IcePhase_HeartsFullJustBelowThreshold_RefillsInsteadOfWaiting()
     {
-        // Just under the transition gate the phase must still queue a refill cast, not idle —
-        // the field failure sat at "Waiting for MP (98%)" for 24s+ because the old tail
-        // queued nothing and natural regen alone never crossed the 99% gate.
         var (context, scheduler) = Setup(currentMp: 9500);
 
         _module.CollectCandidates(context, scheduler, isMoving: false);
@@ -61,7 +52,6 @@ public class DamageModuleIceMpRefillTests
     [Fact]
     public void IcePhase_HeartsFullMpAtThreshold_TransitionsToFire()
     {
-        // RSR-aligned gate: 9600 MP is enough to go to fire — don't demand a full bar.
         var (context, scheduler) = Setup(currentMp: 9600);
 
         _module.CollectCandidates(context, scheduler, isMoving: false);
@@ -74,8 +64,7 @@ public class DamageModuleIceMpRefillTests
     [Fact]
     public void IcePhase_BelowBlizzardIvLevel_LowMp_RefillsWithBlizzard()
     {
-        // Below Lv58 there is no Blizzard IV; the refill falls back to Blizzard I,
-        // whose Umbral Ice refill scales with stacks.
+        // Below Lv58 there is no Blizzard IV; Blizzard I's refill scales with Umbral Ice stacks.
         var (context, scheduler) = Setup(currentMp: 1600, level: 50, umbralHearts: 0);
 
         _module.CollectCandidates(context, scheduler, isMoving: false);

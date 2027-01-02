@@ -26,18 +26,15 @@ public sealed class EssentialDignityHandler : IHealingHandler
     public bool TryExecute(IAstraeaContext context, bool isMoving) => false;
 
     /// <summary>
-    /// Spare charge → the higher threshold; the last of two → the lower, banked one. Below level 78 there is
-    /// only ever one charge and nothing to bank, so it uses the higher threshold: the free heal goes out
-    /// before a GCD heal would (Aspected Benefic sits below it).
+    /// A spare charge uses the higher threshold, the last of two the lower one. Below level 78 there is only
+    /// one charge, so it uses the higher threshold.
     /// </summary>
     internal static float ThresholdFor(uint currentCharges, uint maxCharges, float spare, float last)
         => currentCharges > 1 || maxCharges <= 1 ? spare : last;
 
     /// <summary>
-    /// Essential Dignity is ready and will take a target this hurt this frame — so a GCD heal on it is a damage GCD
-    /// spent on a heal the free one was about to give. Field 2026-10-06 (Saar, Forgiven Dissonance): four times an
-    /// Aspected Benefic went out and Essential Dignity landed on the same member under a second later. Not below the
-    /// GCD-emergency line, where both are wanted.
+    /// Essential Dignity is ready and will take a target this hurt, so a GCD heal on it would be wasted.
+    /// False below the GCD-emergency line, where both are wanted.
     /// </summary>
     internal static bool WillCover(IAstraeaContext context, float targetHpPercent)
     {
@@ -64,8 +61,6 @@ public sealed class EssentialDignityHandler : IHealingHandler
         if (!ActionAvailability.MeetsLevelAndLearned(player.Level, context.ActionService, ASTActions.EssentialDignity)) return;
         if (!context.ActionService.IsActionReady(ASTActions.EssentialDignity.ActionId)) return;
 
-        // Per-charge thresholds (RSR parity): spend a spare charge proactively (higher HP) but bank the
-        // last charge for emergencies (lower HP). Essential Dignity caps at 2 charges, so "spare" = >1.
         var currentCharges = context.ActionService.GetCurrentCharges(ASTActions.EssentialDignity.ActionId);
         var maxCharges = context.ActionService.GetMaxCharges(ASTActions.EssentialDignity.ActionId, player.Level);
         var threshold = ThresholdFor(currentCharges, maxCharges,

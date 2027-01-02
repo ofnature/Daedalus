@@ -6,11 +6,8 @@ using Daedalus.Rotation.Common.Scheduling;
 namespace Daedalus.Rotation.AsclepiusCore.Abilities;
 
 /// <summary>
-/// Declarative <see cref="AbilityBehavior"/> for Sage abilities pushed through the scheduler.
-/// Eukrasia activation bypasses the scheduler (direct dispatch in
-/// <c>ShieldHealingHandler</c>) because the original ExecuteOgcd-during-GCD-pass trick
-/// is required to fire Eukrasia after a GCD cast, which the scheduler's queue gating cannot
-/// reproduce. KardiaModule and DefensiveModule remain on legacy.
+/// Sage abilities pushed through the scheduler. Eukrasia is dispatched directly in <c>ShieldHealingHandler</c>,
+/// because the scheduler's queue gating cannot fire it right after a GCD cast.
 /// </summary>
 public static class AsclepiusAbilities
 {
@@ -26,10 +23,7 @@ public static class AsclepiusAbilities
         Toggle = cfg => cfg.Resurrection.EnableRaise,
     };
 
-    /// <summary>
-    /// Swiftcast popped to make the next emergency GCD heal (Diagnosis/Prognosis) instant.
-    /// Separate from the raise-gated <see cref="Swiftcast"/> so it is not disabled when raising is off.
-    /// </summary>
+    /// <summary>Swiftcast for an emergency GCD heal, not gated on the raise toggle.</summary>
     public static readonly AbilityBehavior SwiftcastHeal = new()
     {
         Action = RoleActions.Swiftcast,
@@ -66,16 +60,13 @@ public static class AsclepiusAbilities
     public static readonly AbilityBehavior EukrasianPrognosisII = new() { Action = SGEActions.EukrasianPrognosisII };
     public static readonly AbilityBehavior EukrasianDiagnosis = new() { Action = SGEActions.EukrasianDiagnosis };
 
-    // --- Kardia / Soteria / Philosophia ---
     public static readonly AbilityBehavior Kardia = new() { Action = SGEActions.Kardia };
     public static readonly AbilityBehavior Soteria = new() { Action = SGEActions.Soteria };
     public static readonly AbilityBehavior Philosophia = new() { Action = SGEActions.Philosophia };
 
-    // --- Defensive (also referenced by HealingModule's Taurochole/Panhaima handlers) ---
     public static readonly AbilityBehavior TaurocholeDefensive = new() { Action = SGEActions.Taurochole };
     public static readonly AbilityBehavior PanhaimaDefensive = new() { Action = SGEActions.Panhaima };
 
-    // --- Damage ---
     public static readonly AbilityBehavior Dosis = new() { Action = SGEActions.Dosis };
     public static readonly AbilityBehavior DosisII = new() { Action = SGEActions.DosisII };
     public static readonly AbilityBehavior DosisIII = new() { Action = SGEActions.DosisIII };

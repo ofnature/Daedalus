@@ -5,11 +5,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Data;
 
-/// <summary>
-/// Third Degree gear and items (user, 2026-11-06): finish holding ten pieces where Walking Armory pays, favour the axes
-/// and damage gear with no uncountered downside, Briar Armor means the beastmaster tanks, and no serum for a status the
-/// gear already blocks. Effect texts are the game's (docs/crucible-research/xbmitems.md).
-/// </summary>
+/// <summary>Third Degree gear and items. Effect texts are the game's.</summary>
 public class CrucibleDegreeGearTests
 {
     private const string IceAxe = "Deals additional ice damage with a potency of 240 after each auto-attack.\nAdditional damage is affected by magic damage increase effects of other beast gear, items, and abilities.";
@@ -43,8 +39,6 @@ public class CrucibleDegreeGearTests
 
     private static CrucibleShopOffer Offer(int row, int item, int price) => new(row, item, price, false);
 
-    // --- Ten pieces for Walking Armory ---
-
     private static IReadOnlyList<int> Count(CrucibleShopOffer[] offers, int tokens, int? held, bool lastShop = false,
         params string[] owned)
         => CrucibleAutoPilotRules.ShopBuysForGearCount(offers, tokens, held, IsGear, Effects.GetValueOrDefault, owned, lastShop);
@@ -52,7 +46,6 @@ public class CrucibleDegreeGearTests
     [Fact]
     public void TheCountIsFilledCheapestFirst()
     {
-        // The First Master's run of 2026-11-06 05:28: Thief's Boots at 150 went unbought for a Swiftness potion.
         CrucibleShopOffer[] offers = [Offer(0, 7, 874), Offer(1, 8, 150), Offer(2, 12, 503), Offer(3, 13, 900)];
         Assert.Equal([1, 2, 0], Count(offers, 1815, 7));
     }
@@ -81,8 +74,6 @@ public class CrucibleDegreeGearTests
     [Fact]
     public void UnknownGearHeldBuysNothingForTheCount()
         => Assert.Empty(Count([Offer(0, 8, 150)], 5000, null));
-
-    // --- The degree gear list (TPLemont's D3 beast-gear chapter, user 2026-11-08) ---
 
     private const string BeastEarring = "Critical Hit Rate +15%\nMaximum HP +2%";
     private const string SilverSpecs = "Critical Hit Rate +15%\nBlind Resistance +100%";
@@ -135,8 +126,6 @@ public class CrucibleDegreeGearTests
         Assert.Equal(CrucibleAutoPilotRules.DegreeGearSlot.None, Slot(AngelRobe, [.. sixHp, BlackCowl])); // one resist
     }
 
-    // --- Coffers on a degree ---
-
     private static int Coffer(int[] offers, CrucibleElement weak = CrucibleElement.None, string[]? wanted = null,
         params string[] owned)
         => CrucibleAutoPilotRules.PickTreasureOnDegree(offers, IsGear, Effects.GetValueOrDefault, owned, weak, null, wanted);
@@ -146,7 +135,6 @@ public class CrucibleDegreeGearTests
         => CrucibleAutoPilotRules.PickTreasureOnDegree(offers, IsGear, Effects.GetValueOrDefault, owned, weak, null, wanted,
             bossDamage);
 
-    /// <summary>Korha 2026-11-08, the coffer before the Ogre: the Green Beret was taken over two axes.</summary>
     [Fact]
     public void AnAxeBeatsEverythingElse()
         => Assert.Equal(0, Coffer([2, 14, 7, 15])); // the first axe on a tie
@@ -155,7 +143,7 @@ public class CrucibleDegreeGearTests
     public void TheAxeOfTheWeaknessAheadBeatsTheOtherAxe()
         => Assert.Equal(1, Coffer([2, 14, 7, 15], CrucibleElement.Water));
 
-    /// <summary>The list's order: axe, crit, special effect, HP stacking, then the resist.</summary>
+    // The list's order: axe, crit, special effect, HP stacking, then the resist.
     [Fact]
     public void TheCofferFollowsTheList()
     {
@@ -200,8 +188,6 @@ public class CrucibleDegreeGearTests
         Assert.Equal(0, CrucibleAutoPilotRules.DamageGearRank(GreenBeret, CrucibleElement.Water));
     }
 
-    // --- The final boss's kind of damage ---
-
     [Fact]
     public void EachBoardsFinalBossHasAKindOfDamage()
     {
@@ -220,8 +206,6 @@ public class CrucibleDegreeGearTests
         Assert.False(CrucibleAutoPilotRules.ReducesBossDamage(HexedHat, BossDamageKind.Unknown));
         Assert.True(CrucibleAutoPilotRules.ReducesBossDamage(MythrilArmor, BossDamageKind.Unknown)); // Damage Taken: any
     }
-
-    // --- Shops on a degree ---
 
     private static IReadOnlyList<int> Shop(CrucibleShopOffer[] offers, int tokens = 10_000, int held = 0,
         params string[] owned)
@@ -247,8 +231,6 @@ public class CrucibleDegreeGearTests
     [Fact]
     public void TheShopStopsAtTenHeld()
         => Assert.Empty(Shop([Offer(0, 14, 840)], held: 10));
-
-    // --- Which element the axe should carry ---
 
     private static readonly CrucibleStage[] FirstBoardTail =
     [
@@ -292,8 +274,6 @@ public class CrucibleDegreeGearTests
     public void TheAxeComesBeforeTheFinalBossesResistance()
         => Assert.Equal(0, Coffer([1, 12], CrucibleElement.Ice, ["Sleep"]));
 
-    // --- Briar Armor: the beastmaster tanks ---
-
     [Fact]
     public void BriarArmorHitsBack()
     {
@@ -309,8 +289,6 @@ public class CrucibleDegreeGearTests
         Assert.False(ArtemisCooldownRules.BeastmasterTanksForCounterArmor(0, counterArmorHeld: true));
     }
 
-    // --- Tankbusters on a degree: the beastmaster takes them ---
-
     [Fact]
     public void OnADegreeTheBeastmasterTakesTheTankbuster()
     {
@@ -319,8 +297,6 @@ public class CrucibleDegreeGearTests
         Assert.False(ArtemisCooldownRules.BeastmasterTakesTheBuster(3, ArtemisCooldownRules.TankbusterLeadSeconds + 1f));
         Assert.False(ArtemisCooldownRules.BeastmasterTakesTheBuster(0, 2f)); // Standard keeps handing it to the familiar
     }
-
-    // --- Serums ---
 
     [Fact]
     public void TheEyesAreKept()

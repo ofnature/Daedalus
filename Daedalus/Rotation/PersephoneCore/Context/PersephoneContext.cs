@@ -20,10 +20,6 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation.PersephoneCore.Context;
 
-/// <summary>
-/// Summoner-specific context implementation.
-/// Provides all state needed for Persephone rotation modules.
-/// </summary>
 public sealed class PersephoneContext : IPersephoneContext
 {
     #region IRotationContext Implementation
@@ -67,7 +63,7 @@ public sealed class PersephoneContext : IPersephoneContext
     public bool CanSlidecast { get; }
 
     public bool HasSwiftcast { get; }
-    public bool HasTriplecast { get; } // Summoners don't have Triplecast
+    public bool HasTriplecast { get; }
     public int TriplecastStacks { get; }
     public bool HasInstantCast { get; }
 
@@ -75,7 +71,6 @@ public sealed class PersephoneContext : IPersephoneContext
 
     #region IPersephoneContext Implementation
 
-    // Demi-summon state
     public bool IsBahamutActive { get; }
     public bool IsPhoenixActive { get; }
     public bool IsSolarBahamutActive { get; }
@@ -83,7 +78,6 @@ public sealed class PersephoneContext : IPersephoneContext
     public float DemiSummonTimer { get; }
     public int DemiSummonGcdsRemaining { get; }
 
-    // Primal attunement state
     public int CurrentAttunement { get; }
     public int AttunementStacks { get; }
     public float AttunementTimer { get; }
@@ -91,17 +85,14 @@ public sealed class PersephoneContext : IPersephoneContext
     public bool IsTitanAttuned { get; }
     public bool IsGarudaAttuned { get; }
 
-    // Primal availability
     public bool CanSummonIfrit { get; }
     public bool CanSummonTitan { get; }
     public bool CanSummonGaruda { get; }
     public int PrimalsAvailable { get; }
 
-    // Aetherflow state
     public int AetherflowStacks { get; }
     public bool HasAetherflow { get; }
 
-    // Buff state
     public bool HasFurtherRuin { get; }
     public float FurtherRuinRemaining { get; }
     public bool HasSearingLight { get; }
@@ -114,7 +105,6 @@ public sealed class PersephoneContext : IPersephoneContext
     public bool MountainBusterReady { get; }
     public bool HasRadiantAegis { get; }
 
-    // Cooldown state
     public bool SearingLightReady { get; }
     public bool EnergyDrainReady { get; }
     public bool EnkindleReady { get; }
@@ -123,33 +113,27 @@ public sealed class PersephoneContext : IPersephoneContext
     public bool SwiftcastReady { get; }
     public bool LucidDreamingReady { get; }
 
-    // Tracking state
     public bool HasUsedEnkindleThisPhase { get; private set; }
     public bool HasUsedAstralFlowThisPhase { get; private set; }
 
-    /// <inheritdoc />
     public void MarkEnkindleUsed() => HasUsedEnkindleThisPhase = true;
 
-    /// <inheritdoc />
     public void MarkAstralFlowUsed() => HasUsedAstralFlowThisPhase = true;
     public bool HasPetSummoned { get; }
 
-    // Helpers
     public PersephoneStatusHelper StatusHelper { get; }
     public PersephonePartyHelper PartyHelper { get; }
     public PersephoneDebugState Debug { get; }
 
-    // Party Coordination
     public IPartyCoordinationService? PartyCoordinationService { get; }
 
-    // Training
     public ITrainingService? TrainingService { get; }
 
     #endregion
 
     private readonly IBattleChara? _currentTarget;
 
-    // GCD time for calculating GCDs remaining in phase
+    // Seconds per GCD used to estimate GCDs left in a demi phase.
     private const float GcdTime = 2.5f;
 
     public PersephoneContext(
@@ -221,23 +205,19 @@ public sealed class PersephoneContext : IPersephoneContext
         PartyHelper = partyHelper;
         Debug = debugState;
 
-        // MP state
         CurrentMp = (int)player.CurrentMp;
         MaxMp = (int)player.MaxMp;
         MpPercent = MaxMp > 0 ? (float)CurrentMp / MaxMp : 0f;
 
-        // Cast state
         IsCasting = player.IsCasting;
         CastRemaining = player.TotalCastTime - player.CurrentCastTime;
         CanSlidecast = IsCasting && CastRemaining <= 0.5f;
 
-        // Summoners don't have Triplecast
         HasTriplecast = false;
         TriplecastStacks = 0;
         HasSwiftcast = BaseStatusHelper.HasSwiftcast(player);
         HasInstantCast = HasSwiftcast;
 
-        // Demi-summon state
         DemiSummonTimer = summonTimer;
         IsBahamutActive = isBahamutActive && summonTimer > 0;
         IsPhoenixActive = isPhoenixActive && summonTimer > 0;
@@ -245,7 +225,6 @@ public sealed class PersephoneContext : IPersephoneContext
         IsDemiSummonActive = summonTimer > 0;
         DemiSummonGcdsRemaining = IsDemiSummonActive ? (int)(DemiSummonTimer / GcdTime) : 0;
 
-        // Primal attunement state
         CurrentAttunement = attunement;
         AttunementStacks = attunementStacks;
         AttunementTimer = attunementTimer;
@@ -253,19 +232,16 @@ public sealed class PersephoneContext : IPersephoneContext
         IsTitanAttuned = attunement == 2 && attunementStacks > 0;
         IsGarudaAttuned = attunement == 3 && attunementStacks > 0;
 
-        // Primal availability
         CanSummonIfrit = ifritReady;
         CanSummonTitan = titanReady;
         CanSummonGaruda = garudaReady;
         PrimalsAvailable = (ifritReady ? 1 : 0) + (titanReady ? 1 : 0) + (garudaReady ? 1 : 0);
 
-        // Aetherflow state
         AetherflowStacks = aetherflowStacks;
         HasAetherflow = aetherflowStacks > 0;
 
         var level = player.Level;
 
-        // Buff state
         HasFurtherRuin = statusHelper.HasFurtherRuin(player);
         FurtherRuinRemaining = statusHelper.GetFurtherRuinRemaining(player);
         HasSearingLight = statusHelper.HasSearingLight(player);
@@ -279,22 +255,18 @@ public sealed class PersephoneContext : IPersephoneContext
         MountainBusterReady = level >= SMNActions.MountainBuster.MinLevel
             && SMNActions.IsMountainBusterReady(actionService);
 
-        // Calculate party health metrics
         PartyHealthMetrics = CalculatePartyHealth(player);
 
-        // Get current target
         _currentTarget = targetingService.FindEnemy(
             configuration.Targeting.EnemyStrategy,
             FFXIVConstants.CasterTargetingRange,
             player);
 
-        // Cooldown tracking
         SearingLightReady = level >= SMNActions.SearingLight.MinLevel &&
                            actionService.IsActionReady(SMNActions.SearingLight.ActionId);
         EnergyDrainReady = level >= SMNActions.EnergyDrain.MinLevel &&
                           actionService.IsActionReady(SMNActions.EnergyDrain.ActionId);
 
-        // Enkindle readiness — CanExecuteAction on the latched demi enkindle (RSR CanUse parity).
         EnkindleReady = false;
         if (IsDemiSummonActive)
         {
@@ -304,7 +276,6 @@ public sealed class PersephoneContext : IPersephoneContext
                 EnkindleReady = actionService.CanExecuteAction(enkindleAction);
         }
 
-        // Astral Flow readiness — CanExecuteAction on the latched demi finisher (RSR CanUse parity).
         AstralFlowReady = false;
         if (IsDemiSummonActive)
         {
@@ -323,17 +294,14 @@ public sealed class PersephoneContext : IPersephoneContext
         LucidDreamingReady = level >= RoleActions.LucidDreaming.MinLevel &&
                             actionService.IsActionReady(RoleActions.LucidDreaming.ActionId);
 
-        // Tracking state
         HasUsedEnkindleThisPhase = hasUsedEnkindleThisPhase;
         HasUsedAstralFlowThisPhase = hasUsedAstralFlowThisPhase;
 
-        // Pet state - check ObjectTable for pets owned by this player
-        // SubKind 2 = Pet/Companion in FFXIV
+        // BattleNpc SubKind 2 is a pet.
         HasPetSummoned = objectTable
             .OfType<IBattleNpc>()
             .Any(npc => npc.OwnerId == player.EntityId && npc.SubKind == 2);
 
-        // Update debug state
         UpdateDebugState();
     }
 
@@ -363,14 +331,12 @@ public sealed class PersephoneContext : IPersephoneContext
 
     private void UpdateDebugState()
     {
-        // Demi-summon state
         Debug.IsBahamutActive = IsBahamutActive;
         Debug.IsPhoenixActive = IsPhoenixActive;
         Debug.IsSolarBahamutActive = IsSolarBahamutActive;
         Debug.DemiSummonTimer = DemiSummonTimer;
         Debug.DemiSummonGcdsRemaining = DemiSummonGcdsRemaining;
 
-        // Primal state
         Debug.CurrentAttunement = CurrentAttunement;
         Debug.AttunementStacks = AttunementStacks;
         Debug.AttunementTimer = AttunementTimer;
@@ -379,12 +345,10 @@ public sealed class PersephoneContext : IPersephoneContext
         Debug.CanSummonGaruda = CanSummonGaruda;
         Debug.PrimalsAvailable = PrimalsAvailable;
 
-        // Resource state
         Debug.CurrentMp = CurrentMp;
         Debug.MaxMp = MaxMp;
         Debug.AetherflowStacks = AetherflowStacks;
 
-        // Buff state
         Debug.HasFurtherRuin = HasFurtherRuin;
         Debug.FurtherRuinRemaining = FurtherRuinRemaining;
         Debug.HasSearingLight = HasSearingLight;
@@ -394,21 +358,17 @@ public sealed class PersephoneContext : IPersephoneContext
         Debug.HasGarudasFavor = HasGarudasFavor;
         Debug.HasSwiftcast = HasSwiftcast;
 
-        // Cooldowns
         Debug.SearingLightReady = SearingLightReady;
         Debug.EnergyDrainReady = EnergyDrainReady;
         Debug.EnkindleReady = EnkindleReady;
         Debug.AstralFlowReady = AstralFlowReady;
         Debug.RadiantAegisCharges = RadiantAegisCharges;
 
-        // Tracking
         Debug.HasUsedEnkindleThisPhase = HasUsedEnkindleThisPhase;
         Debug.HasUsedAstralFlowThisPhase = HasUsedAstralFlowThisPhase;
 
-        // Target
         Debug.CurrentTarget = _currentTarget?.Name?.TextValue ?? "None";
 
-        // Phase
         if (IsSolarBahamutActive)
             Debug.Phase = "Solar Bahamut";
         else if (IsBahamutActive)

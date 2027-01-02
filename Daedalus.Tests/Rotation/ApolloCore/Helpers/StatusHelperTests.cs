@@ -6,11 +6,6 @@ using Daedalus.Tests.Mocks;
 
 namespace Daedalus.Tests.Rotation.ApolloCore.Helpers;
 
-/// <summary>
-/// Tests for StatusHelper utility methods.
-/// Note: Methods requiring IBattleChara or job gauge access cannot be unit tested
-/// without game state mocking.
-/// </summary>
 public class StatusHelperTests
 {
     #region GetDotStatusId Tests
@@ -32,7 +27,6 @@ public class StatusHelperTests
     [Fact]
     public void GetDotStatusId_LevelProgression_UpgradesCorrectly()
     {
-        // Verify the progression: Aero → Aero II → Dia
         var aeroLevel = StatusHelper.GetDotStatusId(1);
         var aeroIILevel = StatusHelper.GetDotStatusId(46);
         var diaLevel = StatusHelper.GetDotStatusId(72);
@@ -49,7 +43,6 @@ public class StatusHelperTests
     [Fact]
     public void StatusIds_DoTStatuses_AreDistinct()
     {
-        // Verify DoT status IDs are unique
         var dotIds = new[]
         {
             StatusHelper.StatusIds.Aero,
@@ -63,7 +56,6 @@ public class StatusHelperTests
     [Fact]
     public void StatusIds_BuffStatuses_AreDistinct()
     {
-        // Verify buff status IDs are unique
         var buffIds = new[]
         {
             StatusHelper.StatusIds.Swiftcast,
@@ -79,7 +71,6 @@ public class StatusHelperTests
     [Fact]
     public void StatusIds_DefensiveStatuses_AreDistinct()
     {
-        // Verify defensive status IDs are unique
         var defensiveIds = new[]
         {
             StatusHelper.StatusIds.DivineBenison,
@@ -95,7 +86,6 @@ public class StatusHelperTests
     [Fact]
     public void StatusIds_MedicaRegenStatuses_AreDistinct()
     {
-        // Verify Medica regen status IDs are unique
         var medicaIds = new[]
         {
             StatusHelper.StatusIds.MedicaII,
@@ -135,7 +125,6 @@ public class StatusHelperTests
     [Fact]
     public void StatusIds_AllStatusIds_AreNonZero()
     {
-        // All status IDs should be non-zero (0 typically means no status)
         Assert.NotEqual(0u, StatusHelper.StatusIds.Aero);
         Assert.NotEqual(0u, StatusHelper.StatusIds.AeroII);
         Assert.NotEqual(0u, StatusHelper.StatusIds.Dia);
@@ -162,7 +151,6 @@ public class StatusHelperTests
     [Fact]
     public void StatusIds_Aero_MatchesGameData()
     {
-        // Aero status ID from game data
         Assert.Equal(143u, StatusHelper.StatusIds.Aero);
     }
 
@@ -200,14 +188,11 @@ public class StatusHelperTests
 
     #region Has* Methods — Null StatusList Guard Tests
 
-    // StatusList in Dalamud wraps native game memory and cannot be constructed in tests.
-    // These tests verify that each Has* method safely returns false when StatusList is null,
-    // exercising the defensive null-check code path in BaseStatusHelper and StatusHelper.
+    // A Dalamud StatusList wraps native memory and cannot be built in tests, so only the null case is covered.
 
     [Fact]
     public void HasRegenActive_NullStatusList_ReturnsFalse()
     {
-        // IBattleChara.StatusList returns null by default for Moq mocks
         var mock = MockBuilders.CreateMockBattleChara();
         mock.Setup(x => x.StatusList).Returns((Dalamud.Game.ClientState.Statuses.StatusList?)null!);
 
@@ -219,7 +204,6 @@ public class StatusHelperTests
     [Fact]
     public void HasMedicaRegen_NullStatusList_ReturnsFalse()
     {
-        // HasMedicaRegen has its own explicit null guard in addition to the base check
         var mock = MockBuilders.CreateMockBattleChara();
         mock.Setup(x => x.StatusList).Returns((Dalamud.Game.ClientState.Statuses.StatusList?)null!);
 

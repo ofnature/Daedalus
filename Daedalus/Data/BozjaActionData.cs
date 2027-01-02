@@ -34,8 +34,8 @@ public enum LostRole : byte
     /// <summary>Lost Focus: a self buff on the GCD, used only when the job leaves the GCD free.</summary>
     FreeGcdSelfBuff,
     /// <summary>
-    /// Eureka's Wisdoms and Spirit of the Remembered: a self buff with no timer, put up whenever it is missing, in or
-    /// out of combat (few uses, so only when absent — never on a timer).
+    /// Eureka's Wisdoms and Spirit of the Remembered: a self buff with no timer and few uses, put up only
+    /// when it is missing, in or out of combat.
     /// </summary>
     Stance,
     /// <summary>Feint L: Evasion Down on a Wind-aligned enemy (they evade a lot), kept up in combat.</summary>
@@ -63,18 +63,16 @@ public sealed record LostActionDef(
     bool DefaultEnabled = true);
 
 /// <summary>
-/// Bozja Lost Actions (Southern Front, Zadnor and their duties) — the ones RSR's "Bozja Reborn" rotation
-/// uses. Action ids come from the MYCTemporaryItem sheet, everything else from the Action sheet
-/// (XIVAPI, 2026-09-25); status ids from the Status sheet, matching RSR's.
+/// Bozja Lost Actions used by RSR's "Bozja Reborn" rotation. Action ids come from the
+/// MYCTemporaryItem sheet, the rest from the Action and Status sheets.
 /// <para>
-/// <see cref="LostActionDef.IsGcd"/> follows the recast group, NOT the action category: Lost Focus is
+/// <see cref="LostActionDef.IsGcd"/> follows the recast group, not the action category: Lost Focus is
 /// an "Ability" that shares the GCD (group 58), and Lost Slash is a "Weaponskill" on its own 90s timer.
 /// </para>
-/// <para>The list is in priority order — lower index wins when two compete for the same slot.</para>
+/// <para>The list is in priority order: lower index wins when two compete for the same slot.</para>
 /// </summary>
 public static class BozjaActionData
 {
-    // Party barriers
     public const uint LostProtectStatusId = 2333;
     public const uint LostShellStatusId = 2334;
     public const uint LostProtectIIStatusId = 2561;
@@ -83,18 +81,16 @@ public static class BozjaActionData
     public const uint LostBubbleStatusId = 2563;
     public const uint StoneskinStatusId = 151;
 
-    // Forges and the enemy aversions they answer ("Vulnerable to physical/magic attacks" — on ENEMIES)
     public const uint LostSpellforgeStatusId = 2338;
     public const uint LostSteelstingStatusId = 2339;
+    // The aversions sit on enemies ("Vulnerable to physical/magic attacks").
     public const uint PhysicalAversionStatusId = 2369;
     public const uint MagicalAversionStatusId = 2370;
 
-    // Enemy debuffs
     public const uint LostBurstStatusId = 2558;
     public const uint LostRampageStatusId = 2559;
     public const uint LostFlareStarStatusId = 2440;
 
-    // Self buffs
     public const uint BoostStatusId = 1656;
     public const uint LostFontOfPowerStatusId = 2346;
     public const uint LostFontOfMagicStatusId = 2332;
@@ -123,7 +119,6 @@ public static class BozjaActionData
         new("Lost Cure III", 20728, LostRole.AreaHeal, IsGcd: true, 2.0f, 2.5f, 30f, 15f, []),
         new("Lost Cure", 20726, LostRole.SingleHeal, IsGcd: true, 2.0f, 2.5f, 30f, 0f, []),
 
-        // Barriers
         new("Lost Stoneskin II", 23908, LostRole.AreaBarrier, IsGcd: true, 3.0f, 2.5f, 0f, 15f, [StoneskinStatusId]),
         new("Lost Stoneskin", 20712, LostRole.Barrier, IsGcd: true, 2.0f, 2.5f, 30f, 0f, [StoneskinStatusId]),
 
@@ -149,11 +144,10 @@ public static class BozjaActionData
             [LostProtectStatusId, LostProtectIIStatusId], ThirtyMinutesRefresh),
         new("Lost Flare Star", 22352, LostRole.AoeDot, IsGcd: true, 0f, 5f, 0f, 10f, [LostFlareStarStatusId]),
 
-        // oGCD attacks
         new("Lost Seraph Strike", 22354, LostRole.GapCloser, IsGcd: false, 0f, 60f, 20f, 10f, [ClericStanceStatusId]),
         new("Lost Slash", 20718, LostRole.Cone, IsGcd: false, 0f, 90f, 8f, 8f, []),
 
-        // RSR's GeneralAbility order: combat self buffs.
+        // RSR's GeneralAbility order from here.
         new("Banner of Honed Acuity", 20725, LostRole.SelfBuff, IsGcd: false, 0f, 180f, 0f, 0f, [BannerOfHonedAcuityStatusId]),
         new("Banner of Honored Sacrifice", 20721, LostRole.SelfBuff, IsGcd: false, 0f, 90f, 0f, 0f,
             [BannerOfHonoredSacrificeStatusId]),

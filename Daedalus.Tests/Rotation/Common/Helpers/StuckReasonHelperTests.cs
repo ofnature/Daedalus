@@ -15,7 +15,7 @@ public sealed class StuckReasonHelperTests
     [Fact]
     public void Null_WhenNoCandidates()
     {
-        // Empty queue = module pushed nothing; its own state explains why (no target / not in combat).
+        // An empty queue means the module pushed nothing; its own state explains why.
         Assert.Null(StuckReasonHelper.Describe(dispatched: false, new List<string>()));
     }
 

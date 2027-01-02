@@ -10,10 +10,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.TerpsichoreCore.Modules;
 
-/// <summary>
-/// DNC role utility / defensives (2026-07-03): Second Wind, Curing Waltz, and Shield Samba
-/// existed only as status checks — never pushed. All three physical ranged jobs shared the gap.
-/// </summary>
 public class BuffModuleUtilityTests
 {
     private readonly BuffModule _module = new();

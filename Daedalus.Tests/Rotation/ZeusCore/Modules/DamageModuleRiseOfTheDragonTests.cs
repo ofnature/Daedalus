@@ -11,11 +11,8 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.ZeusCore.Modules;
 
 /// <summary>
-/// DRG regression (2026-07-04 review): Rise of the Dragon was gated on Draconian Fire — the
-/// combo-starter morph buff from the 5th combo hit — instead of Dragon's Flight, the actual
-/// enabler granted by Dragonfire Dive. Same wrong-status double-kill class as the a202bc1
-/// combo bug (push gate AND behavior ProcBuff both pointed at the wrong status), so at 92+
-/// the follow-up only fired when the combo position happened to overlap the dive window.
+/// Rise of the Dragon is enabled by Dragon's Flight from Dragonfire Dive. Draconian Fire is the
+/// combo-starter buff from the 5th combo hit.
 /// </summary>
 public class DamageModuleRiseOfTheDragonTests
 {
@@ -34,7 +31,6 @@ public class DamageModuleRiseOfTheDragonTests
     [Fact]
     public void DraconianFireAlone_DoesNotPush()
     {
-        // The regression: the combo-morph buff must NOT enable the Dragonfire Dive follow-up.
         var (context, scheduler) = Setup(level: 100, hasDragonsFlight: false, hasDraconianFire: true);
 
         _module.CollectCandidates(context, scheduler, isMoving: false);

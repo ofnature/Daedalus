@@ -6,9 +6,6 @@ using Daedalus.Localization;
 
 namespace Daedalus.Windows.Config.DPS;
 
-/// <summary>
-/// Renders the Summoner (Persephone) settings section.
-/// </summary>
 public sealed class SummonerSection
 {
     private readonly Configuration config;

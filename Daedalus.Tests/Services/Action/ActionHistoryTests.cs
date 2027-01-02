@@ -72,11 +72,11 @@ public class ActionHistoryTests
         const uint trickAttack = 2258u;
         var h = new ActionHistory();
 
-        // Mug dispatched → a Trick-Attack gate keyed on WasLastOgcd(mug) now opens.
+        // A Trick Attack gate keyed on WasLastOgcd(mug) opens.
         h.RecordOgcd(mug);
         Assert.True(h.WasLastOgcd(mug));
 
-        // Trick Attack dispatched → the gate closes (Mug is no longer the last oGCD).
+        // Mug is no longer the last oGCD, so the gate closes.
         h.RecordOgcd(trickAttack);
         Assert.False(h.WasLastOgcd(mug));
         Assert.True(h.WasLastOgcd(trickAttack));

@@ -4,10 +4,9 @@ using Xunit;
 
 namespace Daedalus.Tests.Data;
 
-/// <summary>The Crucible result window's rules: the Legendary line, bonus names, and what a run missed.</summary>
 public class CrucibleResultTests
 {
-    // Board 1's bonus values as XBMContent row 1 has them (2026-10 client).
+    // Board 1's bonus values from XBMContent row 1.
     private static CrucibleBoard Board1()
     {
         var values = new int[33];
@@ -34,7 +33,7 @@ public class CrucibleResultTests
         Assert.Equal(0, CrucibleResultRules.LegendaryLine(9));
     }
 
-    /// <summary>The result screen's names map onto the bonus list, hyphens and spaces aside.</summary>
+    // Hyphens and spaces aside.
     [Fact]
     public void ResultNamesParse()
     {
@@ -44,10 +43,8 @@ public class CrucibleResultTests
         Assert.Null(CrucibleResultRules.ParseBonus("Something New"));
     }
 
-    /// <summary>
-    /// Korha's 16,550 Board 1 run (2026-10-27): missed Unbeastable, Selfless, Nameday Attire and Self-preservation —
-    /// not the other Squad tiers or Gambits (a better one was earned), and never the Degree bonuses.
-    /// </summary>
+    // A 16,550 Board 1 run missed Unbeastable, Selfless, Nameday Attire and Self-preservation; not the other Squad tiers
+    // or Gambits (a better one was earned), and never the Degree bonuses.
     [Fact]
     public void A_runs_missed_bonuses_leave_out_what_a_better_one_covers()
     {
@@ -57,7 +54,7 @@ public class CrucibleResultTests
         Assert.Equal([CrucibleBonus.Unbeastable, CrucibleBonus.Selfless, CrucibleBonus.NamedayAttire, CrucibleBonus.SelfPreservation], missed);
     }
 
-    /// <summary>Willing Sacrifice III earned: No Beast Left Behind (worth more) is still listed as missed.</summary>
+    // No Beast Left Behind is worth more than Willing Sacrifice III.
     [Fact]
     public void A_better_member_of_the_group_is_still_missed()
     {

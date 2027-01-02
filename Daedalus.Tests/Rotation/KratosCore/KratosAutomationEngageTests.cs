@@ -11,15 +11,8 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.KratosCore;
 
-/// <summary>
-/// MNK automation-engage regressions (field 2026-07-18, Pugilist + Henchman hunt farming):
-/// (1) beyond melee the module pushed NOTHING at a passive hard-targeted mark — the
-/// engaged-or-hostile scan can't see it and a sub-15 Pugilist has no ranged tool, so the
-/// driver waited for a kill that never started; the opener now stays queued at the hard
-/// target (dispatch range-gates it until in reach). (2) The pre-7.0 positional hold could
-/// deadlock the opener on a single front-approached target — Dawntrail removed ALL Monk
-/// positionals (RSR carries zero positional metadata), so the hold is gone.
-/// </summary>
+// Under automation the opener stays queued at a passive hard target beyond melee (dispatch
+// range-gates it). Monk has no positionals since Dawntrail, so nothing holds the opener.
 [Collection("ExternalCombatOverrideState")]
 public class KratosAutomationEngageTests
 {
@@ -39,7 +32,7 @@ public class KratosAutomationEngageTests
                 It.IsAny<EnemyTargetingStrategy>(), It.IsAny<uint>(), It.IsAny<IPlayerCharacter>()))
             .Returns((IBattleNpc?)null); // beyond Bootshine range
         targeting.Setup(x => x.FindNearbyEnemy(It.IsAny<float>(), It.IsAny<IPlayerCharacter>()))
-            .Returns((IBattleNpc?)null); // passive mark — engaged/hostile scan can't see it
+            .Returns((IBattleNpc?)null); // the engaged/hostile scan cannot see a passive mark
         targeting.Setup(x => x.GetUserEnemyTarget()).Returns(mark.Object);
 
         var config = KratosTestContext.CreateDefaultMonkConfiguration();
@@ -47,7 +40,7 @@ public class KratosAutomationEngageTests
             config: config, targetingService: targeting, level: 10, inCombat: true);
         var scheduler = SchedulerFactory.CreateForTest(config: config);
 
-        config.ExternalCombatOverride = true; // process-wide static — always restore
+        config.ExternalCombatOverride = true; // process-wide static, always restore
         try
         {
             _module.CollectCandidates(context, scheduler, isMoving: false);
@@ -64,7 +57,6 @@ public class KratosAutomationEngageTests
     [Fact]
     public void OutOfMelee_NoOverride_PushesNothingAtPassiveMobs()
     {
-        // Manual play: never auto-open on a mob the engaged scan can't justify.
         var targeting = MockBuilders.CreateMockTargetingService();
         targeting.Setup(x => x.FindEnemyForAction(
                 It.IsAny<EnemyTargetingStrategy>(), It.IsAny<uint>(), It.IsAny<IPlayerCharacter>()))
@@ -84,8 +76,6 @@ public class KratosAutomationEngageTests
     [Fact]
     public void Opener_WrongSide_EnforcePositionalsOn_NeverHeld()
     {
-        // Dawntrail removed all MNK positionals — the old hold ("Moving to rear") deadlocked
-        // a front-approached single target when enforcement was on and nothing could move us.
         var enemy = new Mock<IBattleNpc>();
         enemy.Setup(x => x.GameObjectId).Returns(4242UL);
         enemy.Setup(x => x.CurrentHp).Returns(50000u);

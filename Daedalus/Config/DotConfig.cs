@@ -1,8 +1,6 @@
 namespace Daedalus.Config;
 
-/// <summary>
-/// Configuration for DoT spells (Aero/Dia progression).
-/// </summary>
+/// <summary>WHM DoT toggles (Aero/Dia).</summary>
 public sealed class DotConfig
 {
     public bool EnableAero { get; set; } = true;

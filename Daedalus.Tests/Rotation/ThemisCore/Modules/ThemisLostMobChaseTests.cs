@@ -13,11 +13,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.ThemisCore.Modules;
 
-/// <summary>
-/// "Don't chase lost mobs": when a mob has slipped to another player and is out of melee, the tank
-/// should NOT dash after it with the gap-closer (Intervene). Provoke (EnmityModule) + Shield Lob
-/// reclaim it in place. An out-of-melee mob we have NOT lost still gets the normal dash-to-engage.
-/// </summary>
 public sealed class ThemisLostMobChaseTests
 {
     private readonly DamageModule _module = new();
@@ -72,9 +67,7 @@ public sealed class ThemisLostMobChaseTests
     [Fact]
     public void NotLostMob_OutOfMelee_NeverDashes_OnlyShieldLob()
     {
-        // User rule (2026-07-01): gap closers are NOT travel tools — dashing at far targets mid-W2W
-        // fights AutoDuty's pathing (DRK run: Shadowstride ×3 during the gather). Out of melee with
-        // aggro intact = ranged GCD only; movement is AutoDuty's job.
+        // Gap closers are not travel tools: dashing mid wall-to-wall fights AutoDuty's pathing.
         var enemy = CreateMockEnemy();
         var targeting = BuildOutOfMeleeTargeting(enemy.Object);
         var actionService = MockBuilders.CreateMockActionService();

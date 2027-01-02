@@ -17,12 +17,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.ProteusCore;
 
-/// <summary>
-/// BLU v3 multi-BLU coordination, rotation side: DoT ownership gates (v3.1), the owner's
-/// Bristle-snapshot bleed rule (v3.1b), synced Moon Flute windows with T13 stagger (v3.2), and
-/// the Gobskin/Cactguard coordinators (v3.3). BluCoordinationState is static — this class rides
-/// the serialized BLU collection and resets it around every test.
-/// </summary>
+// BluCoordinationState is static: this class is in the serialized BLU collection and resets it around every test.
 [Collection("BluStaticState")]
 public class ProteusV3CoordinationTests : IDisposable
 {
@@ -56,13 +51,11 @@ public class ProteusV3CoordinationTests : IDisposable
             IsFreezeLead: freezeLead,
             IsShatterOwner: shatterOwner));
 
-    // ── v3.1 DoT ownership ──────────────────────────────────────────────────
-
     [Fact]
     public void NonOwner_SkipsMortalFlame_OwnerDotStillFlows()
     {
         var h = new Harness();
-        Coordinate(mortalFlame: false); // someone else owns MF; we still own BoM
+        Coordinate(mortalFlame: false); // another BLU owns Mortal Flame; we still own Breath of Magic
 
         h.Damage.CollectCandidates(h.Context, h.Scheduler, isMoving: false);
 
@@ -87,11 +80,11 @@ public class ProteusV3CoordinationTests : IDisposable
     [Fact]
     public void NonOwner_NeverCastsBleedFamily()
     {
-        // Bleeding 1714 is shared — a second BLU's Song of Torment clobbers the owner's snapshot.
+        // Bleeding (1714) is shared, so a second BLU's Song of Torment overwrites the owner's snapshot.
         var h = new Harness();
         h.Targeting.Setup(x => x.FindEnemyNeedingDot(
                 It.IsAny<uint>(), It.IsAny<float>(), It.IsAny<float>(), It.IsAny<IPlayerCharacter>()))
-            .Returns(h.Enemy.Object); // the solo path WOULD refresh here
+            .Returns(h.Enemy.Object); // the solo path would refresh here
         Coordinate(bleed: false);
 
         h.Damage.CollectCandidates(h.Context, h.Scheduler, isMoving: false);
@@ -102,10 +95,8 @@ public class ProteusV3CoordinationTests : IDisposable
     [Fact]
     public void BleedOwner_RefreshesWithBristleSnapshot()
     {
-        // v3.1b owner rule: the coordinated bleed refresh rides the Bristle-snapshot block —
-        // never a plain unbuffed overwrite.
         var h = new Harness();
-        // Only the bleed needs work this frame (MF/BoM owned by others).
+        // Only the bleed needs work this frame.
         Coordinate(bleed: true, mortalFlame: false, breath: false);
         h.Targeting.Setup(x => x.FindEnemyNeedingDot(
                 It.IsAny<uint>(), It.IsAny<float>(), It.IsAny<float>(), It.IsAny<IPlayerCharacter>()))
@@ -124,8 +115,7 @@ public class ProteusV3CoordinationTests : IDisposable
     [Fact]
     public void SoloDefault_SongOfTorment_PlainRefreshUnchanged()
     {
-        // Coordination inactive (single BLU) → the field-validated v1 refresh path, no Bristle
-        // requirement on the bleed.
+        // With coordination inactive the bleed refreshes without Bristle.
         var h = new Harness();
         h.Targeting.Setup(x => x.FindEnemyNeedingDot(
                 It.IsAny<uint>(), It.IsAny<float>(), It.IsAny<float>(), It.IsAny<IPlayerCharacter>()))
@@ -135,8 +125,6 @@ public class ProteusV3CoordinationTests : IDisposable
 
         Assert.Contains(h.Scheduler.InspectGcdQueue(), c => c.Behavior == ProteusAbilities.SongOfTorment);
     }
-
-    // ── v3.2 synced Moon Flute ──────────────────────────────────────────────
 
     private static Harness FluteReadyHarness()
     {
@@ -157,7 +145,7 @@ public class ProteusV3CoordinationTests : IDisposable
         h.Damage.CollectCandidates(h.Context, h.Scheduler, isMoving: false);
 
         Assert.DoesNotContain(h.Scheduler.InspectGcdQueue(), c => c.Behavior == ProteusAbilities.MoonFlute);
-        Assert.Equal(1, readySignals); // pieces ready → BurstReady announced (throttled)
+        Assert.Equal(1, readySignals); // throttled
         Assert.Contains("waiting for party burst signal", h.Context.Debug.DamageState);
     }
 
@@ -183,14 +171,12 @@ public class ProteusV3CoordinationTests : IDisposable
         var signal = DateTime.UtcNow;
         BluCoordinationState.NotifyBurstFire(signal);
 
-        // 5s after the signal: group B still holds.
         var now = signal.AddSeconds(5);
         h.Damage.UtcNow = () => now;
         h.Damage.CollectCandidates(h.Context, h.Scheduler, isMoving: false);
         Assert.DoesNotContain(h.Scheduler.InspectGcdQueue(), c => c.Behavior == ProteusAbilities.MoonFlute);
         Assert.Contains("staggered start", h.Context.Debug.DamageState);
 
-        // 31s after: the stagger window is open.
         now = signal.AddSeconds(31);
         h.Scheduler.Reset();
         h.Damage.CollectCandidates(h.Context, h.Scheduler, isMoving: false);
@@ -200,8 +186,7 @@ public class ProteusV3CoordinationTests : IDisposable
     [Fact]
     public void SyncedFlute_StaleSignal_NeverFires()
     {
-        // A signal older than delay+grace must not start a window (someone rejoining mid-fight
-        // an hour later would otherwise solo-Flute off an ancient timestamp).
+        // A signal older than the stagger delay plus grace starts no window.
         var h = FluteReadyHarness();
         Coordinate();
         var signal = DateTime.UtcNow;
@@ -225,8 +210,6 @@ public class ProteusV3CoordinationTests : IDisposable
         Assert.Contains(h.Scheduler.InspectGcdQueue(), c => c.Behavior == ProteusAbilities.MoonFlute);
     }
 
-    // ── v3.3 Gobskin coordinator ────────────────────────────────────────────
-
     [Fact]
     public void Gobskin_NonOwner_Suppressed_OwnerPushes()
     {
@@ -244,14 +227,12 @@ public class ProteusV3CoordinationTests : IDisposable
         Assert.Contains(owner.Scheduler.InspectGcdQueue(), c => c.Behavior == ProteusAbilities.Gobskin);
     }
 
-    // ── v3.3 Cactguard ──────────────────────────────────────────────────────
-
     [Fact]
     public void Cactguard_NoBusterForecast_NeverPushes()
     {
         var h = new Harness();
         Coordinate();
-        BluCoordinationState.NextTankbusterInSeconds = float.MaxValue; // no BMR / nothing coming
+        BluCoordinationState.NextTankbusterInSeconds = float.MaxValue; // no forecast
 
         h.Mitigation.CollectCandidates(h.Context, h.Scheduler, isMoving: false);
 
@@ -273,7 +254,7 @@ public class ProteusV3CoordinationTests : IDisposable
     [Fact]
     public void Cactguard_TankRole_NeverCasts()
     {
-        // The tank is the TARGET — even as the sole BLU it must not try to Cactguard.
+        // Cactguard targets the tank, so the tank never casts it.
         var h = new Harness(role: BluRole.Tank);
         BluCoordinationState.NextTankbusterInSeconds = 3f;
 
@@ -285,7 +266,7 @@ public class ProteusV3CoordinationTests : IDisposable
     [Fact]
     public void Cactguard_ForecastButNoTankInParty_NoPush()
     {
-        // Owner + imminent buster, but the scan finds no tank (solo party) → nothing to protect.
+        // Owner with a buster coming, but the solo party has no tank.
         var h = new Harness();
         Coordinate();
         BluCoordinationState.NextTankbusterInSeconds = 3f;
@@ -294,8 +275,6 @@ public class ProteusV3CoordinationTests : IDisposable
 
         Assert.DoesNotContain(h.Scheduler.InspectGcdQueue(), c => c.Behavior == ProteusAbilities.Cactguard);
     }
-
-    // ── v3.6 co-op freeze→shatter ───────────────────────────────────────────
 
     [Fact]
     public void FreezeShatter_Election_SplitRoles_NoShatterOwnerMeansNobodyFreezes()
@@ -312,7 +291,7 @@ public class ProteusV3CoordinationTests : IDisposable
         Assert.False(onB.IsFreezeLead);
         Assert.True(onB.IsShatterOwner);    // only Ultravibration-capable
 
-        // Nobody can shatter → nobody freezes (a freeze with no shatter is a wasted GCD).
+        // With nobody able to shatter, nobody freezes.
         var noShatter = new[]
         {
             new BluPeerCapability("A@W", BluCapabilities.RamsVoice),
@@ -333,19 +312,17 @@ public class ProteusV3CoordinationTests : IDisposable
     [Fact]
     public void FreezeShatter_NonOwner_HoldsDamageOnFreshFreeze_ResumesOnStaleOne()
     {
-        // A fresh Deep Freeze on the pack (someone else froze it): non-owners hold ALL damage —
-        // the fleet shatter is incoming and any hit breaks the freeze.
+        // On a fresh Deep Freeze non-owners hold all damage, since any hit breaks the freeze.
         var h = new Harness(packCount: 3);
         Coordinate(freezeLead: false, shatterOwner: false);
         h.Targeting.Setup(x => x.GetBestStatusRemainingOnAnyEnemy(
                 Moq.It.IsAny<uint[]>(), Moq.It.IsAny<float>(), Moq.It.IsAny<IPlayerCharacter>()))
-            .Returns(10f); // freeze ~2s old
+            .Returns(10f); // freeze about 2s old
         h.Damage.CollectCandidates(h.Context, h.Scheduler, isMoving: false);
         Assert.Empty(h.Scheduler.InspectGcdQueue());
         Assert.DoesNotContain(h.Scheduler.InspectGcdQueue(), c => c.Behavior == ProteusAbilities.Ultravibration);
 
-        // Freeze older than the 5s grace (remaining ≤7s) with no shatter → resume damage rather
-        // than idling out the full 12s on a shatter that isn't coming.
+        // Past the 5s grace (7s or less remaining) with no shatter, damage resumes.
         var stale = new Harness(packCount: 3);
         Coordinate(freezeLead: false, shatterOwner: false);
         stale.Targeting.Setup(x => x.GetBestStatusRemainingOnAnyEnemy(
@@ -366,8 +343,6 @@ public class ProteusV3CoordinationTests : IDisposable
         owner.Damage.CollectCandidates(owner.Context, owner.Scheduler, isMoving: false);
         Assert.Contains(owner.Scheduler.InspectGcdQueue(), c => c.Behavior == ProteusAbilities.Ultravibration);
     }
-
-    // ── v3.4 fleet Final Sting (rotation side) ──────────────────────────────
 
     [Fact]
     public void FleetSting_FiresAtSlotTime_NotBefore()
@@ -399,8 +374,7 @@ public class ProteusV3CoordinationTests : IDisposable
     [Fact]
     public void FleetSting_DeadBoss_ClearsOrder_NeverStings()
     {
-        // The stagger exists exactly for this: the boss died to an earlier sting — later slots
-        // abort and everyone resumes the rotation.
+        // The boss died to an earlier sting, so later slots abort and resume the rotation.
         var h = new Harness();
         h.Config.BlueMage.EnableFleetSting = true;
         var table = MockBuilders.CreateMockObjectTable();
@@ -420,27 +394,23 @@ public class ProteusV3CoordinationTests : IDisposable
         Assert.Contains(h.Scheduler.InspectGcdQueue(), c => c.Behavior == ProteusAbilities.SonicBoom); // rotation resumed
     }
 
-    // ── Heartbeat wire format ───────────────────────────────────────────────
-
     [Fact]
     public void Heartbeat_CapabilityField_RoundTrips_AndDefaultsToZero()
     {
         var payload = new Daedalus.Services.Network.LanHeartbeatPayload
         {
-            CharacterName = "Saar",
+            CharacterName = "Sierra",
             BluCapabilities = (uint)(BluCapabilities.SongOfTorment | BluCapabilities.MoonFlute),
         };
         var parsed = Daedalus.Services.Network.LanHeartbeatPayload.FromJson(payload.ToJson());
         Assert.NotNull(parsed);
         Assert.Equal(payload.BluCapabilities, parsed!.BluCapabilities);
 
-        // Pre-cap clients: the field is simply absent → 0 (no capabilities, never elected).
+        // Older clients omit the field, which reads as 0.
         var old = Daedalus.Services.Network.LanHeartbeatPayload.FromJson("""{"n":"Old"}""");
         Assert.NotNull(old);
         Assert.Equal(0u, old!.BluCapabilities);
     }
-
-    // ── Harness (wave-2 pattern) ────────────────────────────────────────────
 
     private sealed class Harness
     {

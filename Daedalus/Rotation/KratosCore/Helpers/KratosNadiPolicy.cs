@@ -9,29 +9,21 @@ public enum MnkPbForm
 }
 
 /// <summary>
-/// Decides which nadi a Perfect Balance window should build and the next form to press toward it.
-///
-/// Masterful Blitz reads the 3 Beast Chakra you built: 3 identical → Lunar Nadi (Elixir Burst),
-/// 3 different → Solar Nadi (Rising Phoenix), both nadi present → Phantom Rush. Phantom Rush (the
-/// strongest GCD) needs BOTH nadi, so each PB must build the nadi you're MISSING — never the one you
-/// already hold. The old logic rebuilt whichever nadi you already had, so MNK never reached Phantom Rush.
-/// No-nadi opens Solar first (the Balance "Solar-Lunar" opener — safest for unknown kill times / AutoDuty).
+/// Picks the nadi a Perfect Balance window builds: 3 identical chakra give Lunar, 3 different give Solar,
+/// and Phantom Rush needs both, so each window builds the missing one. With no nadi, Solar goes first.
 /// </summary>
 public static class KratosNadiPolicy
 {
-    /// <summary>True if this PB should build a Solar Nadi (3 different forms); false for Lunar / Phantom (3 identical Opo).</summary>
+    /// <summary>True to build Solar (3 different forms), false for Lunar or Phantom Rush (3 Opo-opo).</summary>
     public static bool ShouldBuildSolar(bool hasLunarNadi, bool hasSolarNadi)
     {
-        if (hasLunarNadi && hasSolarNadi) return false; // both → 3 identical Opo → Phantom Rush
-        if (hasLunarNadi) return true;                  // have Lunar → build the missing Solar
-        if (hasSolarNadi) return false;                 // have Solar → build the missing Lunar
-        return true;                                    // no nadi → Solar first (safest opener)
+        if (hasLunarNadi && hasSolarNadi) return false;
+        if (hasLunarNadi) return true;
+        if (hasSolarNadi) return false;
+        return true;
     }
 
-    /// <summary>
-    /// Next Beast Chakra form to press under Perfect Balance, given current nadi and which chakra slots
-    /// are already filled. Lunar/Phantom = always Opo-opo (3 identical); Solar = fill one of each form.
-    /// </summary>
+    /// <summary>Next form to press under Perfect Balance, given the nadi held and the chakra already built.</summary>
     public static MnkPbForm NextForm(
         bool hasLunarNadi,
         bool hasSolarNadi,
@@ -42,7 +34,6 @@ public static class KratosNadiPolicy
         if (!ShouldBuildSolar(hasLunarNadi, hasSolarNadi))
             return MnkPbForm.OpoOpo;
 
-        // Solar: one of each form. Fill missing slots in Opo → Raptor → Coeurl order.
         if (!hasOpoChakra) return MnkPbForm.OpoOpo;
         if (!hasRaptorChakra) return MnkPbForm.Raptor;
         return MnkPbForm.Coeurl;

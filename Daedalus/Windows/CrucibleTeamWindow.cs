@@ -11,10 +11,8 @@ using Dalamud.Interface.Windowing;
 namespace Daedalus.Windows;
 
 /// <summary>
-/// Choose the team for a Crucible board and who goes on the Battlehorns for each battle. Opens while the board layout,
-/// Team Composition or horn screen is up (Beastmaster setting) — before entering too, for the board being looked at,
-/// where it also loads the recommended roster. Each horn starts on Auto — the recommendation, shown beside it — and
-/// any horn you set is kept for that board and battle and used by the horn setter from then on.
+/// Crucible team and Battlehorn picks per battle. A horn left on Auto uses the recommendation; a set horn is saved per
+/// board and battle and used by the horn setter.
 /// </summary>
 public sealed class CrucibleTeamWindow : Window
 {
@@ -65,10 +63,7 @@ public sealed class CrucibleTeamWindow : Window
         _screensWereOpen = screensOpen;
     }
 
-    /// <summary>
-    /// Just the run controls, for the edge dock's Crucible tab: autopilot, walk, gear, runs to loop and end-after-this-run,
-    /// record, and Start run while a board's layout is open.
-    /// </summary>
+    /// <summary>The run controls only, for the edge dock's Crucible tab.</summary>
     public void DrawControls()
     {
         DrawAutoPilot();
@@ -80,13 +75,12 @@ public sealed class CrucibleTeamWindow : Window
             DrawStart(board);
     }
 
-    /// <summary>Read ranks: the Master's Bestiary scan, with its status. Off a board only.</summary>
     private void DrawReadRanks()
     {
         if (_bestiary() is { } bestiary)
         {
-            // Read once: clicking starts the scan mid-frame, and re-reading Scanning then ended a disabled block that
-            // was never begun (ImGui assert, Korha 2026-10-27).
+            // Read once: clicking starts the scan mid-frame, and re-reading Scanning would end a disabled block that was
+            // never begun (ImGui assert).
             var scanning = bestiary.Scanning;
             if (scanning)
                 ImGui.BeginDisabled();
@@ -106,10 +100,6 @@ public sealed class CrucibleTeamWindow : Window
         }
     }
 
-    /// <summary>
-    /// What the run is for (Clear / Level loop; Legendary / Third Degree are one attempt each). In the team window and the
-    /// edge tab.
-    /// </summary>
     private void DrawGoal()
     {
         var config = _config();
@@ -232,10 +222,7 @@ public sealed class CrucibleTeamWindow : Window
         return (captured, "Choosing from all your captured beasts until your team is read.");
     }
 
-    /// <summary>
-    /// Before entering: what the run is for (clear or level), the core team, the roster that goal calls for against
-    /// the team composition, and a button that sets the team to it.
-    /// </summary>
+    /// <summary>Before entering: goal, core team, the roster the goal calls for, and a button that sets it.</summary>
     private void DrawRoster(CrucibleBoard board)
     {
         var config = _config();
@@ -249,8 +236,7 @@ public sealed class CrucibleTeamWindow : Window
         ImGui.Separator();
         DrawGoal();
 
-        // The core: three picks, Auto = the highest rank not already chosen. For Legendary the picks lead the team when
-        // they are all one kin; otherwise the kin whose best three rank highest is used.
+        // Auto = highest rank not already chosen. Legendary uses the picks only when they are all one kin.
         var core = CrucibleLevelPlan.Core(config.CrucibleCoreTeam, captured, RankOf);
         if (config.CrucibleGoal == CrucibleTeamGoal.Legendary)
         {
@@ -388,7 +374,6 @@ public sealed class CrucibleTeamWindow : Window
                 changed = true;
             }
 
-            // Beasts that hit this battle's weakness first.
             foreach (var member in pool.OrderByDescending(m => weak.Contains(BstFamiliarAttacks.Of(m.PetId))).ThenBy(m => Name(m.PetId)))
             {
                 var attack = BstFamiliarAttacks.Of(member.PetId);
@@ -432,10 +417,7 @@ public sealed class CrucibleTeamWindow : Window
         ImGui.Spacing();
     }
 
-    /// <summary>
-    /// Off a board, with its layout open: start the run — set the team, Challenge, accept the warning, Commence. The
-    /// autopilot and walker take it from there; "runs to loop" above 0 carries on after it.
-    /// </summary>
+    /// <summary>Off a board with its layout open: the Start run button.</summary>
     private void DrawStart(CrucibleBoard board)
     {
         var config = _config();
@@ -521,7 +503,6 @@ public sealed class CrucibleTeamWindow : Window
                              + "when you leave it. Stopping it by hand mid-run keeps it off until the next board.");
     }
 
-    /// <summary>On a board: the autopilot switch and what it did last.</summary>
     private void DrawAutoPilot()
     {
         DrawRecord();

@@ -5,11 +5,7 @@ using Daedalus.Tests.Mocks;
 
 namespace Daedalus.Tests.Rotation.KratosCore.Helpers;
 
-/// <summary>
-/// Tests for KratosStatusHelper utility methods.
-/// KratosStatusHelper is sealed — status behavior is controlled via StatusList on mock characters.
-/// Null-guard tests exercise the BaseStatusHelper null-safe path.
-/// </summary>
+// KratosStatusHelper is sealed, so status is set through StatusList on mock characters.
 public class StatusHelperTests
 {
     private readonly KratosStatusHelper _helper = new();
@@ -322,9 +318,9 @@ public class StatusHelperTests
     #region MNKActions Lookup Helpers
 
     [Theory]
-    [InlineData(100, 3547u)] // TheForbiddenChakra at level 100
-    [InlineData(54, 3547u)]  // TheForbiddenChakra at level 54
-    [InlineData(53, 25761u)] // SteelPeak before level 54
+    [InlineData(100, 3547u)] // The Forbidden Chakra
+    [InlineData(54, 3547u)]
+    [InlineData(53, 25761u)] // Steel Peak
     public void GetChakraSpender_ReturnsCorrectActionForLevel(byte level, uint expectedActionId)
     {
         var action = MNKActions.GetChakraSpender(level);
@@ -332,10 +328,10 @@ public class StatusHelperTests
     }
 
     [Theory]
-    [InlineData(100, 16474u)] // Enlightenment at level 100
-    [InlineData(74, 16474u)]  // Enlightenment at level 74
-    [InlineData(73, 25763u)]  // HowlingFist before level 74
-    [InlineData(40, 25763u)]  // HowlingFist at level 40
+    [InlineData(100, 16474u)] // Enlightenment
+    [InlineData(74, 16474u)]
+    [InlineData(73, 25763u)]  // Howling Fist
+    [InlineData(40, 25763u)]
     public void GetAoeChakraSpender_ReturnsCorrectActionForLevel(byte level, uint expectedActionId)
     {
         var action = MNKActions.GetAoeChakraSpender(level);
@@ -343,10 +339,10 @@ public class StatusHelperTests
     }
 
     [Theory]
-    [InlineData(100, true, true, 1, 1, 1, 25769u)] // PhantomRush with both Nadi
-    [InlineData(100, false, false, 1, 1, 1, 36948u)] // ElixirBurst (3 same chakra, lv92+)
-    [InlineData(88, false, false, 1, 1, 1, 3545u)]   // ElixirField (3 same chakra, lv60-91)
-    [InlineData(100, false, false, 1, 2, 3, 25768u)] // RisingPhoenix (3 different, lv86+)
+    [InlineData(100, true, true, 1, 1, 1, 25769u)] // Phantom Rush, both nadi
+    [InlineData(100, false, false, 1, 1, 1, 36948u)] // Elixir Burst, 3 same chakra, Lv92+
+    [InlineData(88, false, false, 1, 1, 1, 3545u)]   // Elixir Field, 3 same chakra, Lv60-91
+    [InlineData(100, false, false, 1, 2, 3, 25768u)] // Rising Phoenix, 3 different, Lv86+
     public void GetBlitzAction_ReturnsCorrectBlitz(
         byte level, bool lunarNadi, bool solarNadi,
         byte c1, byte c2, byte c3, uint expectedActionId)
@@ -366,7 +362,7 @@ public class StatusHelperTests
         var action = MNKActions.GetBlitzAction(
             100, false, false,
             MNKActions.BeastChakraType.OpoOpo,
-            MNKActions.BeastChakraType.None, // Missing
+            MNKActions.BeastChakraType.None,
             MNKActions.BeastChakraType.Coeurl);
         Assert.Null(action);
     }

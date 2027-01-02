@@ -2,10 +2,6 @@ using Daedalus.Rotation.KratosCore.Modules;
 
 namespace Daedalus.Tests.Rotation.KratosCore.Modules;
 
-/// <summary>
-/// Verifies that Kratos modules have correct priority ordering.
-/// BuffModule (20) fires before DamageModule (30).
-/// </summary>
 public class ModulePriorityTests
 {
     [Fact]

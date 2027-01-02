@@ -8,9 +8,6 @@ using Daedalus.Windows.Debug;
 
 namespace Daedalus.Windows.Debug.Tabs;
 
-/// <summary>
-/// Viper tab: Echidna-specific debug info including Serpent Offerings, Reawaken, and venom tracking.
-/// </summary>
 public static class EchidnaTab
 {
     public static void Draw(EchidnaDebugState? state, Configuration config)
@@ -22,23 +19,18 @@ public static class EchidnaTab
             return;
         }
 
-        // Gauge Section
         DrawGaugeSection(state);
         ImGui.Spacing();
 
-        // Reawaken Section
         DrawReawakenSection(state);
         ImGui.Spacing();
 
-        // Buffs Section
         DrawBuffSection(state);
         ImGui.Spacing();
 
-        // Venom Section
         DrawVenomSection(state);
         ImGui.Spacing();
 
-        // Positional Section
         DrawPositionalSection(state);
     }
 
@@ -46,7 +38,6 @@ public static class EchidnaTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Gauge, "Gauge"), "VprGaugeTable", () =>
         {
-            // Serpent Offering
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.SerpentOffering, "Serpent Offering:"));
@@ -54,7 +45,6 @@ public static class EchidnaTab
             var offeringPercent = state.SerpentOffering / 100f;
             ImGui.ProgressBar(offeringPercent, new Vector2(-1, 0), $"{state.SerpentOffering}/100");
 
-            // Rattling Coils
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.RattlingCoils, "Rattling Coils:"));
@@ -62,7 +52,6 @@ public static class EchidnaTab
             var coilColor = state.RattlingCoils >= 3 ? new Vector4(0.5f, 1f, 0.5f, 1f) : new Vector4(0.7f, 0.7f, 0.7f, 1f);
             ImGui.TextColored(coilColor, $"{state.RattlingCoils}/3");
 
-            // Combo
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Combo, "Combo:"));
@@ -70,7 +59,6 @@ public static class EchidnaTab
             var comboColor = state.ComboStep > 0 ? new Vector4(0.5f, 1f, 0.5f, 1f) : new Vector4(0.7f, 0.7f, 0.7f, 1f);
             ImGui.TextColored(comboColor, state.ComboStep > 0 ? $"Step {state.ComboStep}" : Loc.T(LocalizedStrings.Debug.NoneLabel, "None"));
 
-            // Dread Combo
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.DreadCombo, "Dread Combo:"));
@@ -84,7 +72,6 @@ public static class EchidnaTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Reawaken, "Reawaken"), "VprReawakenTable", () =>
         {
-            // Reawaken State
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Reawaken, "Reawaken:"));
@@ -92,7 +79,6 @@ public static class EchidnaTab
             var reawakenColor = state.IsReawakened ? new Vector4(0.5f, 1f, 0.8f, 1f) : new Vector4(0.7f, 0.7f, 0.7f, 1f);
             ImGui.TextColored(reawakenColor, state.GetReawakenState());
 
-            // Anguine Tribute
             if (state.IsReawakened)
             {
                 ImGui.TableNextRow();
@@ -103,7 +89,6 @@ public static class EchidnaTab
                 ImGui.TextColored(tributeColor, $"{state.AnguineTribute}");
             }
 
-            // Ready to Reawaken
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.ReadyToReawaken, "Ready to Reawaken:"));
@@ -116,7 +101,6 @@ public static class EchidnaTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Buffs, "Buffs"), "VprBuffTable", () =>
         {
-            // Hunter's Instinct
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.HuntersInstinct, "Hunter's Instinct:"));
@@ -131,7 +115,6 @@ public static class EchidnaTab
                 ImGui.TextColored(new Vector4(1f, 0.5f, 0.5f, 1f), Loc.T(LocalizedStrings.Debug.JobInactiveLabel, "Inactive"));
             }
 
-            // Swiftscaled
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Swiftscaled, "Swiftscaled:"));
@@ -146,7 +129,6 @@ public static class EchidnaTab
                 ImGui.TextColored(new Vector4(1f, 0.5f, 0.5f, 1f), Loc.T(LocalizedStrings.Debug.JobInactiveLabel, "Inactive"));
             }
 
-            // Noxious Gnash
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.NoxiousGnash, "Noxious Gnash:"));
@@ -161,7 +143,6 @@ public static class EchidnaTab
                 ImGui.TextColored(new Vector4(1f, 0.5f, 0.5f, 1f), Loc.T(LocalizedStrings.Debug.NotApplied, "Not applied"));
             }
 
-            // Honed Steel/Reavers
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.HonedSteel, "Honed Steel:"));
@@ -180,14 +161,12 @@ public static class EchidnaTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Venom, "Venom"), "VprVenomTable", () =>
         {
-            // Current Venom
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.ActiveVenom, "Active Venom:"));
             ImGui.TableNextColumn();
             ImGui.TextColored(new Vector4(0.5f, 1f, 0.8f, 1f), state.GetVenomState());
 
-            // Twinfang/Twinblood Ready
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.TwinfangReady, "Twinfang Ready:"));
@@ -206,7 +185,6 @@ public static class EchidnaTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Positional, "Positional"), "VprPositionalTable", () =>
         {
-            // Current Position
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Position, "Position:"));
@@ -228,14 +206,12 @@ public static class EchidnaTab
                 ImGui.TextColored(new Vector4(1f, 0.5f, 0.5f, 1f), Loc.T(LocalizedStrings.Debug.Front, "Front"));
             }
 
-            // True North
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.TrueNorth, "True North:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasTrueNorth);
 
-            // Target
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.TargetLabel, "Target:"));

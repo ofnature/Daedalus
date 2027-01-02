@@ -10,10 +10,6 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.AresCore.Modules;
 
-/// <summary>
-/// Handles the Warrior buff management (scheduler-driven).
-/// Manages Defiance, Inner Release, and Infuriate.
-/// </summary>
 public sealed class BuffModule : BaseTankBuffModule<IAresContext>, IAresModule
 {
     private readonly IBurstWindowService? _burstWindowService;
@@ -37,9 +33,7 @@ public sealed class BuffModule : BaseTankBuffModule<IAresContext>, IAresModule
 
     public void CollectCandidates(IAresContext context, RotationScheduler scheduler, bool isMoving)
     {
-        // Tank stance applies OUT of combat too (duty pop / between pulls) — flipping it on 1-3s
-        // into the first pull loses early enmity (seen on the GNB+WAR W2W validation runs). Out of
-        // combat it's gated to instanced duties so overworld idling doesn't toggle stance.
+        // Stance also goes on out of combat inside instanced duties, so it is up before the first pull.
         if (context.InCombat || PlayerSafetyHelper.IsInInstancedDuty())
             TryPushTankStance(context, scheduler);
 
@@ -98,10 +92,7 @@ public sealed class BuffModule : BaseTankBuffModule<IAresContext>, IAresModule
             return;
         }
 
-        // RSR parity: NO gauge gate on Inner Release — its 3 stacks are FREE Fell Cleaves, so
-        // gauge is irrelevant to the press. The old "build to 50 first" hold drifted the 60s
-        // cooldown a few GCDs every cycle (fewer IR windows over a fight) for zero benefit.
-        // RSR's only condition: Surging Tempest not about to lapse (checked above).
+        // No gauge gate, as in RSR: the Inner Release stacks make Fell Cleave free.
 
         if (!context.ActionService.IsActionReady(WARActions.InnerRelease.ActionId))
         {
@@ -149,7 +140,6 @@ public sealed class BuffModule : BaseTankBuffModule<IAresContext>, IAresModule
             return;
         }
 
-        // During Inner Release: grab Nascent Chaos if we don't have it
         if (context.HasInnerRelease)
         {
             if (context.HasNascentChaos) return;

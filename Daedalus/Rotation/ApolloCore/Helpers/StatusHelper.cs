@@ -6,27 +6,20 @@ using Daedalus.Services;
 
 namespace Daedalus.Rotation.ApolloCore.Helpers;
 
-/// <summary>
-/// Helper class for checking White Mage status effects.
-/// </summary>
 public sealed class StatusHelper : BaseStatusHelper
 {
-    // Status IDs
     public static class StatusIds
     {
-        // DoT statuses
         public const uint Aero = 143;
         public const uint AeroII = 144;
         public const uint Dia = 1871;
 
-        // Medica regen statuses
+        // Medica II/III regen
         public const uint MedicaII = 150;
         public const uint MedicaIII = 3880;
 
-        // Raise/Resurrection
         public const uint Raise = 148;
 
-        // Buffs
         public const uint Swiftcast = 167;
         public const uint ThinAir = 1217;
         public const uint Freecure = 155;
@@ -34,33 +27,22 @@ public sealed class StatusHelper : BaseStatusHelper
         public const uint Surecast = 160;
         public const uint LucidDreaming = 1204;
 
-        // Defensive cooldowns
         public const uint DivineBenison = 1218;
         public const uint Aquaveil = 2708;
         public const uint Temperance = 1872;
         public const uint DivineGrace = 3881;
         public const uint PlenaryIndulgence = 1219;
 
-        // HoT
         public const uint Regen = 158;
     }
 
-    // Core status methods (HasStatus, GetStatusStacks) inherited from BaseStatusHelper
-
-    /// <summary>
-    /// Checks if a character has Regen active and returns remaining duration.
-    /// </summary>
     public static bool HasRegenActive(IBattleChara chara, out float remainingDuration)
     {
         return HasStatus(chara, StatusIds.Regen, out remainingDuration);
     }
 
-    /// <summary>
-    /// Checks if a character has Medica II or III regen active.
-    /// </summary>
     public static bool HasMedicaRegen(IBattleChara chara)
     {
-        // Null check for testing and defensive coding
         if (chara.StatusList == null)
             return false;
 
@@ -72,51 +54,32 @@ public sealed class StatusHelper : BaseStatusHelper
         return false;
     }
 
-    /// <summary>
-    /// Checks if player has Thin Air buff active.
-    /// </summary>
     public static bool HasThinAir(IPlayerCharacter player) =>
         HasStatus(player, StatusIds.ThinAir);
 
-    /// <summary>
-    /// Checks if player has Freecure proc active.
-    /// </summary>
     public static bool HasFreecure(IPlayerCharacter player) =>
         HasStatus(player, StatusIds.Freecure);
 
-    /// <summary>
-    /// Checks if player has Divine Grace status (enables Divine Caress).
-    /// </summary>
+    /// <summary>Divine Grace enables Divine Caress.</summary>
     public static bool HasDivineGrace(IPlayerCharacter player) =>
         HasStatus(player, StatusIds.DivineGrace);
 
-    /// <summary>
-    /// Gets Sacred Sight stack count (from Presence of Mind at Lvl 92+).
-    /// </summary>
+    /// <summary>Granted by Presence of Mind at level 92+.</summary>
     public static int GetSacredSightStacks(IPlayerCharacter player) =>
         GetStatusStacks(player, StatusIds.SacredSight);
 
-    /// <summary>
-    /// Gets the appropriate DoT status ID for the player's level.
-    /// </summary>
     public static uint GetDotStatusId(byte playerLevel) =>
         playerLevel >= 72 ? StatusIds.Dia :
         playerLevel >= 46 ? StatusIds.AeroII :
         StatusIds.Aero;
 
-    /// <summary>
-    /// Gets the current Blood Lily count from the WHM job gauge (0-3).
-    /// </summary>
     public static int GetBloodLilyCount() => SafeGameAccess.GetWhmBloodLilyCount();
 
-    /// <summary>
-    /// Gets the current Lily count from the WHM job gauge (0-3).
-    /// </summary>
     public static int GetLilyCount() => SafeGameAccess.GetWhmLilyCount();
 
     /// <summary>
-    /// Seconds until the next Lily generates (a Lily ticks every 20s in combat). Returns 20 when the
-    /// timer reads 0/unavailable so callers never treat "unknown" as an imminent overcap.
+    /// A Lily is gained every 20s in combat. Returns 20 when the timer reads 0, so an unknown
+    /// timer never looks like an imminent overcap.
     /// </summary>
     public static float GetSecondsUntilNextLily()
     {

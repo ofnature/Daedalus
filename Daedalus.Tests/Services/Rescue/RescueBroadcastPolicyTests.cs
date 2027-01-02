@@ -4,13 +4,11 @@ using Xunit;
 namespace Daedalus.Tests.Services.Rescue;
 
 /// <summary>
-/// Sender-side "I won't make it" gating (docs/rescue-plan.md Phase 0). The core rule under
-/// test: the toon panics only when it is STILL unsafe inside the panic window — a deliberate
-/// soaker's own hints read safe, so it never reaches the unsafe gates at all.
+/// Sender-side gates. The toon asks for help only when it is still unsafe inside the panic window.
 /// </summary>
 public sealed class RescueBroadcastPolicyTests
 {
-    /// <summary>A situation that fires — individual tests break one gate at a time.</summary>
+    /// <summary>A situation that fires; each test breaks one gate.</summary>
     private static RescueBroadcastSituation Firing() => new(
         BroadcastEnabled: true,
         SelfAlive: true,
@@ -32,8 +30,7 @@ public sealed class RescueBroadcastPolicyTests
     [Fact]
     public void SafePosition_NeverBroadcasts_EvenWithActivationImminent()
     {
-        // The soaker case: own hints say safe (assigned towers are not forbidden to the
-        // assignee), so no amount of imminent activation may trigger a broadcast.
+        // An assigned tower is not forbidden to its soaker, so its own hints read safe.
         var s = Firing() with { PositionSafe = true, ActivationInSeconds = 0.5f };
 
         var (broadcast, reason) = RescueBroadcastPolicy.Decide(s);
@@ -87,8 +84,7 @@ public sealed class RescueBroadcastPolicyTests
     [Fact]
     public void PanicWindow_ExceedsTheEndToEndBudget()
     {
-        // Signal → pull is ~150–400ms; the panic window must leave the healer room to act,
-        // and the healer-side abort floor must sit inside it.
+        // Signal to pull takes about 150 to 400 ms, and the healer's abort floor sits inside the panic window.
         Assert.True(RescueBroadcastPolicy.PanicSeconds > RescuePolicy.AbortSeconds + 0.4f);
         Assert.True(RescuePolicy.RequestTtlSeconds > RescueBroadcastPolicy.RebroadcastIntervalSeconds * 2,
             "one dropped datagram must not expire a live danger");

@@ -14,14 +14,8 @@ using static Daedalus.Data.PCTActions;
 
 namespace Daedalus.Tests.Rotation.IrisCore;
 
-/// <summary>
-/// Factory for creating IIrisContext mocks for use in Iris module tests.
-/// </summary>
 public static class IrisTestContext
 {
-    /// <summary>
-    /// Creates an IIrisContext mock with configurable state for module tests.
-    /// </summary>
     public static IIrisContext Create(
         Configuration? config = null,
         Mock<IActionService>? actionService = null,
@@ -32,7 +26,6 @@ public static class IrisTestContext
         bool isMoving = false,
         bool canExecuteGcd = true,
         bool canExecuteOgcd = false,
-        // ICasterDpsRotationContext base
         int currentMp = 10000,
         int maxMp = 10000,
         float mpPercent = 1f,
@@ -42,36 +35,27 @@ public static class IrisTestContext
         bool hasTriplecast = false,
         int triplecastStacks = 0,
         bool hasInstantCast = false,
-        // IRotationContext base
         bool hasSwiftcast = false,
-        // Palette gauge
         int paletteGauge = 0,
         bool canUseSubtractivePalette = false,
-        // Paint stacks
         int whitePaint = 0,
         bool hasWhitePaint = false,
         bool hasBlackPaint = false,
-        // Canvas state
         bool hasCreatureCanvas = false,
         CreatureMotifType creatureMotifType = CreatureMotifType.None,
         bool hasWeaponCanvas = false,
         bool hasLandscapeCanvas = false,
-        // Muse state
         int livingMuseCharges = 0,
         bool livingMuseReady = false,
         bool strikingMuseReady = false,
         bool starryMuseReady = false,
-        // Portrait state
         bool mogReady = false,
         bool madeenReady = false,
-        // Hammer combo
         bool isInHammerCombo = false,
         int hammerComboStep = 0,
         int hammerTimeStacks = 0,
-        // Base combo state
         int baseComboStep = 0,
         bool isInSubtractiveCombo = false,
-        // Buffs
         bool hasStarryMuse = false,
         float starryMuseRemaining = 0f,
         bool hasHyperphantasia = false,
@@ -84,14 +68,12 @@ public static class IrisTestContext
         bool hasSubtractivePalette = false,
         float subtractivePaletteRemaining = 0f,
         bool hasMonochromeTones = false,
-        // Cooldowns
         bool subtractivePaletteReady = false,
         bool temperaCoatReady = false,
         bool temperaGrassaReady = false,
         bool smudgeReady = false,
         bool swiftcastReady = false,
         bool lucidDreamingReady = false,
-        // Utility
         bool shouldUseAoe = false,
         int nearbyEnemyCount = 1,
         bool isInBurstWindow = false,
@@ -123,7 +105,6 @@ public static class IrisTestContext
 
         var mock = new Mock<IIrisContext>();
 
-        // IRotationContext
         mock.Setup(x => x.Player).Returns(player.Object);
         mock.Setup(x => x.InCombat).Returns(inCombat);
         mock.Setup(x => x.IsMoving).Returns(isMoving);
@@ -137,7 +118,6 @@ public static class IrisTestContext
         mock.Setup(x => x.PartyList).Returns(partyList.Object);
         mock.Setup(x => x.HasSwiftcast).Returns(hasSwiftcast);
 
-        // ICasterDpsRotationContext
         mock.Setup(x => x.CurrentMp).Returns(currentMp);
         mock.Setup(x => x.MaxMp).Returns(maxMp);
         mock.Setup(x => x.MpPercent).Returns(mpPercent);
@@ -148,45 +128,36 @@ public static class IrisTestContext
         mock.Setup(x => x.TriplecastStacks).Returns(triplecastStacks);
         mock.Setup(x => x.HasInstantCast).Returns(hasInstantCast);
 
-        // Helpers
         mock.Setup(x => x.StatusHelper).Returns(statusHelper);
         mock.Setup(x => x.PartyHelper).Returns(partyHelper);
 
-        // Palette gauge
         mock.Setup(x => x.PaletteGauge).Returns(paletteGauge);
         mock.Setup(x => x.CanUseSubtractivePalette).Returns(canUseSubtractivePalette);
 
-        // Paint stacks
         mock.Setup(x => x.WhitePaint).Returns(whitePaint);
         mock.Setup(x => x.HasWhitePaint).Returns(hasWhitePaint);
         mock.Setup(x => x.HasBlackPaint).Returns(hasBlackPaint);
 
-        // Canvas state
         mock.Setup(x => x.HasCreatureCanvas).Returns(hasCreatureCanvas);
         mock.Setup(x => x.CreatureMotifType).Returns(creatureMotifType);
         mock.Setup(x => x.HasWeaponCanvas).Returns(hasWeaponCanvas);
         mock.Setup(x => x.HasLandscapeCanvas).Returns(hasLandscapeCanvas);
 
-        // Muse state
         mock.Setup(x => x.LivingMuseCharges).Returns(livingMuseCharges);
         mock.Setup(x => x.LivingMuseReady).Returns(livingMuseReady);
         mock.Setup(x => x.StrikingMuseReady).Returns(strikingMuseReady);
         mock.Setup(x => x.StarryMuseReady).Returns(starryMuseReady);
 
-        // Portrait state
         mock.Setup(x => x.MogReady).Returns(mogReady);
         mock.Setup(x => x.MadeenReady).Returns(madeenReady);
 
-        // Hammer combo
         mock.Setup(x => x.IsInHammerCombo).Returns(isInHammerCombo);
         mock.Setup(x => x.HammerComboStep).Returns(hammerComboStep);
         mock.Setup(x => x.HammerTimeStacks).Returns(hammerTimeStacks);
 
-        // Base combo state
         mock.Setup(x => x.BaseComboStep).Returns(baseComboStep);
         mock.Setup(x => x.IsInSubtractiveCombo).Returns(isInSubtractiveCombo);
 
-        // Buffs
         mock.Setup(x => x.HasStarryMuse).Returns(hasStarryMuse);
         mock.Setup(x => x.StarryMuseRemaining).Returns(starryMuseRemaining);
         mock.Setup(x => x.HasHyperphantasia).Returns(hasHyperphantasia);
@@ -200,7 +171,6 @@ public static class IrisTestContext
         mock.Setup(x => x.SubtractivePaletteRemaining).Returns(subtractivePaletteRemaining);
         mock.Setup(x => x.HasMonochromeTones).Returns(hasMonochromeTones);
 
-        // Cooldowns
         mock.Setup(x => x.SubtractivePaletteReady).Returns(subtractivePaletteReady);
         mock.Setup(x => x.TemperaCoatReady).Returns(temperaCoatReady);
         mock.Setup(x => x.TemperaGrassaReady).Returns(temperaGrassaReady);
@@ -208,7 +178,6 @@ public static class IrisTestContext
         mock.Setup(x => x.SwiftcastReady).Returns(swiftcastReady);
         mock.Setup(x => x.LucidDreamingReady).Returns(lucidDreamingReady);
 
-        // Utility
         mock.Setup(x => x.ShouldUseAoe).Returns(shouldUseAoe);
         mock.Setup(x => x.NearbyEnemyCount).Returns(nearbyEnemyCount);
         mock.Setup(x => x.IsInBurstWindow).Returns(isInBurstWindow);
@@ -217,13 +186,11 @@ public static class IrisTestContext
         mock.Setup(x => x.NeedsWeaponMotif).Returns(needsWeaponMotif);
         mock.Setup(x => x.NeedsLandscapeMotif).Returns(needsLandscapeMotif);
 
-        // Party health metrics (default: all healthy)
         var healthMetrics = partyHealthMetrics == default
             ? (1.0f, 1.0f, 0)
             : partyHealthMetrics;
         mock.Setup(x => x.PartyHealthMetrics).Returns(healthMetrics);
 
-        // Coordination / party
         mock.Setup(x => x.PartyCoordinationService).Returns((IPartyCoordinationService?)null);
 
         mock.Setup(x => x.Debug).Returns(debug);

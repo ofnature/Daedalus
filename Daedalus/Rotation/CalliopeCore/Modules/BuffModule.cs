@@ -13,9 +13,7 @@ using Daedalus.Services.Training;
 namespace Daedalus.Rotation.CalliopeCore.Modules;
 
 /// <summary>
-/// Handles Bard song rotation, buff management, and oGCD optimization (scheduler-driven).
-/// Manages songs (WM -> MB -> AP), Raging Strikes, Battle Voice, Radiant Finale, Barrage,
-/// and oGCD damage (Empyreal Arrow, Sidewinder, Pitch Perfect, Bloodletter).
+/// Bard songs, buffs and damage oGCDs.
 /// </summary>
 public sealed class BuffModule : ICalliopeModule
 {
@@ -124,9 +122,7 @@ public sealed class BuffModule : ICalliopeModule
 
         var songOrder = context.Configuration.Bard.SongRotation;
 
-        // Build the preferred order based on SongRotation config.
-        // WanderersMagesBallad: WM → MB → AP (default / DPS-optimal)
-        // ArmysWanderersMages:  AP → WM → MB (used for specific fight timings)
+        // WanderersMagesBallad is WM, MB, AP; ArmysWanderersMages is AP, WM, MB.
         bool tryWmFirst = songOrder != SongRotation.ArmysWanderersMages;
 
         if (tryWmFirst)
@@ -176,7 +172,6 @@ public sealed class BuffModule : ICalliopeModule
         }
         else
         {
-            // ArmysWanderersMages: AP → WM → MB
             if (level >= BRDActions.ArmysPaeon.MinLevel
                 && context.ActionService.IsActionReady(BRDActions.ArmysPaeon.ActionId))
             {
@@ -222,7 +217,7 @@ public sealed class BuffModule : ICalliopeModule
             }
         }
 
-        // Fallback: AP for WM-first, MB for AP-first (the remaining song)
+        // The third song of each order.
         if (!tryWmFirst && context.ActionService.IsActionReady(BRDActions.MagesBallad.ActionId))
         {
             scheduler.PushOgcd(CalliopeAbilities.MagesBallad, player.GameObjectId, priority: 2,
@@ -544,8 +539,7 @@ public sealed class BuffModule : ICalliopeModule
         var action = BRDActions.GetBloodletter(level, context.ActionService);
         var ability = action == BRDActions.HeartbreakShot ? CalliopeAbilities.HeartbreakShot : CalliopeAbilities.Bloodletter;
 
-        // Overcap dump at the REAL charge cap: 2 below the Lv84 trait, 3 after. The old
-        // hardcoded ">= 3" never fired below 84, so charges sat capped outside MB/RS.
+        // The charge cap is 2 below the level 84 trait and 3 from it.
         var maxCharges = context.ActionService.GetMaxCharges(action.ActionId, level);
         var chargeCap = maxCharges > 0 ? maxCharges : 3;
         bool shouldUse = context.IsMagesBalladActive
@@ -591,9 +585,7 @@ public sealed class BuffModule : ICalliopeModule
     }
 
     /// <summary>
-    /// Party mitigation on big pulls. Shield Samba / Troubadour / Tactician are one
-    /// non-stacking buff family — skipped while ANY of the three is already on the player
-    /// (a co-ranged toon's press covers us in multibox parties).
+    /// Party mitigation on big pulls. Shield Samba, Troubadour and Tactician do not stack, so skip while any is up.
     /// </summary>
     private void TryPushPartyMitigation(ICalliopeContext context, RotationScheduler scheduler)
     {

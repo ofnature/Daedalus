@@ -12,10 +12,6 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.IrisCore.Modules;
 
-/// <summary>
-/// Handles Pictomancer oGCD abilities (scheduler-driven).
-/// Manages Muses, Portraits, Subtractive Palette, utility oGCDs.
-/// </summary>
 public sealed class BuffModule : IIrisModule
 {
     public int Priority => 30;
@@ -250,14 +246,10 @@ public sealed class BuffModule : IIrisModule
         if (player.Level < PCTActions.SubtractivePalette.MinLevel) return;
         if (!context.SubtractivePaletteReady) return;
         if (context.HasSubtractivePalette) return;
-        // Black paint unspent — the game disallows the press until Comet in Black consumes it
-        // (RSR ActionCheck: !HasMonochromeTones).
+        // The game refuses the press until Comet in Black spends the black paint.
         if (context.HasMonochromeTones) return;
         if (!context.CanUseSubtractivePalette) return;
-        // Subtractive Spectrum (from Starry Muse) makes the press FREE — use it, never hold it.
-        // (The old code did the opposite: it RETURNED when Spectrum was up, and separately held for a
-        // "SavePaletteForComet" condition that waited on black paint — which only EXISTS after this
-        // press — so subtractive never fired at all. RSR presses whenever gauge>=50 or Spectrum is up.)
+        // Subtractive Spectrum makes the press free, so it is never held.
         if (!context.HasSubtractiveSpectrum && !context.IsInBurstWindow && context.PaletteGauge < 75)
         {
             context.Debug.BuffState = "Hold Subtractive for burst";
@@ -342,10 +334,8 @@ public sealed class BuffModule : IIrisModule
         if (context.Player.Level < PCTActions.Smudge.MinLevel) return;
         if (!context.SmudgeReady) return;
 
-        // Smudge is a 15-yalm FORWARD DASH, not a sprint (field report 2026-07-20: "weave while
-        // moving" dashed off arena ledges and past BMR's micro-adjust steps, churning walk-backs
-        // that interrupted casts). Only dash on a real vNav travel leg, moving the way we face,
-        // with navmesh floor and no BMR hazard at the dash midpoint and landing.
+        // Smudge is a 15y forward dash: only on a vNav travel leg, facing the way we move, with floor
+        // and no BMR hazard at the midpoint and landing.
         if (!ForwardDashGuard.IsForwardDashSafe(
                 context.Player.Position,
                 context.Player.Rotation,

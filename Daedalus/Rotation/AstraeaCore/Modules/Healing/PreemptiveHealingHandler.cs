@@ -65,7 +65,6 @@ public sealed class PreemptiveHealingHandler : IHealingHandler
                 config.Healing.CoHealerPendingHealThreshold))
             return;
 
-        // oGCD: Celestial Intersection
         if (config.Astrologian.EnableCelestialIntersection &&
             ActionAvailability.MeetsLevelAndLearned(player.Level, context.ActionService, ASTActions.CelestialIntersection) &&
             context.ActionService.IsActionReady(ASTActions.CelestialIntersection.ActionId))
@@ -132,7 +131,6 @@ public sealed class PreemptiveHealingHandler : IHealingHandler
                 });
         }
 
-        // GCD fallback: Aspected Benefic — not on top of its own regen
         if (config.Astrologian.EnableAspectedBenefic &&
             ActionAvailability.MeetsLevelAndLearned(player.Level, context.ActionService, ASTActions.AspectedBenefic) &&
             !context.StatusHelper.HasAspectedBenefic(target))

@@ -7,12 +7,7 @@ using Daedalus.Tests.Mocks;
 using Xunit;
 namespace Daedalus.Tests.Rotation.ThemisCore;
 
-/// <summary>
-/// Pure-switch tests for Themis.ComputeComboStep. Catches the regression class
-/// where a future patch changes a step value, removes a case from the switch,
-/// or breaks the comboTimer guard. Note: PLD's combo step values are "next
-/// expected step" indices (FastBlade returns 2 because RiotBlade is step 2).
-/// </summary>
+// PLD combo steps are "next expected step" indices: Fast Blade returns 2 because Riot Blade is step 2.
 public class ThemisComboStepTests
 {
     [Fact]
@@ -66,12 +61,10 @@ public class ThemisComboStepTests
     [Fact]
     public void IsInAoECombo_DoesNotRequireHotbarSubstitution()
     {
-        // PLD AoE is NOT a button-replacement combo, so GetAdjustedActionId(TotalEclipse) stays Total
-        // Eclipse in-game. Detection must rely on combo state alone — requiring the substitution was the
-        // bug that made the rotation spam Total Eclipse and never fire Prominence.
+        // PLD AoE is not a button-replacement combo, so in the game GetAdjustedActionId(TotalEclipse) stays Total Eclipse.
         var actionService = MockBuilders.CreateMockActionService();
         actionService.Setup(x => x.GetAdjustedActionId(PLDActions.TotalEclipse.ActionId))
-            .Returns(PLDActions.TotalEclipse.ActionId); // no substitution (mirrors the real game)
+            .Returns(PLDActions.TotalEclipse.ActionId);
         actionService.Setup(x => x.WasLastGcd(PLDActions.Prominence.ActionId)).Returns(false);
 
         Assert.True(Themis.IsInAoECombo(
@@ -91,12 +84,12 @@ public class ThemisComboStepTests
     }
 
     [Theory]
-    [InlineData(0u, 30f, 0)]       // No combo
-    [InlineData(9u, 0f, 0)]        // Fast Blade - timer expired
-    [InlineData(9u, 30f, 2)]       // Fast Blade → step 2 (RiotBlade next)
-    [InlineData(15u, 30f, 3)]      // Riot Blade → step 3 (RoyalAuthority next)
-    [InlineData(7381u, 30f, 2)]    // Total Eclipse (AoE) → step 2 (Prominence next)
-    [InlineData(99999u, 30f, 0)]   // Unknown action
+    [InlineData(0u, 30f, 0)]
+    [InlineData(9u, 0f, 0)]        // Fast Blade, timer expired
+    [InlineData(9u, 30f, 2)]       // Fast Blade
+    [InlineData(15u, 30f, 3)]      // Riot Blade
+    [InlineData(7381u, 30f, 2)]    // Total Eclipse
+    [InlineData(99999u, 30f, 0)]   // unknown action
     public void ComputeComboStep_MapsActionAndTimer(uint comboAction, float comboTimer, int expected)
     {
         Assert.Equal(expected, Themis.ComputeComboStep(comboAction, comboTimer));

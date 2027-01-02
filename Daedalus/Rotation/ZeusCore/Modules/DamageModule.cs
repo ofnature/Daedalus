@@ -13,10 +13,6 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.ZeusCore.Modules;
 
-/// <summary>
-/// Handles the Dragoon damage rotation (scheduler-driven).
-/// Manages combo execution, jump weaving, Life of the Dragon, and burst windows.
-/// </summary>
 public sealed class DamageModule : IZeusModule
 {
     public int Priority => 30;
@@ -36,7 +32,7 @@ public sealed class DamageModule : IZeusModule
 
     private static void SetGateState(IZeusContext context, string state)
     {
-        // Synced into the common DebugState's DpsState by Zeus.SyncDebugState — one writer here.
+        // Zeus.SyncDebugState copies this into DpsState, which the Why tab reads.
         context.Debug.DamageState = state;
     }
 
@@ -46,8 +42,6 @@ public sealed class DamageModule : IZeusModule
 
     public void CollectCandidates(IZeusContext context, RotationScheduler scheduler, bool isMoving)
     {
-        // Gate states mirror into DpsState too — the Why tab's DPS row reads DpsState, and a
-        // silent "Idle" there cost a field session guessing which branch stalled the melee GCD.
         if (!context.InCombat)
         {
             SetGateState(context, "Not in combat");
@@ -75,11 +69,8 @@ public sealed class DamageModule : IZeusModule
 
         if (target == null)
         {
-            // Automation engage beyond melee (melee audit 2026-07-18, the MNK Henchman lesson):
-            // a PASSIVE hard-targeted mark is invisible to the engaged-enemy scans, so this
-            // branch pushed nothing and the driver waited forever. Keep the combo starter
-            // QUEUED at the override's hard target — the dispatch range-gate holds it until
-            // the driver walks us into reach, then the opener fires. Manual play unchanged.
+            // Under an automation override a passive hard target is invisible to the engaged-enemy scans.
+            // The starter stays queued on it; the dispatch range gate holds it until the driver brings us into reach.
             if (context.Configuration.ExternalCombatOverride
                 && context.TargetingService.GetUserEnemyTarget() is { IsDead: false } engageTarget)
             {
@@ -103,7 +94,6 @@ public sealed class DamageModule : IZeusModule
         var enemyCount = aoeEnabled ? pack.AoeRange : 0;
         var useAoE = aoeEnabled && pack.AoeRange >= aoeThreshold;
 
-        // oGCDs
         TryPushFeint(context, scheduler, target);
         TryPushSecondWind(context, scheduler);
         TryPushBloodbath(context, scheduler);
@@ -121,7 +111,6 @@ public sealed class DamageModule : IZeusModule
         TryPushSpineshatterDive(context, scheduler, target);
         TryPushDragonfireDive(context, scheduler, target);
 
-        // GCDs — positional procs first, then combos
         TryPushPositionalProcs(context, scheduler, target);
         TryPushPiercingTalon(context, scheduler, target);
         if (useAoE)
@@ -239,10 +228,7 @@ public sealed class DamageModule : IZeusModule
     {
         if (!context.Configuration.Dragoon.EnableDragonfireDive) return;
         if (context.Player.Level < DRGActions.RiseOfTheDragon.MinLevel) return;
-        // Dragon's Flight (from Dragonfire Dive) is the enabler — NOT Draconian Fire, which is
-        // the combo-starter morph buff (the wrong-status double kill, same class as the a202bc1
-        // combo bug: gate + ProcBuff both pointed at it, so RotD only fired when the combo
-        // position happened to overlap the dive window).
+        // Dragon's Flight from Dragonfire Dive enables it; Draconian Fire is the combo-starter morph.
         if (!context.HasDragonsFlight) return;
         if (!context.ActionService.IsActionReady(DRGActions.RiseOfTheDragon.ActionId)) return;
 
@@ -522,17 +508,14 @@ public sealed class DamageModule : IZeusModule
 
     private void TryPushPositionalProcs(IZeusContext context, RotationScheduler scheduler, IBattleChara target)
     {
-        // Dawntrail 7.0: Fang and Claw (56, flank) / Wheeling Thrust (58, rear) / Drakesbane (64,
-        // no positional) are COMBO CONTINUATIONS driven by the game's combo action (RSR: ComboIds)
-        // — the old Bared / Wheel-in-Motion proc statuses were REMOVED in 7.0. Gating on them
-        // silenced combo steps 4-5 at every level 56+ (Lv68 boss log 2026-07-04: every combo
-        // capped at 3 hits). Learned gates matter: both positionals are HW job-quest locked.
+        // Fang and Claw, Wheeling Thrust and Drakesbane follow from the combo action; there are no proc
+        // statuses. Both positionals are job-quest locked, hence the learned checks.
         var level = context.Player.Level;
         if (context.ComboTimeRemaining <= 0)
             return;
         var last = context.LastComboAction;
 
-        // Step 5: Drakesbane after EITHER positional (Lv64+, follows F&C/WT — not a replacement).
+        // Step 5: Drakesbane after either positional.
         if ((last == DRGActions.FangAndClaw.ActionId || last == DRGActions.WheelingThrust.ActionId)
             && level >= DRGActions.Drakesbane.MinLevel
             && context.ActionService.IsActionLearned(DRGActions.Drakesbane.ActionId)
@@ -561,19 +544,14 @@ public sealed class DamageModule : IZeusModule
             return;
         }
 
-        // Step 4a: Fang and Claw after Full/Heavens' Thrust (flank). Game reports the EXECUTED
-        // step-3 id, so both the base and Lv86 morph ids must gate (the SAM starter lesson).
+        // Step 4a: Fang and Claw (flank). The game reports the executed step-3 id, so base and upgrade both match.
         if ((last == DRGActions.FullThrust.ActionId || last == DRGActions.HeavensThrust.ActionId)
             && level >= DRGActions.FangAndClaw.MinLevel
             && context.ActionService.IsActionLearned(DRGActions.FangAndClaw.ActionId)
             && context.ActionService.IsActionReady(DRGActions.FangAndClaw.ActionId))
         {
             var positionalOk = context.IsAtFlank || context.HasTrueNorth || context.TargetHasPositionalImmunity;
-            // LIVE-SHEET CORRECTION (2026-07-20): Fang and Claw's FLANK positional is REAL on the
-            // current patch (140→180; the 2026-07-18 "Dawntrail removed every DRG positional" note
-            // came from the stale 7.05-era RSR checkout). Still NEVER hold — a held combo step is
-            // the MNK deadlock class; the positional anchor (docs/positional-anchor-plan.md) owns
-            // getting the toon to the arc, this label feeds the overlay/debug only.
+            // Never held for the positional: a held combo step deadlocks. The positional anchor does the moving.
             scheduler.PushGcd(ZeusAbilities.FangAndClaw, target.GameObjectId, priority: 2,
                 onDispatched: _ =>
                 {
@@ -609,8 +587,6 @@ public sealed class DamageModule : IZeusModule
             && context.ActionService.IsActionReady(DRGActions.WheelingThrust.ActionId))
         {
             var positionalOk = context.IsAtRear || context.HasTrueNorth || context.TargetHasPositionalImmunity;
-            // Same as step 4a: Wheeling Thrust's REAR positional is real on live (2026-07-20
-            // correction) — but still never hold the combo; the anchor owns positioning.
             scheduler.PushGcd(ZeusAbilities.WheelingThrust, target.GameObjectId, priority: 2,
                 onDispatched: _ =>
                 {
@@ -649,17 +625,13 @@ public sealed class DamageModule : IZeusModule
         var lastAction = context.LastComboAction;
         var comboActive = context.ComboTimeRemaining > 0;
 
-        // Step 3 (Vorpal line): Heavens' Thrust / Full Thrust. Game reports the EXECUTED step-2
-        // id — Lance Barrage (Lv96 upgrade) must match too or the branch dies at 96+ (the
-        // Spiral Blow loop, Lv100 field log 2026-07-05).
+        // Step 3 (Vorpal line). The game reports the executed step-2 id, so Lance Barrage matches too.
         if (comboActive && (lastAction == DRGActions.VorpalThrust.ActionId
             || lastAction == DRGActions.LanceBarrage.ActionId))
         {
             var finisher = DRGActions.GetVorpalFinisher((byte)level, context.ActionService);
-            // Below Full Thrust the resolver falls back to Vorpal Thrust itself — there IS no
-            // step 3, and IsActionReady passes for unlearned actions (cooldown-only), so a
-            // sub-Lv26 toon pushed a doomed finisher forever with no starter behind it to
-            // restart the 1-2-3 (open-world Lancer log 2026-07-03).
+            // Below Full Thrust the resolver returns Vorpal Thrust itself, and IsActionReady passes for
+            // unlearned actions, so there is no real step 3 to push.
             var hasRealFinisher = finisher.ActionId != DRGActions.VorpalThrust.ActionId;
             if (hasRealFinisher && level >= finisher.MinLevel
                 && context.ActionService.IsActionReady(finisher.ActionId))
@@ -691,9 +663,7 @@ public sealed class DamageModule : IZeusModule
             }
         }
 
-        // Step 3 (Disembowel line): Chaotic Spring / Chaos Thrust. Spiral Blow (Lv96 upgrade)
-        // is what the game reports at 96+ — the missing id looped TT→Disembowel for a whole
-        // Lv100 dungeon (field log 2026-07-05, 46-74% uptime).
+        // Step 3 (Disembowel line). Spiral Blow is the id the game reports from level 96.
         if (comboActive && (lastAction == DRGActions.Disembowel.ActionId
             || lastAction == DRGActions.SpiralBlow.ActionId))
         {
@@ -733,15 +703,11 @@ public sealed class DamageModule : IZeusModule
             }
         }
 
-        // Step 2: choose Vorpal Thrust vs Disembowel based on Power Surge / DoT health.
-        // Accept Raiden Thrust too — past Lv.76 the starter morphs and the game reports its id here.
+        // Step 2: Vorpal Thrust or Disembowel by Power Surge and DoT time. Raiden Thrust is the starter's id from level 76.
         if (comboActive && (lastAction == DRGActions.TrueThrust.ActionId || lastAction == DRGActions.RaidenThrust.ActionId))
         {
             var needsPowerSurge = !context.HasPowerSurge || context.PowerSurgeRemaining < 10f;
-            // The DoT only exists once Chaos Thrust unlocks (Lv50). Below that, "no DoT on
-            // target" is permanently true and forced Disembowel EVERY combo from Lv18-49 —
-            // Power Surge maintenance only needs it roughly every third chain; the rest
-            // belong to the higher-potency Vorpal line.
+            // No DoT exists before Chaos Thrust; without this gate every combo below it would go Disembowel.
             var needsDot = level >= DRGActions.ChaosThrust.MinLevel
                            && (!context.HasDotOnTarget || context.DotRemaining < 5f);
 
@@ -803,7 +769,6 @@ public sealed class DamageModule : IZeusModule
             }
         }
 
-        // Step 1: True Thrust starter
         if (context.ActionService.IsActionReady(DRGActions.TrueThrust.ActionId))
         {
             scheduler.PushGcd(ZeusAbilities.TrueThrust, target.GameObjectId, priority: 5,
@@ -836,12 +801,8 @@ public sealed class DamageModule : IZeusModule
     #region GCD pushes — AoE combo
 
     /// <summary>
-    /// Ranged filler (Thanatos Harvest Moon parity): Piercing Talon when genuinely out of melee
-    /// reach, so forced disengages keep the GCD rolling instead of dropping to auto-attacks.
-    /// DRG is an all-instant kit — moving IN range keeps the higher-potency combo (the VPR
-    /// rule), so this gates on reach only, never on isMoving. Priority 9 sits below every combo
-    /// push; in range it never wins, out of range the range-rejected combo falls through to it.
-    /// Piercing Talon resets the combo chain — the starter fallback restarts it on re-entry.
+    /// Piercing Talon when out of melee reach. Gated on reach only, never on moving. Priority 9 is below every
+    /// combo push, so it wins only when the combo is range-rejected. It resets the combo.
     /// </summary>
     private void TryPushPiercingTalon(IZeusContext context, RotationScheduler scheduler, IBattleChara target)
     {
@@ -873,10 +834,8 @@ public sealed class DamageModule : IZeusModule
     }
 
     /// <summary>
-    /// Combo-starter fallback (the Echidna pattern): every non-starter combo push is backed by
-    /// the starter at a LOWER priority, so a scheduler-rejected step (combo/gauge desync, or a
-    /// finisher the module believed ready) falls through to a 1-2-3 restart instead of stalling.
-    /// Dormant in normal play — the real step at higher priority always dispatches first.
+    /// Backs every non-starter combo push with the starter at a lower priority, so a rejected step restarts
+    /// the combo instead of stalling.
     /// </summary>
     private static void PushComboRestartFallback(IZeusContext context, RotationScheduler scheduler, IBattleChara target)
     {
@@ -904,10 +863,7 @@ public sealed class DamageModule : IZeusModule
         var lastAction = context.LastComboAction;
         var comboActive = context.ComboTimeRemaining > 0;
 
-        // No usable AoE chain without Doom Spike — and "usable" means LEARNED, not level-met:
-        // Doom Spike is job-quest locked, so a Lv40+ DRG with the quest undone pushed a doomed
-        // id every cycle and stalled a 3+ pack completely (Lv41 field log, 2026-07-03). A pack
-        // without the AoE chain still runs the single-target combo.
+        // Doom Spike is job-quest locked, so it needs the learned check; without it the pack gets the single-target combo.
         if (!Daedalus.Services.Action.ActionAvailability.MeetsLevelAndLearned(
                 (byte)level, context.ActionService, DRGActions.DoomSpike))
         {
@@ -915,7 +871,6 @@ public sealed class DamageModule : IZeusModule
             return;
         }
 
-        // Step 3: Coerthan Torment
         if (comboActive && lastAction == DRGActions.SonicThrust.ActionId
             && Daedalus.Services.Action.ActionAvailability.MeetsLevelAndLearned(
                 (byte)level, context.ActionService, DRGActions.CoerthanTorment)
@@ -946,7 +901,7 @@ public sealed class DamageModule : IZeusModule
             return;
         }
 
-        // Step 2: Sonic Thrust (accept Draconian Fury — the proc'd AoE starter the game reports here)
+        // Draconian Fury is the AoE starter's reported id once it upgrades.
         if (comboActive && (lastAction == DRGActions.DoomSpike.ActionId || lastAction == DRGActions.DraconianFury.ActionId)
             && Daedalus.Services.Action.ActionAvailability.MeetsLevelAndLearned(
                 (byte)level, context.ActionService, DRGActions.SonicThrust)
@@ -976,7 +931,6 @@ public sealed class DamageModule : IZeusModule
             return;
         }
 
-        // Step 1: Doom Spike starter
         if (level >= DRGActions.DoomSpike.MinLevel
             && context.ActionService.IsActionReady(DRGActions.DoomSpike.ActionId))
         {
@@ -1004,7 +958,6 @@ public sealed class DamageModule : IZeusModule
             return;
         }
 
-        // Fall back to ST when AoE combo step is not yet unlocked
         TryPushSingleTargetCombo(context, scheduler, target);
     }
 

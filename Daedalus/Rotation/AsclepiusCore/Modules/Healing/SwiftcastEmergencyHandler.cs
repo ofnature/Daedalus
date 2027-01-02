@@ -5,11 +5,7 @@ using Daedalus.Rotation.Common.Scheduling;
 
 namespace Daedalus.Rotation.AsclepiusCore.Modules.Healing;
 
-/// <summary>
-/// Pops Swiftcast so the next emergency GCD heal (Diagnosis/Prognosis) lands instantly when a
-/// party member is critically low. Without it a 1.5s Diagnosis cast can be too slow — or
-/// impossible while moving — to save a spiking tank, which is how tanks die mid-pull.
-/// </summary>
+/// <summary>Pops Swiftcast so the next emergency GCD heal is instant when a party member is critically low.</summary>
 public sealed class SwiftcastEmergencyHandler : IHealingHandler
 {
     private const int PushPriority = 4;
@@ -21,7 +17,6 @@ public sealed class SwiftcastEmergencyHandler : IHealingHandler
     {
         if (!context.Configuration.Healing.UseSwiftcastForEmergencyHeal) return;
 
-        // Already instant — nothing to do.
         if (context.HasSwiftcast) { context.Debug.EmergencySwiftcastState = "Active"; return; }
 
         var player = context.Player;
@@ -39,10 +34,7 @@ public sealed class SwiftcastEmergencyHandler : IHealingHandler
             : context.PartyHelper.FindLowestHpPartyMember(player);
         if (target == null) { context.Debug.EmergencySwiftcastState = "No target"; return; }
 
-        // Raise owns Swiftcast (alliance-raid field report 2026-07-19: a dead LAN bot never got
-        // raised — under raid healing pressure this handler burned Swiftcast on emergency heals
-        // the moment it came up, and with hardcast raise disabled the ResurrectionModule waited
-        // for a Swiftcast that never survived to its turn). A corpse outranks a low-HP save.
+        // Raise owns Swiftcast: without this, emergency heals spend it and a raise that waits for Swiftcast never comes.
         if (context.Configuration.Resurrection.EnableRaise
             && context.PartyHelper.FindDeadPartyMemberNeedingRaise(player) != null)
         {

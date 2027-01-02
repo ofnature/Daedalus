@@ -12,10 +12,6 @@ using Daedalus.Services.Party;
 
 namespace Daedalus.Rotation.HermesCore.Modules;
 
-/// <summary>
-/// Handles Ninja buff management (scheduler-driven).
-/// Manages Mug/Dokumori, Kassatsu, Ten Chi Jin, Bunshin, Meisui, Kunai's Bane, Tenri Jindo.
-/// </summary>
 public sealed class BuffModule : IHermesModule
 {
     public int Priority => 20;
@@ -53,7 +49,7 @@ public sealed class BuffModule : IHermesModule
             return;
         }
 
-        // Keep the pack-TTK window fed every frame so the estimate is warm when Trick comes up.
+        // Sampled every frame so the estimate is warm when Trick comes up.
         _packTtk.Sample(
             context.TargetingService.SumEnemyCurrentHpInRange(FFXIVConstants.RangedTargetingRange, context.Player),
             DateTime.UtcNow);
@@ -80,7 +76,7 @@ public sealed class BuffModule : IHermesModule
         if (!context.Configuration.MeleeShared.EnableTrueNorth) return;
         if (context.HasTrueNorth || context.TargetHasPositionalImmunity) return;
         if (!HermesPositionalHelper.NeedsTrueNorthForUpcomingFinisher(context)) return;
-        // Last weave slot only (RSR): earlier slots leave the player time to move into position.
+        // Last weave slot only (RSR), so the player still has time to move into position.
         if (context.ActionService.GcdRemaining > RoleActionGates.TrueNorthLastWeaveRemain) return;
         if (!RoleActionGates.TrueNorthReady(context)) return;
 
@@ -158,11 +154,8 @@ public sealed class BuffModule : IHermesModule
         if (action == null) return;
         if (!context.ActionService.IsActionReady(action.ActionId)) return;
 
-        // End-of-pack guard (MCH Queen TTK lesson): a +10% window on a pack that dies in seconds
-        // wastes the 60s cooldown — four field occurrences of Trick landing on sub-10%-HP mobs as
-        // combat ended (Xelphatol Lv60 logs 2026-07-05/06). Shadow Walker lasts 20s, so holding
-        // rides the buff through transit and opens the NEXT pack with Trick at full value (seen
-        // working accidentally in the field). Fresh pulls have no estimate → no hold.
+        // Hold Trick when the pack will die in seconds; Shadow Walker lasts 20s, so the buff can carry
+        // to the next pack. A fresh pull has no estimate and does not hold.
         var ttkThreshold = context.Configuration.Ninja.TrickMinPackTtkSeconds;
         if (ttkThreshold > 0 && _packTtk.EstimateTtkSeconds() is { } packTtk && packTtk < ttkThreshold)
         {
@@ -199,10 +192,8 @@ public sealed class BuffModule : IHermesModule
             return;
         }
 
-        // Dying-target floor: the TTK window reads FLAT during untargetable/add phases (boss not
-        // being damaged → no estimate → no hold), which let Trick land on a 0.25% boss one second
-        // before the kill (Xelphatol turret phase). The HP% check catches what the rate can't —
-        // the same complementary pair as the MCH Queen holds.
+        // Dying-target floor: during untargetable or add phases the pack TTK has no estimate, so the
+        // HP% check catches a nearly dead boss.
         var hpFloor = context.Configuration.Ninja.TrickHoldTargetHpPercent;
         if (hpFloor > 0f && target.MaxHp > 0
             && (float)target.CurrentHp / target.MaxHp < hpFloor)
@@ -309,10 +300,8 @@ public sealed class BuffModule : IHermesModule
         var player = context.Player;
         if (player.Level < NINActions.Kassatsu.MinLevel) return;
         if (context.HasKassatsu) return;
-        // Never mid-sequence: Kassatsu flips HasKassatsu, which feeds the mudra step resolver —
-        // landing it between signs re-resolves the remaining steps under the new state (Lv60 field
-        // log: Kassatsu weaved between Chi and Jin, next sign came out wrong, Rabbit Medium).
-        // The correct slot is BEFORE starting the enhanced sequence, which the next frame takes.
+        // Never mid-sequence: HasKassatsu feeds the mudra step resolver, so Kassatsu between signs
+        // changes the remaining steps and ends in Rabbit Medium.
         if (context.MudraHelper.IsSequenceActive || context.HasGameMudraStatus) return;
         if (!context.ActionService.IsActionReady(NINActions.Kassatsu.ActionId)) return;
 

@@ -4,16 +4,12 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.Common.Helpers;
 
 /// <summary>
-/// Auto-tank-swap stack-trigger watchlist: the Status-sheet filter (detrimental + stackable +
-/// damage-taken-up description), the per-content override registry, and the fail-open default.
-/// Tests share process-wide static state — every test resets it in a finally block.
+/// Tests share process-wide static state; every test resets it in a finally block.
 /// </summary>
 public sealed class TankSwapDebuffWatchTests
 {
     private const byte Beneficial = 1;
     private const byte Detrimental = 2;
-
-    // ---- the pure sheet filter ----
 
     [Fact]
     public void VulnerabilityUpShape_Matches()
@@ -43,8 +39,6 @@ public sealed class TankSwapDebuffWatchTests
     [Fact]
     public void NullDescription_DoesNotMatch()
         => Assert.False(TankSwapDebuffWatch.MatchesDamageTakenDebuff(Detrimental, 4, null));
-
-    // ---- watchlist lookup + overrides ----
 
     [Fact]
     public void Uninitialized_FailsOpen_WatchesEverything()

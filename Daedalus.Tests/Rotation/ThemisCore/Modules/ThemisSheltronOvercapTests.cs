@@ -9,11 +9,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.ThemisCore.Modules;
 
-/// <summary>
-/// Sheltron oath-overcap dump: in combat with the Oath Gauge at/over the threshold, Sheltron should
-/// weave even when there is no damage-reactive reason (TankCooldownService.ShouldUseShortCooldown false),
-/// so passively-regenerated gauge isn't wasted and the physical-mit buff stays up.
-/// </summary>
 public sealed class ThemisSheltronOvercapTests
 {
     private readonly MitigationModule _module = new();
@@ -23,7 +18,7 @@ public sealed class ThemisSheltronOvercapTests
     {
         var actionService = MockBuilders.CreateMockActionService();
         var scheduler = SchedulerFactory.CreateForTest(actionService: actionService);
-        // ShouldUseShortCooldown defaults to false in the test context — no damage-reactive trigger.
+        // ShouldUseShortCooldown is false in the test context, so there is no damage trigger.
         var context = ThemisTestContext.Create(actionService: actionService, oathGauge: 100);
 
         _module.CollectCandidates(context, scheduler, isMoving: false);

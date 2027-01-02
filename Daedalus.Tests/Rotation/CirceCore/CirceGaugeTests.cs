@@ -5,14 +5,9 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.CirceCore;
 
-/// <summary>
-/// Unit tests for Circe.ComputeMeleeComboStep and Circe.ComputeMoulinetStep.
-/// </summary>
 public class CirceGaugeTests
 {
     private const float ActiveComboTimer = 5f;
-
-    // ----- ComputeMeleeComboStep -----
 
     [Fact]
     public void ComputeMeleeComboStep_Returns_0_When_Idle()
@@ -119,9 +114,8 @@ public class CirceGaugeTests
         Assert.Equal(4, step);
     }
 
-    // Regression (Vanguard log 2026-07-02): Enchanted Moulinet grants a Mana Stack while keeping
-    // the combo timer alive, and its combo id is not an ST-chain action — the stacks fallback
-    // mapped it to ST step 1, so an uncombo'd Zwerchhau fired mid-Moulinet and broke the chain.
+    // Enchanted Moulinet grants a Mana Stack and keeps the combo timer, but its combo id is not a
+    // single-target chain action, so the stacks must not map it to a single-target step.
 
     [Fact]
     public void ComputeMeleeComboStep_Returns_0_MidMoulinetChain_OneStack()
@@ -140,7 +134,7 @@ public class CirceGaugeTests
     [Fact]
     public void ComputeMeleeComboStep_Returns_3_AfterMoulinetTrois_ThreeStacks()
     {
-        // Finisher (Verflare/Verholy) legitimately follows Moulinet Trois at 3 stacks.
+        // Verflare/Verholy follow Moulinet Trois at 3 stacks.
         var step = Circe.ComputeMeleeComboStep(3, RDMActions.EnchantedMoulinetTrois.ActionId, ActiveComboTimer);
         Assert.Equal(3, step);
     }
@@ -148,15 +142,12 @@ public class CirceGaugeTests
     [Fact]
     public void ComputeMeleeComboStep_Returns_3_MoulinetComboAction_ThreeStacks()
     {
-        // A Moulinet started at 2 pre-existing stacks reaches 3 after one hit: finisher next.
+        // A Moulinet started at 2 stacks reaches 3 after one hit.
         var step = Circe.ComputeMeleeComboStep(3, RDMActions.EnchantedMoulinet.ActionId, ActiveComboTimer);
         Assert.Equal(3, step);
     }
 
-    // ----- ComputeCanStartMeleeCombo -----
-    // Regression (Mistwake log 2026-07-02): Manafication's Magicked Swordplay grants 3 free
-    // enchanted melee GCDs, but combo entry was gated on real mana ≥ floor — with mana below
-    // 50|50 the free combo never fired and the whole Manafication window ran out on hardcasts.
+    // Magicked Swordplay grants 3 free enchanted melee GCDs, so combo entry must not need 50|50 mana.
 
     [Fact]
     public void ComputeCanStartMeleeCombo_MagickedSwordplay_NoMana_ReturnsTrue()
@@ -189,8 +180,6 @@ public class CirceGaugeTests
             inCombat: true, hasMeleeMana: true, hasMagickedSwordplay: true,
             combatElapsed: 1f, minCombatSeconds: 3f));
     }
-
-    // ----- ComputeMoulinetStep -----
 
     [Fact]
     public void ComputeMoulinetStep_Returns_0_When_NoReplacement()

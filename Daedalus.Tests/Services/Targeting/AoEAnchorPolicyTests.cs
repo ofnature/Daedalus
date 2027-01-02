@@ -4,14 +4,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Targeting;
 
-/// <summary>
-/// Where a targeted circle AoE is aimed.
-/// <para>
-/// Field 2026-11-17, Eureka Pagos: an Astrologian and a Pictomancer kept pulling random mobs. The aim scan
-/// took every attackable hostile in range, so the densest cluster won whether or not anyone was fighting
-/// it, and mobs nobody had touched were counted toward the "enough enemies for an AoE" line.
-/// </para>
-/// </summary>
+/// <summary>Where a targeted circle AoE is aimed: only mobs in our fight count.</summary>
 public sealed class AoEAnchorPolicyTests
 {
     private const float Radius = 5f;
@@ -22,7 +15,6 @@ public sealed class AoEAnchorPolicyTests
     private static AoEAnchorPolicy.Candidate Unpulled(ulong id, float x, float z = 0f)
         => new(id, new Vector3(x, 0f, z), InOurFight: false);
 
-    /// <summary>THE regression: one mob in our fight, a pack of three untouched ones 20y away.</summary>
     [Fact]
     public void AnUnpulledCluster_IsNeverTheAim()
     {
@@ -33,7 +25,6 @@ public sealed class AoEAnchorPolicyTests
         Assert.Equal(1, hits);
     }
 
-    /// <summary>Untouched mobs standing beside our target do not make it a pack worth an AoE.</summary>
     [Fact]
     public void UnpulledMobsBesideOurTarget_AreNotCounted()
     {
@@ -59,7 +50,7 @@ public sealed class AoEAnchorPolicyTests
         Assert.Equal((0UL, 0), AoEAnchorPolicy.BestCircle([], Radius));
     }
 
-    /// <summary>Among our own, the middle of the pack wins: it reaches both ends.</summary>
+    // The middle of the pack wins: it reaches both ends.
     [Fact]
     public void TheDensestPartOfOurPack_IsTheAim()
     {
@@ -70,7 +61,6 @@ public sealed class AoEAnchorPolicyTests
         Assert.Equal(3, hits);
     }
 
-    /// <summary>A smaller pack of ours beats a bigger one nobody is fighting.</summary>
     [Fact]
     public void OurPairBeatsABiggerUnpulledPack()
     {

@@ -17,9 +17,8 @@ using Daedalus.Timeline;
 namespace Daedalus.Rotation.Transform;
 
 /// <summary>
-/// Presses the one action a deep-dungeon transformation leaves on the bar (<see cref="TransformPolicy"/>). Runs from
-/// BaseRotation.ExecuteInternal before the job's modules; while the character is transformed they stand down, since
-/// the game refuses every job action.
+/// Presses the one action a deep-dungeon transformation leaves on the bar. Runs before the job's modules, which stand
+/// down while transformed because the game refuses every job action.
 /// </summary>
 public sealed class TransformActionLayer
 {
@@ -64,7 +63,7 @@ public sealed class TransformActionLayer
             if (action is not { } act)
                 return true;
 
-            // the player's target first; in a fight a character with none (a follower) takes the one its job would
+            // The player's target first; in a fight a character with none takes the one its job would.
             var targeted = ctx.TargetingService.GetUserEnemyTarget() ?? ctx.TargetingService.GetRawEnemyHardTarget();
             var enemy = targeted ?? (inCombat
                 ? ctx.TargetingService.FindEnemy(ctx.Configuration.Targeting.EnemyStrategy, act.Reach, ctx.Player)
@@ -100,8 +99,8 @@ public sealed class TransformActionLayer
                     _scheduler.PushGcd(behavior, ctx.Player.GameObjectId, 0);
                     break;
                 case TransformAim.Forward:
-                    // Floor is asked for at the enemy, telegraphs along the whole dash. Asking for floor at the end
-                    // of the dash refused every roll indoors, where that point is behind the wall that stops it.
+                    // Floor is checked at the enemy, not at the dash's end: indoors that point is behind the wall
+                    // that stops the dash.
                     if (!TargetedDashGuard.IsTargetedDashSafe(
                             ctx.Player.Position, enemy!.Position, act.Reach, RotationServices.VNav, RotationServices.BossModSafety))
                     {
@@ -135,8 +134,7 @@ public sealed class TransformActionLayer
         }
     }
 
-    // Why the action is held, once per reason, so a transformation that never presses anything can be read back from
-    // the debug log. The recast is every press's ordinary wait and is not worth a line.
+    // Logs why the action is held, once per reason; the ordinary recast wait is not logged.
     private void Waiting(in TransformAction act, string why)
     {
         if (why == _waitingOn)
@@ -171,8 +169,8 @@ public sealed class TransformActionLayer
                     ActionId = act.ActionId,
                     Name = act.Name,
                     MinLevel = 1,
-                    // They share the global cooldown, though the sheet files most of them under "Special". The
-                    // scheduler places ground targets for oGCDs only, so the one placed action goes that way.
+                    // These share the GCD though the sheet files most under "Special". The scheduler places ground
+                    // targets for oGCDs only, so the placed action is filed as an oGCD.
                     Category = act.Aim == TransformAim.Ground ? ActionCategory.oGCD : ActionCategory.GCD,
                     TargetType = ActionTargetType.Self,
                     CastTime = act.CastTime,

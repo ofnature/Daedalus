@@ -3,19 +3,10 @@ using Daedalus.Services.Action;
 
 namespace Daedalus.Data;
 
-/// <summary>
-/// Samurai (SAM) action definitions.
-/// Action IDs and data sourced from FFXIV game data.
-/// Named after Nike, the Greek goddess of victory.
-/// </summary>
 public static class SAMActions
 {
     #region Single Target Combo GCDs
 
-    /// <summary>
-    /// Hakaze - Combo starter (Lv.1)
-    /// Gyofu replaces this at level 92.
-    /// </summary>
     public static readonly ActionDefinition Hakaze = new()
     {
         ActionId = 7477,
@@ -31,10 +22,6 @@ public static class SAMActions
         DamagePotency = 200
     };
 
-    /// <summary>
-    /// Gyofu - Enhanced combo starter (Lv.92)
-    /// Replaces Hakaze.
-    /// </summary>
     public static readonly ActionDefinition Gyofu = new()
     {
         ActionId = 36963,
@@ -50,9 +37,6 @@ public static class SAMActions
         DamagePotency = 240
     };
 
-    /// <summary>
-    /// Jinpu - Grants Fugetsu buff, leads to Gekko (Lv.4)
-    /// </summary>
     public static readonly ActionDefinition Jinpu = new()
     {
         ActionId = 7478,
@@ -65,14 +49,11 @@ public static class SAMActions
         RecastTime = 2.5f,
         Range = 3f,
         MpCost = 0,
-        DamagePotency = 320, // Combo potency
+        DamagePotency = 320,
         AppliedStatusId = StatusIds.Fugetsu,
         AppliedStatusDuration = 40f
     };
 
-    /// <summary>
-    /// Shifu - Grants Fuka buff, leads to Kasha (Lv.18)
-    /// </summary>
     public static readonly ActionDefinition Shifu = new()
     {
         ActionId = 7479,
@@ -85,15 +66,11 @@ public static class SAMActions
         RecastTime = 2.5f,
         Range = 3f,
         MpCost = 0,
-        DamagePotency = 320, // Combo potency
+        DamagePotency = 320,
         AppliedStatusId = StatusIds.Fuka,
         AppliedStatusDuration = 40f
     };
 
-    /// <summary>
-    /// Yukikaze - Setsu finisher (Lv.50)
-    /// Grants Setsu Sen.
-    /// </summary>
     public static readonly ActionDefinition Yukikaze = new()
     {
         ActionId = 7480,
@@ -106,13 +83,9 @@ public static class SAMActions
         RecastTime = 2.5f,
         Range = 3f,
         MpCost = 0,
-        DamagePotency = 380 // Combo potency
+        DamagePotency = 380
     };
 
-    /// <summary>
-    /// Gekko - Getsu finisher, rear positional (Lv.30)
-    /// Grants Getsu Sen.
-    /// </summary>
     public static readonly ActionDefinition Gekko = new()
     {
         ActionId = 7481,
@@ -125,13 +98,9 @@ public static class SAMActions
         RecastTime = 2.5f,
         Range = 3f,
         MpCost = 0,
-        DamagePotency = 440 // Combo potency from rear
+        DamagePotency = 440
     };
 
-    /// <summary>
-    /// Kasha - Ka finisher, flank positional (Lv.40)
-    /// Grants Ka Sen.
-    /// </summary>
     public static readonly ActionDefinition Kasha = new()
     {
         ActionId = 7482,
@@ -144,17 +113,13 @@ public static class SAMActions
         RecastTime = 2.5f,
         Range = 3f,
         MpCost = 0,
-        DamagePotency = 440 // Combo potency from flank
+        DamagePotency = 440
     };
 
     #endregion
 
     #region AoE Combo GCDs
 
-    /// <summary>
-    /// Fuko - AoE combo starter (Lv.86)
-    /// Replaced Fuga.
-    /// </summary>
     public static readonly ActionDefinition Fuko = new()
     {
         ActionId = 25780,
@@ -171,18 +136,13 @@ public static class SAMActions
         DamagePotency = 100
     };
 
-    /// <summary>
-    /// Fuga - Legacy AoE combo starter (Lv.26)
-    /// Replaced by Fuko at level 86.
-    /// </summary>
     public static readonly ActionDefinition Fuga = new()
     {
         ActionId = 7483,
         Name = "Fuga",
         MinLevel = 26,
         Category = ActionCategory.GCD,
-        // Hostile-targeted cone (game Action sheet: CanTargetSelf False, CanTargetHostile True,
-        // Range 8) — unlike Fuko, which is self-centred.
+        // Hostile-targeted cone (Range 8), unlike Fuko which is self-centred.
         TargetType = ActionTargetType.SingleEnemy,
         EffectTypes = ActionEffectType.Damage,
         CastTime = 0f,
@@ -193,10 +153,6 @@ public static class SAMActions
         DamagePotency = 90
     };
 
-    /// <summary>
-    /// Mangetsu - AoE Getsu finisher (Lv.35)
-    /// Grants Getsu Sen.
-    /// </summary>
     public static readonly ActionDefinition Mangetsu = new()
     {
         ActionId = 7484,
@@ -210,15 +166,11 @@ public static class SAMActions
         Range = 0f,
         Radius = 5f,
         MpCost = 0,
-        DamagePotency = 120, // Combo potency
+        DamagePotency = 120,
         AppliedStatusId = StatusIds.Fugetsu,
         AppliedStatusDuration = 40f
     };
 
-    /// <summary>
-    /// Oka - AoE Ka finisher (Lv.45)
-    /// Grants Ka Sen.
-    /// </summary>
     public static readonly ActionDefinition Oka = new()
     {
         ActionId = 7485,
@@ -232,7 +184,7 @@ public static class SAMActions
         Range = 0f,
         Radius = 5f,
         MpCost = 0,
-        DamagePotency = 120, // Combo potency
+        DamagePotency = 120,
         AppliedStatusId = StatusIds.Fuka,
         AppliedStatusDuration = 40f
     };
@@ -241,9 +193,6 @@ public static class SAMActions
 
     #region Iaijutsu (Sen Spenders)
 
-    /// <summary>
-    /// Iaijutsu - Base Iaijutsu action (changes based on Sen)
-    /// </summary>
     public static readonly ActionDefinition Iaijutsu = new()
     {
         ActionId = 7867,
@@ -259,10 +208,6 @@ public static class SAMActions
         DamagePotency = 0 // Varies by Sen count
     };
 
-    /// <summary>
-    /// Higanbana - 1 Sen Iaijutsu (Lv.30)
-    /// 60s DoT, highest potency per Sen for long fights.
-    /// </summary>
     public static readonly ActionDefinition Higanbana = new()
     {
         ActionId = 7489,
@@ -280,10 +225,6 @@ public static class SAMActions
         AppliedStatusDuration = 60f
     };
 
-    /// <summary>
-    /// Tenka Goken - 2 Sen Iaijutsu (Lv.40)
-    /// AoE burst damage.
-    /// </summary>
     public static readonly ActionDefinition TenkaGoken = new()
     {
         ActionId = 7488,
@@ -300,10 +241,6 @@ public static class SAMActions
         DamagePotency = 300
     };
 
-    /// <summary>
-    /// Midare Setsugekka - 3 Sen Iaijutsu (Lv.50)
-    /// Highest single-target burst.
-    /// </summary>
     public static readonly ActionDefinition MidareSetsugekka = new()
     {
         ActionId = 7487,
@@ -323,9 +260,6 @@ public static class SAMActions
 
     #region Tsubame-gaeshi (Iaijutsu Follow-ups)
 
-    /// <summary>
-    /// Tsubame-gaeshi - Base action that transforms based on last Iaijutsu (Lv.74; game Action sheet ClassJobLevel 74)
-    /// </summary>
     public static readonly ActionDefinition TsubameGaeshi = new()
     {
         ActionId = 16483,
@@ -341,9 +275,6 @@ public static class SAMActions
         DamagePotency = 0 // Varies by last Iaijutsu
     };
 
-    /// <summary>
-    /// Kaeshi: Higanbana - Follow-up to Higanbana (Lv.76)
-    /// </summary>
     public static readonly ActionDefinition KaeshiHiganbana = new()
     {
         ActionId = 16484,
@@ -361,9 +292,6 @@ public static class SAMActions
         AppliedStatusDuration = 60f
     };
 
-    /// <summary>
-    /// Kaeshi: Goken - Follow-up to Tenka Goken (Lv.74; game Action sheet ClassJobLevel 74)
-    /// </summary>
     public static readonly ActionDefinition KaeshiGoken = new()
     {
         ActionId = 16485,
@@ -380,9 +308,6 @@ public static class SAMActions
         DamagePotency = 300
     };
 
-    /// <summary>
-    /// Kaeshi: Setsugekka - Follow-up to Midare Setsugekka (Lv.74; game Action sheet ClassJobLevel 74)
-    /// </summary>
     public static readonly ActionDefinition KaeshiSetsugekka = new()
     {
         ActionId = 16486,
@@ -402,10 +327,6 @@ public static class SAMActions
 
     #region Ogi Namikiri (Lv.90)
 
-    /// <summary>
-    /// Ogi Namikiri - Premium burst GCD (Lv.90)
-    /// Requires Ogi Namikiri Ready buff from Ikishoten.
-    /// </summary>
     public static readonly ActionDefinition OgiNamikiri = new()
     {
         ActionId = 25781,
@@ -422,9 +343,6 @@ public static class SAMActions
         DamagePotency = 860
     };
 
-    /// <summary>
-    /// Kaeshi: Namikiri - Follow-up to Ogi Namikiri (Lv.90)
-    /// </summary>
     public static readonly ActionDefinition KaeshiNamikiri = new()
     {
         ActionId = 25782,
@@ -441,10 +359,6 @@ public static class SAMActions
         DamagePotency = 860
     };
 
-    /// <summary>
-    /// Tendo Goken - Enhanced Tenka Goken during Tendo (Lv.100)
-    /// Game auto-replaces TenkaGoken when Tendo buff is active. 2 Sen spender.
-    /// </summary>
     public static readonly ActionDefinition TendoGoken = new()
     {
         ActionId = 36965,
@@ -461,10 +375,6 @@ public static class SAMActions
         DamagePotency = 410
     };
 
-    /// <summary>
-    /// Tendo Setsugekka - Enhanced Midare Setsugekka during Tendo (Lv.100)
-    /// Game auto-replaces MidareSetsugekka when Tendo buff is active. 3 Sen spender.
-    /// </summary>
     public static readonly ActionDefinition TendoSetsugekka = new()
     {
         ActionId = 36966,
@@ -480,10 +390,6 @@ public static class SAMActions
         DamagePotency = 1100
     };
 
-    /// <summary>
-    /// Tendo Kaeshi Goken - Follow-up to Tendo Goken (Lv.100)
-    /// Fired via Tsubame-gaeshi button after Tendo Goken.
-    /// </summary>
     public static readonly ActionDefinition TendoKaeshiGoken = new()
     {
         ActionId = 36967,
@@ -500,10 +406,6 @@ public static class SAMActions
         DamagePotency = 410
     };
 
-    /// <summary>
-    /// Tendo Kaeshi Setsugekka - Follow-up to Tendo Setsugekka (Lv.100)
-    /// Fired via Tsubame-gaeshi button after Tendo Setsugekka.
-    /// </summary>
     public static readonly ActionDefinition TendoKaeshiSetsugekka = new()
     {
         ActionId = 36968,
@@ -523,10 +425,6 @@ public static class SAMActions
 
     #region Kenki Spenders (oGCD)
 
-    /// <summary>
-    /// Hissatsu: Shinten - Single target Kenki spender (Lv.52)
-    /// Requires 25 Kenki.
-    /// </summary>
     public static readonly ActionDefinition Shinten = new()
     {
         ActionId = 7490,
@@ -542,10 +440,6 @@ public static class SAMActions
         DamagePotency = 250
     };
 
-    /// <summary>
-    /// Hissatsu: Kyuten - AoE Kenki spender (Lv.62)
-    /// Requires 25 Kenki.
-    /// </summary>
     public static readonly ActionDefinition Kyuten = new()
     {
         ActionId = 7491,
@@ -562,10 +456,6 @@ public static class SAMActions
         DamagePotency = 120
     };
 
-    /// <summary>
-    /// Hissatsu: Senei - Single target burst Kenki spender (Lv.72)
-    /// Requires 25 Kenki. 120s cooldown.
-    /// </summary>
     public static readonly ActionDefinition Senei = new()
     {
         ActionId = 16481,
@@ -581,10 +471,6 @@ public static class SAMActions
         DamagePotency = 800
     };
 
-    /// <summary>
-    /// Hissatsu: Guren - AoE burst Kenki spender (Lv.70)
-    /// Requires 25 Kenki. 120s cooldown. Shares recast with Senei.
-    /// </summary>
     public static readonly ActionDefinition Guren = new()
     {
         ActionId = 7496,
@@ -601,10 +487,6 @@ public static class SAMActions
         DamagePotency = 500
     };
 
-    /// <summary>
-    /// Zanshin - Enhanced Kenki spender after Ogi Namikiri (Lv.96)
-    /// Requires Zanshin Ready buff.
-    /// </summary>
     public static readonly ActionDefinition Zanshin = new()
     {
         ActionId = 36964,
@@ -625,10 +507,6 @@ public static class SAMActions
 
     #region Meditation Spender
 
-    /// <summary>
-    /// Shoha - Meditation spender (Lv.80)
-    /// Requires 3 Meditation stacks.
-    /// </summary>
     public static readonly ActionDefinition Shoha = new()
     {
         ActionId = 16487,
@@ -649,10 +527,6 @@ public static class SAMActions
 
     #region Buff Actions (oGCD)
 
-    /// <summary>
-    /// Meikyo Shisui - Combo skip buff (Lv.50)
-    /// 3 stacks, allows using combo finishers directly.
-    /// </summary>
     public static readonly ActionDefinition MeikyoShisui = new()
     {
         ActionId = 7499,
@@ -668,10 +542,6 @@ public static class SAMActions
         AppliedStatusDuration = 15f
     };
 
-    /// <summary>
-    /// Ikishoten - Kenki generator + Ogi Namikiri Ready (Lv.68)
-    /// Grants 50 Kenki and Ogi Namikiri Ready buff.
-    /// </summary>
     public static readonly ActionDefinition Ikishoten = new()
     {
         ActionId = 16482,
@@ -687,10 +557,6 @@ public static class SAMActions
         AppliedStatusDuration = 30f
     };
 
-    /// <summary>
-    /// Hagakure - Sen to Kenki converter (Lv.68)
-    /// Converts Sen to 10 Kenki each.
-    /// </summary>
     public static readonly ActionDefinition Hagakure = new()
     {
         ActionId = 7495,
@@ -708,11 +574,6 @@ public static class SAMActions
 
     #region Utility Actions (oGCD)
 
-    /// <summary>
-    /// Hissatsu: Gyoten - Gap closer (Lv.54).
-    /// Verified against live game data 2026-09-24: 20y range, 5s recast (this said 10s), 10 Kenki
-    /// (PrimaryCostType 39 / PrimaryCostValue 10).
-    /// </summary>
     public static readonly ActionDefinition Gyoten = new()
     {
         ActionId = 7492,
@@ -729,10 +590,6 @@ public static class SAMActions
         DamagePotency = 100
     };
 
-    /// <summary>
-    /// Hissatsu: Yaten - Backstep (Lv.56)
-    /// Requires 10 Kenki. Grants Enpi Ready.
-    /// </summary>
     public static readonly ActionDefinition Yaten = new()
     {
         ActionId = 7493,
@@ -750,10 +607,6 @@ public static class SAMActions
         AppliedStatusDuration = 15f
     };
 
-    /// <summary>
-    /// Enpi - Ranged attack (Lv.15)
-    /// Enhanced when Enpi Ready is active.
-    /// </summary>
     public static readonly ActionDefinition Enpi = new()
     {
         ActionId = 7486,
@@ -764,16 +617,11 @@ public static class SAMActions
         EffectTypes = ActionEffectType.Damage,
         CastTime = 0f,
         RecastTime = 2.5f,
-        // 20y, verified against live game data 2026-09-24 (this said 15y).
         Range = 20f,
         MpCost = 0,
         DamagePotency = 100 // Enhanced: 280
     };
 
-    /// <summary>
-    /// Third Eye - Damage mitigation (Lv.6)
-    /// Grants Fugetsu equivalent buff for 4s.
-    /// </summary>
     public static readonly ActionDefinition ThirdEye = new()
     {
         ActionId = 7498,
@@ -789,14 +637,8 @@ public static class SAMActions
         AppliedStatusDuration = 4f
     };
 
-    /// <summary>
-    /// Tengentsu - Enhanced Third Eye (Lv.82)
-    /// Also grants Tengentsu Ready for heal on taking damage.
-    /// </summary>
     public static readonly ActionDefinition Tengentsu = new()
     {
-        // 36962 verified via XIVAPI (was 25857 = Magick Barrier, an RDM spell — wrong-job rejection
-        // on every cast; SAM's Third Eye upgrade was silently dead. Caught by the bulk id audit.)
         ActionId = 36962,
         Name = "Tengentsu",
         MinLevel = 82,
@@ -814,38 +656,28 @@ public static class SAMActions
 
     #region Status IDs
 
-    /// <summary>
-    /// Status IDs for buff/debuff tracking.
-    /// </summary>
     public static class StatusIds
     {
-        // Damage buffs
-        public const uint Fugetsu = 1298;  // 13% damage up (from Jinpu path)
-        public const uint Fuka = 1299;     // 13% haste (from Shifu path)
+        public const uint Fugetsu = 1298;  // 13% damage up
+        public const uint Fuka = 1299;     // 13% haste
 
-        // Special state buffs
-        public const uint MeikyoShisui = 1233;       // Combo skip (3 stacks)
-        public const uint OgiNamikiriReady = 2959;   // Can use Ogi Namikiri
-        public const uint KaeshiNamikiriReady = 2960; // Can use Kaeshi: Namikiri
-        public const uint ZanshinReady = 3855;       // Can use Zanshin
+        public const uint MeikyoShisui = 1233;
+        public const uint OgiNamikiriReady = 2959;
+        public const uint KaeshiNamikiriReady = 2960;
+        public const uint ZanshinReady = 3855;
 
-        // Tsubame-gaeshi readiness
-        public const uint TsubameGaeshiReady = 4216; // Can use Tsubame-gaeshi
+        public const uint TsubameGaeshiReady = 4216;
 
-        // Tendo (Meikyo Shisui enhancement at Lv.100)
-        public const uint Tendo = 3856; // Granted by Meikyo Shisui at Lv.100+, enables Tendo Goken/Setsugekka
-        public const uint TendoKaeshiGoken = 4217; // Follow-up proc after Tendo Goken
-        public const uint TendoKaeshiSetsugekka = 4218; // Follow-up proc after Tendo Setsugekka
+        public const uint Tendo = 3856; // granted by Meikyo Shisui at Lv.100
+        public const uint TendoKaeshiGoken = 4217;
+        public const uint TendoKaeshiSetsugekka = 4218;
 
-        // DoT
-        public const uint Higanbana = 1228; // 60s DoT
+        public const uint Higanbana = 1228;
 
-        // Utility buffs
-        public const uint EnhancedEnpi = 1236;    // Enhanced Enpi (from Yaten)
-        public const uint ThirdEye = 1232;        // Damage mitigation
-        public const uint Tengentsu = 3853;       // Enhanced Third Eye
+        public const uint EnhancedEnpi = 1236;    // from Yaten
+        public const uint ThirdEye = 1232;
+        public const uint Tengentsu = 3853;
 
-        // Role buffs
         public const uint TrueNorth = 1250;
         public const uint Bloodbath = 84;
         public const uint ArmsLength = 1209;
@@ -856,10 +688,7 @@ public static class SAMActions
 
     #region Sen Enum
 
-    /// <summary>
-    /// Sen types for tracking.
-    /// Stored as bit flags in the gauge.
-    /// </summary>
+    /// <summary>Sen bit flags as stored in the gauge.</summary>
     [System.Flags]
     public enum SenType : byte
     {
@@ -869,36 +698,24 @@ public static class SAMActions
         Ka = 4     // Flower (Kasha/Oka)
     }
 
-    /// <summary>
-    /// Iaijutsu type based on Sen count.
-    /// </summary>
     public enum IaijutsuType
     {
         None,
-        Higanbana,       // 1 Sen
-        TenkaGoken,      // 2 Sen
-        MidareSetsugekka // 3 Sen
+        Higanbana,
+        TenkaGoken,
+        MidareSetsugekka
     }
 
     #endregion
 
     #region Lookup Helpers
 
-    /// <summary>
-    /// Gets the combo starter action for the player's level.
-    /// </summary>
     public static ActionDefinition GetComboStarter(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, Gyofu, Hakaze);
 
-    /// <summary>
-    /// Gets the AoE combo starter for the player's level.
-    /// </summary>
     public static ActionDefinition GetAoeComboStarter(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, Fuko, Fuga);
 
-    /// <summary>
-    /// Gets the Iaijutsu type for the given Sen count.
-    /// </summary>
     public static IaijutsuType GetIaijutsuType(int senCount)
     {
         return senCount switch
@@ -910,9 +727,6 @@ public static class SAMActions
         };
     }
 
-    /// <summary>
-    /// Gets the Iaijutsu action for the given type.
-    /// </summary>
     public static ActionDefinition GetIaijutsuAction(IaijutsuType type)
     {
         return type switch
@@ -924,9 +738,6 @@ public static class SAMActions
         };
     }
 
-    /// <summary>
-    /// Gets the Kaeshi action for the given Iaijutsu type.
-    /// </summary>
     public static ActionDefinition GetKaeshiAction(IaijutsuType lastIaijutsu)
     {
         return lastIaijutsu switch
@@ -938,22 +749,15 @@ public static class SAMActions
         };
     }
 
-    /// <summary>
-    /// Gets the best single target Kenki spender at the player's level.
-    /// </summary>
     public static ActionDefinition GetKenkiSpender(byte level, bool hasZanshinReady, IActionService? actionService = null)
     {
-        // Zanshin takes priority when ready
         if (hasZanshinReady && ActionAvailability.MeetsLevelAndLearned(level, actionService, Zanshin))
             return Zanshin;
         if (ActionAvailability.MeetsLevelAndLearned(level, actionService, Shinten))
             return Shinten;
-        return Shinten; // Always available at 52+
+        return Shinten;
     }
 
-    /// <summary>
-    /// Gets the burst Kenki oGCD for single target.
-    /// </summary>
     public static ActionDefinition GetBurstKenkiSpender(byte level, bool isAoe, IActionService? actionService = null)
     {
         if (isAoe && ActionAvailability.MeetsLevelAndLearned(level, actionService, Guren))
@@ -963,15 +767,9 @@ public static class SAMActions
         return Guren;
     }
 
-    /// <summary>
-    /// Gets the Third Eye action appropriate for level.
-    /// </summary>
     public static ActionDefinition GetThirdEyeAction(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, Tengentsu, ThirdEye);
 
-    /// <summary>
-    /// Counts the number of active Sen.
-    /// </summary>
     public static int CountSen(SenType sen)
     {
         var count = 0;
@@ -982,16 +780,12 @@ public static class SAMActions
     }
 
     /// <summary>
-    /// The finisher the next Meikyo Shisui stack goes on, single target: the missing Sen, Getsu (Gekko, rear)
-    /// before Ka (Kasha, flank) before Setsu (Yukikaze), and Gekko once all three are held.
-    /// <para>Except when Getsu and Ka are both missing -- as after every Iaijutsu -- and the character stands on
-    /// a flank: then Kasha first, so the first stack needs no walk and the walk to the rear gets a whole GCD.
-    /// Gekko first from a flank missed its positional nearly every time, because the stack is spent about a
-    /// second after Meikyo goes up (Saar under Minerva, 2026-09-25: 16 of 22 missed positionals in three boss
-    /// fights, each a Meikyo Gekko from the flank followed by a Kasha that landed from the same spot).</para>
-    /// <para>The rotation and the positional anticipation both read this, so the side asked of the mover is the
-    /// side the next GCD needs. <paramref name="standingAtFlank"/> is the caller's "on a flank, and the side
-    /// matters" -- false under True North or against a target without positionals.</para>
+    /// The finisher the next Meikyo Shisui stack goes on, single target: the missing Sen in the
+    /// order Getsu, Ka, Setsu, and Gekko once all three are held. When Getsu and Ka are both
+    /// missing and <paramref name="standingAtFlank"/> is true, Kasha goes first so the first stack
+    /// needs no walk (the stack is spent about a second after Meikyo goes up).
+    /// <paramref name="standingAtFlank"/> is false under True North or against a target without
+    /// positionals.
     /// </summary>
     public static ActionDefinition NextMeikyoFinisher(bool hasGetsu, bool hasKa, bool hasSetsu, bool standingAtFlank)
     {
@@ -1004,9 +798,6 @@ public static class SAMActions
         return hasSetsu ? Gekko : Yukikaze;
     }
 
-    /// <summary>
-    /// Formats Sen for debug display.
-    /// </summary>
     public static string FormatSen(SenType sen)
     {
         var s = (sen & SenType.Setsu) != 0 ? "S" : "-";
@@ -1019,88 +810,42 @@ public static class SAMActions
 
     #region Slot Probes (RSR parity)
 
-    /// <summary>
-    /// Whether Higanbana occupies the Iaijutsu slot (RSR HiganbanaReady).
-    /// Base slot: Iaijutsu (7867) → Higanbana (7489).
-    /// </summary>
     public static bool IsHiganbanaReady(IActionService actionService)
         => actionService.GetAdjustedActionId(Iaijutsu.ActionId) == Higanbana.ActionId;
 
-    /// <summary>
-    /// Whether Tenka Goken occupies the Iaijutsu slot (RSR TenkaGokenReady).
-    /// Base slot: Iaijutsu (7867) → Tenka Goken (7488).
-    /// </summary>
     public static bool IsTenkaGokenReady(IActionService actionService)
         => actionService.GetAdjustedActionId(Iaijutsu.ActionId) == TenkaGoken.ActionId;
 
-    /// <summary>
-    /// Whether Midare Setsugekka occupies the Iaijutsu slot (RSR MidareSetsugekkaReady).
-    /// Base slot: Iaijutsu (7867) → Midare Setsugekka (7487).
-    /// </summary>
     public static bool IsMidareSetsugekkaReady(IActionService actionService)
         => actionService.GetAdjustedActionId(Iaijutsu.ActionId) == MidareSetsugekka.ActionId;
 
-    /// <summary>
-    /// Whether Tendo Goken occupies the Iaijutsu slot (RSR TendoGokenReady).
-    /// Base slot: Iaijutsu (7867) → Tendo Goken (36965).
-    /// </summary>
     public static bool IsTendoGokenReady(IActionService actionService)
         => actionService.GetAdjustedActionId(Iaijutsu.ActionId) == TendoGoken.ActionId;
 
-    /// <summary>
-    /// Whether Tendo Setsugekka occupies the Iaijutsu slot (RSR TendoSetsugekkaReady).
-    /// Base slot: Iaijutsu (7867) → Tendo Setsugekka (36966).
-    /// </summary>
     public static bool IsTendoSetsugekkaReady(IActionService actionService)
         => actionService.GetAdjustedActionId(Iaijutsu.ActionId) == TendoSetsugekka.ActionId;
 
-    /// <summary>
-    /// Whether any Kaeshi occupies the Tsubame-gaeshi slot (RSR TsubamegaeshiActionReady).
-    /// Base slot: Tsubame-gaeshi (16483) → Kaeshi variant.
-    /// </summary>
     public static bool IsTsubameGaeshiActionReady(IActionService actionService)
         => actionService.GetAdjustedActionId(TsubameGaeshi.ActionId) != TsubameGaeshi.ActionId;
 
-    /// <summary>
-    /// Whether Kaeshi: Goken occupies the Tsubame-gaeshi slot (RSR KaeshiGokenReady).
-    /// </summary>
     public static bool IsKaeshiGokenReady(IActionService actionService)
         => actionService.GetAdjustedActionId(TsubameGaeshi.ActionId) == KaeshiGoken.ActionId;
 
-    /// <summary>
-    /// Whether Kaeshi: Setsugekka occupies the Tsubame-gaeshi slot (RSR KaeshiSetsugekkaReady).
-    /// </summary>
     public static bool IsKaeshiSetsugekkaReady(IActionService actionService)
         => actionService.GetAdjustedActionId(TsubameGaeshi.ActionId) == KaeshiSetsugekka.ActionId;
 
-    /// <summary>
-    /// Whether Kaeshi: Higanbana occupies the Tsubame-gaeshi slot.
-    /// </summary>
     public static bool IsKaeshiHiganbanaReady(IActionService actionService)
         => actionService.GetAdjustedActionId(TsubameGaeshi.ActionId) == KaeshiHiganbana.ActionId;
 
-    /// <summary>
-    /// Whether Tendo Kaeshi Goken occupies the Tsubame-gaeshi slot (RSR TendoKaeshiGokenReady).
-    /// </summary>
     public static bool IsTendoKaeshiGokenReady(IActionService actionService)
         => actionService.GetAdjustedActionId(TsubameGaeshi.ActionId) == TendoKaeshiGoken.ActionId;
 
-    /// <summary>
-    /// Whether Tendo Kaeshi Setsugekka occupies the Tsubame-gaeshi slot (RSR TendoKaeshiSetsugekkaReady).
-    /// </summary>
     public static bool IsTendoKaeshiSetsugekkaReady(IActionService actionService)
         => actionService.GetAdjustedActionId(TsubameGaeshi.ActionId) == TendoKaeshiSetsugekka.ActionId;
 
-    /// <summary>
-    /// Whether Kaeshi: Namikiri occupies the Ogi Namikiri slot (RSR KaeshiNamikiriReady).
-    /// Base slot: Ogi Namikiri (25781) → Kaeshi: Namikiri (25782).
-    /// </summary>
     public static bool IsKaeshiNamikiriReady(IActionService actionService)
         => actionService.GetAdjustedActionId(OgiNamikiri.ActionId) == KaeshiNamikiri.ActionId;
 
-    /// <summary>
-    /// Resolves the current Tsubame-gaeshi slot replacement action, if any.
-    /// </summary>
     public static ActionDefinition? GetTsubameKaeshiAction(IActionService actionService)
     {
         if (!IsTsubameGaeshiActionReady(actionService))

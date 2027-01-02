@@ -12,10 +12,6 @@ using Daedalus.Timeline.Models;
 
 namespace Daedalus.Rotation.HecateCore.Modules;
 
-/// <summary>
-/// Handles Black Mage oGCD buffs and cooldowns (scheduler-driven).
-/// Manages Ley Lines, Triplecast, Amplifier, Manafont, Transpose.
-/// </summary>
 public sealed class BuffModule : IHecateModule
 {
     public int Priority => 20;
@@ -68,7 +64,7 @@ public sealed class BuffModule : IHecateModule
         if (level < BLMActions.Amplifier.MinLevel) return;
         if (!context.AmplifierReady) return;
 
-        // Trait sheet: Enhanced Polyglot (Lv80) → 2 stacks, Enhanced Polyglot II (Lv98) → 3; 1 below 80.
+        // Polyglot cap: 1, 2 from Lv80 (Enhanced Polyglot), 3 from Lv98 (Enhanced Polyglot II).
         var maxPolyglot = level >= 98 ? 3 : level >= 80 ? 2 : 1;
         if (context.PolyglotStacks >= maxPolyglot) return;
         if (!context.IsEnochianActive) return;
@@ -121,9 +117,7 @@ public sealed class BuffModule : IHecateModule
             return;
         }
 
-        // Ground-placed (TargetArea in the game data), so it goes out through UseActionLocation at the
-        // player's feet. It used to be pushed as a self-targeted oGCD, which is not how any other ground
-        // action in the codebase is dispatched.
+        // Ground-targeted action, placed at the player's feet.
         scheduler.PushGroundTargetedOgcd(HecateAbilities.LeyLines, player.Position, priority: 2,
             onDispatched: _ =>
             {
@@ -146,10 +140,7 @@ public sealed class BuffModule : IHecateModule
             });
     }
 
-    /// <summary>
-    /// Bring the circle back when a mechanic moved the player out of it. Ley Lines keeps running where it
-    /// was drawn, so without this the rest of its 20s is spent outside the haste it exists to give.
-    /// </summary>
+    // Moves the circle back under the player after a mechanic moved them out of it.
     private void TryPushRetrace(IHecateContext context, RotationScheduler scheduler, bool isMoving)
     {
         if (!HecateLeyLineRules.ShouldRetrace(

@@ -25,67 +25,44 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation;
 
-/// <summary>
-/// Reaper rotation module (RSR-style reactive execution).
-/// Orchestrates modular execution: each module handles a specific concern.
-/// Named after Thanatos, the Greek god of death.
-/// </summary>
 [Rotation("Thanatos", JobRegistry.Reaper, Role = RotationRole.MeleeDps)]
 public sealed class Thanatos : BaseMeleeDpsRotation<IThanatosContext, IThanatosModule>
 {
-    /// <inheritdoc />
     public override string Name => "Thanatos";
 
-    /// <inheritdoc />
     public override uint[] SupportedJobIds => [JobRegistry.Reaper];
 
-    /// <inheritdoc />
     public override DebugState DebugState => _debugState;
 
-    /// <inheritdoc />
     protected override List<IThanatosModule> Modules => _modules;
 
-    /// <summary>
-    /// Gets the Thanatos-specific debug state. Used for Reaper-specific debug display.
-    /// </summary>
     public ThanatosDebugState ThanatosDebug => _thanatosDebugState;
 
-    // Persistent debug state
     private readonly ThanatosDebugState _thanatosDebugState = new();
 
-    // IRotation-compatible debug state (for common debug interface)
     private readonly DebugState _debugState = new();
 
-    // Helpers (shared across modules)
     private readonly ThanatosStatusHelper _statusHelper;
     private readonly MeleeDpsPartyHelper _partyHelper;
 
-    // Modules (sorted by priority - lower = higher priority)
     private readonly List<IThanatosModule> _modules;
 
-    // Timeline service for fight-aware rotation (optional)
     private readonly ITimelineService? _timelineService;
 
-    // Party coordination service for raid buff synchronization (optional)
     private readonly IPartyCoordinationService? _partyCoordinationService;
 
-    // Training service for explaining rotation decisions (optional)
     private readonly ITrainingService? _trainingService;
 
-    // Duty classifier for the content-aware Enshroud low-HP gate (optional)
     private readonly Daedalus.Services.Content.IDutyContentService? _dutyContentService;
 
-    // Gauge values (read each frame)
     private int _soul;
     private int _shroud;
     private int _lemureShroud;
     private int _voidShroud;
     private float _enshroudTimer;
 
-    // Positional anticipation
     private readonly DelegatePositionalAnticipationProvider _positionalAnticipationProvider;
 
-    // Scheduler
     private readonly RotationScheduler _scheduler;
 
     public Thanatos(
@@ -146,24 +123,20 @@ public sealed class Thanatos : BaseMeleeDpsRotation<IThanatosContext, IThanatosM
         });
         _scheduler = new RotationScheduler(actionService, jobGauges, configuration, timelineService, errorMetrics);
 
-        // Initialize helpers
         _statusHelper = new ThanatosStatusHelper();
         _partyHelper = new MeleeDpsPartyHelper(objectTable, partyList);
 
-        // Initialize modules (ordered by priority - lower = executed first)
         _modules = new List<IThanatosModule>
         {
-            new BuffModule(BurstWindowService, _dutyContentService),    // Priority 20 - Buff management (Arcane Circle, Enshroud)
-            new DamageModule(BurstWindowService, SmartAoEService),  // Priority 30 - DPS rotation
+            new BuffModule(BurstWindowService, _dutyContentService),
+            new DamageModule(BurstWindowService, SmartAoEService),
         };
 
-        // Sort by priority
         _modules.Sort((a, b) => a.Priority.CompareTo(b.Priority));
     }
 
     #region Abstract Implementation
 
-    /// <inheritdoc />
     protected override void ReadGaugeValues()
     {
         _soul = SafeGameAccess.GetRprSoul(ErrorMetrics);
@@ -173,10 +146,6 @@ public sealed class Thanatos : BaseMeleeDpsRotation<IThanatosContext, IThanatosM
         _enshroudTimer = SafeGameAccess.GetRprEnshroudTimer(ErrorMetrics);
     }
 
-    /// <summary>
-    /// RPR positionals: Gibbet = flank, Gallows = rear.
-    /// Enhanced status determines which one is buffed next.
-    /// </summary>
     protected override PositionalType? GetNextRequiredPositional()
     {
         var player = ObjectTable.LocalPlayer;
@@ -184,64 +153,48 @@ public sealed class Thanatos : BaseMeleeDpsRotation<IThanatosContext, IThanatosM
 
         foreach (var s in player.StatusList)
         {
-            // EnhancedGibbet → next should be Gibbet (flank)
             if (s.StatusId == RPRActions.StatusIds.EnhancedGibbet)
                 return PositionalType.Flank;
-            // EnhancedGallows → next should be Gallows (rear)
             if (s.StatusId == RPRActions.StatusIds.EnhancedGallows)
                 return PositionalType.Rear;
         }
 
-        // Default: Gallows (rear) if no enhanced buff
         return null;
     }
 
-    /// <inheritdoc />
     protected override IPositionalAnticipationProvider? GetPositionalAnticipationProvider()
         => _positionalAnticipationProvider;
 
-    /// <inheritdoc />
     protected override bool IsPositionalMovementEnabled()
         => Configuration.Reaper.EnablePositionalMovement || Configuration.Reaper.EnforcePositionals;
 
-    /// <inheritdoc />
     protected override int DetermineComboStep(uint comboAction, float comboTimer)
         => ComputeComboStep(comboAction, comboTimer);
 
     internal static int ComputeComboStep(uint comboAction, float comboTimer)
     {
-        // Reaper combos:
-        // ST: Slice -> Waxing Slice -> Infernal Slice
-        // AoE: Spinning Scythe -> Nightmare Scythe
         if (comboTimer <= 0)
             return 0;
 
         return comboAction switch
         {
-            // Single target combo
             24373 => 1, // Slice
             24374 => 2, // Waxing Slice
 
-            // AoE combo
             24376 => 1, // Spinning Scythe
 
             _ => 0
         };
     }
 
-    /// <summary>
-    /// Updates MP forecast. Reapers don't use MP for abilities.
-    /// </summary>
     protected override void UpdateMpForecast(IPlayerCharacter player)
     {
-        // Reapers don't use MP for any abilities
         MpForecastService.Update(
             (int)player.CurrentMp,
             (int)player.MaxMp,
             hasLucidDreaming: false);
     }
 
-    /// <inheritdoc />
     protected override IThanatosContext CreateContext(IPlayerCharacter player, bool inCombat, bool isMoving)
     {
         return new ThanatosContext(
@@ -285,24 +238,19 @@ public sealed class Thanatos : BaseMeleeDpsRotation<IThanatosContext, IThanatosM
             log: Log);
     }
 
-    /// <inheritdoc />
     protected override void SyncDebugState(IThanatosContext context)
     {
-        // Map Reaper debug state to common debug state fields
         _debugState.PlanningState = _thanatosDebugState.PlanningState;
         _debugState.PlannedAction = _thanatosDebugState.PlannedAction;
         _debugState.DpsState = _thanatosDebugState.DamageState;
-        // Note: BuffState is tracked in ThanatosDebugState but not in common DebugState
 
         EnemyPackDebugHelper.SyncAoEDps(_debugState, _thanatosDebugState, context.Configuration.Reaper.AoEMinTargets, JobAoERadiusYalms.Melee);
 
-        // Party/player info
         _debugState.PlayerHpPercent = (float)context.Player.CurrentHp / context.Player.MaxHp;
         _debugState.PartyListCount = context.PartyList.Length;
         _debugState.TargetInfo = TargetingDebugHelper.FormatTargetInfo(null, context.TargetingService);
     }
 
-    /// <inheritdoc />
     protected override void ExecuteModules(IThanatosContext context, bool isMoving, bool inCombat)
     {
         if (Configuration.Targeting.PauseAllOnStandStillPunisher
@@ -321,8 +269,7 @@ public sealed class Thanatos : BaseMeleeDpsRotation<IThanatosContext, IThanatosM
         if (inCombat && ActionService.CanExecuteOgcd)
         {
             var ogcd = _scheduler.DispatchOgcd(context);
-            // Surface why Enshroud was refused at execution (UseAction returned false) when it queued
-            // but didn't win — otherwise the Enshroud row stays on the stale "Ready — queued" breadcrumb.
+            // Show why a queued Enshroud was refused at dispatch, or its row keeps the stale "queued" text.
             if (ogcd.GateFailReasons is { } reasons)
             {
                 foreach (var r in reasons)

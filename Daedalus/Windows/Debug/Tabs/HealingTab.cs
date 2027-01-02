@@ -10,56 +10,46 @@ using Daedalus.Windows.Debug;
 
 namespace Daedalus.Windows.Debug.Tabs;
 
-/// <summary>
-/// Healing tab: HP prediction, AoE healing, recent heals, shadow HP.
-/// </summary>
 public static class HealingTab
 {
     public static void Draw(DebugSnapshot snapshot, Configuration config, DebugService debugService)
     {
-        // Spell Status Section (comprehensive spell list with ready/cooldown status)
         if (IsSectionVisible(config, "SpellStatus"))
         {
             RoleDebugTabHelpers.DrawSpellStatus(debugService, RoleDebugTab.Healing);
             ImGui.Spacing();
         }
 
-        // Spell Selection Section (shows last healing decision)
         if (IsSectionVisible(config, "SpellSelection"))
         {
             DrawSpellSelection(debugService);
             ImGui.Spacing();
         }
 
-        // HP Prediction Section
         if (IsSectionVisible(config, "HpPrediction"))
         {
             DrawHpPrediction(snapshot, debugService);
             ImGui.Spacing();
         }
 
-        // AoE Healing Section
         if (IsSectionVisible(config, "AoEHealing"))
         {
             DrawAoEHealing(snapshot, debugService);
             ImGui.Spacing();
         }
 
-        // Recent Heals Section
         if (IsSectionVisible(config, "RecentHeals"))
         {
             DrawRecentHeals(snapshot);
             ImGui.Spacing();
         }
 
-        // Sage Kardia target vs tank (pre-pull monitoring)
         if (IsSectionVisible(config, "Kardia") && snapshot.Healing.HasKardiaInfo)
         {
             DrawKardia(snapshot);
             ImGui.Spacing();
         }
 
-        // Shadow HP Section (collapsible)
         if (IsSectionVisible(config, "ShadowHp"))
         {
             DrawShadowHpTracking(snapshot);
@@ -79,11 +69,9 @@ public static class HealingTab
             return;
         }
 
-        // Show age of selection
         var ageColor = selection.SecondsAgo < 1f ? DebugColors.Success : DebugColors.Dim;
         ImGui.TextColored(ageColor, $"[{selection.SecondsAgo:F1}s ago] {selection.SelectionType} Target");
 
-        // Context info
         if (ImGui.BeginTable("SelectionContext", 4, ImGuiTableFlags.BordersInnerV | ImGuiTableFlags.SizingStretchProp))
         {
             ImGui.TableNextRow();
@@ -105,7 +93,6 @@ public static class HealingTab
             ImGui.EndTable();
         }
 
-        // Selected spell
         if (selection.SelectedSpell != null)
         {
             ImGui.TextColored(DebugColors.Success, Loc.TFormat(LocalizedStrings.Debug.Selected, "✓ Selected: {0}", selection.SelectedSpell));
@@ -117,7 +104,6 @@ public static class HealingTab
             ImGui.TextColored(DebugColors.Dim, Loc.TFormat(LocalizedStrings.Debug.Reason, "  Reason: {0}", selection.SelectionReason ?? "-"));
         }
 
-        // Candidates table (collapsible)
         if (selection.Candidates.Count > 0 && ImGui.CollapsingHeader(Loc.TFormat(LocalizedStrings.Debug.Candidates, "Candidates ({0})", selection.Candidates.Count) + "##SpellCandidates"))
         {
             if (ImGui.BeginTable("CandidatesTable", 5, ImGuiTableFlags.BordersInnerV | ImGuiTableFlags.RowBg | ImGuiTableFlags.SizingStretchProp))
@@ -133,20 +119,17 @@ public static class HealingTab
                 {
                     ImGui.TableNextRow();
 
-                    // Spell name
                     ImGui.TableNextColumn();
                     var nameColor = candidate.WasSelected ? DebugColors.Success :
                                     candidate.RejectionReason != null ? DebugColors.Failure : DebugColors.Dim;
                     ImGui.TextColored(nameColor, candidate.SpellName);
 
-                    // Heal amount
                     ImGui.TableNextColumn();
                     if (candidate.HealAmount > 0)
                         ImGui.Text($"{candidate.HealAmount:N0}");
                     else
                         ImGui.TextColored(DebugColors.Dim, "-");
 
-                    // Efficiency
                     ImGui.TableNextColumn();
                     if (candidate.Efficiency > 0)
                     {
@@ -157,14 +140,12 @@ public static class HealingTab
                     else
                         ImGui.TextColored(DebugColors.Dim, "-");
 
-                    // Score
                     ImGui.TableNextColumn();
                     if (candidate.Score > 0)
                         ImGui.Text($"{candidate.Score:F2}");
                     else
                         ImGui.TextColored(DebugColors.Dim, "-");
 
-                    // Status (bonuses or rejection reason)
                     ImGui.TableNextColumn();
                     if (candidate.WasSelected)
                     {
@@ -190,7 +171,6 @@ public static class HealingTab
         ImGui.Text(Loc.T(LocalizedStrings.Debug.HpPrediction, "HP Prediction"));
         ImGui.Separator();
 
-        // Player stats for heal calculation
         var statsInfo = debugService.GetPlayerStatsDebugInfo();
         ImGui.TextColored(DebugColors.Dim, Loc.TFormat(LocalizedStrings.Debug.Stats, "Stats: {0}", statsInfo));
 
@@ -204,7 +184,6 @@ public static class HealingTab
             ImGui.TableSetupColumn("Col3", ImGuiTableColumnFlags.WidthStretch);
             ImGui.TableSetupColumn("Col4", ImGuiTableColumnFlags.WidthStretch);
 
-            // Row 1: GCD state, remaining, anim lock, casting
             ImGui.TableNextRow();
 
             ImGui.TableNextColumn();
@@ -221,7 +200,6 @@ public static class HealingTab
             var castingText = gcd.IsCasting ? Loc.T(LocalizedStrings.Debug.Yes, "Yes") : Loc.T(LocalizedStrings.Debug.No, "No");
             ImGui.Text(Loc.TFormat(LocalizedStrings.Debug.Casting, "Casting: {0}", castingText));
 
-            // Row 2: Weave, slots, last action
             ImGui.TableNextRow();
 
             ImGui.TableNextColumn();
@@ -236,19 +214,16 @@ public static class HealingTab
             ImGui.TextColored(DebugColors.Dim, Loc.TFormat(LocalizedStrings.Debug.LastFormat, "Last: {0}", gcd.LastActionName));
 
             ImGui.TableNextColumn();
-            // Empty
 
             ImGui.EndTable();
         }
 
-        // Last heal calculation (debug)
         if (!string.IsNullOrEmpty(healing.LastHealStats))
         {
             ImGui.TextColored(DebugColors.Warning, Loc.TFormat(LocalizedStrings.Debug.LastCalc, "Last Calc: {0:N0} HP", healing.LastHealAmount));
             ImGui.TextColored(DebugColors.Dim, $"  ({healing.LastHealStats})");
         }
 
-        // Pending heals
         var pendingColor = healing.PendingHeals.Count > 0 ? DebugColors.Warning : DebugColors.Dim;
         ImGui.TextColored(pendingColor, Loc.TFormat(LocalizedStrings.Debug.PendingHeals, "Pending Heals: {0} ({1:N0} HP total)", healing.PendingHeals.Count, healing.TotalPendingHealAmount));
 
@@ -278,7 +253,6 @@ public static class HealingTab
             ImGui.TableSetupColumn("Col2", ImGuiTableColumnFlags.WidthStretch);
             ImGui.TableSetupColumn("Col3", ImGuiTableColumnFlags.WidthStretch);
 
-            // Row 1: Injured count, selected spell
             ImGui.TableNextRow();
 
             ImGui.TableNextColumn();
@@ -293,7 +267,6 @@ public static class HealingTab
             ImGui.TableNextColumn();
             ImGui.Text(Loc.TFormat(LocalizedStrings.Debug.PlayerHp, "Player HP: {0:F1}%", healing.PlayerHpPercent));
 
-            // Row 2: Party info
             ImGui.TableNextRow();
 
             ImGui.TableNextColumn();
@@ -308,7 +281,6 @@ public static class HealingTab
             ImGui.EndTable();
         }
 
-        // NPC fallback info
         if (healing.PartyListCount == 0 && !string.IsNullOrEmpty(healing.NpcInfo))
         {
             ImGui.TextColored(DebugColors.Dim, healing.NpcInfo);

@@ -12,20 +12,15 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation.HephaestusCore.Modules;
 
-/// <summary>
-/// Handles the Gunbreaker defensive rotation.
-/// Manages personal mitigation, party mitigation, and Heart of Corundum with intelligent usage.
-/// </summary>
 public sealed class MitigationModule : IHephaestusModule
 {
-    public int Priority => 10; // High priority for defensives
+    public int Priority => 10;
     public string Name => "Mitigation";
 
     public bool TryExecute(IHephaestusContext context, bool isMoving) => false;
 
     public void UpdateDebugState(IHephaestusContext context)
     {
-        // Debug state updated during TryExecute
     }
 
     public void CollectCandidates(IHephaestusContext context, RotationScheduler scheduler, bool isMoving)
@@ -55,21 +50,17 @@ public sealed class MitigationModule : IHephaestusModule
 
         context.Debug.MitigationState = $"Monitoring ({hpPercent:P0} HP)";
 
-        // Wall-to-wall proactive trigger: on a real pack, layer the sustain cooldowns (Camouflage/Rampart/
-        // Nebula) on cooldown instead of waiting for HP to fall below MitigationThreshold (which fires them
-        // late, after avoidable damage is already taken). Take the larger of engaged pull size and self-
-        // centered AoE count so a stacked camp trips it regardless of which scan sees the mobs.
+        // On a big pack, Camouflage, Rampart and Nebula go on cooldown instead of waiting for low HP.
+        // Uses the larger of the engaged count and the AoE-range count.
         var pack = EnemyPackDebugHelper.Count(context.TargetingService, JobAoERadiusYalms.Tank, player);
         EnemyPackDebugHelper.Apply(context.Debug, pack);
         var packCount = Math.Max(pack.Engaged, pack.AoeRange);
-        // not when the fight calls the cooldowns: two bosses are not a pack to hold
+        // Not while the fight calls the cooldowns: two bosses are not a pack.
         var proactiveBigPull = packCount >= context.Configuration.Tank.ProactiveMitMinTargets
             && !Daedalus.Services.Combat.FightTankbusterHint.CooldownsOnCall;
 
-        // Timeline-aware proactive pushes before normal ladder
         TryPushTimelineAwareMitigation(context, scheduler, hpPercent);
 
-        // Normal priority ladder
         TryPushInterrupt(context, scheduler);
         TryPushSuperbolide(context, scheduler, hpPercent);
         TryPushHeartOfCorundum(context, scheduler, hpPercent, damageRate);
@@ -97,7 +88,6 @@ public sealed class MitigationModule : IHephaestusModule
         var level = player.Level;
         var reason = $"TB in {secondsUntil:F1}s";
 
-        // Priority 1: Heart of Corundum/Stone (short CD, push at timeline priority 1)
         if (level >= GNBActions.HeartOfStone.MinLevel && !context.HasHeartOfCorundum)
         {
             scheduler.PushOgcd(
@@ -128,7 +118,6 @@ public sealed class MitigationModule : IHephaestusModule
                 });
         }
 
-        // Priority 2: Rampart (no active mitigation)
         if (level >= RoleActions.Rampart.MinLevel && !context.HasActiveMitigation && !context.StatusHelper.HasRampart(player))
         {
             scheduler.PushOgcd(
@@ -158,7 +147,6 @@ public sealed class MitigationModule : IHephaestusModule
                 });
         }
 
-        // Priority 3: Nebula/Great Nebula (major CD for big hits)
         if (level >= GNBActions.Nebula.MinLevel && !context.HasNebula)
         {
             scheduler.PushOgcd(
@@ -205,7 +193,7 @@ public sealed class MitigationModule : IHephaestusModule
         if (!target.IsCasting || !target.IsCastInterruptible)
             return;
 
-        // Humanize: wait a short time into the cast before interrupting
+        // Wait 0.3-0.7s into the cast, seeded per target and cast.
         var delaySeed = (int)(target.EntityId * 2654435761u ^ (uint)(target.TotalCastTime * 1000f));
         var interruptDelay = 0.3f + ((delaySeed & 0xFFFF) / 65535f) * 0.4f;
         if (target.CurrentCastTime < interruptDelay)
@@ -356,7 +344,6 @@ public sealed class MitigationModule : IHephaestusModule
         }
         else
         {
-            // Check party members
             var heartTarget = context.PartyHelper.FindHeartOfCorundumTarget(player, 0.60f);
             if (heartTarget == null || heartTarget.GameObjectId == player.GameObjectId)
                 return;
@@ -415,7 +402,6 @@ public sealed class MitigationModule : IHephaestusModule
         if (level < GNBActions.Nebula.MinLevel)
             return;
 
-        // Reactive HP/damage gate OR proactive on a wall-to-wall pull.
         if (!context.TankCooldownService.ShouldUseMajorCooldown(hpPercent, damageRate) && !proactiveBigPull)
             return;
 
@@ -467,7 +453,7 @@ public sealed class MitigationModule : IHephaestusModule
 
     private static void TryPushRampart(IHephaestusContext context, RotationScheduler scheduler, float hpPercent, float damageRate, bool proactiveBigPull)
     {
-        // Reactive sustain gate OR proactive on a wall-to-wall pull (don't stack on top of active mit).
+        // The big-pull path does not stack on top of active mitigation.
         if (!context.TankCooldownService.ShouldUseMitigation(hpPercent, damageRate, context.HasActiveMitigation)
             && !(proactiveBigPull && !context.HasActiveMitigation))
             return;
@@ -515,7 +501,6 @@ public sealed class MitigationModule : IHephaestusModule
         if (level < GNBActions.Camouflage.MinLevel)
             return;
 
-        // Reactive: HP below threshold. Proactive: a wall-to-wall pull (don't wait to drop low first).
         if (hpPercent > context.Configuration.Tank.MitigationThreshold && !proactiveBigPull)
             return;
 
@@ -748,8 +733,7 @@ public sealed class MitigationModule : IHephaestusModule
         if (level < RoleActions.ArmsLength.MinLevel)
             return;
 
-        // Arm's Length is primarily used for knockback immunity.
-        // Automatic usage requires mechanic detection — skipped for now.
+        // TODO: use Arm's Length against knockbacks once knockback detection exists.
     }
 
     #endregion

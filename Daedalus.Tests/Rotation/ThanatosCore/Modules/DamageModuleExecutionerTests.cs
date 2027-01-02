@@ -14,10 +14,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.ThanatosCore.Modules;
 
-/// <summary>
-/// Regression tests for the Lv.96+ Executioner finishers (Gluttony grants Executioner, not Soul Reaver),
-/// which were never dispatched before — Gluttony's stacks went unspent.
-/// </summary>
+/// <summary>From Lv.96 Gluttony grants Executioner instead of Soul Reaver.</summary>
 public class DamageModuleExecutionerTests
 {
     private readonly DamageModule _module = new();
@@ -70,7 +67,6 @@ public class DamageModuleExecutionerTests
     [Fact]
     public void SoulSpender_NotPushed_WhileExecutionerStacksPending()
     {
-        // Don't fire another Gluttony/Blood Stalk while Executioner stacks are unspent (would waste them).
         var (targeting, actions) = Setup();
         var scheduler = SchedulerFactory.CreateForTest(actionService: actions);
         var context = ThanatosTestContext.Create(

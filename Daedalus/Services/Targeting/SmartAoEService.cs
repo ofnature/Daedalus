@@ -8,10 +8,7 @@ using Daedalus.Models.Action;
 
 namespace Daedalus.Services.Targeting;
 
-/// <summary>
-/// Smart AoE service: uses Lumina Action sheet data to determine the optimal facing angle
-/// for cone/line abilities. Falls back to standard circular targeting for other shapes.
-/// </summary>
+/// <summary>Picks the facing for cone and line abilities from the Action sheet shape; other shapes use circle targeting.</summary>
 public sealed class SmartAoEService : ISmartAoEService, IDisposable
 {
     private readonly ITargetingService _targetingService;
@@ -30,9 +27,6 @@ public sealed class SmartAoEService : ISmartAoEService, IDisposable
         _log = log;
     }
 
-    /// <summary>
-    /// Subscribe to CombatEventService to record actual hit counts.
-    /// </summary>
     public void SubscribeToCombatEvents(ICombatEventService combatEventService)
     {
         _subscribedCombatEventService?.OnLocalAbilityResolved -= OnAbilityResolved;
@@ -52,7 +46,6 @@ public sealed class SmartAoEService : ISmartAoEService, IDisposable
 
     private void OnAbilityResolved(uint actionId, int targetCount)
     {
-        // Only record if this was the exact directional AoE action we predicted
         if (_lastPredictedActionId != 0 && actionId == _lastPredictedActionId && _tracker.History.Count > 0)
         {
             var last = _tracker.History[^1];
@@ -62,11 +55,7 @@ public sealed class SmartAoEService : ISmartAoEService, IDisposable
         }
     }
 
-    /// <summary>
-    /// Finds the best target for an AoE ability using Lumina data to determine shape.
-    /// Updates AoETracker with the result.
-    /// CastType: 2/5/6/7 = Circle, 3 = Cone, 4/8/12 = Rect/Line
-    /// </summary>
+    /// <summary>Best target for the action's shape, recorded in the AoETracker. CastType: 2/5/6/7 circle, 3 cone, 4/8/12 line.</summary>
     public AoEResult FindBestAoETarget(uint actionId, float maxRange, IPlayerCharacter player, bool recordPrediction = true)
     {
         var actionRow = _dataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>()?.GetRowOrDefault(actionId);
@@ -85,7 +74,7 @@ public sealed class SmartAoEService : ISmartAoEService, IDisposable
         {
             case 3: // Cone
             {
-                // Cone half-angle: parse from Omen if available, default 45° (90° total)
+                // Half-angle from the Omen path when it names one, else 45 degrees.
                 var halfAngle = DetermineConeHalfAngle(action);
                 var (target, hitCount, angle) = _targetingService.FindBestConeAoETarget(
                     halfAngle, effectRange, maxRange, player);
@@ -95,8 +84,7 @@ public sealed class SmartAoEService : ISmartAoEService, IDisposable
 
             case 4 or 8 or 12: // Line / Rect
             {
-                // Width from XAxisModifier, length from EffectRange
-                var width = xAxisModifier > 0 ? xAxisModifier : 4f; // default 4y width
+                var width = xAxisModifier > 0 ? xAxisModifier : 4f;
                 var (target, hitCount, angle) = _targetingService.FindBestLineAoETarget(
                     width, effectRange, maxRange, player);
                 result = new AoEResult(target, hitCount, angle, AoEShape.Line);
@@ -118,7 +106,6 @@ public sealed class SmartAoEService : ISmartAoEService, IDisposable
             }
         }
 
-        // Update tracker
         _tracker.LastResult = result;
         _tracker.LastPlayerPosition = player.Position;
 
@@ -133,9 +120,6 @@ public sealed class SmartAoEService : ISmartAoEService, IDisposable
         return result;
     }
 
-    /// <summary>
-    /// Quick check: is this action a directional AoE (cone or line) based on Lumina CastType?
-    /// </summary>
     public bool IsDirectionalAoE(uint actionId)
     {
         var actionRow = _dataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>()?.GetRowOrDefault(actionId);
@@ -143,9 +127,6 @@ public sealed class SmartAoEService : ISmartAoEService, IDisposable
         return actionRow.Value.CastType is 3 or 4 or 8 or 12;
     }
 
-    /// <summary>
-    /// Quick check: is this action any kind of AoE (circle, cone, or line)?
-    /// </summary>
     public bool IsAoE(uint actionId)
     {
         var actionRow = _dataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>()?.GetRowOrDefault(actionId);
@@ -155,11 +136,10 @@ public sealed class SmartAoEService : ISmartAoEService, IDisposable
 
     private static float DetermineConeHalfAngle(Lumina.Excel.Sheets.Action action)
     {
-        // Try to parse cone angle from Omen path (e.g., "fan120" = 120° total)
+        // Omen paths like "fan120" give the full cone angle.
         var omenPath = action.Omen.ValueNullable?.Path.ToString() ?? "";
         if (!string.IsNullOrEmpty(omenPath) && omenPath.Contains("fan", StringComparison.OrdinalIgnoreCase))
         {
-            // Extract number after "fan"
             var idx = omenPath.IndexOf("fan", StringComparison.OrdinalIgnoreCase) + 3;
             var numStr = "";
             while (idx < omenPath.Length && char.IsDigit(omenPath[idx]))
@@ -171,7 +151,7 @@ public sealed class SmartAoEService : ISmartAoEService, IDisposable
                 return degrees * 0.5f * MathF.PI / 180f;
         }
 
-        // Default: 90° total (45° half-angle) — most common cone size
+        // Default 90 degrees total, the most common cone.
         return 45f * MathF.PI / 180f;
     }
 }

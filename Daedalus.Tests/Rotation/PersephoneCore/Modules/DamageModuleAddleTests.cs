@@ -12,12 +12,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.PersephoneCore.Modules;
 
-/// <summary>
-/// Tests for Persephone (SMN) DamageModule.TryPushAddle. Pushes Addle via the
-/// scheduler at oGCD priority 7 once the player is Lv.8+ and Addle is off
-/// cooldown. Carbuncle must be summoned first - the no-pet path early-returns
-/// before reaching TryPushAddle.
-/// </summary>
+// Carbuncle must be summoned: the no-pet path returns before TryPushAddle.
 public class DamageModuleAddleTests
 {
     private readonly DamageModule _module = new();

@@ -9,42 +9,34 @@ using Dalamud.Plugin.Services;
 namespace Daedalus.Services.Beastmaster;
 
 /// <summary>
-/// How hard a beast is to capture, as the Gauge action phrases it.
-///
-/// <para>
-/// Only tiers backed by a <b>real scan message</b> are ever assigned. The wording is learned from
-/// samples, not guessed — the first guessed table used "catch"/"capture" and matched none of the
-/// real messages, which all say "befriend". Values are append-only: they are persisted as numbers.
-/// </para>
+/// How hard a beast is to capture, as the Gauge scan phrases it. Only tiers with a known scan
+/// message are assigned. Persisted as numbers, so values are append-only.
 /// </summary>
 public enum BeastCaptureDifficulty : byte
 {
-    /// <summary>No confirmed phrase matched. NOT the same as "impossible".</summary>
+    /// <summary>No known phrase matched; not the same as Impossible.</summary>
     Unknown = 0,
 
-    /// <summary>"Befriending this beast should take no effort at all." — confirmed 2026-09-10.</summary>
+    /// <summary>"Befriending this beast should take no effort at all."</summary>
     Trivial = 1,
 
-    /// <summary>"Befriending this beast should be easy." — seen 2026-09-13 (Cave Bat, Megalocrab).</summary>
+    /// <summary>"Befriending this beast should be easy."</summary>
     Easy = 2,
 
-    // Moderate / Hard / Extreme are placeholders: no real message has been seen for them yet, so
-    // nothing maps to them. They exist so the real wording slots in without a schema change.
+    // No scan message is known for Moderate, Hard or Extreme yet, so nothing maps to them.
     Moderate = 3,
     Hard = 4,
     Extreme = 5,
 
     /// <summary>
-    /// "No pact can be forged with this target..." — confirmed 2026-09-10. A flat no: not a beast
-    /// that can be tamed at all. Contrast <see cref="LevelGated"/>, which is "not yet".
-    /// <para>Never stored: the ledger drops these rows (see <see cref="BeastCaptureLedger.Record"/>).</para>
+    /// "No pact can be forged with this target...": cannot be tamed at all. Never stored; the
+    /// ledger drops these rows.
     /// </summary>
     Impossible = 6,
 
     /// <summary>
-    /// "You are not yet strong enough to befriend this beast..." — confirmed 2026-09-10. The beast is
-    /// above the player's level. Deliberately NOT <see cref="Impossible"/>: "not yet" means it opens
-    /// up with levels, and a rescan after levelling overwrites this with a real tier.
+    /// "You are not yet strong enough to befriend this beast...": above the player's level. A rescan
+    /// after levelling overwrites it with a real tier.
     /// </summary>
     LevelGated = 7,
 }
@@ -52,91 +44,55 @@ public enum BeastCaptureDifficulty : byte
 /// <summary>One beast, as learned from Gauge scans. Keyed by name.</summary>
 public sealed class BeastCaptureEntry
 {
-    /// <summary>Display name of the scanned target. The ledger's key.</summary>
     public string Name { get; set; } = "";
 
-    /// <summary>
-    /// The beast's level, <b>read from the target object</b> at scan time — the scan text carries no
-    /// level at all. 0 when unknown (rows logged before target-level reading existed).
-    /// </summary>
+    /// <summary>Read from the target object at scan time; the scan text has no level. 0 when unknown.</summary>
     public int Level { get; set; }
 
-    /// <summary>Most recent confirmed difficulty tier for this beast.</summary>
     public BeastCaptureDifficulty Difficulty { get; set; }
 
-    /// <summary>
-    /// Whether the beast can be captured. Null when no confirmed phrase has matched any scan — which
-    /// is exactly what the debug tab's "unparsed" view lists.
-    /// </summary>
+    /// <summary>Null when no known phrase has matched any scan.</summary>
     public bool? Capturable { get; set; }
 
-    /// <summary>Territory the scan happened in.</summary>
     public ushort TerritoryId { get; set; }
 
-    /// <summary>Territory name at scan time, for eyeballing the table.</summary>
     public string TerritoryName { get; set; } = "";
 
-    /// <summary>
-    /// <b>The PLAYER's position when the scan fired, not the beast's spawn point.</b> We have no
-    /// signal for where a beast actually spawns, and the player is usually within a few yalms of
-    /// the thing they just scanned, so this is a stand-in good enough to find the beast again —
-    /// and nothing more. Do not present it as a spawn coordinate.
-    /// </summary>
+    /// <summary>The player's position when the scan fired, not the beast's spawn point.</summary>
     public float PlayerX { get; set; }
 
-    /// <summary>See <see cref="PlayerX"/> — player position, not spawn point.</summary>
     public float PlayerY { get; set; }
 
-    /// <summary>See <see cref="PlayerX"/> — player position, not spawn point.</summary>
     public float PlayerZ { get; set; }
 
-    /// <summary>
-    /// Whether this beast is already in the Master's Bestiary — null when no scan has said. Every
-    /// scan is logged regardless: a scan of an owned beast still confirms zone and level. The game
-    /// answers this itself ("You have already befriended this beast."), so no sheet lookup is needed.
-    /// </summary>
+    /// <summary>From the scan reply "You have already befriended this beast."; null when no scan has said.</summary>
     public bool? AlreadyCaptured { get; set; }
 
-    /// <summary>How many scans have landed on this beast.</summary>
     public int Scans { get; set; }
 
     public string FirstSeenUtc { get; set; } = "";
     public string LastSeenUtc { get; set; } = "";
 
-    /// <summary>The most recent raw scan text, verbatim. Kept for compatibility and the tooltip.</summary>
+    /// <summary>The most recent raw scan text.</summary>
     public string RawText { get; set; } = "";
 
     /// <summary>
-    /// <b>Every distinct raw scan message seen for this beast</b>, oldest first, the most recently
-    /// seen last. One string was not enough: scanning a beast you already own replies "already
-    /// befriended", which would overwrite the one message that carried its difficulty. Keeping each
-    /// distinct message is what lets <see cref="BeastCaptureLedger.Reparse"/> re-derive every field
-    /// when the phrase table learns new wording.
+    /// Every distinct raw scan message, most recently seen last. An owned beast replies "already
+    /// befriended", so a single string would lose the message that carried its difficulty.
+    /// <see cref="BeastCaptureLedger.Reparse"/> re-derives every field from these.
     /// </summary>
     public List<string> RawSamples { get; set; } = [];
 }
 
 /// <summary>
-/// The persisted beast-capture table: one row per beast name, accumulated from Gauge scans.
-///
-/// <para>
-/// <b>Shared between the two halves and NOT debug-gated.</b> Collection (the chat watcher, the
-/// parser and the debug tab) is <c>#if DEBUG</c>, but this store is also what the shipped
-/// auto-capture rule reads, so its schema and its loader must exist in Release. In a Release build
-/// nothing writes to it — it is a read-only lookup over whatever a debug build collected.
-/// </para>
-///
-/// <para>
-/// Modelled on <see cref="Daedalus.Services.Occult.ElementalWeaknessLog"/>: JSON in the plugin
-/// config directory, debounced writes during play, a direct <see cref="Save"/> on dispose, and I/O
-/// that disables itself rather than throwing every frame after a failure.
-/// </para>
+/// The persisted beast-capture table, one row per beast name. Not debug-gated: collection is
+/// <c>#if DEBUG</c>, but the shipped auto-capture rule reads this table, so in Release it is a
+/// read-only lookup. Writes are debounced; I/O disables itself after a failure.
 /// </summary>
 public sealed class BeastCaptureLedger
 {
     private const double SaveDebounceSeconds = 30.0;
 
-    /// <summary>Distinct raw samples kept per beast. A beast has only a handful of possible replies.</summary>
     internal const int MaxRawSamples = 10;
 
     private readonly Dictionary<string, BeastCaptureEntry> _entries = new(StringComparer.OrdinalIgnoreCase);
@@ -147,8 +103,7 @@ public sealed class BeastCaptureLedger
     private bool _dirty;
     private bool _ioFaulted;
 
-    // "No pact" names seen this session. Memory only — never written — so the readout can still say
-    // why a dropped row is skipped instead of asking for a scan that was already done.
+    // "No pact" names seen this session, in memory only, so the readout can say why a dropped row is skipped.
     private readonly HashSet<string> _noPactThisSession = new(StringComparer.OrdinalIgnoreCase);
     private DateTime _lastSaveUtc = DateTime.MinValue;
 
@@ -165,25 +120,16 @@ public sealed class BeastCaptureLedger
         ApplyImport();
     }
 
-    /// <summary>Every known beast, ordered by name.</summary>
+    /// <summary>Ordered by name.</summary>
     public IReadOnlyList<BeastCaptureEntry> Entries =>
         _entries.Values.OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase).ToList();
 
     public int Count => _entries.Count;
 
-    /// <summary>Look a beast up by name, or null.</summary>
     public BeastCaptureEntry? Find(string? name) =>
         !string.IsNullOrWhiteSpace(name) && _entries.TryGetValue(name!, out var e) ? e : null;
 
-    /// <summary>
-    /// Whether this beast is known to be capturable. A fact about the beast — see
-    /// <see cref="ShouldAutoCapture"/> for the auto-capture gate, which also excludes owned beasts.
-    /// <para>
-    /// Requires a positive <see cref="BeastCaptureEntry.Capturable"/>. An unscanned beast, or one
-    /// whose scans matched no confirmed phrase, is NOT capturable as far as this table is concerned:
-    /// the table is evidence, not assumption.
-    /// </para>
-    /// </summary>
+    /// <summary>Needs a positive <see cref="BeastCaptureEntry.Capturable"/>; unscanned beasts are not capturable.</summary>
     public bool IsKnownCapturable(string? name)
     {
         var entry = Find(name);
@@ -191,23 +137,14 @@ public sealed class BeastCaptureLedger
             && entry.Difficulty is not (BeastCaptureDifficulty.Impossible or BeastCaptureDifficulty.LevelGated);
     }
 
-    /// <summary>
-    /// The auto-capture gate: capturable AND not already in the Bestiary. Capturing a beast you own
-    /// adds nothing, so firing Capture on one is a wasted GCD — and scanning owned beasts is routine
-    /// while collecting data, so without this every owned beast would draw an attempt.
-    /// </summary>
+    /// <summary>Capturable and not already in the Bestiary.</summary>
     public bool ShouldAutoCapture(string? name) =>
         IsKnownCapturable(name) && Find(name)?.AlreadyCaptured != true;
 
     /// <summary>
-    /// Record a scan. Upserts by name and never discards information: a scan that matched nothing
-    /// will not blank a level or tier an earlier one established.
-    /// <para>
-    /// Except "No pact can be forged" (<see cref="BeastCaptureDifficulty.Impossible"/>): kobolds,
-    /// NPCs and every other untameable thing would otherwise fill the table with rows auto-capture
-    /// never acts on. Such a scan is not stored, and removes any row already kept under that name.
-    /// Returns null then.
-    /// </para>
+    /// Upserts by name; a scan that matched nothing never blanks an earlier level or tier.
+    /// An <see cref="BeastCaptureDifficulty.Impossible"/> scan is not stored, removes any row under
+    /// that name, and returns null.
     /// </summary>
     public BeastCaptureEntry? Record(
         string name,
@@ -262,15 +199,9 @@ public sealed class BeastCaptureLedger
     }
 
     /// <summary>
-    /// Re-derive difficulty, capturability and capture state for every beast from its stored raw
-    /// samples, using <paramref name="derive"/> (the current phrase table). This is what makes the
-    /// raw-text design pay off: rows logged while the table was wrong are corrected in place, without
-    /// rescanning anything.
-    /// <para>
-    /// Samples are replayed oldest-first so the most recent message wins, the same rule
-    /// <see cref="Record"/> uses. A sample the table does not recognise contributes nothing — it is
-    /// kept, not deleted, in case a later table learns it. Returns how many rows changed.
-    /// </para>
+    /// Re-derives difficulty, capturability and capture state from the stored samples with the
+    /// current phrase table. Samples replay oldest first so the newest wins; unrecognised samples
+    /// are kept. Returns how many rows changed.
     /// </summary>
     public int Reparse(Func<string, (BeastCaptureDifficulty Tier, bool? Capturable, bool? AlreadyCaptured)?> derive)
     {
@@ -289,7 +220,6 @@ public sealed class BeastCaptureLedger
                 changed++;
         }
 
-        // A row whose newest reply is "no pact" is dropped, as Record would have.
         changed += DropImpossible();
 
         if (changed > 0)
@@ -297,10 +227,9 @@ public sealed class BeastCaptureLedger
         return changed;
     }
 
-    /// <summary>A Gauge scan this session said "no pact can be forged" for this name.</summary>
+    /// <summary>A scan this session said "no pact can be forged" for this name.</summary>
     public bool IsNoPact(string? name) => !string.IsNullOrWhiteSpace(name) && _noPactThisSession.Contains(name!);
 
-    /// <summary>Remove every "no pact can be forged" row. Returns how many went.</summary>
     private int DropImpossible()
     {
         var gone = _entries.Values
@@ -324,10 +253,7 @@ public sealed class BeastCaptureLedger
         if (alreadyCaptured.HasValue) entry.AlreadyCaptured = alreadyCaptured;
     }
 
-    /// <summary>
-    /// Keep each distinct message once, moved to the end when seen again so the list stays in
-    /// last-seen order — that ordering is what lets <see cref="Reparse"/> apply the newest last.
-    /// </summary>
+    /// <summary>Each distinct message once, moved to the end when seen again, so <see cref="Reparse"/> applies the newest last.</summary>
     private static void AddSample(BeastCaptureEntry entry, string rawText)
     {
         entry.RawSamples.RemoveAll(s => string.Equals(s, rawText, StringComparison.Ordinal));
@@ -337,7 +263,7 @@ public sealed class BeastCaptureLedger
             entry.RawSamples.RemoveRange(0, entry.RawSamples.Count - MaxRawSamples);
     }
 
-    /// <summary>Debounced save; call once per frame from the owner.</summary>
+    /// <summary>Debounced save; call every frame.</summary>
     public void Tick()
     {
         if (!_dirty || _ioFaulted)
@@ -347,7 +273,7 @@ public sealed class BeastCaptureLedger
             Save();
     }
 
-    /// <summary>Paste-ready dump of everything collected, for handing samples over wholesale.</summary>
+    /// <summary>Markdown dump of everything collected.</summary>
     public string Export()
     {
         var rows = Entries;
@@ -401,7 +327,7 @@ public sealed class BeastCaptureLedger
                 _entries[e.Name] = e;
             }
 
-            // Files written before "no pact" rows were dropped still carry them: prune and rewrite.
+            // Older files can still hold "no pact" rows.
             if (DropImpossible() > 0)
                 _dirty = true;
         }
@@ -412,22 +338,10 @@ public sealed class BeastCaptureLedger
     }
 
     /// <summary>
-    /// One-shot merge of hand-supplied facts from <c>beast-captures.import.json</c>, renamed to
-    /// <c>.import.applied-&lt;utc&gt;.json</c> afterwards so it applies exactly once and leaves a trail.
-    ///
-    /// <para>
-    /// <b>Why an import file rather than editing the table directly:</b> the running plugin holds the
-    /// table in memory and writes it back on its next save and on every reload, so a direct edit to
-    /// <c>beast-captures.json</c> is silently overwritten. An import is read by the plugin itself, after
-    /// it loads, which is the only point at which a hand edit cannot be clobbered.
-    /// </para>
-    ///
-    /// <para>
-    /// <b>Level only, by design.</b> Level is informational. Difficulty and capturability decide what
-    /// the shipped auto-capture rule presses, and those must stay evidence from real scans — a
-    /// hand-typed "capturable" must never be able to make the plugin fire Capture. Rows are never
-    /// invented either: a name with no scanned row is logged and skipped.
-    /// </para>
+    /// Merges levels from <c>beast-captures.import.json</c>, then renames it to
+    /// <c>.import.applied-&lt;utc&gt;.json</c> so it applies once. A direct edit of the table would be
+    /// overwritten by the next save. Only levels are taken, so a hand edit can never make auto-capture
+    /// fire; names with no scanned row are skipped.
     /// </summary>
     private void ApplyImport()
     {
@@ -468,10 +382,10 @@ public sealed class BeastCaptureLedger
         }
     }
 
-    /// <summary>Writes the table. Debounced during play; call directly on dispose.</summary>
+    /// <summary>Call directly on dispose.</summary>
     public void Save()
     {
-        // An empty table is written only when something was removed, so pruning the last rows sticks.
+        // An empty table is written only when something was removed.
         if (_filePath is null || _ioFaulted || (_entries.Count == 0 && !_dirty))
             return;
 

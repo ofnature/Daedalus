@@ -4,9 +4,8 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.Common.Helpers;
 
 /// <summary>
-/// "Heavy damage" raises the regen threshold to 95%. The flat 300 DPS floor alone is crossed by a boss's auto-attacks
-/// on the tank, so Saar's Astrologian kept Aspected Benefic on a 90% tank all fight (Forgiven Dissonance, 2026-10-06:
-/// ~17 of ~70 GCDs, 30% overheal). Heavy now also means the party losing 5% of its combined HP every second.
+/// Heavy damage raises the regen threshold to 95%. It needs the 300 DPS floor and the party losing 5% of
+/// its combined HP per second; boss auto-attacks alone cross the floor.
 /// </summary>
 public class DynamicRegenHeavyDamageTests
 {
@@ -24,7 +23,7 @@ public class DynamicRegenHeavyDamageTests
     public void TheFlatFloorStillApplies()
         => Assert.False(DynamicRegenThresholdHelper.IsHeavyDamage(partyDamageRate: 250f, flatFloor: 300f, partyMaxHpTotal: 1_000f));
 
-    /// <summary>With no party HP to go by, the flat floor alone decides, as before.</summary>
+    // With no party HP to go by, the flat floor alone decides.
     [Fact]
     public void WithoutPartyHpTheFlatFloorDecides()
         => Assert.True(DynamicRegenThresholdHelper.IsHeavyDamage(partyDamageRate: 400f, flatFloor: 300f, partyMaxHpTotal: 0f));

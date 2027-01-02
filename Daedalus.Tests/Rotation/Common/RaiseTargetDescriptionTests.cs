@@ -4,9 +4,7 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.Common;
 
 /// <summary>
-/// The raise finder filters by spell range, so an out-of-reach corpse and an empty party both
-/// produced "No target" — and nothing walks a healer toward a body, so in an open zone that
-/// state could hold for a whole fight while reading as though nobody needed raising.
+/// The raise finder filters by spell range, so an out-of-range corpse must be described apart from no target.
 /// </summary>
 public sealed class RaiseTargetDescriptionTests
 {
@@ -28,10 +26,7 @@ public sealed class RaiseTargetDescriptionTests
         Assert.Contains("out of 30y raise range", description);
     }
 
-    /// <summary>
-    /// In range but not returned means something else rejected it — a pending Raise, or the
-    /// alliance gate. Claiming "out of range" there would send the next reader down the wrong path.
-    /// </summary>
+    // In range but not returned means something else rejected it, such as a pending Raise or the alliance gate.
     [Fact]
     public void CorpseInRange_DoesNotClaimARangeProblem()
     {
@@ -39,11 +34,7 @@ public sealed class RaiseTargetDescriptionTests
         Assert.Equal("No target", Describe(30f, 30f));
     }
 
-    /// <summary>
-    /// Occult content can forbid ordinary raises (statuses 4262/4263). A healer stood over the
-    /// corpse with everything ready then does nothing, and every other explanation — range,
-    /// no target — is a distraction, so the block is reported ahead of them.
-    /// </summary>
+    // Occult content can forbid ordinary raises (statuses 4262/4263); that block is reported first.
     [Fact]
     public void ResurrectionBlocked_OutranksEveryOtherExplanation()
     {

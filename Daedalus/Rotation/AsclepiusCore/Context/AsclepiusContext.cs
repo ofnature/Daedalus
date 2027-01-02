@@ -23,11 +23,7 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation.AsclepiusCore.Context;
 
-/// <summary>
-/// Shared context for all Asclepius (Sage) modules.
-/// Contains player state, services, and helper utilities.
-/// Implements IAsclepiusContext for testability.
-/// </summary>
+/// <summary>Per-frame context for the Sage modules.</summary>
 public sealed class AsclepiusContext : BaseHealerContext, IAsclepiusContext
 {
     #region SGE-Specific Services
@@ -139,9 +135,6 @@ public sealed class AsclepiusContext : BaseHealerContext, IAsclepiusContext
 
     #region Logging Helpers
 
-    /// <summary>
-    /// Logs an Addersgall spending decision.
-    /// </summary>
     public void LogAddersgallDecision(string spellName, int stacksBefore, string reason)
     {
         if (Log is null || !Configuration.Debug.EnableVerboseLogging)
@@ -151,9 +144,6 @@ public sealed class AsclepiusContext : BaseHealerContext, IAsclepiusContext
             spellName, stacksBefore, stacksBefore - 1, reason);
     }
 
-    /// <summary>
-    /// Logs a Kardia-related decision.
-    /// </summary>
     public void LogKardiaDecision(string targetName, string action, string reason)
     {
         if (Log is null || !Configuration.Debug.EnableVerboseLogging)
@@ -166,10 +156,7 @@ public sealed class AsclepiusContext : BaseHealerContext, IAsclepiusContext
     #endregion
 }
 
-/// <summary>
-/// Mutable debug state updated by Asclepius modules.
-/// Centralized location for all debug information.
-/// </summary>
+/// <summary>Debug state written by the Sage modules.</summary>
 public sealed class AsclepiusDebugState : DebugState
 {
     #region Resources
@@ -196,9 +183,7 @@ public sealed class AsclepiusDebugState : DebugState
     public DateTime? KardiaLastErrorUtc { get; set; }
     public string KardiaLastError { get; set; } = "None";
 
-    /// <summary>
-    /// Pins a Kardia error for debug display. Only overwrites when the message changes.
-    /// </summary>
+    /// <summary>Pins a Kardia error for debug display; the time is stamped only when the message changes.</summary>
     public void PinKardiaError(string error)
     {
         if (string.IsNullOrWhiteSpace(error)

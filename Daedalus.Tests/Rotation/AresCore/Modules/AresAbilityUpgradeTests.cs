@@ -6,10 +6,8 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.AresCore.Modules;
 
 /// <summary>
-/// Regression: Ares defensive behaviors must carry their level upgrades so the scheduler resolves,
-/// gates, and dispatches the level-appropriate id. Without these, the scheduler dispatched the base id
-/// (e.g. Vengeance 44) and the base-id quest-unlock gate rejected it at L92+ — the cooldown queued but
-/// never fired.
+/// Ares defensive behaviors carry their level upgrades, so the scheduler dispatches the level's id: the base id's
+/// quest-unlock gate rejects it once upgraded (Vengeance 44 at Lv92+).
 /// </summary>
 public sealed class AresAbilityUpgradeTests
 {

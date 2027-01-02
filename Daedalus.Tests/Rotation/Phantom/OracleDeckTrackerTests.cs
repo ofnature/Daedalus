@@ -5,10 +5,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.Phantom;
 
-/// <summary>
-/// Tests for the Phase 5 Oracle prediction deck tracker and the affordable-shard
-/// banner helper (docs/occult-phantom-plan.md).
-/// </summary>
 public class OracleDeckTrackerTests
 {
     [Fact]
@@ -28,12 +24,12 @@ public class OracleDeckTrackerTests
         var deck = new OracleDeckTracker();
         deck.OnPredictDispatched();
 
-        deck.Update(41637);          // Judgment offered
-        deck.Update(41638);          // rotated to Cleansing → Judgment discarded
+        deck.Update(41637);          // Judgment
+        deck.Update(41638);          // Cleansing
         Assert.Equal(3, deck.RemainingCount);
 
-        deck.Update(41639);          // rotated → Cleansing discarded
-        deck.Update(41640);          // rotated → Blessing discarded
+        deck.Update(41639);
+        deck.Update(41640);
         Assert.Equal(1, deck.RemainingCount);
         Assert.True(deck.IsLastCard(41640));
     }
@@ -58,15 +54,13 @@ public class OracleDeckTrackerTests
         var deck = new OracleDeckTracker();
         deck.OnPredictDispatched();
         deck.Update(41637);
-        deck.Update(0);              // window ended with Judgment unplayed → discarded
+        deck.Update(0);              // window ended with Judgment unplayed
 
         Assert.Equal(3, deck.RemainingCount);
 
-        deck.OnPredictDispatched();  // new Predict → fresh deck
+        deck.OnPredictDispatched();
         Assert.Equal(4, deck.RemainingCount);
     }
-
-    // ── Affordable-shard banner helper ──
 
     private static Dictionary<PhantomJob, byte> Levels(params (PhantomJob Job, byte Level)[] entries)
     {
@@ -81,7 +75,7 @@ public class OracleDeckTrackerTests
     [Fact]
     public void AffordableShards_ListsOnlyLockedPurchasableJobsWithinBudget()
     {
-        // Locked: Thief (gold 1600), Dancer (silver 1000), Berserker (CE drop — never listed).
+        // Thief costs 1600 gold, Dancer 1000 silver; Berserker is a CE drop.
         var levels = Levels((PhantomJob.Thief, 0), (PhantomJob.Dancer, 0), (PhantomJob.Berserker, 0));
 
         var rich = PhantomJobData.GetAffordableLockedShards(levels, silver: 1200, gold: 2000, PhantomJobData.SouthHornTerritoryId);
@@ -96,9 +90,7 @@ public class OracleDeckTrackerTests
     [Fact]
     public void AffordableShards_AreScopedToTheZonesOwnExchange()
     {
-        // Field 2026-07-31: North Horn sells NIN/BLM/WHM/RDM at 1,000 Silver OBOLS and
-        // DRG/SMN at 1,600 Gold. The balances are that zone's currency, so a South Horn
-        // shard must never be offered against an Obol purse (or vice versa).
+        // North Horn prices shards in its own currency (silver obols), so the balances are per zone.
         var levels = Levels(
             (PhantomJob.Dancer, 0),        // South Horn, 1,000 silver pieces
             (PhantomJob.PhantomNinja, 0)); // North Horn, 1,000 silver obols
@@ -122,7 +114,7 @@ public class OracleDeckTrackerTests
         var result = PhantomJobData.GetAffordableLockedShards(
             levels, silver: 9999, gold: 9999, PhantomJobData.NorthHornTerritoryId);
 
-        Assert.Empty(result); // Dark Artistry CE drop — no price, never bannered
+        Assert.Empty(result); // Dark Artistry CE drop, so no price
     }
 
     [Fact]

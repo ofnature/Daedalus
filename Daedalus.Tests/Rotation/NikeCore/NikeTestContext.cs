@@ -14,14 +14,8 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Tests.Rotation.NikeCore;
 
-/// <summary>
-/// Factory for creating INikeContext mocks for use in Nike module tests.
-/// </summary>
 public static class NikeTestContext
 {
-    /// <summary>
-    /// Creates an INikeContext mock with configurable state for module tests.
-    /// </summary>
     public static INikeContext Create(
         Configuration? config = null,
         Mock<IActionService>? actionService = null,
@@ -91,7 +85,6 @@ public static class NikeTestContext
         mock.Setup(x => x.PartyHelper).Returns(partyHelper);
         mock.Setup(x => x.PartyList).Returns(partyList.Object);
 
-        // Gauge state
         mock.Setup(x => x.Kenki).Returns(kenki);
         mock.Setup(x => x.Sen).Returns(sen);
         mock.Setup(x => x.SenCount).Returns(SAMActions.CountSen(sen));
@@ -100,7 +93,6 @@ public static class NikeTestContext
         mock.Setup(x => x.HasKa).Returns((sen & SAMActions.SenType.Ka) != 0);
         mock.Setup(x => x.Meditation).Returns(meditation);
 
-        // Buff state
         mock.Setup(x => x.HasFugetsu).Returns(hasFugetsu);
         mock.Setup(x => x.FugetsuRemaining).Returns(fugetsuRemaining);
         mock.Setup(x => x.HasFuka).Returns(hasFuka);
@@ -115,19 +107,15 @@ public static class NikeTestContext
         mock.Setup(x => x.HasZanshinReady).Returns(hasZanshinReady);
         mock.Setup(x => x.HasTrueNorth).Returns(false);
 
-        // DoT state
         mock.Setup(x => x.HasHiganbanaOnTarget).Returns(hasHiganbanaOnTarget);
         mock.Setup(x => x.HiganbanaRemaining).Returns(higanbanaRemaining);
 
-        // Iaijutsu tracking
         mock.Setup(x => x.LastIaijutsu).Returns(lastIaijutsu);
 
-        // Combo state
         mock.Setup(x => x.ComboStep).Returns(comboStep);
         mock.Setup(x => x.LastComboAction).Returns(lastComboAction);
         mock.Setup(x => x.ComboTimeRemaining).Returns(comboTimeRemaining);
 
-        // Positional state
         mock.Setup(x => x.IsAtRear).Returns(isAtRear);
         mock.Setup(x => x.IsAtFlank).Returns(isAtFlank);
         mock.Setup(x => x.TargetHasPositionalImmunity).Returns(targetHasPositionalImmunity);
@@ -137,9 +125,6 @@ public static class NikeTestContext
         return mock.Object;
     }
 
-    /// <summary>
-    /// Creates a default Configuration for Samurai tests.
-    /// </summary>
     public static Configuration CreateDefaultSamuraiConfiguration()
     {
         return new Configuration

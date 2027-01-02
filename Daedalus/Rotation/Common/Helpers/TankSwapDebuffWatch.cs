@@ -5,15 +5,9 @@ using Dalamud.Plugin.Services;
 namespace Daedalus.Rotation.Common.Helpers;
 
 /// <summary>
-/// Watchlist for the auto-tank-swap stack trigger: which status ids count as "buster stacks" on
-/// the watched tank. The default set is built once from the Lumina Status sheet — detrimental
-/// (<c>StatusCategory == 2</c>), stackable (<c>MaxStacks >= 2</c>), and a damage-taken-increase
-/// description ("...damage taken is increased", the Vulnerability Up family). NOTE: the sheet has
-/// no mechanical effect data (that is server-side), so the description text is the only queryable
-/// signal — English client wording. Fight-specific stack debuffs with other wording go through
-/// <see cref="RegisterContentOverride"/> (per-territory, 0 = everywhere).
-/// Fail-open: before <see cref="Initialize"/> (or if the sheet probe fails) every stacked status
-/// matches — the v1 behavior, and what unit tests without game data get.
+/// Status ids that count as buster stacks for the auto tank swap: detrimental (category 2), stackable
+/// Status sheet rows whose English description says damage taken is increased. The sheet has no effect
+/// data, so the wording is the only signal. Before <see cref="Initialize"/>, or if it fails, every stacked status matches.
 /// </summary>
 public static class TankSwapDebuffWatch
 {
@@ -22,10 +16,9 @@ public static class TankSwapDebuffWatch
     private static readonly Dictionary<ushort, HashSet<uint>> ContentOverrides = new();
     private static Func<ushort>? _territorySource;
 
-    /// <summary>The English description phrase shared by the damage-taken-up debuff family.</summary>
     internal const string DamageTakenPhrase = "damage taken is increased";
 
-    /// <summary>Builds the default watchlist from the Status sheet. Call once at plugin start.</summary>
+    /// <summary>Call once at plugin start.</summary>
     public static void Initialize(IDataManager dataManager, Func<ushort> territorySource, IPluginLog? log = null)
     {
         _territorySource = territorySource;
@@ -49,12 +42,11 @@ public static class TankSwapDebuffWatch
         }
         catch (Exception ex)
         {
-            // Sheet probe failed — stay fail-open (watch everything), matching v1.
             log?.Warning(ex, "[TankSwap] Status sheet probe failed — stack trigger watches all stacked statuses");
         }
     }
 
-    /// <summary>Plugin unload: statics must not survive a reload.</summary>
+    /// <summary>Call on plugin unload so the statics do not survive a reload.</summary>
     public static void Shutdown()
     {
         lock (Gate)
@@ -65,9 +57,6 @@ public static class TankSwapDebuffWatch
         }
     }
 
-    /// <summary>
-    /// The sheet filter, kept pure for tests: detrimental + stackable + damage-taken-up wording.
-    /// </summary>
     internal static bool MatchesDamageTakenDebuff(byte statusCategory, byte maxStacks, string? description)
     {
         const byte detrimental = 2;
@@ -81,11 +70,7 @@ public static class TankSwapDebuffWatch
                && description.Contains(DamageTakenPhrase, StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>
-    /// Per-content override hook: additional status ids that count as buster stacks in a specific
-    /// territory (pass 0 to watch the id everywhere). For fight-specific stack debuffs whose
-    /// descriptions don't carry the damage-taken wording.
-    /// </summary>
+    /// <summary>Extra buster-stack status ids for one territory; 0 means everywhere.</summary>
     public static void RegisterContentOverride(ushort territoryId, params uint[] statusIds)
     {
         lock (Gate)
@@ -97,10 +82,7 @@ public static class TankSwapDebuffWatch
         }
     }
 
-    /// <summary>
-    /// True when the status id should feed the auto-swap stack trigger. Uninitialized = watch
-    /// everything (fail-open to the pre-watchlist behavior).
-    /// </summary>
+    /// <summary>True when the status id feeds the stack trigger; always true before initialization.</summary>
     public static bool IsWatched(uint statusId)
     {
         lock (Gate)
@@ -123,7 +105,6 @@ public static class TankSwapDebuffWatch
                && scoped.Contains(statusId);
     }
 
-    /// <summary>Test hook: seed the default set without game data.</summary>
     internal static void InitializeForTest(IEnumerable<uint>? defaults, Func<ushort>? territorySource = null)
     {
         lock (Gate)

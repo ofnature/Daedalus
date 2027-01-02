@@ -9,9 +9,8 @@ namespace Daedalus.Tests.Sim.Artemis;
 /// The Beastmaster rotation run against the game model (<see cref="ArtemisSim"/>). Set <c>BST_SIM_REPORT</c> to a folder
 /// to have every scenario's press-by-press timeline written there.
 /// <para>
-/// The numbers these tests hold the simulator to come from the recordings (Minerva replays, 3,400 Beastmaster fights;
-/// <c>burn-reference/bst-sandbox</c>): each board's damage per potency, the first Trick at about 30 s, the axe that
-/// answers it one GCD later.
+/// The expected numbers come from recorded Minerva replays: each board's damage per potency, the first Trick at about
+/// 30 s, the axe that answers it one GCD later.
 /// </para>
 /// </summary>
 public class ArtemisSimTests(ITestOutputHelper output)
@@ -19,7 +18,7 @@ public class ArtemisSimTests(ITestOutputHelper output)
     private static BstFamiliar Beast(string name) => BstFamiliars.ByName(name)
         ?? throw new InvalidOperationException($"no familiar named {name}");
 
-    /// <summary>Level, and damage per point of potency, of each board (calibration of 2026-11-15).</summary>
+    /// <summary>Level, and damage per point of potency, of each board.</summary>
     private static SimFight Board(int board, params string[] roster) => new()
     {
         Name = $"Board {board} dummy" + (roster.Length == 0 ? ", no familiar" : ", " + string.Join(" + ", roster)),
@@ -91,8 +90,8 @@ public class ArtemisSimTests(ITestOutputHelper output)
 
     /// <summary>
     /// The Ice Golem's Trick lights Durant, Spinning Axe (Eldritch, clockwise of it) answers, and the intentional combo's
-    /// follow-up lands 2.1 s later for one and a half times the axe. First Trick at about 30 s in the recordings
-    /// (median 30.1 s), the answer one GCD after it (median 2.4 s).
+    /// follow-up lands 2.1 s later for one and a half times the axe. Recordings: first Trick at a median 30.1 s, the
+    /// answer a median 2.4 s after it.
     /// </summary>
     [Fact]
     public void TrickThenTheClockwiseAxeIsAnIntentionalCombo()
@@ -109,11 +108,8 @@ public class ArtemisSimTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// One off-GCD press fits a GCD, in a slot half a second wide, and an action offered outside it used to be marked
-    /// as tried and not offered again for two seconds — by which time the slot had usually passed. In the recordings
-    /// Rally landed a median 4.2 s after the axe before it (189 uses) and the next axe made the 7 s combo window one
-    /// time in ten. Offered only on a frame that can press, Rally goes out in the very next slot and the axe it pays
-    /// for lands inside the window as one more combo.
+    /// One off-GCD press fits a GCD, in a slot half a second wide. Rally goes out in the next slot, so the axe it pays
+    /// for lands inside the 7 s combo window.
     /// </summary>
     [Fact]
     public void RallyGoesOutInTheNextSlotAndItsAxeMakesTheWindow()
@@ -128,12 +124,10 @@ public class ArtemisSimTests(ITestOutputHelper output)
         Assert.Contains(r.Events, e => e.Name.StartsWith("Instinctual Combo") && e.T > after.T && e.T < after.T + 2);
     }
 
-    /// <summary>The same slot at the pull: Tempered Release goes out behind the first GCD, not seconds later.</summary>
     [Fact]
     public void TemperedReleaseGoesOutBehindTheFirstGcd()
         => Assert.InRange(Run(Board(1, "Ice Golem")).Presses("Tempered Release").First().T, 0, 1.5);
 
-    /// <summary>Out of melee nothing of the chain goes out, and it is back the moment the boss is in reach again.</summary>
     [Fact]
     public void TheChainStopsOutOfReachAndResumes()
     {
@@ -181,7 +175,7 @@ public class ArtemisSimTests(ITestOutputHelper output)
 
     /// <summary>
     /// The sweep, as a table. Minutes long, so only when asked: <c>BST_SIM_SWEEP=1</c> with <c>BST_SIM_REPORT</c> set
-    /// to the folder <c>sweep.csv</c> goes to. Run it on the rotation before and after a change and compare.
+    /// to the folder <c>sweep.csv</c> goes to.
     /// </summary>
     [Fact]
     public void SweepWritesItsTableWhenAsked()
@@ -218,7 +212,6 @@ public class ArtemisSimTests(ITestOutputHelper output)
         Run(SweepFights().Single(f => f.Name == name));
     }
 
-    /// <summary>Every board runs to the end with a full team, and does more a second than the board below it.</summary>
     [Fact]
     public void EveryBoardRuns()
     {

@@ -3,11 +3,6 @@ using Daedalus.Services.Action;
 
 namespace Daedalus.Data;
 
-/// <summary>
-/// Scholar (SCH) and Arcanist (ACN) action definitions.
-/// Action IDs and data sourced from FFXIV game data.
-/// Named after Athena, the goddess of wisdom and strategy.
-/// </summary>
 public static class SCHActions
 {
     #region GCD Heals
@@ -45,10 +40,6 @@ public static class SCHActions
         AppliedStatusDuration = 30f
     };
 
-    /// <summary>
-    /// Manifestation - Upgraded Adloquium during Seraphism.
-    /// 360 potency heal + shield.
-    /// </summary>
     public static readonly ActionDefinition Manifestation = new()
     {
         ActionId = 37015,
@@ -86,10 +77,6 @@ public static class SCHActions
         AppliedStatusDuration = 30f
     };
 
-    /// <summary>
-    /// Concitation - Upgraded Succor at level 96.
-    /// Same effect but better scaling.
-    /// </summary>
     public static readonly ActionDefinition Concitation = new()
     {
         ActionId = 37013,
@@ -109,10 +96,6 @@ public static class SCHActions
         AppliedStatusDuration = 30f
     };
 
-    /// <summary>
-    /// Accession - Upgraded Concitation during Seraphism.
-    /// 240 potency heal + shield, instant cast.
-    /// </summary>
     public static readonly ActionDefinition Accession = new()
     {
         ActionId = 37016,
@@ -159,7 +142,7 @@ public static class SCHActions
         Category = ActionCategory.GCD,
         TargetType = ActionTargetType.SingleEnemy,
         EffectTypes = ActionEffectType.Damage,
-        CastTime = 0f, // Instant
+        CastTime = 0f,
         RecastTime = 2.5f,
         Range = 25f,
         MpCost = 200,
@@ -234,7 +217,7 @@ public static class SCHActions
         Category = ActionCategory.GCD,
         TargetType = ActionTargetType.Self, // Self-centered AoE
         EffectTypes = ActionEffectType.Damage,
-        CastTime = 0f, // Instant
+        CastTime = 0f,
         RecastTime = 2.5f,
         Range = 0f,
         Radius = 5f,
@@ -250,7 +233,7 @@ public static class SCHActions
         Category = ActionCategory.GCD,
         TargetType = ActionTargetType.Self,
         EffectTypes = ActionEffectType.Damage,
-        CastTime = 0f, // Instant
+        CastTime = 0f,
         RecastTime = 2.5f,
         Range = 0f,
         Radius = 5f,
@@ -270,11 +253,11 @@ public static class SCHActions
         Category = ActionCategory.GCD,
         TargetType = ActionTargetType.SingleEnemy,
         EffectTypes = ActionEffectType.DoT,
-        CastTime = 0f, // Instant
+        CastTime = 0f,
         RecastTime = 2.5f,
         Range = 25f,
         MpCost = 200,
-        DamagePotency = 0, // No initial damage
+        DamagePotency = 0,
         AppliedStatusId = 179, // Bio DoT
         AppliedStatusDuration = 30f
     };
@@ -287,7 +270,7 @@ public static class SCHActions
         Category = ActionCategory.GCD,
         TargetType = ActionTargetType.SingleEnemy,
         EffectTypes = ActionEffectType.DoT,
-        CastTime = 0f, // Instant
+        CastTime = 0f,
         RecastTime = 2.5f,
         Range = 25f,
         MpCost = 200,
@@ -304,7 +287,7 @@ public static class SCHActions
         Category = ActionCategory.GCD,
         TargetType = ActionTargetType.SingleEnemy,
         EffectTypes = ActionEffectType.DoT,
-        CastTime = 0f, // Instant
+        CastTime = 0f,
         RecastTime = 2.5f,
         Range = 25f,
         MpCost = 300,
@@ -527,10 +510,6 @@ public static class SCHActions
         AppliedStatusDuration = 20f
     };
 
-    /// <summary>
-    /// Baneful Impaction - AoE DoT attack from Chain Stratagem.
-    /// Only available when Impact Imminent buff is active.
-    /// </summary>
     public static readonly ActionDefinition BanefulImpaction = new()
     {
         ActionId = 37012,
@@ -631,9 +610,6 @@ public static class SCHActions
         AppliedStatusId = 1223 // Fey Union status on target
     };
 
-    /// <summary>
-    /// Alias for Aetherpact (Fey Union command).
-    /// </summary>
     public static readonly ActionDefinition FeyUnion = Aetherpact;
 
     public static readonly ActionDefinition DissolveUnion = new()
@@ -705,58 +681,39 @@ public static class SCHActions
 
     #region Lookup Helpers
 
-    /// <summary>
-    /// All SCH GCD damage spells in level order (highest first).
-    /// </summary>
+    // Each list below is highest level first.
     public static readonly ActionDefinition[] DamageGcds =
     {
         BroilIV, BroilIII, BroilII, Broil, RuinII, Ruin
     };
 
-    /// <summary>
-    /// All SCH GCD DoT spells in level order (highest first).
-    /// </summary>
     public static readonly ActionDefinition[] DotGcds =
     {
         Biolysis, BioII, Bio
     };
 
-    /// <summary>
-    /// All SCH GCD single-target heals in level order (highest first).
-    /// </summary>
     public static readonly ActionDefinition[] SingleHealGcds =
     {
         Manifestation, Adloquium, Physick
     };
 
-    /// <summary>
-    /// All SCH GCD AoE heals in level order (highest first).
-    /// </summary>
     public static readonly ActionDefinition[] AoEHealGcds =
     {
         Accession, Concitation, Succor
     };
 
-    /// <summary>
-    /// All SCH GCD AoE damage spells in level order (highest first).
-    /// </summary>
     public static readonly ActionDefinition[] AoEDamageGcds =
     {
         ArtOfWarII, ArtOfWar
     };
 
-    /// <summary>
-    /// Gets the appropriate damage GCD for the player's level.
-    /// </summary>
     public static ActionDefinition GetDamageGcdForLevel(byte level, bool isMoving, IActionService? actionService = null)
     {
-        // If moving, prefer Ruin II for instant cast
         if (isMoving && ActionAvailability.MeetsLevelAndLearned(level, actionService, RuinII))
             return RuinII;
 
         foreach (var action in DamageGcds)
         {
-            // Skip Ruin II when not moving (lower potency than Broil)
             if (action == RuinII && !isMoving)
                 continue;
 
@@ -766,15 +723,9 @@ public static class SCHActions
         return Ruin;
     }
 
-    /// <summary>
-    /// Gets the appropriate DoT for the player's level.
-    /// </summary>
     public static ActionDefinition GetDotForLevel(byte level, IActionService? actionService = null)
         => ActionAvailability.FirstAvailable(level, actionService, DotGcds, Bio);
 
-    /// <summary>
-    /// Gets the appropriate single-target heal GCD for the player's level.
-    /// </summary>
     public static ActionDefinition GetSingleHealGcdForLevel(byte level, bool hasSeraphism = false, IActionService? actionService = null)
     {
         if (hasSeraphism && ActionAvailability.MeetsLevelAndLearned(level, actionService, Manifestation))
@@ -783,7 +734,7 @@ public static class SCHActions
         foreach (var action in SingleHealGcds)
         {
             if (action == Manifestation)
-                continue; // Skip Manifestation unless Seraphism is active
+                continue;
 
             if (ActionAvailability.MeetsLevelAndLearned(level, actionService, action))
                 return action;
@@ -791,9 +742,6 @@ public static class SCHActions
         return Physick;
     }
 
-    /// <summary>
-    /// Gets the appropriate AoE heal GCD for the player's level.
-    /// </summary>
     public static ActionDefinition GetAoEHealGcdForLevel(byte level, bool hasSeraphism = false, IActionService? actionService = null)
     {
         if (hasSeraphism && ActionAvailability.MeetsLevelAndLearned(level, actionService, Accession))
@@ -802,7 +750,7 @@ public static class SCHActions
         foreach (var action in AoEHealGcds)
         {
             if (action == Accession)
-                continue; // Skip Accession unless Seraphism is active
+                continue;
 
             if (ActionAvailability.MeetsLevelAndLearned(level, actionService, action))
                 return action;
@@ -810,22 +758,12 @@ public static class SCHActions
         return Succor;
     }
 
-    /// <summary>
-    /// Gets the appropriate AoE damage GCD for the player's level.
-    /// Returns null if player level is below Art of War (level 46).
-    /// </summary>
     public static ActionDefinition? GetAoEDamageGcdForLevel(byte level, IActionService? actionService = null)
         => ActionAvailability.FirstAvailableOrNull(level, actionService, AoEDamageGcds);
 
-    /// <summary>
-    /// Alias for GetAoEDamageGcdForLevel.
-    /// </summary>
     public static ActionDefinition? GetAoEDamageForLevel(byte level, IActionService? actionService = null)
         => GetAoEDamageGcdForLevel(level, actionService);
 
-    /// <summary>
-    /// Gets the DoT status ID for the player's level.
-    /// </summary>
     public static uint GetDotStatusId(byte level)
     {
         if (level >= Biolysis.MinLevel)
@@ -839,59 +777,28 @@ public static class SCHActions
 
     #region Status IDs
 
-    /// <summary>
-    /// Galvanize shield status ID.
-    /// </summary>
     public const ushort GalvanizeStatusId = 297;
 
-    /// <summary>
-    /// Catalyze shield status ID (critical Adloquium bonus shield).
-    /// </summary>
+    /// <summary>Bonus shield from a critical Adloquium.</summary>
     public const ushort CatalyzeStatusId = 1918;
 
-    /// <summary>
-    /// Excogitation buff status ID.
-    /// </summary>
     public const ushort ExcogitationStatusId = 1220;
 
-    /// <summary>
-    /// Recitation buff status ID.
-    /// </summary>
     public const ushort RecitationStatusId = 1896;
 
-    /// <summary>
-    /// Emergency Tactics buff status ID.
-    /// </summary>
     public const ushort EmergencyTacticsStatusId = 792;
 
-    /// <summary>
-    /// Dissipation buff status ID.
-    /// </summary>
     public const ushort DissipationStatusId = 791;
 
-    /// <summary>
-    /// Chain Stratagem debuff status ID.
-    /// </summary>
     public const ushort ChainStratagemStatusId = 1221;
 
-    /// <summary>
-    /// Fey Union tether status ID.
-    /// </summary>
     public const ushort FeyUnionStatusId = 1223;
 
-    /// <summary>
-    /// Seraphism buff status ID.
-    /// </summary>
     public const ushort SeraphismStatusId = 3884;
 
-    /// <summary>
-    /// Protraction buff status ID.
-    /// </summary>
     public const ushort ProtractionStatusId = 2710;
 
-    /// <summary>
-    /// Impact Imminent buff status ID (from Chain Stratagem).
-    /// </summary>
+    /// <summary>Granted by Chain Stratagem.</summary>
     public const ushort ImpactImminentStatusId = 3882;
 
     #endregion

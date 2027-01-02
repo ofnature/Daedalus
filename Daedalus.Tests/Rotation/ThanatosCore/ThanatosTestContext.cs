@@ -14,14 +14,8 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Tests.Rotation.ThanatosCore;
 
-/// <summary>
-/// Factory for creating IThanatosContext mocks for use in Thanatos module tests.
-/// </summary>
 public static class ThanatosTestContext
 {
-    /// <summary>
-    /// Creates an IThanatosContext mock with configurable state for module tests.
-    /// </summary>
     public static IThanatosContext Create(
         Configuration? config = null,
         Mock<IActionService>? actionService = null,
@@ -37,14 +31,12 @@ public static class ThanatosTestContext
         bool isAtRear = false,
         bool isAtFlank = false,
         bool targetHasPositionalImmunity = false,
-        // Gauge
         int soul = 0,
         int shroud = 0,
         int lemureShroud = 0,
         int voidShroud = 0,
         bool isEnshrouded = false,
         float enshroudTimer = 0f,
-        // Soul Reaver
         bool hasSoulReaver = false,
         int soulReaverStacks = 0,
         bool hasExecutioner = false,
@@ -53,18 +45,15 @@ public static class ThanatosTestContext
         bool hasEnhancedGallows = false,
         bool hasEnhancedVoidReaping = false,
         bool hasEnhancedCrossReaping = false,
-        // Buffs
         bool hasArcaneCircle = false,
         float arcaneCircleRemaining = 0f,
         bool hasBloodsownCircle = false,
         int immortalSacrificeStacks = 0,
         bool hasSoulsow = false,
-        // Procs
         bool hasPerfectioParata = false,
         bool hasOblatio = false,
         bool hasIdealHost = false,
         bool hasEnhancedHarpe = false,
-        // Target debuff
         bool hasDeathsDesign = false,
         float deathsDesignRemaining = 0f,
         ThanatosDebugState? debugState = null)
@@ -103,18 +92,15 @@ public static class ThanatosTestContext
         mock.Setup(x => x.PartyHelper).Returns(partyHelper);
         mock.Setup(x => x.PartyList).Returns(partyList.Object);
 
-        // Combo state
         mock.Setup(x => x.ComboStep).Returns(comboStep);
         mock.Setup(x => x.LastComboAction).Returns(lastComboAction);
         mock.Setup(x => x.ComboTimeRemaining).Returns(comboTimeRemaining);
 
-        // Positional state
         mock.Setup(x => x.IsAtRear).Returns(isAtRear);
         mock.Setup(x => x.IsAtFlank).Returns(isAtFlank);
         mock.Setup(x => x.TargetHasPositionalImmunity).Returns(targetHasPositionalImmunity);
         mock.Setup(x => x.HasTrueNorth).Returns(false);
 
-        // Gauge state
         mock.Setup(x => x.Soul).Returns(soul);
         mock.Setup(x => x.Shroud).Returns(shroud);
         mock.Setup(x => x.LemureShroud).Returns(lemureShroud);
@@ -122,7 +108,6 @@ public static class ThanatosTestContext
         mock.Setup(x => x.IsEnshrouded).Returns(isEnshrouded);
         mock.Setup(x => x.EnshroudTimer).Returns(enshroudTimer);
 
-        // Soul Reaver state
         mock.Setup(x => x.HasSoulReaver).Returns(hasSoulReaver);
         mock.Setup(x => x.HasExecutioner).Returns(hasExecutioner);
         mock.Setup(x => x.ExecutionerStacks).Returns(executionerStacks);
@@ -132,20 +117,17 @@ public static class ThanatosTestContext
         mock.Setup(x => x.HasEnhancedVoidReaping).Returns(hasEnhancedVoidReaping);
         mock.Setup(x => x.HasEnhancedCrossReaping).Returns(hasEnhancedCrossReaping);
 
-        // Buff state
         mock.Setup(x => x.HasArcaneCircle).Returns(hasArcaneCircle);
         mock.Setup(x => x.ArcaneCircleRemaining).Returns(arcaneCircleRemaining);
         mock.Setup(x => x.HasBloodsownCircle).Returns(hasBloodsownCircle);
         mock.Setup(x => x.ImmortalSacrificeStacks).Returns(immortalSacrificeStacks);
         mock.Setup(x => x.HasSoulsow).Returns(hasSoulsow);
 
-        // Proc state
         mock.Setup(x => x.HasPerfectioParata).Returns(hasPerfectioParata);
         mock.Setup(x => x.HasOblatio).Returns(hasOblatio);
         mock.Setup(x => x.HasIdealHost).Returns(hasIdealHost);
         mock.Setup(x => x.HasEnhancedHarpe).Returns(hasEnhancedHarpe);
 
-        // Target debuff
         mock.Setup(x => x.HasDeathsDesign).Returns(hasDeathsDesign);
         mock.Setup(x => x.DeathsDesignRemaining).Returns(deathsDesignRemaining);
 
@@ -154,9 +136,6 @@ public static class ThanatosTestContext
         return mock.Object;
     }
 
-    /// <summary>
-    /// Creates a default Configuration for Reaper tests.
-    /// </summary>
     public static Configuration CreateDefaultReaperConfiguration()
     {
         return new Configuration

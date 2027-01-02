@@ -20,25 +20,18 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation.AthenaCore.Context;
 
-/// <summary>
-/// Shared context for all Athena (Scholar) modules.
-/// Contains player state, services, and helper utilities.
-/// </summary>
 public sealed class AthenaContext : BaseHealerContext, IAthenaContext
 {
-    // Scholar-specific services
     public IAetherflowTrackingService AetherflowService { get; }
     public IFairyGaugeService FairyGaugeService { get; }
     public IFairyStateManager FairyStateManager { get; }
 
-    // Helpers
     public AthenaStatusHelper StatusHelper { get; }
     public AthenaPartyHelper PartyHelper { get; }
 
-    // Debug state (mutable, updated by modules)
     public AthenaDebugState Debug { get; }
 
-    // Cached status checks (computed once per frame, lazy-initialized)
+    // Read once per frame: a context lives for one frame.
     private int? _aetherflowStacks;
     private int? _fairyGauge;
     private bool? _hasRecitation;
@@ -113,9 +106,6 @@ public sealed class AthenaContext : BaseHealerContext, IAthenaContext
         Debug = debugState ?? new AthenaDebugState();
     }
 
-    /// <summary>
-    /// Logs an Aetherflow usage decision.
-    /// </summary>
     public void LogAetherflowDecision(string spellName, int stacksRemaining, string reason)
     {
         if (Log is null || !Configuration.Debug.EnableVerboseLogging)
@@ -125,9 +115,6 @@ public sealed class AthenaContext : BaseHealerContext, IAthenaContext
             spellName, stacksRemaining, reason);
     }
 
-    /// <summary>
-    /// Logs a fairy ability decision.
-    /// </summary>
     public void LogFairyDecision(string abilityName, FairyState fairyState, string reason)
     {
         if (Log is null || !Configuration.Debug.EnableVerboseLogging)
@@ -137,9 +124,6 @@ public sealed class AthenaContext : BaseHealerContext, IAthenaContext
             abilityName, fairyState, reason);
     }
 
-    /// <summary>
-    /// Logs a shield decision.
-    /// </summary>
     public void LogShieldDecision(string targetName, string spellName, int shieldAmount, string reason)
     {
         if (Log is null || !Configuration.Debug.EnableVerboseLogging)
@@ -150,37 +134,28 @@ public sealed class AthenaContext : BaseHealerContext, IAthenaContext
     }
 }
 
-/// <summary>
-/// Mutable debug state for Athena modules.
-/// </summary>
 public sealed class AthenaDebugState : DebugState
 {
-    // Aetherflow
     public int AetherflowStacks { get; set; }
     public string AetherflowState { get; set; } = "Idle";
     public string EnergyDrainState { get; set; } = "Idle";
 
-    // Fairy
     public int FairyGauge { get; set; }
     public string FairyState { get; set; } = "None";
     public string FeyUnionState { get; set; } = "Idle";
     public string SeraphState { get; set; } = "Idle";
 
-    // Shields
     public string ShieldState { get; set; } = "Idle";
     public string DeploymentState { get; set; } = "Idle";
     public string EmergencyTacticsState { get; set; } = "Idle";
 
-    // oGCD Heals
     public string LustrateState { get; set; } = "Idle";
     public string IndomitabilityState { get; set; } = "Idle";
     public string ExcogitationState { get; set; } = "Idle";
     public string SacredSoilState { get; set; } = "Idle";
 
-    // DPS
     public string ChainStratagemState { get; set; } = "Idle";
 
-    // Buffs/Utilities
     public string RecitationState { get; set; } = "Idle";
     public string DissipationState { get; set; } = "Idle";
     public string ExpedientState { get; set; } = "Idle";

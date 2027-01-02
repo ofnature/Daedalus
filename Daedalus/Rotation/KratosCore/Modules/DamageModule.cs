@@ -17,13 +17,8 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.KratosCore.Modules;
 
-/// <summary>
-/// Handles the Monk damage rotation (scheduler-driven).
-/// Manages form cycling, positional optimization, Chakra spending, and burst windows.
-/// </summary>
 public sealed class DamageModule : IKratosModule
 {
-    /// <summary>Self-centered AoE radius for Arm of the Destroyer / Rockbreaker / Four-point Fury.</summary>
     private const float AoERadiusYalms = 5f;
 
     public int Priority => 30;
@@ -50,7 +45,6 @@ public sealed class DamageModule : IKratosModule
         var player = context.Player;
         var level = player.Level;
 
-        // Pre-combat: Meditation if Chakra below 5 (downtime build-up).
         if (!context.InCombat)
         {
             if (level >= MNKActions.Meditation.MinLevel && context.Chakra < 5)
@@ -82,13 +76,8 @@ public sealed class DamageModule : IKratosModule
             player);
         if (target == null)
         {
-            // Automation engage beyond melee (Henchman/Questionable): the hard-targeted hunt
-            // mark is PASSIVE, so FindNearbyEnemy's engaged-or-hostile filter can't see it and
-            // this branch used to push NOTHING — a sub-15 Pugilist (no Thunderclap, no chakra,
-            // no Meditation) stood at range in dead silence while the driver waited for the
-            // kill. Keep the opener QUEUED at the hard target instead: the dispatch range-gate
-            // holds it until the driver walks us into reach, then the first Bootshine fires
-            // the moment it's legal (and the push drives facing/sticky recovery meanwhile).
+            // Automation engage: a passive hunt mark is invisible to FindNearbyEnemy, so queue the opener
+            // at the hard target. The dispatch range gate holds it until the driver brings us into reach.
             if (context.Configuration.ExternalCombatOverride
                 && context.TargetingService.GetUserEnemyTarget() is { IsDead: false } engageTarget)
             {
@@ -102,7 +91,6 @@ public sealed class DamageModule : IKratosModule
                 return;
             }
 
-            // Out of melee range — gap close, ranged Chakra spend, Meditation filler
             var farTarget = context.TargetingService.FindNearbyEnemy(25f, player);
             if (farTarget != null)
             {
@@ -132,14 +120,12 @@ public sealed class DamageModule : IKratosModule
         EnemyPackDebugHelper.Apply(context.Debug, pack);
         var useAoE = aoeEnabled && pack.AoeRange >= aoeThreshold;
 
-        // oGCDs
         TryPushFeint(context, scheduler, target);
         TryPushSecondWind(context, scheduler);
         TryPushBloodbath(context, scheduler);
         TryPushChakraSpender(context, scheduler, target, useAoE);
         TryPushThunderclap(context, scheduler, target);
 
-        // GCDs (priority order: Blitz > Procs > PB GCD > Form rotation > Six-Sided Star > Ranged filler)
         TryPushMasterfulBlitz(context, scheduler, target, useAoE);
         TryPushFiresReply(context, scheduler, target);
         TryPushWindsReply(context, scheduler, target);
@@ -149,15 +135,7 @@ public sealed class DamageModule : IKratosModule
         TryPushRangedFiller(context, scheduler, target);
     }
 
-    /// <summary>
-    /// GAME FACT (RSR-verified 2026-07-18: MonkRotation.cs carries ZERO positional metadata):
-    /// Dawntrail 7.0 removed EVERY Monk positional — Bootshine/Dragon Kick/Snap Punch/Demolish
-    /// all hit full potency from anywhere. This gate was pre-7.0 residue, and with
-    /// EnforcePositionals on it DEADLOCKED engagement: a single non-immune target approached
-    /// from the front (the Henchman hunt-mark shape exactly) held the only GCD candidate with
-    /// "Moving to rear" forever — invisible in AutoDuty validation because packs (engaged &gt; 1)
-    /// and positional-immune bosses both bypassed it. Always allow the GCD.
-    /// </summary>
+    /// <summary>Always allows the GCD: holding it for a positional deadlocked engagement on a single target.</summary>
     private static bool ShouldSkipMnkPositional(
         IKratosContext context,
         bool correctPositional,
@@ -218,11 +196,7 @@ public sealed class DamageModule : IKratosModule
         var level = player.Level;
         if (context.Chakra < context.Configuration.Monk.ChakraMinGauge) return;
 
-        // RSR MNK_Reborn: outside Brotherhood, hold the single-target spender only for the last GCD before
-        // Brotherhood comes back, so it lands inside the buff. Brotherhood ready or not learned: no hold.
-        // This replaces an 8s burst hold whose "Chakra < 45" was always true (Chakra never gets near 45), so it
-        // sat on a full gauge for 8s before every burst, and a Brotherhood hold gated on Chakra < 5 that the
-        // ChakraMinGauge check above (default 5) made unreachable.
+        // Outside Brotherhood, hold the single-target spender only in the last GCD before Brotherhood returns.
         var brotherhoodCooldown = context.ActionService.GetCooldownRemaining(MNKActions.Brotherhood.ActionId);
         var holdForBrotherhood = context.Configuration.Monk.EnableBurstPooling
             && !context.HasBrotherhood
@@ -236,10 +210,8 @@ public sealed class DamageModule : IKratosModule
             var ability = level >= MNKActions.Enlightenment.MinLevel ? KratosAbilities.Enlightenment : KratosAbilities.HowlingFist;
             if (!context.ActionService.IsActionReady(aoeAction.ActionId)) return;
 
-            // Priority 4: below the burst cooldowns (RoF 1 / Brotherhood 2 / Perfect Balance 3). With Chakra
-            // capped at 5/5 the spender is eligible every weave; at priority 1 it starved Perfect Balance out
-            // of every slot, so PB never fired and no Blitz happened. It still spends promptly in the many
-            // weave slots the burst cooldowns don't use.
+            // Priority 4, below Riddle of Fire, Brotherhood and Perfect Balance (1 to 3): at 5 Chakra the
+            // spender is eligible every weave and would otherwise starve Perfect Balance.
             scheduler.PushOgcd(ability, target.GameObjectId, priority: 4,
                 onDispatched: _ =>
                 {
@@ -275,7 +247,7 @@ public sealed class DamageModule : IKratosModule
             var ability = level >= MNKActions.TheForbiddenChakra.MinLevel ? KratosAbilities.TheForbiddenChakra : KratosAbilities.SteelPeak;
             if (!context.ActionService.IsActionReady(stAction.ActionId)) return;
 
-            // Priority 4: below the burst cooldowns so it never starves Perfect Balance (see AoE branch).
+            // Priority 4 for the same reason as the AoE branch.
             scheduler.PushOgcd(ability, target.GameObjectId, priority: 4,
                 onDispatched: _ =>
                 {
@@ -351,8 +323,7 @@ public sealed class DamageModule : IKratosModule
         if (level < MNKActions.ElixirField.MinLevel) return;
         if (context.BeastChakraCount < 3) return;
 
-        // RoF gate: only Blitz during RoF or within 42s of RoF ending (covers odd-minute windows).
-        // Without this, Blitz fires immediately and drifts out of burst alignment.
+        // Blitz only in Riddle of Fire or within 18s of it coming back, to stay in burst alignment.
         if (level >= MNKActions.RiddleOfFire.MinLevel
             && !context.HasRiddleOfFire
             && context.ActionService.GetCooldownRemaining(MNKActions.RiddleOfFire.ActionId) > 18f)
@@ -496,9 +467,8 @@ public sealed class DamageModule : IKratosModule
     {
         var form = context.CurrentForm;
 
-        // MNK GCDs are NOT rejected by UseAction for wrong form — the game accepts them
-        // but without the form bonus. Must select the correct form GCD based on status.
-        // Formless Fist / no form → default to Opo-opo (RSR pattern).
+        // UseAction accepts a wrong-form GCD without the form bonus, so the form status must pick it.
+        // Formless Fist or no form defaults to Opo-opo.
         if (context.HasFormlessFist || form == MonkForm.Formless || form == MonkForm.None)
         {
             TryPushOpoOpo(context, scheduler, target, useAoE);
@@ -518,9 +488,7 @@ public sealed class DamageModule : IKratosModule
     {
         var level = context.Player.Level;
 
-        // Arm of the Destroyer is Lv26 — below it (or with it quest-locked) there is no Opo
-        // AoE GCD, so an AoE pack still takes the single-target opo action (the Coeurl/Raptor
-        // picks already do this).
+        // Without Arm of the Destroyer (Lv26, quest-locked) an AoE pack takes the single-target opo GCD.
         if (useAoE && Daedalus.Services.Action.ActionAvailability.MeetsLevelAndLearned(
                 (byte)level, context.ActionService, MNKActions.ArmOfTheDestroyer))
         {
@@ -553,9 +521,6 @@ public sealed class DamageModule : IKratosModule
 
         var action = GetOpoOpoAction(context, (uint)level);
 
-        // Current-patch: opo-opo GCDs have NO positional (the old "(rear)" labels predated the
-        // Dawntrail rework — only the coeurl form carries positionals now, verified vs live sheet
-        // 2026-07-20). Free-position GCD; no positional bookkeeping.
         var stAbility = MapToAbility(action);
         scheduler.PushGcd(stAbility, target.GameObjectId, priority: 5,
             onDispatched: _ =>
@@ -611,9 +576,6 @@ public sealed class DamageModule : IKratosModule
 
         var action = GetRaptorAction(context, (uint)level);
 
-        // Current-patch: raptor GCDs have NO positional (the old "(rear)" labels predated the
-        // Dawntrail rework — only the coeurl form carries positionals now, verified vs live sheet
-        // 2026-07-20). Free-position GCD; no positional bookkeeping.
         var stAbility = MapToAbility(action);
         scheduler.PushGcd(stAbility, target.GameObjectId, priority: 5,
             onDispatched: _ =>
@@ -669,9 +631,7 @@ public sealed class DamageModule : IKratosModule
 
         var action = GetCoeurlAction(context, (uint)level);
 
-        // Live-sheet positionals (verified 2026-07-20, user tooltip + XIVAPI ActionTransient):
-        // Demolish = REAR; Snap Punch AND Pouncing Coeurl = FLANK (310→370, Fury 460→520).
-        // Pouncing Coeurl was previously mislabeled rear here.
+        // Demolish is rear; Snap Punch and Pouncing Coeurl are flank.
         bool isRearPositional = action == MNKActions.Demolish;
         string positional = isRearPositional ? "(rear)" : "(flank)";
         string positionalName = isRearPositional ? "rear" : "flank";
@@ -712,10 +672,7 @@ public sealed class DamageModule : IKratosModule
         if (!context.Configuration.Monk.EnableSixSidedStar) return;
         var player = context.Player;
         if (player.Level < MNKActions.SixSidedStar.MinLevel) return;
-        // Movement-only filler. Six-sided Star does NOT consume Chakra (the old Chakra>=5 gate was wrong and
-        // kept it perpetually eligible, so it grabbed every gap the form combo left and spammed). It's a
-        // single instant GCD with a move-speed buff — only worth pressing when you're moving and can't keep
-        // the melee combo going. Priority 6 keeps it below the form rotation, so it never pre-empts the combo.
+        // Movement-only filler; priority 6 keeps it below the form rotation.
         if (!isMoving) return;
         scheduler.PushGcd(KratosAbilities.SixSidedStar, target.GameObjectId, priority: 6,
             onDispatched: _ =>
@@ -783,8 +740,6 @@ public sealed class DamageModule : IKratosModule
         var hasRaptor = context.BeastChakra1 == 2 || context.BeastChakra2 == 2 || context.BeastChakra3 == 2;
         var hasCoeurl = context.BeastChakra1 == 3 || context.BeastChakra2 == 3 || context.BeastChakra3 == 3;
 
-        // Build the nadi we're MISSING (so we eventually hold both → Phantom Rush). The old logic rebuilt
-        // whichever nadi we already had and never reached Phantom Rush. See KratosNadiPolicy.
         var nextForm = KratosNadiPolicy.NextForm(
             context.HasLunarNadi, context.HasSolarNadi, hasOpo, hasRaptor, hasCoeurl);
 
@@ -827,14 +782,10 @@ public sealed class DamageModule : IKratosModule
 
     private static ActionDefinition GetRaptorAction(IKratosContext context, uint level)
     {
-        // Rising Raptor is the Raptor's Fury spender — only usable with the proc.
         if (context.HasRaptorsFury && level >= MNKActions.RisingRaptor.MinLevel)
             return MNKActions.RisingRaptor;
 
-        // Otherwise Twin Snakes is the standard raptor GCD (higher potency than True Strike). Do NOT gate on
-        // Disciplined Fist: it never reads active on current patch and RSR's Monk logic doesn't track it.
-        // (The old code returned Rising Raptor here with no Fury — an unusable action masked by the dead DF
-        // read that would have surfaced the moment DF read true.)
+        // Not gated on Disciplined Fist, which does not read as active.
         if (level >= MNKActions.TwinSnakes.MinLevel) return MNKActions.TwinSnakes;
         return MNKActions.TrueStrike;
     }
@@ -871,7 +822,7 @@ public sealed class DamageModule : IKratosModule
         if (action == MNKActions.ShadowOfTheDestroyer) return KratosAbilities.ShadowOfTheDestroyer;
         if (action == MNKActions.FourPointFury) return KratosAbilities.FourPointFury;
         if (action == MNKActions.Rockbreaker) return KratosAbilities.Rockbreaker;
-        return KratosAbilities.Bootshine; // Fallback
+        return KratosAbilities.Bootshine;
     }
 
     #endregion

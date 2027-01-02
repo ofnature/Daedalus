@@ -8,9 +8,7 @@ using Daedalus.Windows.Debug;
 
 namespace Daedalus.Windows.Debug.Tabs;
 
-/// <summary>
-/// Reaper tab: Thanatos-specific debug info including Soul/Shroud gauge, Enshroud, and procs.
-/// </summary>
+/// <summary>Reaper debug tab.</summary>
 public static class ThanatosTab
 {
     public static void Draw(ThanatosDebugState? state, Configuration config)
@@ -22,27 +20,21 @@ public static class ThanatosTab
             return;
         }
 
-        // Gauge Section
         DrawGaugeSection(state);
         ImGui.Spacing();
 
-        // Enshroud Section
         DrawEnshroudSection(state);
         ImGui.Spacing();
 
-        // Decision reasons (why Enshroud / soul spenders did or didn't fire)
         DrawDecisionSection(state);
         ImGui.Spacing();
 
-        // Buffs Section
         DrawBuffSection(state);
         ImGui.Spacing();
 
-        // Procs Section
         DrawProcSection(state);
         ImGui.Spacing();
 
-        // Positional Section
         DrawPositionalSection(state);
     }
 
@@ -50,7 +42,6 @@ public static class ThanatosTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Gauge, "Gauge"), "RprGaugeTable", () =>
         {
-            // Soul
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Soul, "Soul:"));
@@ -58,7 +49,6 @@ public static class ThanatosTab
             var soulPercent = state.Soul / 100f;
             ImGui.ProgressBar(soulPercent, new Vector2(-1, 0), $"{state.Soul}/100");
 
-            // Shroud
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Shroud, "Shroud:"));
@@ -66,7 +56,6 @@ public static class ThanatosTab
             var shroudPercent = state.Shroud / 100f;
             ImGui.ProgressBar(shroudPercent, new Vector2(-1, 0), $"{state.Shroud}/100");
 
-            // Combo
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Combo, "Combo:"));
@@ -80,7 +69,6 @@ public static class ThanatosTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Enshroud, "Enshroud"), "RprEnshroudTable", () =>
         {
-            // Enshroud State
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Enshroud, "Enshroud:"));
@@ -90,7 +78,6 @@ public static class ThanatosTab
 
             if (state.IsEnshrouded)
             {
-                // Lemure Shroud
                 ImGui.TableNextRow();
                 ImGui.TableNextColumn();
                 ImGui.Text(Loc.T(LocalizedStrings.Debug.LemureShroud, "Lemure Shroud:"));
@@ -98,7 +85,6 @@ public static class ThanatosTab
                 var lemureColor = state.LemureShroud > 0 ? new Vector4(0.5f, 1f, 0.5f, 1f) : new Vector4(0.7f, 0.7f, 0.7f, 1f);
                 ImGui.TextColored(lemureColor, $"{state.LemureShroud}");
 
-                // Void Shroud
                 ImGui.TableNextRow();
                 ImGui.TableNextColumn();
                 ImGui.Text(Loc.T(LocalizedStrings.Debug.VoidShroud, "Void Shroud:"));
@@ -107,7 +93,6 @@ public static class ThanatosTab
                 ImGui.TextColored(voidColor, $"{state.VoidShroud}");
             }
 
-            // Soul Reaver
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.SoulReaver, "Soul Reaver:"));
@@ -121,7 +106,6 @@ public static class ThanatosTab
                 ImGui.TextDisabled(Loc.T(LocalizedStrings.Debug.JobInactiveLabel, "Inactive"));
             }
 
-            // Executioner (Lv.96+ Gluttony grant)
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text("Executioner:");
@@ -141,28 +125,24 @@ public static class ThanatosTab
     {
         DebugTabHelpers.DrawSection("Decisions", "RprDecisionTable", () =>
         {
-            // Arcane Circle decision (separate row so it doesn't clobber the Enshroud reason)
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text("Arcane Circle:");
             ImGui.TableNextColumn();
             ImGui.TextWrapped(string.IsNullOrEmpty(state.ArcaneCircleState) ? "—" : state.ArcaneCircleState);
 
-            // Enshroud decision (why Enshroud did or didn't fire)
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text("Enshroud:");
             ImGui.TableNextColumn();
             ImGui.TextWrapped(string.IsNullOrEmpty(state.EnshroudDecision) ? "—" : state.EnshroudDecision);
 
-            // Damage module reason (soul spender / combo / Executioner)
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text("Damage:");
             ImGui.TableNextColumn();
             ImGui.TextWrapped(string.IsNullOrEmpty(state.DamageState) ? "—" : state.DamageState);
 
-            // Last planned action
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text("Planned:");
@@ -175,7 +155,6 @@ public static class ThanatosTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Buffs, "Buffs"), "RprBuffTable", () =>
         {
-            // Death's Design
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.DeathsDesign, "Death's Design:"));
@@ -190,7 +169,6 @@ public static class ThanatosTab
                 ImGui.TextColored(new Vector4(1f, 0.5f, 0.5f, 1f), Loc.T(LocalizedStrings.Debug.NotApplied, "Not applied"));
             }
 
-            // Arcane Circle
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.ArcaneCircle, "Arcane Circle:"));
@@ -204,7 +182,6 @@ public static class ThanatosTab
                 ImGui.TextDisabled(Loc.T(LocalizedStrings.Debug.JobInactiveLabel, "Inactive"));
             }
 
-            // Immortal Sacrifice
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.ImmortalSacrifice, "Immortal Sacrifice:"));
@@ -212,7 +189,6 @@ public static class ThanatosTab
             var sacrificeColor = state.ImmortalSacrificeStacks > 0 ? new Vector4(1f, 0.8f, 0.5f, 1f) : new Vector4(0.7f, 0.7f, 0.7f, 1f);
             ImGui.TextColored(sacrificeColor, Loc.TFormat(LocalizedStrings.Debug.StacksFormat, "{0} stacks", state.ImmortalSacrificeStacks));
 
-            // Bloodsown Circle
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.BloodsownCircle, "Bloodsown Circle:"));
@@ -225,49 +201,42 @@ public static class ThanatosTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Procs, "Procs"), "RprProcTable", () =>
         {
-            // Enhanced Gibbet
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.EnhancedGibbet, "Enhanced Gibbet:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasEnhancedGibbet);
 
-            // Enhanced Gallows
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.EnhancedGallows, "Enhanced Gallows:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasEnhancedGallows);
 
-            // Enhanced Void Reaping
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.EnhancedVoid, "Enhanced Void:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasEnhancedVoidReaping);
 
-            // Enhanced Cross Reaping
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.EnhancedCross, "Enhanced Cross:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasEnhancedCrossReaping);
 
-            // Perfectio Parata
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.PerfectioParata, "Perfectio Parata:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasPerfectioParata);
 
-            // Oblatio
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Oblatio, "Oblatio:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasOblatio);
 
-            // Soulsow
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Soulsow, "Soulsow:"));
@@ -280,7 +249,6 @@ public static class ThanatosTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Positional, "Positional"), "RprPositionalTable", () =>
         {
-            // Current Position
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Position, "Position:"));
@@ -302,14 +270,12 @@ public static class ThanatosTab
                 ImGui.TextColored(new Vector4(1f, 0.5f, 0.5f, 1f), Loc.T(LocalizedStrings.Debug.Front, "Front"));
             }
 
-            // True North
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.TrueNorth, "True North:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasTrueNorth);
 
-            // Target
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.TargetLabel, "Target:"));

@@ -96,10 +96,7 @@ public sealed class AsclepiusPartyHelperTests
         Assert.Equal(2, injuredCount);
     }
 
-    // Regression suite (2026-07-01): Dyskrasia is a point-blank SELF AoE — the old TargetCentered
-    // count mode passed the gate off enemies clustered around a distant target while the player hit
-    // nothing (four "Dyskrasia II ×0" zero-damage casts in the validation log). The count must be
-    // player-centered regardless of the (retained-for-compat) config mode.
+    // Dyskrasia is a point-blank AoE, so the count is player-centred whatever the config mode says.
 
     [Fact]
     public void CountEnemiesForAoEDamage_PlayerCentered_EvenWhenConfigSaysTargetCentered()

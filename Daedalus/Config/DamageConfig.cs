@@ -2,42 +2,24 @@ using System;
 
 namespace Daedalus.Config;
 
-/// <summary>
-/// DPS priority mode - controls how aggressively to pursue damage vs healing.
-/// </summary>
+/// <summary>How WHM weighs damage against healing.</summary>
 public enum DpsPriorityMode
 {
-    /// <summary>
-    /// Healing first - Only DPS when party is healthy above threshold.
-    /// Safest option, recommended for progression/learning content.
-    /// </summary>
+    /// <summary>Only deal damage while the party is above the healthy threshold.</summary>
     HealFirst,
 
-    /// <summary>
-    /// Balanced - More aggressive DPS while still maintaining healing.
-    /// Good for farm content where damage is predictable.
-    /// </summary>
+    /// <summary>More damage while still keeping up healing.</summary>
     Balanced,
 
-    /// <summary>
-    /// DPS first - Maximum damage output, minimal proactive healing.
-    /// For easy content or when another healer covers healing.
-    /// </summary>
+    /// <summary>Most damage, little proactive healing.</summary>
     DpsFirst
 }
 
-/// <summary>
-/// Configuration for damage spells (Stone/Glare and Holy progression).
-/// All numeric values are bounds-checked to prevent invalid configurations.
-/// </summary>
+/// <summary>WHM damage spells (Stone/Glare and Holy).</summary>
 public sealed class DamageConfig
 {
-    /// <summary>
-    /// DPS priority mode - affects when to prioritize damage vs healing.
-    /// </summary>
     public DpsPriorityMode DpsPriority { get; set; } = DpsPriorityMode.HealFirst;
 
-    // Single-target damage (Stone/Glare progression)
     public bool EnableStone { get; set; } = true;
     public bool EnableStoneII { get; set; } = true;
     public bool EnableStoneIII { get; set; } = true;
@@ -46,18 +28,12 @@ public sealed class DamageConfig
     public bool EnableGlareIII { get; set; } = true;
     public bool EnableGlareIV { get; set; } = true;
 
-    // AoE damage (Holy progression)
     public bool EnableHoly { get; set; } = true;
     public bool EnableHolyIII { get; set; } = true;
 
-    // Blood Lily damage
     public bool EnableAfflatusMisery { get; set; } = true;
 
-    /// <summary>
-    /// Minimum number of enemies in range to trigger AoE damage (Holy).
-    /// Default 3 means use Holy when 3+ enemies are within 8y radius.
-    /// Valid range: 1 to 8.
-    /// </summary>
+    /// <summary>Enemies within Holy's 8y radius needed to use it.</summary>
     private int _aoEDamageMinTargets = 3;
     public int AoEDamageMinTargets
     {

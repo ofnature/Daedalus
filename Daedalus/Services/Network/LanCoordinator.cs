@@ -7,25 +7,19 @@ using Dalamud.Plugin.Services;
 
 namespace Daedalus.Services.Network;
 
-/// <summary>Connection state surfaced to settings/status UI.</summary>
 public enum LanStatus
 {
     Disabled,
     NoPeers,
     Connected,
-    /// <summary>Socket-level failure (port in use etc.) — see <see cref="LanCoordinator.LastError"/>.</summary>
+    /// <summary>Socket failure, see <see cref="LanCoordinator.LastError"/>.</summary>
     Error,
 }
 
 /// <summary>
-/// UDP broadcast transport for cross-machine coordination on the same VLAN (UniFi — same-subnet
-/// broadcast needs no router config). Pure .NET <see cref="UdpClient"/> so Windows 10 and 11 behave
-/// identically. Fire-and-forget by design: combat signals tolerate occasional loss, and there is no
-/// discovery protocol — everyone broadcasts on the same port and finds each other.
-///
-/// Threading: the receive loop runs on a dedicated background thread and hands raw messages to
-/// <see cref="OnMessageReceived"/> ON THAT THREAD — subscribers (CoordinationBus) must queue and
-/// drain on the framework thread, never touch game state directly.
+/// Fire-and-forget UDP broadcast on one subnet; every instance broadcasts on the same port, with no discovery.
+/// <see cref="OnMessageReceived"/> is raised on the receive thread: subscribers must queue and drain on the
+/// framework thread.
 /// </summary>
 public sealed class LanCoordinator : IDisposable
 {
@@ -40,7 +34,7 @@ public sealed class LanCoordinator : IDisposable
     private long _messagesSent;
     private long _messagesReceived;
 
-    /// <summary>Unique per toon: "Character@World". Own broadcasts are filtered by this.</summary>
+    /// <summary>"Character@World", unique per toon; own broadcasts are filtered by it.</summary>
     public string SenderId { get; set; } = "";
 
     public LanStatus Status { get; private set; } = LanStatus.Disabled;
@@ -48,7 +42,7 @@ public sealed class LanCoordinator : IDisposable
     public long MessagesSent => Interlocked.Read(ref _messagesSent);
     public long MessagesReceived => Interlocked.Read(ref _messagesReceived);
 
-    /// <summary>Raised on the RECEIVE THREAD for every non-self message. Queue, don't process.</summary>
+    /// <summary>Raised on the receive thread for every message not from us.</summary>
     public event Action<LanMessage>? OnMessageReceived;
 
     public LanCoordinator(IPluginLog log, string machineId, int port)
@@ -59,8 +53,7 @@ public sealed class LanCoordinator : IDisposable
     }
 
     /// <summary>
-    /// Binds the socket and starts the receive loop. On failure the coordinator stays down
-    /// (Status = Error) and the plugin falls back to local IPC only — never throws.
+    /// Never throws; on failure Status is Error and only local IPC works.
     /// </summary>
     public bool Start()
     {
@@ -69,7 +62,7 @@ public sealed class LanCoordinator : IDisposable
         try
         {
             _socket = new UdpClient();
-            // Multiple Daedalus instances per machine share the port (4 clients per box).
+            // Several clients on one machine share the port.
             _socket.ExclusiveAddressUse = false;
             _socket.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
             _socket.Client.Bind(new IPEndPoint(IPAddress.Any, _port));
@@ -108,7 +101,7 @@ public sealed class LanCoordinator : IDisposable
         }
     }
 
-    /// <summary>Fire-and-forget broadcast. Stamps sender/machine/timestamp. Never throws.</summary>
+    /// <summary>Stamps sender, machine and, if unset, timestamp. Never throws.</summary>
     public void Send(LanMessage message)
     {
         var socket = _socket;
@@ -131,10 +124,8 @@ public sealed class LanCoordinator : IDisposable
         }
     }
 
-    /// <summary>Marks that at least one peer machine is talking to us (drives the status light).</summary>
     public void MarkPeerSeen() => Status = Status == LanStatus.Error ? Status : LanStatus.Connected;
 
-    /// <summary>Drops back to NoPeers when the roster empties (called by the bus).</summary>
     public void MarkNoPeers()
     {
         if (Status == LanStatus.Connected)
@@ -155,21 +146,19 @@ public sealed class LanCoordinator : IDisposable
                 if (bytes.Length == 0) continue;
 
                 var msg = LanMessage.FromJson(Encoding.UTF8.GetString(bytes));
-                if (msg is null) continue;                 // malformed / wrong version — skip, never crash
-                if (msg.SenderId == SenderId) continue;    // our own broadcast looping back
+                if (msg is null) continue;
+                if (msg.SenderId == SenderId) continue;
 
                 Interlocked.Increment(ref _messagesReceived);
                 OnMessageReceived?.Invoke(msg);
             }
             catch (SocketException) when (!_running)
             {
-                return; // socket closed during Dispose — clean exit
+                return; // socket closed by Dispose
             }
             catch (Exception ex)
             {
                 if (!_running) return;
-                // Log and keep the loop alive — a bad datagram or transient socket hiccup must
-                // never kill LAN coordination (spec: restart loop, don't crash plugin).
                 _log.Warning(ex, "LAN receive loop error — continuing");
                 Thread.Sleep(250);
             }
@@ -178,7 +167,7 @@ public sealed class LanCoordinator : IDisposable
 
     private void CloseSocket()
     {
-        try { _socket?.Close(); } catch { /* shutdown */ }
+        try { _socket?.Close(); } catch { }
         _socket = null;
     }
 

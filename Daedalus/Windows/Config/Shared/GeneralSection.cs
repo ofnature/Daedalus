@@ -12,9 +12,7 @@ using Daedalus.Windows.Common;
 
 namespace Daedalus.Windows.Config.Shared;
 
-/// <summary>
-/// Renders the General settings section including targeting, resurrection, and privacy.
-/// </summary>
+/// <summary>Draws the General, Targeting, Role Actions and Display config sections.</summary>
 public sealed class GeneralSection
 {
     private readonly Configuration config;
@@ -80,10 +78,6 @@ public sealed class GeneralSection
         DrawLanguageSection();
     }
 
-    /// <summary>
-    /// Which plugin handles boss mechanics. One engine drives — see the type's own note on why
-    /// this is a choice rather than two toggles.
-    /// </summary>
     private static readonly string[] MovementPollingLabels =
     [
         "Same as mechanics engine",
@@ -92,13 +86,9 @@ public sealed class GeneralSection
         "vnavmesh only (no engine)",
     ];
 
-    /// <summary>
-    /// Which plugin is polled for "something is moving the character". Written before save — save is
-    /// what hands the value to the rotations' config copy.
-    /// </summary>
     private static readonly string[] NavmeshPluginLabels = ["Auto (Ariadne first)", "Ariadne", "vnavmesh"];
 
-    /// <summary>Which navmesh plugin Daedalus's own movement goes through. Set before save.</summary>
+    // Write the config field before save(): save is what copies the value into the rotations' config.
     private void DrawNavmeshPlugin()
     {
         ConfigUIHelpers.Spacing();
@@ -188,8 +178,7 @@ public sealed class GeneralSection
         DrawMovementPolling();
         DrawNavmeshPlugin();
 
-        // BossMod Reborn's AI preset is managed only while it is the engine: under Minerva the service is handed
-        // an inactive engine and does nothing, so showing the toggle there would offer a switch wired to nothing.
+        // The BMR AI preset is only managed while BossMod is the engine; under Minerva the toggle does nothing.
         if (config.BossHandling == Daedalus.Config.BossHandling.BossMod)
         {
             ConfigUIHelpers.Spacing();
@@ -220,8 +209,6 @@ public sealed class GeneralSection
             }
         }
 
-        // How Daedalus's own movement gets out of the way of whichever engine drives. Both follow the choice
-        // above rather than naming an engine, which is why they live here and not in the nav panel.
         ConfigUIHelpers.Spacing();
 
         var yieldMovement = config.Nav.YieldToBmrMovement;
@@ -252,11 +239,6 @@ public sealed class GeneralSection
         ConfigUIHelpers.EndIndent();
     }
 
-    /// <summary>
-    /// Companion-plugin checklist (Questionable-style): required plugins (vnavmesh, BossMod)
-    /// with load state and version, then the optional drivers/companions. Rows hover to a
-    /// what-is-this-for tooltip; a summary line flags missing required plugins.
-    /// </summary>
     private void DrawPluginsSection()
     {
         if (pluginStatusService == null)
@@ -431,7 +413,6 @@ public sealed class GeneralSection
 
         ConfigUIHelpers.Spacing();
 
-        // Only show tank assist fallback when tank assist is selected
         if (this.config.Targeting.EnemyStrategy == EnemyTargetingStrategy.TankAssist)
         {
             ConfigUIHelpers.Toggle(Loc.T(LocalizedStrings.Targeting.FallbackToLowestHp, "Fallback to Lowest HP"), () => this.config.Targeting.UseTankAssistFallback, v => this.config.Targeting.UseTankAssistFallback = v,
@@ -440,7 +421,6 @@ public sealed class GeneralSection
 
         ConfigUIHelpers.Spacing();
 
-        // Safety toggles — protect against gaze mechanics and unintentional target retargeting.
         ConfigUIHelpers.Toggle(
             Loc.T(LocalizedStrings.Targeting.PauseWhenNoTarget, "Pause damage when no target"),
             () => this.config.Targeting.PauseWhenNoTarget,
@@ -545,8 +525,7 @@ public sealed class GeneralSection
 
         ConfigUIHelpers.Spacing();
 
-        // Movement tolerance
-        var moveTolerance = this.config.MovementTolerance * 1000f; // Convert to ms
+        var moveTolerance = this.config.MovementTolerance * 1000f; // stored in seconds, shown in ms
         ImGui.SetNextItemWidth(200);
         if (ImGui.SliderFloat(Loc.T(LocalizedStrings.Targeting.MovementTolerance, "Movement Tolerance"), ref moveTolerance, 0f, 500f, "%.0f ms"))
         {
@@ -858,7 +837,6 @@ public sealed class GeneralSection
 
             ConfigUIHelpers.BeginDisabledGroup(!this.config.Resurrection.EnableRaise);
 
-            // Raise Execution Mode
             var raiseModeNames = this.GetRaiseModeNames();
             var currentMode = (int)this.config.Resurrection.RaiseMode;
             ImGui.SetNextItemWidth(150);
@@ -897,8 +875,6 @@ public sealed class GeneralSection
         {
             ConfigUIHelpers.BeginIndent();
 
-            // Available languages with display names
-            // Show native name + English name for clarity
             var displayNames = new[]
             {
                 Loc.T(LocalizedStrings.Language.Auto, "Auto (Game Client)"),
@@ -914,7 +890,6 @@ public sealed class GeneralSection
             };
             var languageCodes = new[] { "", "en", "ja", "zh", "ko", "de", "fr", "es", "pt", "ru" };
 
-            // Find current selection index
             var currentOverride = this.config.LanguageOverride ?? "";
             var selectedIndex = currentOverride switch
             {
@@ -942,9 +917,7 @@ public sealed class GeneralSection
                 this.config.LanguageOverride = chosen;
                 this.save();
 
-                // Apply language change immediately using the chosen code directly.
-                // When Auto ("") is selected, fall back to ReloadLanguage so it can
-                // determine the effective language from the game client.
+                // Auto ("") needs ReloadLanguage to read the game client's language.
                 if (!string.IsNullOrEmpty(chosen))
                     DaedalusLocalization.Instance?.SetLanguage(chosen);
                 else
@@ -963,7 +936,6 @@ public sealed class GeneralSection
     {
         ConfigUIHelpers.BeginIndent();
 
-        // Esuna
         ConfigUIHelpers.SectionLabel(Loc.T(LocalizedStrings.RoleActions.EsunaSection, "Esuna (Cleanse):"));
 
         ConfigUIHelpers.Toggle(Loc.T(LocalizedStrings.RoleActions.EnableEsuna, "Enable Esuna"), () => this.config.RoleActions.EnableEsuna, v => this.config.RoleActions.EnableEsuna = v,
@@ -993,7 +965,6 @@ public sealed class GeneralSection
 
         ConfigUIHelpers.Spacing();
 
-        // Surecast
         ConfigUIHelpers.SectionLabel(Loc.T(LocalizedStrings.RoleActions.SurecastSection, "Surecast (Knockback Immunity):"));
 
         ConfigUIHelpers.Toggle(Loc.T(LocalizedStrings.RoleActions.EnableSurecast, "Enable Surecast"), () => this.config.RoleActions.EnableSurecast, v => this.config.RoleActions.EnableSurecast = v,
@@ -1015,7 +986,6 @@ public sealed class GeneralSection
 
         ConfigUIHelpers.Spacing();
 
-        // Rescue
         ConfigUIHelpers.SectionLabel(Loc.T(LocalizedStrings.RoleActions.RescueSection, "Rescue (Pull Party Member):"));
 
         ConfigUIHelpers.Toggle(Loc.T(LocalizedStrings.RoleActions.EnableRescue, "Enable Rescue"), () => this.config.RoleActions.EnableRescue, v => this.config.RoleActions.EnableRescue = v, null, this.save);

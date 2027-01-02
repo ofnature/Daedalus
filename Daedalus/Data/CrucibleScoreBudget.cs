@@ -4,8 +4,7 @@ namespace Daedalus.Data;
 
 /// <summary>
 /// Whether a Legendary run can pay for something that costs a bonus (a rest, a first item) and still finish over the
-/// line. Pure. It counts only what a finished run can depend on, so on Standard with three beasts it says no — that
-/// score needs the fragile bonuses too — and on a degree, whose bonus is paid for finishing, it says yes.
+/// line, counting only what a finished run can depend on.
 /// </summary>
 public static class CrucibleScoreBudget
 {
@@ -30,10 +29,9 @@ public static class CrucibleScoreBudget
     };
 
     /// <summary>
-    /// The score a finished run can depend on: the least the route pays, what is already earned, the bonuses only our
-    /// own choices lose, the held-at-the-end ones that are met now, and Willing Sacrifice I in place of an unbroken No
-    /// Beast Left Behind (one knock-out leaves that much). Left out: Unbeastable, Selfless, Self-preservation and the
-    /// remaining-HP share, which a single hit takes away.
+    /// The least the route pays, plus what is earned, the bonuses only our own choices lose, the held-at-the-end ones met
+    /// now, and Willing Sacrifice I in place of an unbroken No Beast Left Behind. Bonuses a single hit takes away are
+    /// left out.
     /// </summary>
     public static int DependableScore(CrucibleBonusSnapshot run)
     {
@@ -51,9 +49,8 @@ public static class CrucibleScoreBudget
     }
 
     /// <summary>
-    /// Whether giving up <paramref name="cost"/> is affordable: it is already gone or not paid here; or Legendary is out
-    /// of reach even with every bonus kept, so only the clear is left to play for; or the dependable score stays
-    /// <see cref="Reserve"/> over the line without it. False when the board's line is unknown.
+    /// True when <paramref name="cost"/> is already lost or not paid here, when Legendary is out of reach anyway, or when
+    /// the dependable score stays <see cref="Reserve"/> over the line without it. False when the line is unknown.
     /// </summary>
     public static bool Affords(CrucibleBonusSnapshot run, CrucibleBonus cost)
     {
@@ -70,6 +67,6 @@ public static class CrucibleScoreBudget
         return DependableScore(run) - points >= run.LegendaryLine + Reserve;
     }
 
-    /// <summary>Points the dependable score stands over the line (negative: under), for the log.</summary>
+    /// <summary>Dependable score minus the line, for the log.</summary>
     public static int Margin(CrucibleBonusSnapshot run) => DependableScore(run) - run.LegendaryLine;
 }

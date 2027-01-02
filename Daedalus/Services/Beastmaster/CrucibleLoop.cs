@@ -16,10 +16,9 @@ using static Daedalus.Services.Beastmaster.CrucibleAddons;
 namespace Daedalus.Services.Beastmaster;
 
 /// <summary>
-/// Goes back into the Crucible for the next run, the way the recordings show it (<see cref="CrucibleLoopRules"/>):
-/// talk to Lauda, pick the Crucible and "Challenge", open the board you last ran, set the team to the goal's roster,
-/// confirm, accept the warning and Commence. Counts a run each time a board is entered. It does not walk: you must be
-/// standing next to Lauda, which is where a finished run leaves you. Any screen it does not expect stops it.
+/// Goes back into the Crucible for the next run: talk to Lauda, pick the Crucible and "Challenge", open the last board,
+/// set the team to the goal's roster, confirm, accept the warning and Commence. Counts a run each time a board is
+/// entered. It does not walk: the player must stand next to Lauda, where a finished run leaves them.
 /// </summary>
 public sealed unsafe class CrucibleLoop
 {
@@ -40,25 +39,19 @@ public sealed unsafe class CrucibleLoop
     private bool _foodMissingLogged;
 
     /// <summary>
-    /// The roster asked for on this entry, fixed at the first Load. The roster is worked out from beast ranks, and the
-    /// Team Composition screen updates those ranks while the team is being changed — so recomputing it afterwards could
-    /// ask for a different team than the one just loaded, and the loop stopped although the load had worked (Korha
-    /// 2026-10-27 23:20: "Team set: 12 beasts" and "the team could not be set" in the same second).
+    /// Roster fixed at the first Load of this entry. Team Composition updates beast ranks while the team changes, so a
+    /// recomputed roster could differ from the one just loaded.
     /// </summary>
     private List<int>? _teamWanted;
 
     public CrucibleLoop(Action<string> log) => _log = log;
 
-    /// <summary>What it did last, for the team window.</summary>
     public string Status { get; private set; } = "";
 
-    /// <summary>The board the loop goes back into: the last one entered.</summary>
+    /// <summary>The last board entered; the loop goes back into it.</summary>
     public CrucibleBoard? LastBoard { get; private set; }
 
-    /// <summary>
-    /// Start a run of <paramref name="board"/> from its open layout: set the team, Challenge, accept the warning,
-    /// Commence — the same steps the loop takes after talking to Lauda. Needs a run in hand (runs left ≥ 1).
-    /// </summary>
+    /// <summary>Starts a run from the board's open layout. Needs runs left of 1 or more.</summary>
     public void Begin(CrucibleBoard board)
     {
         LastBoard = board;
@@ -74,11 +67,10 @@ public sealed unsafe class CrucibleLoop
     }
 
     /// <summary>Framework thread, every frame.</summary>
-    /// <param name="runsLeft">Runs still to start; the loop decrements it on each board entered and stops at 0.</param>
-    /// <param name="rosterFor">The team to bring onto a board (the goal's roster).</param>
-    /// <param name="wantedDegree">The degree to enter on (0 Standard … 3 Third), or -1 to leave the game's choice.</param>
-    /// <param name="finished">Asked before each new run: a stop message when the goal is met (every beast rank 25), else null.</param>
-    /// <param name="foodItemId">The meal to eat before each run when Well Fed is low (0 = none).</param>
+    /// <param name="runsLeft">Decremented on each board entered; the loop stops at 0.</param>
+    /// <param name="wantedDegree">0 Standard to 3 Third, or -1 to leave the game's choice.</param>
+    /// <param name="finished">Asked before each new run: a stop message when the goal is met, else null.</param>
+    /// <param name="foodItemId">Meal to eat before each run when Well Fed is low; 0 for none.</param>
     public void Update(
         bool enabled, ref int runsLeft, CrucibleBoard? onBoard, IPlayerCharacter? player, IObjectTable objects, bool inCombat,
         Func<CrucibleBoard, IReadOnlyList<int>> rosterFor, CrucibleRosterLoader? loader, int wantedDegree = CrucibleLoopRules.DegreeAsSet,
@@ -110,7 +102,7 @@ public sealed unsafe class CrucibleLoop
             _outsideSinceUtc = now;
         }
 
-        // Food first, so the run starts Well Fed — with or without a loop to run (Start run begins from the layout).
+        // Food first, with or without a loop to run, so the run starts Well Fed.
         var settled = _outsideSinceUtc == default || now - _outsideSinceUtc >= SettleOutside;
         if (player != null && !inCombat && settled && TryEat(now, enabled, player, objects, foodItemId))
             return;
@@ -170,11 +162,10 @@ public sealed unsafe class CrucibleLoop
             return;
         }
 
-        // The board's layout and Team Composition: set the team, then confirm.
+        // Board layout: the degree, then the team, then confirm.
         var layout = Visible("XBMStageDetailList");
         if (layout != null && _entering)
         {
-            // The degree first, then the team.
             if (SelectedDegree() is { } degree)
             {
                 switch (CrucibleLoopRules.NextDegreeAction(degree, wantedDegree, _degreeSteps))
@@ -269,16 +260,14 @@ public sealed unsafe class CrucibleLoop
         }
 
         if (_entering)
-            return; // waiting for the next screen; the stuck timer covers a dead end
+            return; // the stuck timer covers a dead end
 
-        // The goal is met: stop here, before the next run, whatever the run count.
         if (finished?.Invoke() is { } done)
         {
             Stop(ref runsLeft, done);
             return;
         }
 
-        // Nothing open: talk to Lauda.
         var lauda = FindLauda(objects, player);
         if (lauda == null || Vector3.Distance(lauda.Position, player.Position) > CrucibleLoopRules.TalkRange)
         {
@@ -296,30 +285,27 @@ public sealed unsafe class CrucibleLoop
         Progress(now, $"Talking to {CrucibleLoopRules.EntryNpc}.");
     }
 
-    /// <summary>The Lauda to talk to, nearest first; null away from the lobby.</summary>
+    /// <summary>Null away from the lobby.</summary>
     private static Dalamud.Game.ClientState.Objects.Types.IGameObject? FindLauda(IObjectTable objects, IPlayerCharacter player)
         => objects
-            // Three Laudas stand on that spot (recordings 2026-10-24/25); only one is targetable — the one to talk to.
+            // Three Laudas stand on that spot; only the targetable one can be talked to.
             .Where(o => o.ObjectKind == ObjectKind.EventNpc && o.IsTargetable && o.Name.TextValue == CrucibleLoopRules.EntryNpc)
             .OrderBy(o => Vector3.Distance(o.Position, player.Position))
             .FirstOrDefault();
 
-    /// <summary>Lauda's screens, and the talk box: while one is open the game takes no item.</summary>
+    /// <summary>While one of these is open the game takes no item.</summary>
     private static readonly string[] EntryScreens =
         ["Talk", "SelectIconString", "SelectString", "XBMStageList", "XBMStageDetailList", "SelectYesno", "ContentsFinderConfirm"];
 
     private DateTime _nextFoodUtc;
 
-    /// <summary>
-    /// Eat the chosen meal in the lobby when Well Fed is low (CrucibleLoopRules.EatsInLobbyNow / NextFood). True when
-    /// one was just eaten: nothing else is pressed for 3 s.
-    /// </summary>
+    /// <summary>True when a meal was just eaten; nothing else is pressed for 3 s.</summary>
     private bool TryEat(DateTime now, bool enabled, IPlayerCharacter player, IObjectTable objects, uint foodItemId)
     {
         if (foodItemId == 0 || now < _nextFoodUtc)
             return false;
 
-        _nextFoodUtc = now + TimeSpan.FromSeconds(1); // the lobby is looked for once a second, not every frame
+        _nextFoodUtc = now + TimeSpan.FromSeconds(1);
         var lauda = FindLauda(objects, player);
         if (lauda == null)
         {
@@ -358,7 +344,7 @@ public sealed unsafe class CrucibleLoop
         return false;
     }
 
-    /// <summary>The degree the board layout is set to (0 Standard … 3 Third), or null when the agent is not there.</summary>
+    /// <summary>0 Standard to 3 Third; null without the agent.</summary>
     public static int? SelectedDegree()
     {
         var module = AgentModule.Instance();

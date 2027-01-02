@@ -10,9 +10,7 @@ using Daedalus.Services.Debug;
 
 namespace Daedalus.Windows.Debug.Tabs;
 
-/// <summary>
-/// Why Stuck tab: shows all decision states to diagnose why rotation isn't casting.
-/// </summary>
+/// <summary>Shows every decision state, to diagnose why the rotation is not casting.</summary>
 public static class WhyStuckTab
 {
     public static void Draw(DebugSnapshot snapshot, Configuration config, IrisDebugState? irisState = null)
@@ -59,8 +57,7 @@ public static class WhyStuckTab
             ImGui.Spacing();
         }
 
-        // Pictomancer canvas/muse tracker: the muse → Hammer/portrait/Starry system all gate on a painted
-        // canvas, so when the rotation looks "stuck on color spells" this shows whether the canvases are up.
+        // Pictomancer muses, Hammer, portraits and Starry all need a painted canvas.
         if (jobId == JobRegistry.Pictomancer && irisState != null)
         {
             ImGui.Spacing();
@@ -122,8 +119,6 @@ public static class WhyStuckTab
         ImGui.Text(Loc.T(LocalizedStrings.Debug.CurrentState, "Current State"));
         ImGui.Separator();
 
-        // Loud banner when the whole rotation is globally paused — turns a mystery stall into a stated
-        // cause. Computed for every class (DebugService), so this works on all jobs, not just tanks.
         var pauseReason = !string.IsNullOrEmpty(rotation.PauseReason) ? rotation.PauseReason : tank?.PauseReason;
         if (!string.IsNullOrEmpty(pauseReason))
         {
@@ -158,8 +153,6 @@ public static class WhyStuckTab
             distanceColor,
             Loc.TFormat(LocalizedStrings.Debug.TargetDistanceFormat, "Distance: {0}", rotation.TargetDistanceInfo));
 
-        // Live idle timer — how long since anything was cast. Watch this climb to catch a stall the
-        // instant it starts, without waiting for the PAUSED threshold.
         var idle = rotation.SecondsSinceLastAction;
         if (idle < 1e5)
         {
@@ -169,14 +162,11 @@ public static class WhyStuckTab
             ImGui.TextColored(idleColor, $"Last action: {idle:F1}s ago");
         }
 
-        // vNav movement state — distinguishes "stalled while standing" from "stalled while AutoDuty moves".
         var moving = rotation.VNavState.StartsWith("Pathing", StringComparison.Ordinal)
             || rotation.VNavState.StartsWith("Finding", StringComparison.Ordinal);
         ImGui.TextColored(moving ? DebugColors.Warning : DebugColors.Dim,
             $"vNav: {rotation.VNavState} (via {Daedalus.Services.Positional.Navigation.VNavService.ActivePlugin})");
 
-        // Whose "is something moving the character" answer Daedalus is reading (Settings > General >
-        // Boss handling), and what it says — a steering flag stuck on holds Daedalus's own movement.
         if (Daedalus.Rotation.Base.RotationServices.BossModSafety
             is Daedalus.Services.Positional.Navigation.BossHandlingRouter router)
         {
@@ -185,8 +175,6 @@ public static class WhyStuckTab
                 $"Movement polled from {router.MovementPolledFrom}: {(steering ? "steering" : "not steering")}");
         }
 
-        // External-automation bridge (Questionable/Henchman/AutoDuty): shows whether the override is
-        // held and whether the engage-on-hard-target substitute for InCombat is currently active.
         if (!string.IsNullOrEmpty(rotation.AutomationState))
         {
             var autoColor = rotation.AutomationState.Contains("waiting", StringComparison.Ordinal)
@@ -195,8 +183,6 @@ public static class WhyStuckTab
             ImGui.TextColored(autoColor, $"Automation: {rotation.AutomationState}");
         }
 
-        // Enemies actually castable-at: in line of sight, and the subset in front (facing). If these are
-        // 0 while enemies are engaged, that's why casts get rejected (LoS / facing).
         var losColor = rotation.EnemiesInLineOfSight > 0 ? DebugColors.Success : DebugColors.Warning;
         ImGui.TextColored(losColor, $"In LoS: {rotation.EnemiesInLineOfSight}");
         ImGui.SameLine();
@@ -410,8 +396,7 @@ public static class WhyStuckTab
                 : "—";
             ImGui.Text(comboText);
 
-            // Enemy counts that drive the AoE-vs-ST decision: aggroed pull size (25y) and how many the
-            // self-centered PBAoE (5y) actually hits. AoE triggers when the 5y count meets the threshold.
+            // AoE triggers when the 5y PBAoE count meets the threshold; 25y is the aggroed pull size.
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text("Enemies");

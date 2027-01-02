@@ -6,13 +6,9 @@ using Daedalus.Services.Party;
 
 namespace Daedalus.Services.Prediction;
 
-// Configuration forward declaration - actual class is in Daedalus namespace
-
 /// <summary>
-/// HP prediction service that tracks multiple concurrent pending heals.
-/// Prevents double-healing by making targets appear "healed" immediately after action execution.
-/// Heals are cleared per-target when the actual heal effect lands.
-/// Now includes shield awareness and damage forecasting for comprehensive survivability prediction.
+/// Predicted HP with pending heals counted from the moment they are sent, so a target is not healed twice.
+/// All of a target's pending heals clear when any local-player heal lands on it.
 /// </summary>
 public sealed class HpPredictionService : IHpPredictionService, IDisposable
 {
@@ -22,13 +18,9 @@ public sealed class HpPredictionService : IHpPredictionService, IDisposable
     private readonly IDamageTrendService? _damageTrendService;
     private readonly Func<DateTime> _clock;
 
-    /// <summary>
-    /// Represents a single pending heal entry with its amount and registration time.
-    /// </summary>
     private record PendingHealEntry(int Amount, DateTime RegisteredTime);
 
-    // Pending heals: targetId → list of pending heal entries
-    // Supports multiple concurrent heals per target (e.g., GCD + oGCD weaving)
+    // Keyed by target id; several heals can be pending at once (a GCD plus a weave).
     private readonly Dictionary<uint, List<PendingHealEntry>> _pendingHealsByTarget = new();
     private readonly object _healsLock = new();
 
@@ -50,7 +42,6 @@ public sealed class HpPredictionService : IHpPredictionService, IDisposable
         _damageTrendService = damageTrendService;
         _clock = clock ?? (() => DateTime.UtcNow);
 
-        // Subscribe to heal landed event to clear pending heals for that target
         _combatEventService.OnLocalPlayerHealLanded += OnHealLanded;
     }
 
@@ -59,26 +50,17 @@ public sealed class HpPredictionService : IHpPredictionService, IDisposable
         _combatEventService.OnLocalPlayerHealLanded -= OnHealLanded;
     }
 
-    /// <summary>
-    /// Called when a heal from the local player lands on a target.
-    /// Clears all pending heals for that specific target.
-    /// </summary>
     private void OnHealLanded(uint targetId)
     {
         ClearPendingHeals(targetId);
     }
 
-    /// <summary>
-    /// Gets predicted HP for an entity (shadow HP + all pending heals).
-    /// Applies pessimistic variance reduction when enabled to account for crit variance.
-    /// </summary>
+    /// <summary>Shadow HP plus unexpired pending heals, reduced by the crit variance setting when enabled.</summary>
     public uint GetPredictedHp(uint entityId, uint currentHp, uint maxHp)
     {
-        // Start with shadow HP
         var baseHp = (int)_combatEventService.GetShadowHp(entityId, currentHp);
         var totalPendingHeal = 0;
 
-        // Copy list under lock to reduce contention, iterate outside lock
         List<PendingHealEntry>? localHeals = null;
         lock (_healsLock)
         {
@@ -88,13 +70,11 @@ public sealed class HpPredictionService : IHpPredictionService, IDisposable
             }
         }
 
-        // Iterate outside lock for better frame performance
         if (localHeals != null)
         {
             var now = _clock();
             foreach (var heal in localHeals)
             {
-                // Only count non-expired heals
                 if ((now - heal.RegisteredTime).TotalSeconds <= FFXIVTimings.HpPredictionTimeoutSeconds)
                 {
                     totalPendingHeal += heal.Amount;
@@ -102,8 +82,6 @@ public sealed class HpPredictionService : IHpPredictionService, IDisposable
             }
         }
 
-        // Apply pessimistic variance reduction when enabled
-        // This accounts for crit heals landing higher than predicted, which could cause overprediction
         if (_configuration.Healing.EnableCritVarianceReduction && totalPendingHeal > 0)
         {
             var varianceReduction = _configuration.Healing.CritVarianceReduction;
@@ -113,20 +91,13 @@ public sealed class HpPredictionService : IHpPredictionService, IDisposable
         return (uint)Math.Clamp(baseHp + totalPendingHeal, 0L, (long)maxHp);
     }
 
-    /// <summary>
-    /// Gets predicted HP percent for an entity.
-    /// </summary>
     public float GetPredictedHpPercent(uint entityId, uint currentHp, uint maxHp)
     {
         if (maxHp == 0) return 0f;
         return (float)GetPredictedHp(entityId, currentHp, maxHp) / maxHp;
     }
 
-    /// <summary>
-    /// Register a pending single-target heal.
-    /// Call this immediately BEFORE executing the heal action.
-    /// Multiple heals can be registered for the same target (they accumulate).
-    /// </summary>
+    /// <summary>Call just before executing the heal; repeated heals on one target add up.</summary>
     public void RegisterPendingHeal(uint targetId, int amount)
     {
         var entry = new PendingHealEntry(amount, _clock());
@@ -142,11 +113,7 @@ public sealed class HpPredictionService : IHpPredictionService, IDisposable
         }
     }
 
-    /// <summary>
-    /// Register pending AoE heals for multiple targets.
-    /// Call this immediately BEFORE executing the AoE heal action.
-    /// Multiple heals can be registered for the same targets (they accumulate).
-    /// </summary>
+    /// <summary>Call just before executing the heal; repeated heals on one target add up.</summary>
     public void RegisterPendingAoEHeal(IEnumerable<uint> targetIds, int amountPerTarget)
     {
         var now = _clock();
@@ -167,9 +134,6 @@ public sealed class HpPredictionService : IHpPredictionService, IDisposable
         }
     }
 
-    /// <summary>
-    /// Clear all pending heals for all targets.
-    /// </summary>
     public void ClearPendingHeals()
     {
         lock (_healsLock)
@@ -178,10 +142,6 @@ public sealed class HpPredictionService : IHpPredictionService, IDisposable
         }
     }
 
-    /// <summary>
-    /// Clear pending heals for a specific target.
-    /// Called when a heal lands on that target.
-    /// </summary>
     public void ClearPendingHeals(uint targetId)
     {
         lock (_healsLock)
@@ -190,9 +150,7 @@ public sealed class HpPredictionService : IHpPredictionService, IDisposable
         }
     }
 
-    /// <summary>
-    /// Check if there are any pending heals for any target.
-    /// </summary>
+    /// <summary>Counts expired entries too.</summary>
     public bool HasPendingHeals
     {
         get
@@ -209,10 +167,7 @@ public sealed class HpPredictionService : IHpPredictionService, IDisposable
         }
     }
 
-    /// <summary>
-    /// Get total pending heal amount for a specific target (for debugging).
-    /// Returns the sum of all non-expired pending heals.
-    /// </summary>
+    /// <summary>Sum of unexpired pending heals, before the crit variance reduction.</summary>
     public int GetPendingHealAmount(uint targetId)
     {
         lock (_healsLock)
@@ -231,10 +186,7 @@ public sealed class HpPredictionService : IHpPredictionService, IDisposable
         }
     }
 
-    /// <summary>
-    /// Get all pending heals (for debugging).
-    /// Returns a dictionary of targetId → total pending heal amount.
-    /// </summary>
+    /// <summary>Target id to unexpired pending total.</summary>
     public IReadOnlyDictionary<uint, int> GetAllPendingHeals()
     {
         lock (_healsLock)
@@ -261,9 +213,6 @@ public sealed class HpPredictionService : IHpPredictionService, IDisposable
         }
     }
 
-    /// <summary>
-    /// Gets effective HP including shields (current HP + shield value).
-    /// </summary>
     public uint GetEffectiveHp(uint entityId, uint currentHp)
     {
         if (_shieldTrackingService == null)
@@ -273,16 +222,11 @@ public sealed class HpPredictionService : IHpPredictionService, IDisposable
         return (uint)(currentHp + shieldValue);
     }
 
-    /// <summary>
-    /// Gets predicted HP after accounting for pending heals, shields, AND predicted damage.
-    /// This is the most comprehensive HP prediction.
-    /// </summary>
     public int GetPredictedHpAfterDamage(uint entityId, uint currentHp, uint maxHp, float forecastSeconds = 3f)
     {
-        // Start with shadow HP (accounts for recent damage not yet reflected in game HP)
+        // Shadow HP already includes recent damage the game HP has not shown yet.
         var baseHp = (int)_combatEventService.GetShadowHp(entityId, currentHp);
 
-        // Add pending heals
         var pendingHeals = GetPendingHealAmount(entityId);
         if (_configuration.Healing.EnableCritVarianceReduction && pendingHeals > 0)
         {
@@ -290,36 +234,26 @@ public sealed class HpPredictionService : IHpPredictionService, IDisposable
             pendingHeals = (int)(pendingHeals * (1f - varianceReduction));
         }
 
-        // Add shields
         var shieldValue = _shieldTrackingService?.GetTotalShieldValue(entityId) ?? 0;
 
-        // Calculate predicted damage over forecast window
         var predictedDamage = 0;
         if (_damageTrendService != null)
         {
             var damageRate = _damageTrendService.GetCurrentDamageRate(entityId, forecastSeconds);
 
-            // Apply mitigation to damage prediction
             var mitigationPercent = _shieldTrackingService?.GetCombinedMitigation(entityId) ?? 0f;
             var effectiveDamageRate = damageRate * (1f - mitigationPercent);
 
             predictedDamage = (int)(effectiveDamageRate * forecastSeconds);
         }
 
-        // Calculate predicted HP
         var predictedHp = baseHp + pendingHeals + shieldValue - predictedDamage;
 
-        // Clamp to valid range
         return (int)Math.Clamp((long)predictedHp, 0L, (long)maxHp);
     }
 
-    /// <summary>
-    /// Gets comprehensive survivability info for a target.
-    /// Includes HP, shields, mitigation, damage rate, and predicted outcome.
-    /// </summary>
     public SurvivabilityInfo GetSurvivabilityInfo(uint entityId, uint currentHp, uint maxHp, float forecastSeconds = 3f)
     {
-        // Get pending heals
         var pendingHeals = GetPendingHealAmount(entityId);
         if (_configuration.Healing.EnableCritVarianceReduction && pendingHeals > 0)
         {
@@ -327,25 +261,20 @@ public sealed class HpPredictionService : IHpPredictionService, IDisposable
             pendingHeals = (int)(pendingHeals * (1f - varianceReduction));
         }
 
-        // Get shield and mitigation data
         var shieldValue = _shieldTrackingService?.GetTotalShieldValue(entityId) ?? 0;
         var mitigationPercent = _shieldTrackingService?.GetCombinedMitigation(entityId) ?? 0f;
         var isInvulnerable = _shieldTrackingService?.IsInvulnerable(entityId) ?? false;
 
-        // Get damage data
         var damageRate = _damageTrendService?.GetCurrentDamageRate(entityId, forecastSeconds) ?? 0f;
         var effectiveDamageRate = damageRate * (1f - mitigationPercent);
         var predictedDamage = (int)(effectiveDamageRate * forecastSeconds);
 
-        // Calculate time until death
         var timeUntilDeath = float.MaxValue;
         if (_damageTrendService != null && !isInvulnerable)
         {
-            // Use effective HP (HP + shields) for TTD calculation
             var effectiveHp = currentHp + (uint)shieldValue;
             timeUntilDeath = _damageTrendService.EstimateTimeToDeath(entityId, effectiveHp, forecastSeconds);
 
-            // Adjust for mitigation (if they have mitigation, they'll live longer)
             if (mitigationPercent > 0 && timeUntilDeath < float.MaxValue)
             {
                 timeUntilDeath /= (1f - mitigationPercent);

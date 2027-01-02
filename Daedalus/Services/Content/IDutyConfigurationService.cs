@@ -1,13 +1,10 @@
 namespace Daedalus.Services.Content;
 
-/// <summary>
-/// Builds the in-memory configuration snapshot used by rotations, overlaying duty-appropriate tuning.
-/// </summary>
+/// <summary>Builds the configuration copy rotations read, with the duty profile overlaid.</summary>
 public interface IDutyConfigurationService
 {
-    /// <summary>Configuration snapshot consumed by rotations (stable reference, updated in-place).</summary>
+    /// <summary>Stable reference, updated in place.</summary>
     Configuration RotationConfiguration { get; }
 
-    /// <summary>Re-syncs from saved configuration and re-applies the current duty profile overlay.</summary>
     void Refresh();
 }

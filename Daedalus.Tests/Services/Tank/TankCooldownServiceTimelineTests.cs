@@ -19,12 +19,10 @@ public sealed class TankCooldownServiceTimelineTests
         return mock;
     }
 
-    // ── ShouldUseMajorCooldown: timeline tank buster (ShouldHoldCooldowns path) ──
-
     [Fact]
     public void ShouldUseMajorCooldown_TankBusterSoonHighConfidence_ReturnsTrue()
     {
-        // Arrange — tank buster IsSoon (<=8s) and IsHighConfidence (>=0.8), so ShouldHoldCooldowns=true
+        // Soon means 8s or less, high confidence 0.8 or more.
         var timeline = ActiveTimeline();
         timeline.Setup(x => x.NextTankBuster).Returns(new MechanicPrediction(
             secondsUntil: 5f,
@@ -33,17 +31,14 @@ public sealed class TankCooldownServiceTimelineTests
             confidence: 0.9f));
         var sut = new TankCooldownService(DefaultConfig(), timeline.Object);
 
-        // Act
         var result = sut.ShouldUseMajorCooldown(hpPercent: 0.95f, incomingDamageRate: 0f);
 
-        // Assert
         Assert.True(result);
     }
 
     [Fact]
     public void ShouldUseMajorCooldown_TankBusterSoonLowConfidence_ReturnsFalse()
     {
-        // Arrange — soon but low confidence (0.5), so ShouldHoldCooldowns=false; no fallback path
         var timeline = ActiveTimeline(confidence: 0.5f);
         timeline.Setup(x => x.NextTankBuster).Returns(new MechanicPrediction(
             secondsUntil: 5f,
@@ -52,17 +47,14 @@ public sealed class TankCooldownServiceTimelineTests
             confidence: 0.5f));
         var sut = new TankCooldownService(DefaultConfig(), timeline.Object);
 
-        // Act
         var result = sut.ShouldUseMajorCooldown(hpPercent: 0.95f, incomingDamageRate: 0f);
 
-        // Assert
         Assert.False(result);
     }
 
     [Fact]
     public void ShouldUseMajorCooldown_TankBusterNotSoon_ReturnsFalse()
     {
-        // Arrange — high confidence but >8s away, so IsSoon=false, ShouldHoldCooldowns=false
         var timeline = ActiveTimeline();
         timeline.Setup(x => x.NextTankBuster).Returns(new MechanicPrediction(
             secondsUntil: 20f,
@@ -71,75 +63,54 @@ public sealed class TankCooldownServiceTimelineTests
             confidence: 0.9f));
         var sut = new TankCooldownService(DefaultConfig(), timeline.Object);
 
-        // Act
         var result = sut.ShouldUseMajorCooldown(hpPercent: 0.95f, incomingDamageRate: 0f);
 
-        // Assert
         Assert.False(result);
     }
-
-    // ── ShouldUseMajorCooldown: NextTankBuster null with active timeline ──
 
     [Fact]
     public void ShouldUseMajorCooldown_NextTankBusterNull_ReturnsFalse()
     {
-        // Arrange — no tank buster prediction available; without ShouldHoldCooldowns the
-        // timeline branch does not fire, so the result must be false at low damage/high HP
         var timeline = ActiveTimeline();
         timeline.Setup(x => x.NextTankBuster).Returns((MechanicPrediction?)null);
         var sut = new TankCooldownService(DefaultConfig(), timeline.Object);
 
-        // Act
         var result = sut.ShouldUseMajorCooldown(hpPercent: 0.95f, incomingDamageRate: 0f);
 
-        // Assert
         Assert.False(result);
     }
-
-    // ── ShouldUseMajorCooldown: timeline inactive / null ──
 
     [Fact]
     public void ShouldUseMajorCooldown_TimelineInactive_FallsBackToExistingLogic()
     {
-        // Arrange — timeline inactive; existing logic triggers on high damage rate
         var timeline = new Mock<ITimelineService>();
         timeline.Setup(x => x.IsActive).Returns(false);
         var sut = new TankCooldownService(DefaultConfig(), timeline.Object);
 
-        // Act — high damage triggers existing threshold regardless of timeline
         var result = sut.ShouldUseMajorCooldown(hpPercent: 0.95f, incomingDamageRate: 1500f);
 
-        // Assert
         Assert.True(result);
     }
 
     [Fact]
     public void ShouldUseMajorCooldown_NullTimeline_FallsBackToExistingLogic()
     {
-        // Arrange — no timeline injected
         var sut = new TankCooldownService(DefaultConfig(), timelineService: null);
 
-        // Act
         var result = sut.ShouldUseMajorCooldown(hpPercent: 0.95f, incomingDamageRate: 1500f);
 
-        // Assert
         Assert.True(result);
     }
 
     [Fact]
     public void ShouldUseMajorCooldown_NullTimeline_LowDamage_ReturnsFalse()
     {
-        // Arrange — no timeline, low damage, high HP — baseline should not trigger
         var sut = new TankCooldownService(DefaultConfig(), timelineService: null);
 
-        // Act
         var result = sut.ShouldUseMajorCooldown(hpPercent: 0.95f, incomingDamageRate: 50f);
 
-        // Assert
         Assert.False(result);
     }
-
-    // ── Mitigation disabled ──
 
     [Fact]
     public void ShouldUseMajorCooldown_MitigationDisabled_ReturnsFalse_EvenWithTankBuster()

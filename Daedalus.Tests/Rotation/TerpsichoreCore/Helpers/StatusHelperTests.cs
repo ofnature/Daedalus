@@ -4,10 +4,6 @@ using Daedalus.Tests.Mocks;
 
 namespace Daedalus.Tests.Rotation.TerpsichoreCore.Helpers;
 
-/// <summary>
-/// Tests for TerpsichoreStatusHelper utility methods.
-/// Null-guard tests exercise the BaseStatusHelper null-safe path.
-/// </summary>
 public class StatusHelperTests
 {
     private readonly TerpsichoreStatusHelper _helper = new();

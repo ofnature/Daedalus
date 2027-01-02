@@ -8,16 +8,13 @@ using Daedalus.Services.Party;
 
 namespace Daedalus.Rotation.CirceCore.Modules;
 
-/// <summary>
-/// RDM resurrection module (scheduler-driven).
-/// Handles Verraise using Dualcast or Swiftcast for instant casts.
-/// RDM hardcast Jolt → Dualcast proc → instant Verraise.
-/// </summary>
+/// <summary>Verraise, cast instantly through Dualcast or Swiftcast.</summary>
 public sealed class ResurrectionModule : ICirceModule
 {
     public int Priority => 15;
     public string Name => "Resurrection";
 
+    // Raise pending on the target.
     private const ushort RaiseStatusId = 148;
 
     public bool TryExecute(ICirceContext context, bool isMoving) => false;
@@ -43,7 +40,6 @@ public sealed class ResurrectionModule : ICirceModule
 
         var useDualcast = context.Configuration.RedMage.UseDualcastForVerraise;
 
-        // Swiftcast is used when: no instant available AND (UseDualcastForVerraise=false OR no Dualcast available)
         if (!context.HasDualcast && !context.HasSwiftcast && context.SwiftcastReady && !useDualcast)
         {
             scheduler.PushOgcd(CirceAbilities.Swiftcast, player.GameObjectId, priority: 1,
@@ -53,8 +49,6 @@ public sealed class ResurrectionModule : ICirceModule
                 });
         }
 
-        // Verraise fires when instant is available
-        // With UseDualcastForVerraise=true, only fire when Dualcast is up (not Swiftcast)
         var canRaise = useDualcast ? context.HasDualcast : (context.HasDualcast || context.HasSwiftcast);
         if (canRaise)
         {
@@ -62,9 +56,7 @@ public sealed class ResurrectionModule : ICirceModule
             scheduler.PushGcd(CirceAbilities.Verraise, deadTarget.GameObjectId, priority: 1,
                 onDispatched: _ =>
                 {
-                    // Reserve at DISPATCH, not at push (2026-07-19): reserving while merely a CANDIDATE
-                    // let a box that kept failing to dispatch re-reserve every frame and lock every
-                    // other box out of the corpse (500ms-post-completion expiry never lapsed).
+                    // Reserve at dispatch: a candidate that keeps failing to dispatch would otherwise hold the reservation forever.
                     partyCoord?.ReserveRaiseTarget(reservedTargetId, RDMActions.Verraise.ActionId, 0, usingSwiftcast: true);
                     var targetName = deadTarget.Name?.TextValue ?? "Unknown";
                     var method = context.HasDualcast ? "Dualcast" : "Swiftcast";
@@ -79,7 +71,7 @@ public sealed class ResurrectionModule : ICirceModule
         var player = context.Player;
         var rangeSquared = RDMActions.Verraise.RangeSquared;
 
-        // Raid triage order (2026-07-18): healers → tanks → DPS, not party-list order.
+        // Healers first, then tanks, then DPS.
         IBattleChara? best = null;
         var bestRank = int.MaxValue;
         foreach (var member in context.PartyHelper.GetAllPartyMembers(player, includeDead: true))
@@ -99,7 +91,7 @@ public sealed class ResurrectionModule : ICirceModule
             }
         }
 
-        // Alliance fallback (raid, 2026-07-19): raise spells can target any alliance member.
+        // Raise spells can target any alliance member.
         if (best == null && context.Configuration.Resurrection.RaiseAllianceMembers)
             best = Daedalus.Rotation.Common.Helpers.HealerPartyHelper.FindDeadAllianceMemberNeedingRaise(
                 context.ObjectTable, player, rangeSquared);

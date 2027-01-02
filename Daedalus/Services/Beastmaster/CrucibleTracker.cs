@@ -8,9 +8,8 @@ using Dalamud.Plugin.Services;
 
 namespace Daedalus.Services.Beastmaster;
 
-/// <summary>What the Crucible tracker sees this frame.</summary>
-/// <param name="Board">The board you are on; null outside the Crucible.</param>
-/// <param name="Enemy">The enemy you are fighting (your target if it is one, else the nearest), or null.</param>
+/// <param name="Board">Null outside the Crucible.</param>
+/// <param name="Enemy">The target if it is a board enemy, else the nearest, or null.</param>
 /// <param name="Lineup">Everyone in that enemy's battle, leader first.</param>
 public sealed record CrucibleSnapshot(CrucibleBoard? Board, CrucibleEnemy? Enemy, IReadOnlyList<CrucibleEnemy> Lineup)
 {
@@ -20,17 +19,12 @@ public sealed record CrucibleSnapshot(CrucibleBoard? Board, CrucibleEnemy? Enemy
 }
 
 /// <summary>
-/// Which Crucible board you are on and which enemy you are fighting. Updated once a frame by the plugin; read by the
-/// Crucible window and by Artemis (Snarl / Challenge).
-/// <para>
-/// <see cref="Current"/> is static on purpose: rotations read a COPY of the configuration, and a transient flag kept on
-/// an instance they never see is how the Debug window's "is open" flag once froze every job (see the automation-bridges
-/// note). The board you are standing on is the same kind of fact.
-/// </para>
+/// Which Crucible board the player is on and which enemy they are fighting. <see cref="Current"/> is static because
+/// rotations read a copy of the configuration and would never see an instance value.
 /// </summary>
 public sealed class CrucibleTracker
 {
-    /// <summary>How far away an enemy can be and still count as the one you are fighting, with nothing targeted.</summary>
+    /// <summary>Reach for the nearest enemy when nothing is targeted.</summary>
     public const float NearbyYalms = 40f;
 
     private readonly CrucibleIndex _index;
@@ -41,10 +35,9 @@ public sealed class CrucibleTracker
         CurrentIndex = index;
     }
 
-    /// <summary>The boards and enemies read at load, for code without a tracker (the autopilot's shop picks).</summary>
+    /// <summary>For code without a tracker, such as the autopilot's shop picks.</summary>
     public static CrucibleIndex CurrentIndex { get; private set; } = CrucibleIndex.Empty;
 
-    /// <summary>This frame's snapshot. <see cref="CrucibleSnapshot.None"/> outside the Crucible.</summary>
     public static CrucibleSnapshot Current { get; private set; } = CrucibleSnapshot.None;
 
     public CrucibleIndex Index => _index;

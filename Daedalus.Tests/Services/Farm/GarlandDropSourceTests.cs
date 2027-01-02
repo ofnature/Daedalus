@@ -7,8 +7,8 @@ namespace Daedalus.Tests.Services.Farm;
 
 public class GarlandDropSourceTests
 {
-    // Shape mirrors garlandtools.org/db/doc/item/en/3/{id}.json — verified live 2026-07-04:
-    // levels are numbers ("6") OR range strings ("5 - 9"); z is Garland's location id.
+    // Shape of garlandtools.org/db/doc/item/en/3/{id}.json: levels are numbers ("6") or range strings ("5 - 9");
+    // z is Garland's location id.
     private const string SampleItemJson = """
         {
           "item": { "id": 5291, "name": "Animal Skin", "drops": [ 50000000005, 370000000037 ] },
@@ -54,7 +54,7 @@ public class GarlandDropSourceTests
     [Fact]
     public void ParseMobLocation_ReadsCoordsAndZone()
     {
-        // Shape verified live: mob doc has coords [mapX, mapY, ...] and zoneid.
+        // A mob doc has coords [mapX, mapY, ...] and zoneid.
         var json = """
             { "mob": { "name": "Opo-opo", "id": 50000000005, "coords": [27.4, 24.6, 21.15], "zoneid": 57, "lvl": "5 - 9" } }
             """;
@@ -104,11 +104,7 @@ public class GarlandDropSourceTests
         }
     }
 
-    /// <summary>
-    /// The texture-pixel form is the inner term of the display transform, and the pot-hunt map
-    /// overlay depends on that being true — if the two ever drift, the overlay silently stops
-    /// lining up with the map image it is drawn on.
-    /// </summary>
+    /// <summary>The texture-pixel form is the inner term of the display transform; map overlays rely on that.</summary>
     [Theory]
     [InlineData(0f, (ushort)100, (short)0, 1024f)]      // world origin sits at texture centre
     [InlineData(100f, (ushort)100, (short)0, 1124f)]    // scale 1.0 -> 1 pixel per yalm

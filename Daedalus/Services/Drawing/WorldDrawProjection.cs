@@ -3,10 +3,7 @@ using System.Numerics;
 
 namespace Daedalus.Services.Drawing;
 
-/// <summary>
-/// World-space shape sampling for screen-space overlay projection.
-/// Uses FFXIV horizontal plane (XZ) with Atan2(dx, dz) angle convention.
-/// </summary>
+/// <summary>Samples shapes on the horizontal XZ plane; angles follow the game's Atan2(dx, dz) convention.</summary>
 public static class WorldDrawProjection
 {
     public const int DefaultCircleSegments = 48;

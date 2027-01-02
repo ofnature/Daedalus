@@ -3,13 +3,7 @@ using Daedalus.Rotation.Common.Scheduling;
 
 namespace Daedalus.Rotation.AstraeaCore.Abilities;
 
-/// <summary>
-/// Declarative <see cref="AbilityBehavior"/> for Astrologian abilities pushed through
-/// the scheduler. EarthlyStarPlacement (ground-targeted), LadyOfCrowns (priority 60),
-/// and HoroscopePreparation (priority 65) remain on legacy TryExecute because the
-/// scheduler dispatches before legacy fallback — keeping them legacy preserves the
-/// original priority ordering relative to EarthlyStarPlacement which can't be migrated.
-/// </summary>
+/// <summary>Astrologian abilities pushed through the scheduler.</summary>
 public static class AstraeaAbilities
 {
     public static readonly AbilityBehavior Ascend = new()
@@ -51,7 +45,6 @@ public static class AstraeaAbilities
     public static readonly AbilityBehavior Benefic = new() { Action = ASTActions.Benefic };
     public static readonly AbilityBehavior BeneficII = new() { Action = ASTActions.BeneficII };
 
-    // --- Buffs ---
     public static readonly AbilityBehavior LucidDreaming = new()
     {
         Action = RoleActions.LucidDreaming,
@@ -59,16 +52,13 @@ public static class AstraeaAbilities
     };
     public static readonly AbilityBehavior LightspeedBuff = new() { Action = ASTActions.Lightspeed };
 
-    // --- Defensive ---
     public static readonly AbilityBehavior NeutralSect = new() { Action = ASTActions.NeutralSect };
     public static readonly AbilityBehavior SunSign = new() { Action = ASTActions.SunSign };
     public static readonly AbilityBehavior CollectiveUnconscious = new() { Action = ASTActions.CollectiveUnconscious };
 
-    // --- Damage oGCDs ---
     public static readonly AbilityBehavior Oracle = new() { Action = ASTActions.Oracle };
     public static readonly AbilityBehavior LordOfCrowns = new() { Action = ASTActions.LordOfCrowns };
 
-    // --- Cards ---
     public static readonly AbilityBehavior Divination = new() { Action = ASTActions.Divination };
     public static readonly AbilityBehavior Astrodyne = new() { Action = ASTActions.Astrodyne };
     public static readonly AbilityBehavior AstralDraw = new() { Action = ASTActions.AstralDraw };

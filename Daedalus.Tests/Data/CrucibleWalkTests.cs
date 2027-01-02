@@ -6,7 +6,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Data;
 
-/// <summary>Placing a board's spaces from its layout, and where to walk next.</summary>
 public class CrucibleWalkTests
 {
     // Board 1's XBMContentStageEvent rows and its LVD_ROUTE_02 pop points (f1x1/level/planmap.lgb), in file order.
@@ -22,7 +21,7 @@ public class CrucibleWalkTests
         P(-695, -25.5), P(-705, -25.5), P(-695, -16.5), P(-705, -16.5), P(-700, -9),
     ];
 
-    // Board 2 (f1x2), file order — shuffled, which the placement must not care about.
+    // Board 2 (f1x2) in file order, which is shuffled.
     private static readonly CrucibleStageRow[] Board2Rows =
     [
         new(0, 1, -1), new(1, 2, 1), new(2, 5, 0), new(3, 3, 2), new(3, 2, 3), new(4, 7, 0), new(4, 6, 0),
@@ -43,7 +42,7 @@ public class CrucibleWalkTests
     private static IReadOnlyList<CrucibleStage> Board2() =>
         CrucibleBoardLayout.Place(CrucibleRouteBuilder.Build(Board2Rows, [13, 7, 8, 9, 10, 11, 12], [new List<(byte, int)> { (2, 6), (6, 1) }]), Board2Points);
 
-    /// <summary>Move 1 is the southern end; the boss the northern; a fork's left space is the western one.</summary>
+    // Move 1 is the southern end, the boss the northern; a fork's left space is the western one.
     [Fact]
     public void Board1IsPlacedSouthToNorthLeftToRight()
     {
@@ -55,7 +54,7 @@ public class CrucibleWalkTests
         Assert.Equal(P(-695, -16.5), route.Single(s => s.Move == 2 && s.Side == 2).At);
     }
 
-    /// <summary>Board 2's points come out of the file in no order; the forks still land on moves 3, 4 and 8.</summary>
+    // Board 2's forks are moves 3, 4 and 8.
     [Fact]
     public void Board2IsPlacedFromShuffledPoints()
     {
@@ -66,7 +65,7 @@ public class CrucibleWalkTests
         Assert.Equal(P(-700, -84), route.Single(s => s.Type == CrucibleStageType.Boss).At);
     }
 
-    /// <summary>A layout that does not match the route row for row leaves the spaces unplaced — no walking.</summary>
+    // A layout that does not match the route row for row leaves the spaces unplaced.
     [Fact]
     public void AMismatchedLayoutPlacesNothing()
     {
@@ -87,7 +86,6 @@ public class CrucibleWalkTests
     public void FromTheStartTheNextSpaceIsMove1()
         => Assert.Equal(1, CrucibleWalkPlan.Next(Board1(), P(-700, 0), _ => 1)!.Move);
 
-    /// <summary>At a fork the chosen side's space, by its side number.</summary>
     [Fact]
     public void AtAForkTheChosenSideIsWalkedTo()
     {
@@ -96,10 +94,8 @@ public class CrucibleWalkTests
         Assert.Equal(P(-695, -16.5), right.At);
     }
 
-    /// <summary>
-    /// Board 2, 2026-10-30 (Legendary): 3R taken, then the treasure at 4L asked for — the left lane is closed once the
-    /// right is taken, so the walker stood still. Inside a branch the next fork keeps to our lane, whatever is asked.
-    /// </summary>
+    // Board 2: once 3R is taken the left lane is closed, so inside a branch the next fork keeps to our lane
+    // whatever is asked.
     [Fact]
     public void InsideABranchTheNextForkKeepsToOurLane()
     {
@@ -109,7 +105,7 @@ public class CrucibleWalkTests
         Assert.Equal((4, 1), (onLeft.Move, onLeft.Side));
     }
 
-    /// <summary>Board 1, 2026-10-28: from 2L the treasure at 3R was asked for, and the campsite at 3L opened. Twice.</summary>
+    // Board 1: from 2L, asking for the treasure at 3R opens the campsite at 3L.
     [Fact]
     public void Board1KeepsTheLeftLaneFrom2LTo3L()
     {
@@ -117,7 +113,7 @@ public class CrucibleWalkTests
         Assert.Equal((3, 1), (next.Move, next.Side));
     }
 
-    /// <summary>After a single space the lanes are open again: the chosen side is taken.</summary>
+    // After a single space the lanes are open again.
     [Fact]
     public void AfterASingleSpaceTheChoiceIsFree()
     {
@@ -127,7 +123,7 @@ public class CrucibleWalkTests
         Assert.Equal((8, 1), (left.Move, left.Side));
     }
 
-    /// <summary>A fork walked to its sibling's spot (learned flipped) keeps to the lane by where it is walked to.</summary>
+    // A fork learned flipped keeps to the lane of the spot it is walked to.
     [Fact]
     public void AFlippedForkKeepsToTheLaneByItsWalkedSpot()
     {
@@ -139,7 +135,6 @@ public class CrucibleWalkTests
         Assert.Equal(-695f, Swapped(next).X);
     }
 
-    /// <summary>The fork choice is not even asked for inside a branch.</summary>
     [Fact]
     public void InsideABranchTheSideIsNotAskedFor()
     {
@@ -152,7 +147,7 @@ public class CrucibleWalkTests
     public void OnTheBossThereIsNothingLeftToWalkTo()
         => Assert.Null(CrucibleWalkPlan.Next(Board1(), P(-700, -75), _ => 1));
 
-    /// <summary>The battle arenas sit hundreds of yalms from the strip: never walk from there.</summary>
+    // The battle arenas sit hundreds of yalms from the strip.
     [Fact]
     public void TheArenaIsNotTheStrip()
     {

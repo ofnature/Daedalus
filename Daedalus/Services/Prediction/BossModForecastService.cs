@@ -8,11 +8,7 @@ using Daedalus.Timeline.Models;
 
 namespace Daedalus.Services.Prediction;
 
-/// <summary>
-/// BossModReborn timeline IPC adapter feeding the overlay mechanic forecast.
-/// Reads are cached for 250ms since the overlay queries every frame.
-/// Fail-open: unavailable IPC reads as "nothing upcoming".
-/// </summary>
+/// <summary>BossModReborn timeline reads for the overlay forecast, cached because the overlay asks every frame.</summary>
 public sealed class BossModForecastService : IBossModForecastService
 {
     private const string PluginInternalName = "BossModReborn";
@@ -72,10 +68,7 @@ public sealed class BossModForecastService : IBossModForecastService
     }
 
     /// <summary>
-    /// Builds overlay forecast rows from raw BMR countdowns. Entries outside
-    /// [0, windowSeconds] are dropped (float.MaxValue means "no such mechanic");
-    /// results are sorted soonest-first. Names stay empty — BMR's timeline IPC
-    /// exposes timings only, so rows render as tag + countdown.
+    /// Forecast rows within [0, windowSeconds], soonest first. Names stay empty: BMR's timeline IPC has timings only.
     /// </summary>
     public static List<MechanicPrediction> BuildForecast(float raidwideIn, float tankbusterIn, float windowSeconds)
     {

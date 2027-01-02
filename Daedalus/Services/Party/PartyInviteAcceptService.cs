@@ -9,16 +9,12 @@ using FFXIVClientStructs.FFXIV.Component.GUI;
 namespace Daedalus.Services.Party;
 
 /// <summary>
-/// Auto-accepts party invites from OUR OWN toons (the LAN roster) by answering the SelectYesno
-/// dialog — the receive half of one-click grouping: press the invite button on one box, every
-/// target box joins without a human clicking Yes. Mechanism mirrors FrenRider's PartyService:
-/// match the "Join {name}'s party?" prompt, whitelist-check the inviter, fire the Yes callback
-/// (paced retries; the dialog can eat the first callback while animating). Opt-in via
-/// <c>PartyCoordination.AutoAcceptRosterInvites</c>; only ever accepts names the LAN roster knows,
-/// and only while solo — it can never yank a toon out of an existing party. EN-client prompt text.
+/// Accepts party invites from LAN roster names by answering SelectYesno, only while solo.
+/// Matches the EN-client prompt text.
 /// </summary>
 public sealed class PartyInviteAcceptService
 {
+    // The dialog can drop the first callback while it animates in, so retries are paced.
     private const int MaxCallbackAttempts = 8;
     private const int CallbackRetryMs = 250;
 
@@ -38,10 +34,7 @@ public sealed class PartyInviteAcceptService
         _log = log;
     }
 
-    /// <summary>
-    /// Per-frame poll. <paramref name="rosterNames"/> is the whitelist (LAN roster character names);
-    /// <paramref name="inParty"/> short-circuits the addon probe for the common case.
-    /// </summary>
+    /// <summary>Per-frame poll; <paramref name="rosterNames"/> is the whitelist of LAN roster character names.</summary>
     public unsafe void Update(bool enabled, bool inParty, IReadOnlyCollection<string> rosterNames)
     {
         if (!enabled || inParty || rosterNames.Count == 0)
@@ -93,7 +86,7 @@ public sealed class PartyInviteAcceptService
             _lastAttemptAt = now;
             _attempts++;
 
-            // Yes = option 0. Two Int(0) AtkValues, same shape the button itself submits.
+            // Yes is option 0: two Int(0) AtkValues, the shape the button itself submits.
             var values = stackalloc AtkValue[2];
             values[0] = default;
             values[1] = default;
@@ -109,7 +102,7 @@ public sealed class PartyInviteAcceptService
         }
     }
 
-    /// <summary>Extracts the inviter name from the SelectYesno prompt, or null when it isn't a party invite.</summary>
+    /// <summary>Returns the inviter name, or null when the prompt is not a party invite.</summary>
     internal static string? MatchInviter(string? prompt)
     {
         if (string.IsNullOrWhiteSpace(prompt))
@@ -119,7 +112,6 @@ public sealed class PartyInviteAcceptService
         return match.Success ? match.Groups["name"].Value.Trim() : null;
     }
 
-    /// <summary>Case-insensitive exact-name match against the roster whitelist.</summary>
     internal static bool IsWhitelisted(string inviter, IReadOnlyCollection<string> rosterNames)
     {
         foreach (var name in rosterNames)

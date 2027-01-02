@@ -10,12 +10,8 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.AsclepiusCore.Modules.Healing;
 
 /// <summary>
-/// Scheduler-push tests for ShieldHealingHandler. The CRITICAL behavior is the Eukrasia
-/// direct-dispatch carve-out: when Eukrasia is not active and shielding is needed,
-/// the handler MUST call ActionService.ExecuteOgcd(SGEActions.Eukrasia, ...) DIRECTLY
-/// instead of pushing to the scheduler. This bypasses the scheduler's CanExecuteOgcd
-/// gate which would otherwise block oGCDs during the GCD pass.
-/// See CLAUDE.md "SGE Eukrasia timing" note.
+/// Eukrasia is dispatched directly through ExecuteOgcd, not the scheduler, whose CanExecuteOgcd gate
+/// blocks oGCDs during the GCD pass.
 /// </summary>
 public class ShieldHealingHandlerSchedulerTests
 {
@@ -28,16 +24,15 @@ public class ShieldHealingHandlerSchedulerTests
         config.Sage.EnableEukrasianPrognosis = true;
         config.Sage.AoEHealMinTargets = 2;
         config.Sage.AoEHealThreshold = 0.85f;
-        // Mitigation model: with no tankbuster/raidwide detected, shields fire on the low-HP backstop.
+        // With no tankbuster or raidwide detected, shields fire on the low-HP backstop.
         config.Sage.EukrasianShieldsForMitigation = true;
         config.Sage.EukrasianShieldHpBackstop = 0.50f;
-        // Disable Addersgall oGCD heals so the shield does not yield the weave to an emergency heal —
-        // this isolates the Eukrasia direct-dispatch carve-out (no heal available to take the weave).
+        // No Addersgall heals, so the shield does not yield the weave to one.
         config.Sage.EnableDruochole = false;
         config.Sage.EnableTaurochole = false;
 
         var partyHelper = MockBuilders.CreateMockPartyHelper();
-        // Party at 45% avg / 45% lowest with 4 injured — below the shield HP backstop.
+        // 45% average and lowest, 4 injured: below the shield HP backstop.
         partyHelper.Setup(p => p.CalculatePartyHealthMetrics(It.IsAny<Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter>()))
             .Returns((avgHpPercent: 0.45f, lowestHpPercent: 0.45f, injuredCount: 4));
 
@@ -66,21 +61,15 @@ public class ShieldHealingHandlerSchedulerTests
 
         _handler.CollectCandidates(context, scheduler, isMoving: false);
 
-        // Eukrasia must be DIRECT-DISPATCHED via ExecuteOgcd, NOT pushed to scheduler.
         actionService.Verify(x => x.ExecuteOgcd(
             It.Is<ActionDefinition>(a => a.ActionId == SGEActions.Eukrasia.ActionId),
             It.IsAny<ulong>()), Times.Once);
 
-        // The scheduler must NOT have an Eukrasia candidate.
         Assert.DoesNotContain(scheduler.InspectOgcdQueue(),
             c => c.Behavior.Action.ActionId == SGEActions.Eukrasia.ActionId);
     }
 
-    // Note: the "HasEukrasia is true → pushes E.Prognosis/E.Diagnosis" path is not unit-testable
-    // — context.HasEukrasia reads via AsclepiusStatusHelper.HasEukrasia(Player) which iterates
-    // Player.StatusList (a Dalamud native struct). See CLAUDE.md "not unit-testable" caveats.
-    // The critical carve-out (direct-dispatch Eukrasia when not active) is covered by
-    // CollectCandidates_NoEukrasiaPartyNeedsShield_DirectDispatchesEukrasia above.
+    // The HasEukrasia-true path is not covered: it reads Player.StatusList, a native struct.
 
     [Fact]
     public void CollectCandidates_Moving_PushesNothingAndDoesNotDirectDispatch()
@@ -101,7 +90,6 @@ public class ShieldHealingHandlerSchedulerTests
 
         _handler.CollectCandidates(context, scheduler, isMoving: true);
 
-        // No direct dispatch, no scheduler push.
         actionService.Verify(x => x.ExecuteOgcd(
             It.Is<ActionDefinition>(a => a.ActionId == SGEActions.Eukrasia.ActionId),
             It.IsAny<ulong>()), Times.Never);

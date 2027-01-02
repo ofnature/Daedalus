@@ -5,25 +5,20 @@ using System.Linq;
 namespace Daedalus.Services.Blu;
 
 /// <summary>
-/// v3.4 fleet Final Sting planning — pure math, deterministic on every machine.
-/// The stinger count comes from the validated calculator baseline (ceil(bossHp / (est × safety)),
-/// over-provisioned by the safety factor); the ordered list is capability-elected with two hard
-/// rules: the tank never stings (excluded at the capability level) and at least one healer-mimic
-/// never stings (someone must keep Angel Whisper for the cleanup raises).
+/// Fleet Final Sting planning, deterministic on every machine. Stingers needed = ceil(bossHp / (est × safety)).
+/// The tank never stings, and one healer-mimic is kept back to raise with Angel Whisper.
 /// </summary>
 public static class BluFleetStingPlanner
 {
-    /// <summary>Default over-provision factor (0.75 → plan ~33% more stingers than the floor).</summary>
+    /// <summary>0.75 plans about 33% more stingers than the floor.</summary>
     public const float DefaultSafetyFactor = 0.75f;
 
-    /// <summary>Stagger spacing: each stinger fires index × this many seconds after the signal,
-    /// so every sting lands, the boss HP re-checks, and later toons abort on a dead boss.</summary>
+    /// <summary>Each stinger fires index × this many seconds after the signal, so later toons abort on a dead boss.</summary>
     public const double StaggerSeconds = 3.0;
 
     /// <summary>
-    /// Build the ordered stinger list. <paramref name="estStingDamage"/> ≤ 0 (uncalibrated) plans
-    /// every eligible toon — over-provisioning is the safe direction. Non-healers sting first
-    /// (SenderId order), healers last; when any healer-mimic is eligible, one is always reserved.
+    /// <paramref name="estStingDamage"/> of 0 or less (uncalibrated) plans every eligible toon. Non-healers sting
+    /// first in SenderId order, healers last.
     /// </summary>
     public static IReadOnlyList<string> Plan(
         long bossCurrentHp,
@@ -41,7 +36,7 @@ public static class BluFleetStingPlanner
         if (capable.Count == 0)
             return [];
 
-        // Non-healers first, then healers — and reserve the LAST healer outright.
+        // Healers sort last, so removing the last entry reserves a healer.
         var ordered = capable
             .OrderBy(p => p.Has(BluCapabilities.HealerRole) ? 1 : 0)
             .ThenBy(p => p.SenderId, StringComparer.Ordinal)
@@ -59,11 +54,9 @@ public static class BluFleetStingPlanner
 }
 
 /// <summary>
-/// STATIC-BACKED bridge for an armed fleet-sting order (the config-copy lesson — rotations can't
-/// see the bus). Plugin arms it from the ExecuteSting broadcast and refreshes the LOCAL toon's
-/// slot every pump tick (dead stingers are dropped from the order, shifting later indexes up —
-/// the deterministic re-check the design calls for, no re-negotiation). The DamageModule fires
-/// Final Sting when its slot time arrives and clears the order when the boss dies first.
+/// Static bridge for an armed fleet-sting order, because rotations cannot see the bus. The plugin arms it from the
+/// ExecuteSting broadcast and refreshes the local toon's slot every pump tick; dead stingers drop out and later
+/// indexes shift up.
 /// </summary>
 public static class BluFleetStingCommand
 {
@@ -73,10 +66,10 @@ public static class BluFleetStingCommand
     private static string[] _originalOrder = [];
     private static DateTime _armedUtc = DateTime.MinValue;
 
-    // Refreshed by the Plugin pump: the local toon's current slot in the alive-filtered order.
+    // The local toon's slot in the alive-filtered order.
     private static int _mySlotIndex = -1;
 
-    /// <summary>Arm a new order (replaces any previous one).</summary>
+    /// <summary>Replaces any previous order.</summary>
     public static void Arm(ulong targetId, string[] orderedStingers, DateTime utcNow)
     {
         _targetId = targetId;
@@ -93,19 +86,15 @@ public static class BluFleetStingCommand
         _mySlotIndex = -1;
     }
 
-    /// <summary>The armed order for the pump to re-evaluate ([] when none).</summary>
     public static IReadOnlyList<string> OriginalOrder => _originalOrder;
 
     public static bool IsArmed(DateTime utcNow)
         => _targetId != 0 && (utcNow - _armedUtc).TotalSeconds <= OrderLifetimeSeconds;
 
-    /// <summary>Pump: set the local toon's slot in the alive-filtered order (-1 = not a stinger).</summary>
+    /// <summary>-1 = not a stinger.</summary>
     public static void SetMySlot(int slotIndex) => _mySlotIndex = slotIndex;
 
-    /// <summary>
-    /// Rotation read: true when this toon holds a slot in a live order. <paramref name="fireAtUtc"/>
-    /// is the staggered execution time (signal + slot × 3s).
-    /// </summary>
+    /// <summary>True when this toon holds a slot in a live order; fires at signal + slot × 3 s.</summary>
     public static bool TryGetMyOrder(DateTime utcNow, out ulong targetId, out DateTime fireAtUtc, out int slot)
     {
         targetId = _targetId;

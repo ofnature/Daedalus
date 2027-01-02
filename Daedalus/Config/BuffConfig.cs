@@ -2,32 +2,19 @@ using System;
 
 namespace Daedalus.Config;
 
-/// <summary>
-/// Configuration for buff and utility oGCDs.
-/// </summary>
+/// <summary>WHM buff and utility oGCDs.</summary>
 public sealed class BuffConfig
 {
     public bool EnablePresenceOfMind { get; set; } = true;
     public bool EnableThinAir { get; set; } = true;
     public bool EnableAetherialShift { get; set; } = true;
 
-    // Predictive Lucid Dreaming Settings
-    // Note: The master EnableLucidDreaming toggle lives in HealerSharedConfig
-    // so it is shared across all healer jobs.
+    // The EnableLucidDreaming master toggle lives in HealerSharedConfig.
 
-    /// <summary>
-    /// Enable predictive Lucid Dreaming usage based on MP exhaustion forecast.
-    /// When enabled, uses Lucid when MP would drop below threshold within lookahead window.
-    /// Default true enables proactive MP management.
-    /// </summary>
+    /// <summary>Use Lucid Dreaming when MP is forecast to fall below the threshold within the lookahead.</summary>
     public bool EnablePredictiveLucid { get; set; } = true;
 
-    /// <summary>
-    /// MP threshold for predictive Lucid Dreaming trigger.
-    /// Lucid will be used when MP is projected to drop below this in the lookahead window.
-    /// Default 3000 ensures enough MP for emergency heals.
-    /// Valid range: 1000 to 5000.
-    /// </summary>
+    /// <summary>MP value (not a fraction) for the predictive Lucid trigger.</summary>
     private int _lucidPredictionThreshold = 3000;
     public int LucidPredictionThreshold
     {
@@ -35,11 +22,7 @@ public sealed class BuffConfig
         set => _lucidPredictionThreshold = Math.Clamp(value, 1000, 5000);
     }
 
-    /// <summary>
-    /// How far ahead to look for MP exhaustion (seconds).
-    /// Default 10 means trigger Lucid if MP would drop below threshold in 10 seconds.
-    /// Valid range: 5 to 30.
-    /// </summary>
+    /// <summary>Seconds ahead the MP forecast looks.</summary>
     private float _lucidPredictionLookahead = 10f;
     public float LucidPredictionLookahead
     {
@@ -47,48 +30,21 @@ public sealed class BuffConfig
         set => _lucidPredictionLookahead = Math.Clamp(value, 5f, 30f);
     }
 
-    // PoM Coordination
-    /// <summary>
-    /// Delay Presence of Mind when a Raise is imminent.
-    /// If a party member is dead and Swiftcast is coming off cooldown soon,
-    /// save the spell speed buff for after the raise.
-    /// </summary>
+    /// <summary>Hold Presence of Mind when someone is dead and Swiftcast is nearly back, to keep it for after the raise.</summary>
     public bool DelayPoMForRaise { get; set; } = true;
 
-    /// <summary>
-    /// Maximum Swiftcast cooldown (seconds) to delay PoM.
-    /// If Swiftcast will be ready within this time, delay PoM for the raise.
-    /// Default 10 seconds.
-    /// </summary>
+    /// <summary>Hold PoM for a raise only if Swiftcast is ready within this many seconds.</summary>
     public float PoMRaiseDelayCooldown { get; set; } = 10f;
 
-    /// <summary>
-    /// Try to stack Presence of Mind with Assize for DPS synergy.
-    /// When enabled, prefers to use PoM when Assize is also ready.
-    /// </summary>
+    /// <summary>Prefer PoM when Assize is also ready.</summary>
     public bool StackPoMWithAssize { get; set; } = true;
 
-    // MP Conservation
-
-    /// <summary>
-    /// Enable MP conservation mode for Thin Air.
-    /// When enabled, Thin Air will be used more aggressively when MP is running low
-    /// to preserve MP for emergency heals and raises.
-    /// </summary>
+    /// <summary>Use Thin Air more freely when MP runs low.</summary>
     public bool EnableMpConservation { get; set; } = true;
 
-    /// <summary>
-    /// Enable raise preparation mode.
-    /// When enabled, reserves Thin Air and prioritizes MP regeneration
-    /// when a party member dies and MP is low.
-    /// </summary>
+    /// <summary>When someone dies and MP is low, hold Thin Air and favour MP regeneration for the raise.</summary>
     public bool EnableRaisePrepMode { get; set; } = true;
 
-    /// <summary>
-    /// MP percentage threshold to enter raise preparation mode.
-    /// When MP drops below this percentage and a raise is needed,
-    /// the plugin will conserve resources for the raise.
-    /// Default 0.40 (40%) - enough for a raise with buffer.
-    /// </summary>
+    /// <summary>MP fraction below which raise preparation starts.</summary>
     public float RaisePrepMpThreshold { get; set; } = 0.40f;
 }

@@ -10,10 +10,6 @@ using Daedalus.Services.Party;
 
 namespace Daedalus.Rotation.ZeusCore.Modules;
 
-/// <summary>
-/// Handles the Dragoon buff management (scheduler-driven).
-/// Manages Lance Charge (personal damage), Battle Litany (party crit), and Life Surge.
-/// </summary>
 public sealed class BuffModule : IZeusModule
 {
     public int Priority => 20;
@@ -66,9 +62,7 @@ public sealed class BuffModule : IZeusModule
             return;
         }
 
-        // Life Surge guarantees a crit on the NEXT GCD. Out of melee reach that GCD is
-        // Piercing Talon (or nothing) — the weakest hit in the kit — so hold until the
-        // target is back in range. (RSR gates its whole LS block on HasHostilesInRange.)
+        // Out of melee reach the next GCD would be Piercing Talon, so the crit would be wasted.
         var target = context.TargetingService.FindEnemyForAction(
             context.Configuration.Targeting.EnemyStrategy,
             DRGActions.TrueThrust.ActionId,
@@ -79,9 +73,7 @@ public sealed class BuffModule : IZeusModule
             return;
         }
 
-        // Big-hit setups (one clock with the combo state — the old Bared/Wheel-in-Motion
-        // proc statuses were removed in Dawntrail 7.0): Drakesbane next (after F&C/WT at 64+),
-        // Full/Heavens' Thrust next (after Vorpal), or Coerthan Torment next in AoE.
+        // Used when the next GCD is Drakesbane, Full/Heavens' Thrust or Coerthan Torment.
         var comboActive = context.ComboTimeRemaining > 0;
         var drakesbaneNext = comboActive
             && (context.LastComboAction == DRGActions.FangAndClaw.ActionId
@@ -92,8 +84,7 @@ public sealed class BuffModule : IZeusModule
         var shouldUseLifeSurge = false;
         if (drakesbaneNext)
             shouldUseLifeSurge = true;
-        // Only when step 3 exists: below Full Thrust (Lv26, or not learned) the resolver falls back to
-        // Vorpal Thrust itself, the chain restarts on True Thrust, and the crit was wasted on it.
+        // Without Full Thrust the resolver returns Vorpal Thrust, the chain restarts and the crit lands on True Thrust.
         else if ((context.LastComboAction == DRGActions.VorpalThrust.ActionId
                   || context.LastComboAction == DRGActions.LanceBarrage.ActionId) && comboActive
                  && DRGActions.GetVorpalFinisher(level, context.ActionService).ActionId != DRGActions.VorpalThrust.ActionId)
@@ -169,8 +160,7 @@ public sealed class BuffModule : IZeusModule
             return;
         }
 
-        // RSR DRG_Reborn: hold Lance Charge while Battle Litany is cooling down and back within 10s, so the
-        // two buffs go out together. Not learned yet (or already ready) means nothing to wait for.
+        // Hold Lance Charge while Battle Litany is back within 10s, so the two go out together.
         if (ActionAvailability.MeetsLevelAndLearned(level, context.ActionService, DRGActions.BattleLitany)
             && context.ActionService.GetCooldownRemaining(DRGActions.BattleLitany.ActionId) is > 0f and <= 10f)
         {

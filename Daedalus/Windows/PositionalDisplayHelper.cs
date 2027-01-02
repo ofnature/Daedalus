@@ -6,9 +6,7 @@ using Daedalus.Services.Positional;
 
 namespace Daedalus.Windows;
 
-/// <summary>
-/// Shared positional indicator for MainWindow and Overlay — shows required vs current like SAM canvas logic.
-/// </summary>
+/// <summary>Required vs current positional indicator shared by the main window, overlay and debug tabs.</summary>
 internal static class PositionalDisplayHelper
 {
     private static readonly Vector4 RearColor = new(0.4f, 0.8f, 1f, 1f);

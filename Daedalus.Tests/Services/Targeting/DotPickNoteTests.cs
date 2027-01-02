@@ -4,11 +4,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Targeting;
 
-/// <summary>
-/// "The healers dot random mobs" (2026-11-28, Eureka, the other machine's Sage and Astrologian) could not be
-/// settled from this machine: the chat log names mobs, and names repeat. The healer's own log now says which
-/// mob by id, which rule chose it and what let it through.
-/// </summary>
+/// <summary>The DoT pick note names the mob by id, the rule that chose it and what let it through.</summary>
 public class DotPickNoteTests
 {
     [Fact]
@@ -23,7 +19,7 @@ public class DotPickNoteTests
             line);
     }
 
-    /// <summary>A stranger's mob reads differently from an untouched one: the flag is on and it targets someone.</summary>
+    // A stranger's mob has the flag on and targets someone; an untouched one does neither.
     [Fact]
     public void AStrangersMobIsTellableFromAnUnpulledOne()
     {
@@ -36,7 +32,7 @@ public class DotPickNoteTests
         Assert.NotEqual(strangers, unpulled);
     }
 
-    /// <summary>Both ways a DoT can leave the strategy's hands are noted; the spread only takes mobs attacking us.</summary>
+    // The spread only takes mobs attacking us.
     [Fact]
     public void BothStrategyPicksAreNoted()
     {

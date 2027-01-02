@@ -4,29 +4,21 @@ using Xunit;
 namespace Daedalus.Tests.Config;
 
 /// <summary>
-/// Field reports 2026-07-26 (NIN, then GNB on v0.1.44): automation bridges bypassed the
-/// master switch (EffectiveEnabled = Enabled || Override). A session-scoped suppression
-/// wasn't enough — Questionable releases/reacquires the override PER MOB, so it expired
-/// between kills, and disabling before the quest started never suppressed at all.
-/// Contract now: an explicit Disable blocks automation-driven combat PERSISTENTLY until
-/// the user re-enables; a never-touched toggle keeps the zero-setup automation contract.
+/// An explicit Disable blocks automation-driven combat until the user re-enables; a never-touched toggle lets
+/// automation drive combat.
 /// </summary>
 [Collection("ExternalCombatOverrideState")]
 public class EnableToggleOverrideTests
 {
     private static Configuration Fresh()
     {
-        // Process-wide static — reset so tests are order-independent.
+        // Process-wide static: reset so tests are order-independent.
         ExternalCombatOverrideState.Active = false;
         ExternalCombatOverrideState.Source = "";
         return new Configuration { Enabled = false };
     }
 
-    /// <summary>
-    /// 2026-09-26: with Daedalus disabled and Questionable running, the bridge still hard-targeted
-    /// enemies every poll, so healers could not keep a party member targeted. Its targeting now follows
-    /// the same switch the rotation does.
-    /// </summary>
+    // The bridge's targeting follows the same switch the rotation does.
     [Fact]
     public void UserDisable_StopsTheQuestionableBridgeTargeting()
     {
@@ -38,10 +30,8 @@ public class EnableToggleOverrideTests
         Assert.False(Daedalus.Ipc.QuestionableIpc.MayAcquireKillTarget(true, config.EffectiveEnabled));
     }
 
-    /// <summary>
-    /// Daedalus.IsDisabledByUser (read by Odysseus): only an explicit Disable counts. A fresh install
-    /// has the switch off too, and automation still drives combat there.
-    /// </summary>
+    // Daedalus.IsDisabledByUser (read by Odysseus): a fresh install has the switch off too, but only an explicit
+    // Disable counts.
     [Fact]
     public void DisabledByUser_OnlyAfterAnExplicitDisable()
     {
@@ -75,7 +65,7 @@ public class EnableToggleOverrideTests
     [Fact]
     public void PerMobReleaseReacquire_StaysBlocked()
     {
-        // The GNB field report: Questionable drops and re-takes the override per kill.
+        // Questionable drops and re-takes the override per kill.
         var config = Fresh();
         config.SetEnabledByUser(false);
 

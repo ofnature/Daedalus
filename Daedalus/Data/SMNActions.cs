@@ -3,18 +3,10 @@ using Daedalus.Services.Action;
 
 namespace Daedalus.Data;
 
-/// <summary>
-/// Summoner (SMN) and Arcanist (ACN) action definitions.
-/// Action IDs and data sourced from FFXIV game data.
-/// Named after Persephone, the Greek queen of the underworld who commands souls.
-/// </summary>
 public static class SMNActions
 {
     #region Basic GCDs
 
-    /// <summary>
-    /// Ruin - Basic single target spell (Lv.1)
-    /// </summary>
     public static readonly ActionDefinition Ruin = new()
     {
         ActionId = 163,
@@ -30,11 +22,7 @@ public static class SMNActions
         DamagePotency = 240
     };
 
-    /// <summary>
-    /// Ruin II - basic damage (Lv.30), a 1.5s cast. It was instant once, and this said so: Persephone used it as the
-    /// movement filler below Ruin IV, and every GCD on the move started a cast the next step cancelled (The Porta
-    /// Decumana at Lv.50, 2026-09-27: 50 Ruin IIs cut short in six minutes, recorded at 1.45s each).
-    /// </summary>
+    /// <summary>1.5s cast, so it is not a movement filler.</summary>
     public static readonly ActionDefinition Ruin2 = new()
     {
         ActionId = 172,
@@ -50,9 +38,6 @@ public static class SMNActions
         DamagePotency = 270
     };
 
-    /// <summary>
-    /// Ruin III - Primary single target spell (Lv.54)
-    /// </summary>
     public static readonly ActionDefinition Ruin3 = new()
     {
         ActionId = 3579,
@@ -68,10 +53,6 @@ public static class SMNActions
         DamagePotency = 360
     };
 
-    /// <summary>
-    /// Ruin IV - Powerful instant proc spell (Lv.62)
-    /// Requires Further Ruin buff
-    /// </summary>
     public static readonly ActionDefinition Ruin4 = new()
     {
         ActionId = 7426,
@@ -87,9 +68,6 @@ public static class SMNActions
         DamagePotency = 490
     };
 
-    /// <summary>
-    /// Outburst - AoE damage spell (Lv.26)
-    /// </summary>
     public static readonly ActionDefinition Outburst = new()
     {
         ActionId = 16511,
@@ -106,10 +84,6 @@ public static class SMNActions
         DamagePotency = 100
     };
 
-    /// <summary>
-    /// Tri-disaster - Enhanced AoE damage (Lv.74)
-    /// Upgrades Outburst
-    /// </summary>
     public static readonly ActionDefinition TriDisaster = new()
     {
         ActionId = 25826,
@@ -130,10 +104,6 @@ public static class SMNActions
 
     #region Demi-Summon GCDs
 
-    /// <summary>
-    /// Astral Impulse - Demi-Bahamut single target (Lv.58)
-    /// Replaces Ruin III during Demi-Bahamut
-    /// </summary>
     public static readonly ActionDefinition AstralImpulse = new()
     {
         ActionId = 25820,
@@ -149,10 +119,6 @@ public static class SMNActions
         DamagePotency = 500
     };
 
-    /// <summary>
-    /// Astral Flare - Demi-Bahamut AoE (Lv.58)
-    /// Replaces Tri-disaster during Demi-Bahamut
-    /// </summary>
     public static readonly ActionDefinition AstralFlare = new()
     {
         ActionId = 25821,
@@ -169,10 +135,6 @@ public static class SMNActions
         DamagePotency = 180
     };
 
-    /// <summary>
-    /// Fountain of Fire - Demi-Phoenix single target (Lv.80)
-    /// Replaces Ruin III during Demi-Phoenix
-    /// </summary>
     public static readonly ActionDefinition FountainOfFire = new()
     {
         ActionId = 16514,
@@ -188,10 +150,6 @@ public static class SMNActions
         DamagePotency = 580
     };
 
-    /// <summary>
-    /// Brand of Purgatory - Demi-Phoenix AoE (Lv.80)
-    /// Replaces Tri-disaster during Demi-Phoenix
-    /// </summary>
     public static readonly ActionDefinition BrandOfPurgatory = new()
     {
         ActionId = 16515,
@@ -208,10 +166,6 @@ public static class SMNActions
         DamagePotency = 240
     };
 
-    /// <summary>
-    /// Umbral Impulse - Solar Bahamut single target (Lv.100)
-    /// Replaces Ruin III during Solar Bahamut
-    /// </summary>
     public static readonly ActionDefinition UmbralImpulse = new()
     {
         ActionId = 36994,
@@ -227,10 +181,6 @@ public static class SMNActions
         DamagePotency = 600
     };
 
-    /// <summary>
-    /// Umbral Flare - Solar Bahamut AoE (Lv.100)
-    /// Replaces Tri-disaster during Solar Bahamut
-    /// </summary>
     public static readonly ActionDefinition UmbralFlare = new()
     {
         ActionId = 36995,
@@ -251,10 +201,6 @@ public static class SMNActions
 
     #region Gemshine (Primal Attunement GCDs)
 
-    /// <summary>
-    /// Ruby Rite - Ifrit single target (Lv.6)
-    /// Uses Ruby Arcanum attunement
-    /// </summary>
     public static readonly ActionDefinition RubyRite = new()
     {
         ActionId = 25823,
@@ -270,10 +216,6 @@ public static class SMNActions
         DamagePotency = 540
     };
 
-    /// <summary>
-    /// Ruby Catastrophe - Ifrit AoE (Lv.6)
-    /// Uses Ruby Arcanum attunement
-    /// </summary>
     public static readonly ActionDefinition RubyCatastrophe = new()
     {
         ActionId = 25832,
@@ -290,11 +232,6 @@ public static class SMNActions
         DamagePotency = 210
     };
 
-    /// <summary>
-    /// Topaz Rite - Titan single target (Lv.6)
-    /// Uses Topaz Arcanum attunement
-    /// Grants Titan's Favor for Mountain Buster
-    /// </summary>
     public static readonly ActionDefinition TopazRite = new()
     {
         ActionId = 25824,
@@ -310,11 +247,6 @@ public static class SMNActions
         DamagePotency = 340
     };
 
-    /// <summary>
-    /// Topaz Catastrophe - Titan AoE (Lv.6)
-    /// Uses Topaz Arcanum attunement
-    /// Grants Titan's Favor for Mountain Buster
-    /// </summary>
     public static readonly ActionDefinition TopazCatastrophe = new()
     {
         ActionId = 25833,
@@ -331,10 +263,6 @@ public static class SMNActions
         DamagePotency = 150
     };
 
-    /// <summary>
-    /// Emerald Rite - Garuda single target (Lv.6)
-    /// Uses Emerald Arcanum attunement
-    /// </summary>
     public static readonly ActionDefinition EmeraldRite = new()
     {
         ActionId = 25825,
@@ -350,10 +278,6 @@ public static class SMNActions
         DamagePotency = 240
     };
 
-    /// <summary>
-    /// Emerald Catastrophe - Garuda AoE (Lv.6)
-    /// Uses Emerald Arcanum attunement
-    /// </summary>
     public static readonly ActionDefinition EmeraldCatastrophe = new()
     {
         ActionId = 25834,
@@ -374,10 +298,6 @@ public static class SMNActions
 
     #region Primal Favor GCDs
 
-    /// <summary>
-    /// Crimson Cyclone - Ifrit melee GCD (Lv.86)
-    /// Requires Ifrit's Favor, gap closer
-    /// </summary>
     public static readonly ActionDefinition CrimsonCyclone = new()
     {
         ActionId = 25835,
@@ -388,15 +308,11 @@ public static class SMNActions
         EffectTypes = ActionEffectType.Damage,
         CastTime = 0f,
         RecastTime = 2.5f,
-        Range = 25f, // Gap closer range
+        Range = 25f,
         MpCost = 0,
         DamagePotency = 490
     };
 
-    /// <summary>
-    /// Crimson Strike - Ifrit follow-up melee GCD (Lv.86)
-    /// Only usable after Crimson Cyclone
-    /// </summary>
     public static readonly ActionDefinition CrimsonStrike = new()
     {
         ActionId = 25885,
@@ -407,15 +323,11 @@ public static class SMNActions
         EffectTypes = ActionEffectType.Damage,
         CastTime = 0f,
         RecastTime = 2.5f,
-        Range = 3f, // Melee range
+        Range = 3f,
         MpCost = 0,
         DamagePotency = 490
     };
 
-    /// <summary>
-    /// Slipstream - Garuda channeled AoE (Lv.86)
-    /// Requires Garuda's Favor
-    /// </summary>
     public static readonly ActionDefinition Slipstream = new()
     {
         ActionId = 25837,
@@ -436,10 +348,6 @@ public static class SMNActions
 
     #region Summon oGCDs
 
-    /// <summary>
-    /// Summon Carbuncle - Base summon (Lv.2)
-    /// Required before other summons
-    /// </summary>
     public static readonly ActionDefinition SummonCarbuncle = new()
     {
         ActionId = 25798,
@@ -453,11 +361,6 @@ public static class SMNActions
         MpCost = 0
     };
 
-    /// <summary>
-    /// Aethercharge - Resets primal summons (Lv.6)
-    /// Upgraded to Dreadwyrm Trance at Lv.58, then Summon Bahamut at Lv.70.
-    /// Grants Further Ruin proc.
-    /// </summary>
     public static readonly ActionDefinition Aethercharge = new()
     {
         ActionId = 25800,
@@ -471,10 +374,6 @@ public static class SMNActions
         MpCost = 0
     };
 
-    /// <summary>
-    /// Summon Bahamut - Demi-Bahamut (Lv.70)
-    /// 15 second duration with auto-attacks
-    /// </summary>
     public static readonly ActionDefinition SummonBahamut = new()
     {
         ActionId = 7427,
@@ -488,10 +387,6 @@ public static class SMNActions
         MpCost = 0
     };
 
-    /// <summary>
-    /// Summon Phoenix - Demi-Phoenix (Lv.80)
-    /// Alternates with Bahamut
-    /// </summary>
     public static readonly ActionDefinition SummonPhoenix = new()
     {
         ActionId = 25831,
@@ -505,10 +400,6 @@ public static class SMNActions
         MpCost = 0
     };
 
-    /// <summary>
-    /// Summon Solar Bahamut - Enhanced Demi-Bahamut (Lv.100)
-    /// Replaces every other Bahamut summon
-    /// </summary>
     public static readonly ActionDefinition SummonSolarBahamut = new()
     {
         ActionId = 36992,
@@ -522,14 +413,9 @@ public static class SMNActions
         MpCost = 0
     };
 
-    /// <summary>
-    /// Summon Ifrit - Fire primal (Lv.30)
-    /// Grants 2 Ruby Arcanum attunements
-    /// </summary>
     public static readonly ActionDefinition SummonIfrit = new()
     {
-        // 25805 verified via XIVAPI (was 25838 = the Summon II upgrade, unusable below L90;
-        // the base id auto-upgrades to II at 90 via GetAdjustedActionId).
+        // Base id; it becomes the II action at Lv.90 via GetAdjustedActionId.
         ActionId = 25805,
         Name = "Summon Ifrit",
         MinLevel = 30,
@@ -541,13 +427,9 @@ public static class SMNActions
         MpCost = 0
     };
 
-    /// <summary>
-    /// Summon Ifrit II - Enhanced fire primal (Lv.90)
-    /// Grants Ifrit's Favor for Crimson Cyclone
-    /// </summary>
     public static readonly ActionDefinition SummonIfrit2 = new()
     {
-        ActionId = 25838, // The II action's own id (base id is separate and auto-upgrades at 90)
+        ActionId = 25838, // the II action's own id
         Name = "Summon Ifrit II",
         MinLevel = 90,
         Category = ActionCategory.GCD,
@@ -558,14 +440,9 @@ public static class SMNActions
         MpCost = 0
     };
 
-    /// <summary>
-    /// Summon Titan - Earth primal (Lv.35)
-    /// Grants 4 Topaz Arcanum attunements
-    /// </summary>
     public static readonly ActionDefinition SummonTitan = new()
     {
-        // 25806 verified via XIVAPI (was 25839 = the Summon II upgrade, unusable below L90;
-        // the base id auto-upgrades to II at 90 via GetAdjustedActionId).
+        // Base id; it becomes the II action at Lv.90 via GetAdjustedActionId.
         ActionId = 25806,
         Name = "Summon Titan",
         MinLevel = 35,
@@ -577,13 +454,9 @@ public static class SMNActions
         MpCost = 0
     };
 
-    /// <summary>
-    /// Summon Titan II - Enhanced earth primal (Lv.90)
-    /// Grants Titan's Favor for Mountain Buster
-    /// </summary>
     public static readonly ActionDefinition SummonTitan2 = new()
     {
-        ActionId = 25839, // The II action's own id (base id is separate and auto-upgrades at 90)
+        ActionId = 25839, // the II action's own id
         Name = "Summon Titan II",
         MinLevel = 90,
         Category = ActionCategory.GCD,
@@ -594,14 +467,9 @@ public static class SMNActions
         MpCost = 0
     };
 
-    /// <summary>
-    /// Summon Garuda - Wind primal (Lv.45)
-    /// Grants 4 Emerald Arcanum attunements
-    /// </summary>
     public static readonly ActionDefinition SummonGaruda = new()
     {
-        // 25807 verified via XIVAPI (was 25840 = the Summon II upgrade, unusable below L90;
-        // the base id auto-upgrades to II at 90 via GetAdjustedActionId).
+        // Base id; it becomes the II action at Lv.90 via GetAdjustedActionId.
         ActionId = 25807,
         Name = "Summon Garuda",
         MinLevel = 45,
@@ -613,13 +481,9 @@ public static class SMNActions
         MpCost = 0
     };
 
-    /// <summary>
-    /// Summon Garuda II - Enhanced wind primal (Lv.90)
-    /// Grants Garuda's Favor for Slipstream
-    /// </summary>
     public static readonly ActionDefinition SummonGaruda2 = new()
     {
-        ActionId = 25840, // The II action's own id (base id is separate and auto-upgrades at 90)
+        ActionId = 25840, // the II action's own id
         Name = "Summon Garuda II",
         MinLevel = 90,
         Category = ActionCategory.GCD,
@@ -634,10 +498,6 @@ public static class SMNActions
 
     #region Aetherflow oGCDs
 
-    /// <summary>
-    /// Energy Drain - Aetherflow generator, single target (Lv.10)
-    /// Grants 2 Aetherflow stacks and Further Ruin
-    /// </summary>
     public static readonly ActionDefinition EnergyDrain = new()
     {
         ActionId = 16508,
@@ -653,10 +513,6 @@ public static class SMNActions
         DamagePotency = 100
     };
 
-    /// <summary>
-    /// Energy Siphon - Aetherflow generator, AoE (Lv.52)
-    /// Grants 2 Aetherflow stacks and Further Ruin
-    /// </summary>
     public static readonly ActionDefinition EnergySiphon = new()
     {
         ActionId = 16510,
@@ -673,10 +529,6 @@ public static class SMNActions
         DamagePotency = 40
     };
 
-    /// <summary>
-    /// Necrotize - Aetherflow spender, single target (Lv.92)
-    /// Upgrades Fester
-    /// </summary>
     public static readonly ActionDefinition Necrotize = new()
     {
         ActionId = 36990,
@@ -692,9 +544,6 @@ public static class SMNActions
         DamagePotency = 440
     };
 
-    /// <summary>
-    /// Fester - Aetherflow spender, single target (Lv.10)
-    /// </summary>
     public static readonly ActionDefinition Fester = new()
     {
         ActionId = 181,
@@ -710,9 +559,6 @@ public static class SMNActions
         DamagePotency = 340
     };
 
-    /// <summary>
-    /// Painflare - Aetherflow spender, AoE (Lv.40)
-    /// </summary>
     public static readonly ActionDefinition Painflare = new()
     {
         ActionId = 3578,
@@ -733,10 +579,6 @@ public static class SMNActions
 
     #region Buff oGCDs
 
-    /// <summary>
-    /// Searing Light - Party damage buff (Lv.66)
-    /// 5% damage increase for 20s
-    /// </summary>
     public static readonly ActionDefinition SearingLight = new()
     {
         ActionId = 25801,
@@ -752,10 +594,6 @@ public static class SMNActions
         AppliedStatusDuration = 20f
     };
 
-    /// <summary>
-    /// Searing Flash - Damage action during Searing Light (Lv.96)
-    /// Requires Searing Light active on self
-    /// </summary>
     public static readonly ActionDefinition SearingFlash = new()
     {
         ActionId = 36991,
@@ -772,10 +610,6 @@ public static class SMNActions
         DamagePotency = 600
     };
 
-    /// <summary>
-    /// Radiant Aegis - Self shield (Lv.2)
-    /// 2 charges
-    /// </summary>
     public static readonly ActionDefinition RadiantAegis = new()
     {
         ActionId = 25799,
@@ -795,10 +629,6 @@ public static class SMNActions
 
     #region Demi Enkindle oGCDs
 
-    /// <summary>
-    /// Enkindle Bahamut - Akh Morn (Lv.70)
-    /// Powerful attack during Demi-Bahamut
-    /// </summary>
     public static readonly ActionDefinition EnkindleBahamut = new()
     {
         ActionId = 7429,
@@ -814,10 +644,6 @@ public static class SMNActions
         DamagePotency = 900 // Variable based on party size
     };
 
-    /// <summary>
-    /// Enkindle Phoenix - Revelation (Lv.80)
-    /// Powerful attack during Demi-Phoenix
-    /// </summary>
     public static readonly ActionDefinition EnkindlePhoenix = new()
     {
         ActionId = 16516,
@@ -833,10 +659,6 @@ public static class SMNActions
         DamagePotency = 900 // Variable based on party size
     };
 
-    /// <summary>
-    /// Enkindle Solar Bahamut - Luxwave (Lv.100)
-    /// Powerful attack during Solar Bahamut
-    /// </summary>
     public static readonly ActionDefinition EnkindleSolarBahamut = new()
     {
         ActionId = 36998,
@@ -857,9 +679,8 @@ public static class SMNActions
     #region Astral Flow oGCDs
 
     /// <summary>
-    /// Astral Flow - Transforms to Deathflare/Rekindle/Sunflare or primal favor actions (Lv.60).
-    /// Probed via <see cref="IActionService.GetAdjustedActionId"/> for demi phase and Mountain Buster
-    /// detection (RSR AstralFlowPvE parity).
+    /// Its slot turns into Deathflare, Rekindle, Sunflare or a primal favor action; probed for the
+    /// demi phase and Mountain Buster.
     /// </summary>
     public static readonly ActionDefinition AstralFlow = new()
     {
@@ -874,9 +695,6 @@ public static class SMNActions
         MpCost = 0
     };
 
-    /// <summary>
-    /// Deathflare - Demi-Bahamut finisher (Lv.60)
-    /// </summary>
     public static readonly ActionDefinition Deathflare = new()
     {
         ActionId = 3582,
@@ -893,10 +711,6 @@ public static class SMNActions
         DamagePotency = 500
     };
 
-    /// <summary>
-    /// Rekindle - Demi-Phoenix heal (Lv.80)
-    /// Heals target and grants Rekindle HoT
-    /// </summary>
     public static readonly ActionDefinition Rekindle = new()
     {
         ActionId = 25830,
@@ -912,9 +726,6 @@ public static class SMNActions
         HealPotency = 400
     };
 
-    /// <summary>
-    /// Sunflare - Solar Bahamut finisher (Lv.100)
-    /// </summary>
     public static readonly ActionDefinition Sunflare = new()
     {
         ActionId = 36996,
@@ -931,9 +742,6 @@ public static class SMNActions
         DamagePotency = 700
     };
 
-    /// <summary>
-    /// Lux Solaris - Solar Bahamut party heal (Lv.100)
-    /// </summary>
     public static readonly ActionDefinition LuxSolaris = new()
     {
         ActionId = 36997,
@@ -949,10 +757,6 @@ public static class SMNActions
         HealPotency = 500
     };
 
-    /// <summary>
-    /// Mountain Buster - Titan favor oGCD (Lv.86)
-    /// Usable after each Topaz Rite/Catastrophe
-    /// </summary>
     public static readonly ActionDefinition MountainBuster = new()
     {
         ActionId = 25836,
@@ -972,33 +776,25 @@ public static class SMNActions
 
     #region Status IDs
 
-    /// <summary>
-    /// Status IDs for buff/debuff tracking.
-    /// </summary>
     public static class StatusIds
     {
-        // Self buffs
         public const uint Swiftcast = 167;
         public const uint LucidDreaming = 1204;
         public const uint Surecast = 160;
-        public const uint FurtherRuin = 2701;       // Enables Ruin IV
-        public const uint SearingLight = 2703;      // Party damage buff
-        public const uint RubysGlimmer = 3873;      // Enables Searing Flash (RSR StatusNeed parity)
-        public const uint RadiantAegis = 2702;      // Shield
+        public const uint FurtherRuin = 2701;
+        public const uint SearingLight = 2703;
+        public const uint RubysGlimmer = 3873;      // enables Searing Flash
+        public const uint RadiantAegis = 2702;
 
-        // Primal attunements (tracked via gauge, but useful for reference)
-        public const uint IfritsFavor = 2724;       // Enables Crimson Cyclone
-        public const uint GarudasFavor = 2725;      // Enables Slipstream
-        public const uint TitansFavor = 2853;       // Enables Mountain Buster
-        public const uint CrimsonStrikeReady = 4403; // Enables Crimson Strike (granted by Crimson Cyclone; RSR StatusNeed parity)
+        public const uint IfritsFavor = 2724;
+        public const uint GarudasFavor = 2725;
+        public const uint TitansFavor = 2853;
+        public const uint CrimsonStrikeReady = 4403; // granted by Crimson Cyclone
 
-        // Demi states (tracked via gauge)
         public const uint EverlastingFlight = 16517; // Phoenix regen buff on party
 
-        // Debuffs
         public const uint Addle = 1203;
 
-        // DoT (removed in Endwalker but kept for reference)
         public const uint Bio = 179;
         public const uint Bio2 = 189;
         public const uint Miasma = 180;
@@ -1009,27 +805,15 @@ public static class SMNActions
 
     #region Lookup Helpers
 
-    /// <summary>
-    /// Gets the best single target Ruin spell for the player's level.
-    /// </summary>
     public static ActionDefinition GetRuinSpell(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, Ruin3, Ruin);
 
-    /// <summary>
-    /// Gets the best AoE spell for the player's level.
-    /// </summary>
     public static ActionDefinition GetAoeSpell(byte level, IActionService? actionService = null)
         => ActionAvailability.FirstAvailable(level, actionService, [TriDisaster, Outburst], Ruin);
 
-    /// <summary>
-    /// Gets the Aetherflow spender for single target.
-    /// </summary>
     public static ActionDefinition GetAetherflowSpenderST(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, Necrotize, Fester);
 
-    /// <summary>
-    /// Gets the Aetherflow spender for AoE.
-    /// </summary>
     public static ActionDefinition GetAetherflowSpenderAoe(byte level, IActionService? actionService = null)
     {
         if (ActionAvailability.MeetsLevelAndLearned(level, actionService, Painflare))
@@ -1037,9 +821,6 @@ public static class SMNActions
         return GetAetherflowSpenderST(level, actionService);
     }
 
-    /// <summary>
-    /// Gets the Energy Drain variant based on AoE situation.
-    /// </summary>
     public static ActionDefinition GetEnergyDrain(byte level, bool useAoe, IActionService? actionService = null)
     {
         if (useAoe && ActionAvailability.MeetsLevelAndLearned(level, actionService, EnergySiphon))
@@ -1047,11 +828,7 @@ public static class SMNActions
         return EnergyDrain;
     }
 
-    /// <summary>
-    /// Gets the appropriate Gemshine action based on attunement type.
-    /// </summary>
-    /// <param name="attunement">1=Ifrit, 2=Titan, 3=Garuda</param>
-    /// <param name="useAoe">Whether to use AoE variant</param>
+    /// <param name="attunement">1 Ifrit, 2 Titan, 3 Garuda.</param>
     public static ActionDefinition? GetGemshinAction(int attunement, bool useAoe)
     {
         return attunement switch
@@ -1063,13 +840,6 @@ public static class SMNActions
         };
     }
 
-    /// <summary>
-    /// Gets the demi-summon GCD based on active summon.
-    /// </summary>
-    /// <param name="isBahamut">True for Bahamut</param>
-    /// <param name="isPhoenix">True for Phoenix</param>
-    /// <param name="isSolarBahamut">True for Solar Bahamut</param>
-    /// <param name="useAoe">Whether to use AoE variant</param>
     public static ActionDefinition GetDemiSummonGcd(bool isBahamut, bool isPhoenix, bool isSolarBahamut, bool useAoe)
     {
         if (isSolarBahamut)
@@ -1081,39 +851,21 @@ public static class SMNActions
         return useAoe ? BrandOfPurgatory : FountainOfFire;
     }
 
-    /// <summary>
-    /// Returns the action ID currently occupying the Astral Flow hotbar slot.
-    /// </summary>
     public static uint GetAdjustedAstralFlowId(IActionService actionService)
         => actionService.GetAdjustedActionId(AstralFlow.ActionId);
 
-    /// <summary>
-    /// Whether Demi-Bahamut is active, detected via Astral Flow → Deathflare replacement (RSR InBahamut).
-    /// </summary>
     public static bool IsBahamutPhase(IActionService actionService)
         => GetAdjustedAstralFlowId(actionService) == Deathflare.ActionId;
 
-    /// <summary>
-    /// Whether Demi-Phoenix is active, detected via Astral Flow → Rekindle replacement (RSR InPhoenix).
-    /// </summary>
     public static bool IsPhoenixPhase(IActionService actionService)
         => GetAdjustedAstralFlowId(actionService) == Rekindle.ActionId;
 
-    /// <summary>
-    /// Whether Solar Bahamut is active, detected via Astral Flow → Sunflare replacement (RSR InSolarBahamut).
-    /// </summary>
     public static bool IsSolarBahamutPhase(IActionService actionService)
         => GetAdjustedAstralFlowId(actionService) == Sunflare.ActionId;
 
-    /// <summary>
-    /// Whether Mountain Buster is the current Astral Flow replacement (RSR MountainBusterPvEReady).
-    /// </summary>
     public static bool IsMountainBusterReady(IActionService actionService)
         => GetAdjustedAstralFlowId(actionService) == MountainBuster.ActionId;
 
-    /// <summary>
-    /// Resolves demi-summon phase flags from the Astral Flow button replacement.
-    /// </summary>
     public static void ResolveDemiPhase(
         IActionService actionService,
         out bool isBahamut,
@@ -1126,9 +878,6 @@ public static class SMNActions
         isSolarBahamut = adjusted == Sunflare.ActionId;
     }
 
-    /// <summary>
-    /// Gets the Enkindle action for the active demi-summon.
-    /// </summary>
     public static ActionDefinition? GetEnkindleAction(bool isBahamut, bool isPhoenix, bool isSolarBahamut)
     {
         if (isSolarBahamut)
@@ -1140,9 +889,6 @@ public static class SMNActions
         return null;
     }
 
-    /// <summary>
-    /// Gets the Astral Flow action for the active demi-summon.
-    /// </summary>
     public static ActionDefinition? GetAstralFlowAction(bool isBahamut, bool isPhoenix, bool isSolarBahamut)
     {
         if (isSolarBahamut)

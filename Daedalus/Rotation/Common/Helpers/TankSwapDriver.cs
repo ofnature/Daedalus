@@ -7,12 +7,9 @@ using Daedalus.Services.Party;
 namespace Daedalus.Rotation.Common.Helpers;
 
 /// <summary>
-/// Shared driver for the coordinated tank-swap handshake — the four tank EnmityModules call this so
-/// the Provoke/Shirk choreography lives in one place. Builds a <see cref="TankSwapInputs"/> snapshot
-/// from live state, runs the job-agnostic <see cref="TankSwapSequencer"/>, and executes the resulting
-/// action (pre-mitigate + request / Provoke / confirm / Shirk) through the scheduler + coordination
-/// service. Returns true when a deliberate swap is in flight this frame, so the caller skips its
-/// reactive lost-aggro / off-tank-drop branches (and never cross-Provokes).
+/// Runs the coordinated tank-swap handshake for the tank EnmityModules: builds <see cref="TankSwapInputs"/>,
+/// asks <see cref="TankSwapSequencer"/>, and executes its decision. Returns true while a deliberate swap is in
+/// flight, so the caller skips its reactive Provoke branches.
 /// </summary>
 public static class TankSwapDriver
 {
@@ -89,7 +86,7 @@ public static class TankSwapDriver
 
             case TankSwapDecision.Shirk:
                 if (coTank == null)
-                    return true; // stay in AwaitingFlip; the flip timeout will retire it
+                    return true; // stays in AwaitingFlip until the phase expires
                 scheduler.PushOgcd(shirk, coTank.GameObjectId, SwapPriority, onDispatched: _ =>
                 {
                     partyCoord.RecordSwapCompleted(targetEntityId, tookAggro: false);
@@ -99,18 +96,13 @@ public static class TankSwapDriver
                 return true;
 
             default:
-                // Nothing to do this frame, but if a sequence is mid-flight suppress the caller's
-                // reactive branches so they can't cross-Provoke while we await confirm / flip.
+                // Mid-sequence, keep suppressing the caller's reactive Provoke.
                 return sequencer.IsActive;
         }
     }
 
     /// <summary>
-    /// True when the watched tank carries a WATCHED debuff stacked to the configured threshold —
-    /// the fallback auto-swap trigger for content without a BMR buster prediction. The watchlist
-    /// (<see cref="TankSwapDebuffWatch"/>) narrows this to detrimental, stackable,
-    /// damage-taken-increase statuses from the Status sheet plus any per-content overrides — a
-    /// stacked BUFF (e.g. a damage-up ramp) can no longer fire a swap.
+    /// True when the co-tank carries a <see cref="TankSwapDebuffWatch"/> debuff stacked to the threshold.
     /// </summary>
     private static bool HasStackTrigger(IBattleChara? coTank, int threshold)
     {
@@ -119,7 +111,7 @@ public static class TankSwapDriver
 
         foreach (var status in coTank.StatusList)
         {
-            // Param carries the stack count for stackable statuses (same read as Soteria stacks).
+            // Param is the stack count for stackable statuses.
             if (status != null
                 && status.Param >= threshold
                 && TankSwapDebuffWatch.IsWatched(status.StatusId))

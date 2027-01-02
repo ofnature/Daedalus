@@ -6,9 +6,9 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.ArtemisCore;
 
 /// <summary>
-/// The Second Board bomb push (user, 2026-11-07; trigger agreed with Minerva): from Loosefrox's small-bomb Barrage until
-/// the bombs are gone or Chewchum heads the engine's priority list, the familiar stays away and only the 1-2-3 combo
-/// goes out — and only while Minerva runs this fight's module.
+/// The Second Board bomb push: from Loosefrox's small-bomb Barrage until the bombs are gone or Chewchum heads the
+/// engine's priority list, the familiar stays away and only the 1-2-3 combo goes out, while Minerva runs this fight's
+/// module.
 /// </summary>
 public sealed class ArtemisBombPushTests
 {

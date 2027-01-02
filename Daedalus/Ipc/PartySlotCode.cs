@@ -5,25 +5,12 @@ using Daedalus.Data;
 namespace Daedalus.Ipc;
 
 /// <summary>
-/// The eight standard party slot codes — MT, OT, H1, H2, M1, M2, R1, R2 — derived from the LAN
-/// roster so nobody has to tick eight radio buttons on eight boxes.
-/// <para>
-/// This exists because Minerva kept the CONSUMING half of BossMod's party roles and dropped the
-/// producing half: its <c>PartyRolesConfig</c> is the enum, a dictionary and an indexer, with no
-/// auto-assign, no priority tables and no UI, so <c>Assignments</c> is permanently empty and every
-/// module's <c>AddAIHints</c> receives <c>Unassigned</c>. Mechanics that need a role — tower soaks,
-/// tether pairs — therefore never resolve. Daedalus already knows every toon's job because it is
-/// running their rotation, and it knows them across machines, so it is the one thing in the fleet
-/// that can fill this in without being told.
-/// </para>
-/// <para>
-/// The ordering mirrors BossMod's own <c>AutoAssignRoles</c> rather than inventing one, so a fleet
-/// that later turns on a real BossMod gets the same answer instead of a competing one.
-/// </para>
+/// The eight standard party slot codes (MT, OT, H1, H2, M1, M2, R1, R2) derived from the LAN roster,
+/// in the order BossMod's <c>AutoAssignRoles</c> uses so a real BossMod would agree.
 /// </summary>
 public static class PartySlotCode
 {
-    /// <summary>Main tank preference — BossMod's own default order.</summary>
+    /// <summary>BossMod's default main tank order.</summary>
     private static int MainTankPriority(uint jobId) => jobId switch
     {
         JobRegistry.Warrior or JobRegistry.Marauder => 1,
@@ -58,9 +45,8 @@ public static class PartySlotCode
     };
 
     /// <summary>
-    /// Codes per sender id. Members are ordered by CONTENT ID first, not by observation order or
-    /// display order: both differ per machine, and every box has to derive the same answer for the
-    /// same party or two toons act on the same tower.
+    /// Codes per sender id. Members are ordered by content id first, since observation and display
+    /// order differ per machine and every box must derive the same codes.
     /// </summary>
     public static Dictionary<string, string> Assign(
         IEnumerable<(string SenderId, string Role, uint JobId, ulong ContentId)> members)
@@ -84,9 +70,7 @@ public static class PartySlotCode
             .Where(m => JobRegistry.IsRangedPhysicalDps(m.JobId) || JobRegistry.IsCasterDps(m.JobId))
             .OrderBy(m => RangedPriority(m.JobId)).ToList();
 
-        // BossMod promotes the lowest-priority ranged into a melee slot when there are three or
-        // more of them, because the eight slots only hold two of each. Same rule here, or a
-        // three-caster party leaves M2 empty and a caster unassigned.
+        // As BossMod: with three or more ranged, the lowest-priority ones fill empty melee slots.
         while (melee.Count < 2 && ranged.Count > 2)
         {
             melee.Add(ranged[^1]);
@@ -102,9 +86,7 @@ public static class PartySlotCode
 
         void Take(List<(string SenderId, string Role, uint JobId, ulong ContentId)> list, string a, string b)
         {
-            // Only the first two of any family get a slot; the eight codes cannot express a third
-            // tank, and an invented one would be acted on. Everyone else stays unassigned, which
-            // is what the consumer already defaults to.
+            // Only the first two of each family get a code; the rest get "" (unassigned).
             for (var i = 0; i < list.Count; i++)
                 result[list[i].SenderId] = i switch { 0 => a, 1 => b, _ => "" };
         }

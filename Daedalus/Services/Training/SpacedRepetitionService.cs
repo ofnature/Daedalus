@@ -6,10 +6,6 @@ using System.Linq;
 using Dalamud.Plugin.Services;
 using Daedalus.Config;
 
-/// <summary>
-/// Service for managing spaced repetition and knowledge retention tracking.
-/// Applies forgetting curves to identify concepts that need review.
-/// </summary>
 public sealed class SpacedRepetitionService
 {
     private readonly TrainingConfig config;
@@ -18,9 +14,6 @@ public sealed class SpacedRepetitionService
 
     private readonly object retentionLock = new();
 
-    /// <summary>
-    /// Default threshold below which review is recommended (40%).
-    /// </summary>
     public const float DefaultReviewThreshold = 0.40f;
 
     public SpacedRepetitionService(
@@ -33,19 +26,11 @@ public sealed class SpacedRepetitionService
         this.log = log;
     }
 
-    /// <summary>
-    /// Whether spaced repetition tracking is enabled.
-    /// </summary>
     public bool IsEnabled => config.EnableSpacedRepetition && config.EnableTraining;
 
-    /// <summary>
-    /// Gets the current review threshold (retention level that triggers review suggestion).
-    /// </summary>
+    /// <summary>Retention below which review is suggested.</summary>
     public float ReviewThreshold => config.SpacedRepetitionReviewThreshold;
 
-    /// <summary>
-    /// Gets retention data for all tracked concepts.
-    /// </summary>
     public IReadOnlyDictionary<string, ConceptRetentionData> AllRetentionData
     {
         get
@@ -57,10 +42,6 @@ public sealed class SpacedRepetitionService
         }
     }
 
-    /// <summary>
-    /// Gets retention data for a specific concept.
-    /// Returns null if the concept hasn't been tracked.
-    /// </summary>
     public ConceptRetentionData? GetRetentionData(string conceptId)
     {
         if (string.IsNullOrEmpty(conceptId))
@@ -72,9 +53,6 @@ public sealed class SpacedRepetitionService
         }
     }
 
-    /// <summary>
-    /// Gets or creates retention data for a concept.
-    /// </summary>
     private ConceptRetentionData GetOrCreateRetentionData(string conceptId)
     {
         lock (this.retentionLock)
@@ -89,9 +67,6 @@ public sealed class SpacedRepetitionService
         }
     }
 
-    /// <summary>
-    /// Records a successful demonstration of a concept (used in combat correctly).
-    /// </summary>
     public void RecordSuccess(string conceptId)
     {
         if (!IsEnabled || string.IsNullOrEmpty(conceptId))
@@ -106,9 +81,6 @@ public sealed class SpacedRepetitionService
             data.RetentionScore);
     }
 
-    /// <summary>
-    /// Records that a concept was reviewed (quiz taken).
-    /// </summary>
     public void RecordReview(string conceptId)
     {
         if (!IsEnabled || string.IsNullOrEmpty(conceptId))
@@ -123,11 +95,7 @@ public sealed class SpacedRepetitionService
             data.RetentionScore);
     }
 
-    /// <summary>
-    /// Gets concepts that need review (retention below threshold).
-    /// </summary>
-    /// <param name="jobPrefix">Optional job prefix to filter by (e.g., "whm").</param>
-    /// <returns>Concepts needing review, ordered by urgency (lowest retention first).</returns>
+    /// <summary>Practiced concepts below the review threshold, lowest retention first; <paramref name="jobPrefix"/> is e.g. "whm".</summary>
     public IEnumerable<ConceptRetentionData> GetConceptsNeedingReview(string? jobPrefix = null)
     {
         if (!IsEnabled)
@@ -150,9 +118,6 @@ public sealed class SpacedRepetitionService
         }
     }
 
-    /// <summary>
-    /// Gets concepts that need re-learning (very low retention, below 20%).
-    /// </summary>
     public IEnumerable<ConceptRetentionData> GetConceptsNeedingRelearning(string? jobPrefix = null)
     {
         if (!IsEnabled)
@@ -175,9 +140,6 @@ public sealed class SpacedRepetitionService
         }
     }
 
-    /// <summary>
-    /// Gets concepts with the best retention (for encouragement/celebration).
-    /// </summary>
     public IEnumerable<ConceptRetentionData> GetStrongestConcepts(string? jobPrefix = null, int count = 5)
     {
         if (!IsEnabled)
@@ -201,9 +163,6 @@ public sealed class SpacedRepetitionService
         }
     }
 
-    /// <summary>
-    /// Gets a summary of retention status for a job.
-    /// </summary>
     public (int Fresh, int Good, int ReviewRecommended, int NeedsReview, int NeedsRelearning, int NotPracticed)
         GetRetentionSummary(string? jobPrefix = null)
     {
@@ -232,9 +191,7 @@ public sealed class SpacedRepetitionService
         }
     }
 
-    /// <summary>
-    /// Gets the overall retention score for a job (average of all practiced concepts).
-    /// </summary>
+    /// <summary>Average over practiced concepts.</summary>
     public float GetOverallRetention(string? jobPrefix = null)
     {
         if (!IsEnabled)
@@ -260,17 +217,11 @@ public sealed class SpacedRepetitionService
         }
     }
 
-    /// <summary>
-    /// Suggests quiz IDs for concepts needing review.
-    /// Maps concept IDs to their associated quiz IDs.
-    /// </summary>
     public IEnumerable<string> SuggestReviewQuizzes(string? jobPrefix = null, int maxQuizzes = 3)
     {
         var needingReview = GetConceptsNeedingReview(jobPrefix);
 
-        // Map concepts to quizzes
-        // Quiz IDs typically follow the pattern "{job}.quiz.{number}"
-        // We'll suggest quizzes for the job that has concepts needing review
+        // Jobs with the most concepts due for review come first.
         var conceptsByJob = needingReview
             .GroupBy(d => d.ConceptId.Split('.').FirstOrDefault() ?? string.Empty)
             .OrderByDescending(g => g.Count());
@@ -286,13 +237,11 @@ public sealed class SpacedRepetitionService
             if (string.IsNullOrEmpty(job))
                 continue;
 
-            // Suggest quizzes for this job
-            // Start with basic quizzes (1-3), then intermediate (4-5), then advanced (6-7)
+            // Quizzes 1 to 7, basic first.
             for (var i = 1; i <= 7 && suggestedQuizzes.Count < maxQuizzes; i++)
             {
                 var quizId = $"{job}.quiz.{i}";
 
-                // Only suggest if not already completed recently
                 if (!config.CompletedQuizzes.Contains(quizId) ||
                     ShouldRetakeQuiz(quizId))
                 {
@@ -304,39 +253,26 @@ public sealed class SpacedRepetitionService
         return suggestedQuizzes;
     }
 
-    /// <summary>
-    /// Determines if a completed quiz should be retaken based on time elapsed.
-    /// </summary>
     private bool ShouldRetakeQuiz(string quizId)
     {
         if (!config.BestQuizAttempts.TryGetValue(quizId, out var attempt))
             return true;
 
-        // Suggest retaking if more than 14 days have passed
         var daysSinceAttempt = (DateTime.Now - attempt.AttemptedAt).TotalDays;
         return daysSinceAttempt >= 14;
     }
 
-    /// <summary>
-    /// Gets the number of concepts currently needing attention for a job.
-    /// </summary>
     public int GetConceptsNeedingAttentionCount(string? jobPrefix = null)
     {
         return GetConceptsNeedingReview(jobPrefix).Count() +
                GetConceptsNeedingRelearning(jobPrefix).Count();
     }
 
-    /// <summary>
-    /// Checks if there are any concepts urgently needing review.
-    /// </summary>
     public bool HasUrgentReviews(string? jobPrefix = null)
     {
         return GetConceptsNeedingRelearning(jobPrefix).Any();
     }
 
-    /// <summary>
-    /// Gets a message summarizing the current review status.
-    /// </summary>
     public string GetReviewStatusMessage(string? jobPrefix = null)
     {
         var needsRelearning = GetConceptsNeedingRelearning(jobPrefix).Count();

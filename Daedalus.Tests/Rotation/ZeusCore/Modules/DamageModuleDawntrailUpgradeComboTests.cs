@@ -12,12 +12,8 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.ZeusCore.Modules;
 
 /// <summary>
-/// Lv100 field regression (Origenics 2026-07-05, 46-74% uptime): the whole dungeon looped
-/// True Thrust → Disembowel forever. At Lv96 the step-2 buttons upgrade — Disembowel becomes
-/// Spiral Blow (36955), Vorpal Thrust becomes Lance Barrage (36954) — and the game reports
-/// the EXECUTED id in the combo state. Neither the combo-step map nor the step-3 branch
-/// selection knew the upgraded ids, so the combo read step 0 after every second hit and
-/// restarted. Same morph-id lesson as steps 4-5 (a202bc1), one step earlier in the chain.
+/// At Lv96 Disembowel becomes Spiral Blow (36955) and Vorpal Thrust becomes Lance Barrage (36954);
+/// the combo state reports the executed id.
 /// </summary>
 public class DamageModuleDawntrailUpgradeComboTests
 {
@@ -38,7 +34,6 @@ public class DamageModuleDawntrailUpgradeComboTests
     [Fact]
     public void Lv100_AfterSpiralBlow_PushesChaoticSpring_NotStarter()
     {
-        // The exact field failure: game reports Spiral Blow, step 3 must continue the combo.
         var (context, scheduler) = Setup(level: 100, lastComboAction: DRGActions.SpiralBlow.ActionId);
 
         _module.CollectCandidates(context, scheduler, isMoving: false);
@@ -59,7 +54,6 @@ public class DamageModuleDawntrailUpgradeComboTests
     [Fact]
     public void Lv90_BaseIds_StillMapToStep2()
     {
-        // Pre-96 behavior unchanged: the base ids keep driving the combo.
         Assert.Equal(2, Daedalus.Rotation.Zeus.ComputeComboStep(DRGActions.Disembowel.ActionId, 20f));
         Assert.Equal(2, Daedalus.Rotation.Zeus.ComputeComboStep(DRGActions.VorpalThrust.ActionId, 20f));
     }

@@ -8,20 +8,15 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.HephaestusCore.Modules;
 
-/// <summary>
-/// Handles the Gunbreaker DPS rotation.
-/// Manages Gnashing Fang combo, Continuation actions, cartridge spending, and basic combos.
-/// </summary>
 public sealed class DamageModule : IHephaestusModule
 {
-    public int Priority => 30; // Lower priority - damage comes after survival
+    public int Priority => 30;
     public string Name => "Damage";
 
     public bool TryExecute(IHephaestusContext context, bool isMoving) => false;
 
     public void UpdateDebugState(IHephaestusContext context)
     {
-        // Debug state updated during TryExecute
     }
 
     #region CollectCandidates (scheduler path)
@@ -42,7 +37,7 @@ public sealed class DamageModule : IHephaestusModule
             return;
         }
 
-        // A mob on a healer or DPS comes first: before the no-target pause, and ahead of every other GCD.
+        // A mob on a healer or DPS comes first, before the no-target pause and every other GCD.
         _loosePickup.TryPush(context, scheduler, GnbAbilities.LightningShot,
             context.PartyHelper?.FindCoTank(context.Player) != null,
             () =>
@@ -53,7 +48,6 @@ public sealed class DamageModule : IHephaestusModule
 
         if (context.TargetingService.IsDamageTargetingPaused())
         {
-            // W2W transit: mobs still chasing us get the ranged filler (see TryPushTransitRangedFiller).
             TryPushTransitRangedFiller(context, scheduler);
             context.Debug.DamageState = "Paused (no target)";
             return;
@@ -70,9 +64,8 @@ public sealed class DamageModule : IHephaestusModule
             GNBActions.KeenEdge.ActionId,
             player);
 
-        // FindEnemyForAction can return a sticky/hard target far outside melee (W2W transit stuck
-        // state — the module then pushes combo GCDs that fail range at dispatch forever). Demote
-        // beyond-melee targets to the out-of-melee branch so gap-close + Lightning Shot run instead.
+        // FindEnemyForAction can return a hard target far outside melee, where combo GCDs fail range
+        // forever. Treat it as out of melee so the gap closer and Lightning Shot run instead.
         if (target != null && !TankTargetingHelper.IsWithinMeleeReach(player, target))
             target = null;
 
@@ -88,12 +81,10 @@ public sealed class DamageModule : IHephaestusModule
             return;
         }
 
-        // Out-of-melee branch: push gap-closer + ranged filler then return
         if (target == null)
         {
-            // Gap closer ONLY to snap aggro back (mob peeled to someone else) — never as a travel
-            // tool: dashing at far targets mid-W2W fights AutoDuty's pathing (user rule; DRK run
-            // showed Shadowstride x3 during the gather). Lightning Shot covers the damage at range.
+            // Gap closer only to take back a mob that went to someone else, never for travel:
+            // dashing during a wall-to-wall pull fights AutoDuty's pathing.
             var lostToOther = context.EnmityService?.HasLostAggroToOther(engageTarget, player.EntityId) == true;
             if (lostToOther && !context.Configuration.Tank.SuppressGapCloserOnLostMob)
             {
@@ -111,14 +102,12 @@ public sealed class DamageModule : IHephaestusModule
         EnemyPackDebugHelper.Apply(context.Debug, pack);
         var enemyCount = pack.AoeRange;
 
-        // oGCD pushes
         TryPushContinuations(context, scheduler, target.GameObjectId);
         TryPushBlastingZone(context, scheduler, target.GameObjectId);
         TryPushBowShock(context, scheduler);
         if (!context.TargetingService.GapCloserSafety.ShouldBlockGapCloser(target, player))
             TryPushTrajectory(context, scheduler, target.GameObjectId, priority: 4);
 
-        // GCD pushes
         TryPushGnashingFangCombo(context, scheduler, target.GameObjectId);
         TryPushReignOfBeastsCombo(context, scheduler, target.GameObjectId);
         TryPushDoubleDown(context, scheduler, target.GameObjectId, enemyCount);
@@ -134,11 +123,7 @@ public sealed class DamageModule : IHephaestusModule
         TryPushBasicCombo(context, scheduler, target.GameObjectId, enemyCount);
     }
 
-    /// <summary>
-    /// Wall-to-wall add tag: while moving in a duty, ranged-pull (Lightning Shot) the nearest mob within
-    /// 25y that isn't on us yet — including idle packs we're walking toward — so the pull gathers. Only
-    /// fires while moving, in an instanced duty, and between combos (never breaks one).
-    /// </summary>
+    // While moving in a duty and between combos, Lightning Shot the nearest mob within 25y not yet on us.
     private void TryPushMovingAddTag(IHephaestusContext context, RotationScheduler scheduler, bool isMoving)
     {
         if (!isMoving) return;
@@ -160,7 +145,7 @@ public sealed class DamageModule : IHephaestusModule
             });
     }
 
-    // Push all 5 continuation procs at priority 1; scheduler's ProcBuff gate picks the active one.
+    // All continuations are pushed; the ProcBuff gate picks the active one.
     private void TryPushContinuations(IHephaestusContext context, RotationScheduler scheduler, ulong targetId)
     {
         if (!context.Configuration.Tank.EnableContinuation) return;
@@ -319,7 +304,6 @@ public sealed class DamageModule : IHephaestusModule
         if (context.Player.Level < GNBActions.BowShock.MinLevel) return;
         if (!context.ActionService.IsActionReady(GNBActions.BowShock.ActionId)) return;
 
-        // Bow Shock is self-targeted (AoE centered on player)
         scheduler.PushOgcd(GnbAbilities.BowShock, context.Player.GameObjectId, priority: 3,
             onDispatched: _ =>
             {
@@ -371,11 +355,8 @@ public sealed class DamageModule : IHephaestusModule
             });
     }
 
-    /// <summary>
-    /// W2W transit filler: ranged GCD at the nearest in-combat enemy (chasing pack) while we have no
-    /// hard target / nothing in engage range. FindNearbyEnemy bypasses the no-target damage pause by
-    /// design and only returns enemies already fighting us.
-    /// </summary>
+    // Ranged GCD at the nearest enemy already fighting us while nothing is in engage range.
+    // FindNearbyEnemy ignores the no-target damage pause.
     private void TryPushTransitRangedFiller(IHephaestusContext context, RotationScheduler scheduler)
     {
         if (!context.Configuration.Tank.TransitRangedFiller) return;
@@ -414,8 +395,7 @@ public sealed class DamageModule : IHephaestusModule
             });
     }
 
-    // Push Savage Claw (step 1) and Wicked Talon (step 2) at priority 1;
-    // scheduler's ComboStep gate selects the correct one based on AmmoComboStep.
+    // Both are pushed; the ComboStep gate picks one from AmmoComboStep.
     private void TryPushGnashingFangCombo(IHephaestusContext context, RotationScheduler scheduler, ulong targetId)
     {
         if (context.Player.Level < GNBActions.GnashingFang.MinLevel) return;
@@ -465,14 +445,11 @@ public sealed class DamageModule : IHephaestusModule
             });
     }
 
-    // Push Noble Blood (step 3) and Lion Heart (step 4) at priority 2;
-    // scheduler's ComboStep gate selects based on AmmoComboStep.
-    // Execution uses ReplacementBaseId=ReignOfBeasts so UseAction receives the base ID.
+    // All three are pushed; ProcBuff gates the starter and AmmoComboStep 3/4 gates the follow-ups.
     private void TryPushReignOfBeastsCombo(IHephaestusContext context, RotationScheduler scheduler, ulong targetId)
     {
         if (context.Player.Level < GNBActions.ReignOfBeasts.MinLevel) return;
 
-        // Step 1: start the chain when ReadyToReign is active (ProcBuff gate in scheduler)
         scheduler.PushGcd(GnbAbilities.ReignOfBeasts, targetId, priority: 2,
             onDispatched: _ =>
             {
@@ -495,7 +472,6 @@ public sealed class DamageModule : IHephaestusModule
                 context.TrainingService?.RecordConceptApplication("gnb_reign_of_beasts", true, "Reign of Beasts combo started");
             });
 
-        // Steps 2-3: Noble Blood and Lion Heart tracked via AmmoComboStep 3/4
         scheduler.PushGcd(GnbAbilities.NobleBlood, targetId, priority: 2,
             onDispatched: _ =>
             {
@@ -607,7 +583,7 @@ public sealed class DamageModule : IHephaestusModule
         if (context.Player.Level < GNBActions.GnashingFang.MinLevel) return;
         if (context.Cartridges < 1) return;
 
-        // Hold briefly when No Mercy is imminent to align the combo under the buff
+        // Hold when No Mercy is under 8s away so the combo lands inside it.
         if (!context.HasNoMercy && !context.HasMaxCartridges)
         {
             var nmCd = context.ActionService.GetCooldownRemaining(GNBActions.NoMercy.ActionId);
@@ -728,7 +704,6 @@ public sealed class DamageModule : IHephaestusModule
     {
         var level = context.Player.Level;
 
-        // AoE combo path
         if (context.Configuration.Tank.EnableAoEDamage &&
             enemyCount >= context.Configuration.Tank.GetEffectiveAoEMinTargets(JobRegistry.Gunbreaker) &&
             level >= GNBActions.DemonSlice.MinLevel)
@@ -744,12 +719,7 @@ public sealed class DamageModule : IHephaestusModule
     {
         var level = context.Player.Level;
 
-        // Cartridge overcap prevention: push Burst Strike at priority 6.5 (same queue position via
-        // the priority int; we use the basic combo finisher check here). If Solid Barrel would
-        // overcap cartridges, push BurstStrike at priority higher than Solid Barrel (priority 6)
-        // before basic combo runs at priority 7. This is handled by TryPushCartridgeSpender
-        // (aboutToOvercapSt path) which fires BurstStrike at priority 6. Basic combo continues here.
-
+        // Overcap before Solid Barrel is handled by TryPushCartridgeSpender at priority 6.
         if (context.ComboStep == 2 && level >= GNBActions.SolidBarrel.MinLevel &&
             context.ActionService.IsActionReady(GNBActions.SolidBarrel.ActionId))
         {
@@ -774,12 +744,10 @@ public sealed class DamageModule : IHephaestusModule
                         .Record();
                     context.TrainingService?.RecordConceptApplication("gnb_cartridge_gauge", true, "Solid Barrel cartridge generation");
                 });
-            // No early return — Keen Edge below is the starter fallback if Solid Barrel's combo gate rejects.
+            // No return: Keen Edge below is the fallback if the combo gate rejects.
         }
 
-        // ComboStep == 1 is ambiguous — it is set by both Keen Edge (ST) and Demon Slice (AoE).
-        // The LastComboAction guard prevents firing Brutal Shell after Demon Slice (which would
-        // break the AoE combo and deal single-target damage instead).
+        // ComboStep 1 is set by both Keen Edge and Demon Slice, hence the LastComboAction check.
         if (context.ComboStep == 1 &&
             context.LastComboAction == GNBActions.KeenEdge.ActionId &&
             level >= GNBActions.BrutalShell.MinLevel &&
@@ -806,10 +774,9 @@ public sealed class DamageModule : IHephaestusModule
                         .Record();
                     context.TrainingService?.RecordConceptApplication("gnb_cartridge_gauge", true, "Brutal Shell combo step");
                 });
-            // No early return — Keen Edge below is the starter fallback if Brutal Shell's combo gate rejects.
+            // No return: Keen Edge below is the fallback if the combo gate rejects.
         }
 
-        // Starter: Keen Edge (always available)
         if (context.ActionService.IsActionReady(GNBActions.KeenEdge.ActionId))
         {
             scheduler.PushGcd(GnbAbilities.KeenEdge, targetId, priority: 7,
@@ -840,9 +807,7 @@ public sealed class DamageModule : IHephaestusModule
     {
         var level = context.Player.Level;
 
-        // ComboStep == 1 is ambiguous — it is set by both Keen Edge (ST) and Demon Slice (AoE).
-        // The LastComboAction guard prevents firing Demon Slaughter after Keen Edge (which would
-        // break the ST combo and deal AoE damage on a single target at half potency).
+        // ComboStep 1 is set by both Keen Edge and Demon Slice, hence the LastComboAction check.
         if (context.ComboStep == 1 &&
             context.LastComboAction == GNBActions.DemonSlice.ActionId &&
             level >= GNBActions.DemonSlaughter.MinLevel &&
@@ -869,9 +834,7 @@ public sealed class DamageModule : IHephaestusModule
                         .Record();
                     context.TrainingService?.RecordConceptApplication("gnb_cartridge_gauge", true, "Demon Slaughter AoE cartridge gen");
                 });
-            // No early return: also push Demon Slice below as a fallback. Demon Slaughter is gated by
-            // AdjustedActionProbe (= Demon Slice morph), so if the game's combo has lapsed/desynced it
-            // rejects — without the starter fallback the rotation locks up (combo never re-established).
+            // No return: Demon Slice below is the fallback if the combo gate rejects.
         }
 
         if (context.ActionService.IsActionReady(GNBActions.DemonSlice.ActionId))

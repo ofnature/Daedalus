@@ -9,7 +9,7 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.Common.Helpers;
 
 /// <summary>
-/// Peloton auto-cast for physical ranged DPS: only out of combat, moving, not already buffed, enabled.
+/// Peloton fires only out of combat, while moving, when not already buffed and when enabled.
 /// </summary>
 public sealed class RangedSharedHelperTests
 {

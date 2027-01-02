@@ -23,39 +23,20 @@ using Daedalus.Timeline;
 namespace Daedalus.Rotation;
 
 /// <summary>
-/// Beastmaster rotation. Named after Artemis, goddess of the hunt and of wild animals.
-///
-/// <para>
-/// A limited job: level 1-50, no role actions <i>at all</i> (not "none learned"), and barred from
-/// roulettes, Eureka/Bozja/Occult Crescent, Variant/Criterion, Ultimates, Deep Dungeons and PvP.
-/// So there is no burst alignment, no tank swap, no co-healer arbitration and no countdown work
-/// here — the target is open-world solo play and the Crucible of the Unbroken.
-/// </para>
-///
-/// <para>
-/// <b>Role is MeleeDps but the movement machinery is suppressed</b> via
-/// <see cref="LimitedJobContentPolicy"/>. RotationRole is metadata only, so declaring it costs
-/// nothing; the positional and max-melee behaviour is opt-in through the base class and this job
-/// opts out. Beastmaster's published kit states no flank or rear bonus on any action, and the
-/// max-melee/boundary-camp movers were built for eight-man content it cannot enter.
-/// </para>
+/// Beastmaster, a limited job (level 1 to 50, no role actions). Role is metadata only: auto-movement is
+/// suppressed by <see cref="LimitedJobContentPolicy"/>, and no action has a positional.
 /// </summary>
 [Rotation("Artemis", JobRegistry.Beastmaster, Role = RotationRole.MeleeDps)]
 public sealed class Artemis : BaseMeleeDpsRotation<IArtemisContext, IArtemisModule>
 {
-    /// <inheritdoc />
     public override string Name => "Artemis";
 
-    /// <inheritdoc />
     public override uint[] SupportedJobIds => [JobRegistry.Beastmaster];
 
-    /// <inheritdoc />
     public override DebugState DebugState => _debugState;
 
-    /// <inheritdoc />
     protected override List<IArtemisModule> Modules => _modules;
 
-    /// <summary>Beastmaster-specific debug state, for the debug window.</summary>
     public ArtemisDebugState ArtemisDebug => _artemisDebugState;
 
     private readonly ArtemisDebugState _artemisDebugState = new();
@@ -80,19 +61,16 @@ public sealed class Artemis : BaseMeleeDpsRotation<IArtemisContext, IArtemisModu
     private uint _playerEntityId;
     private uint _familiarEntityId;
 
-    // Keeping a familiar out: which horn's beast was out last, since when there has been none, and when a
-    // horn was last tried.
     private int _lastOutHorn = ArtemisFamiliarKeeper.None;
     private System.DateTime _familiarGoneSinceUtc = System.DateTime.MinValue;
     private System.DateTime _lastHornTryUtc = System.DateTime.MinValue;
 
-    /// <summary>Horn presses the game refused, in a row. Reset when a familiar is out.</summary>
+    /// <summary>Horn presses the game refused in a row; reset when a familiar is out.</summary>
     private int _hornRefusals;
 
-    /// <summary>The beast last seen out, for the log line when it goes.</summary>
     private string _lastFamiliarName = "";
 
-    /// <summary>What the keeper and the pre-fight Borrow last logged they were waiting for, so each is logged once.</summary>
+    /// <summary>Last wait reason logged by the keeper and by the pre-fight Borrow, so each is logged once.</summary>
     private string _hornWaitLogged = "", _preBorrowWaitLogged = "";
 
     /// <summary>When the boss pull was first held back for the first beast and the pre-fight Borrow.</summary>
@@ -104,7 +82,6 @@ public sealed class Artemis : BaseMeleeDpsRotation<IArtemisContext, IArtemisModu
     /// <summary>This pull's hold has been let go; not held again until a fight has been fought.</summary>
     private bool _pullHoldReleased;
 
-    /// <inheritdoc />
     protected override bool HoldsBossPull(IPlayerCharacter player)
     {
         if (_pullHoldReleased)
@@ -122,7 +99,7 @@ public sealed class Artemis : BaseMeleeDpsRotation<IArtemisContext, IArtemisModu
             cfg.KeepFamiliarOut, _prePullSettled, held);
         if (hold)
         {
-            // The boss engine walks the toon to the boss the moment it names it; the horn is a cast.
+            // The boss engine walks the toon to the boss as soon as it names it, and the horn is a cast.
             RotationServices.BossModSafety?.RequestHold(1d);
             if (first)
                 RotationServices.DebugLog?.Log(
@@ -143,7 +120,6 @@ public sealed class Artemis : BaseMeleeDpsRotation<IArtemisContext, IArtemisModu
         return false;
     }
 
-    // The pre-fight Borrow: when it was pressed, and whether it is given up on until the next fight.
     private System.DateTime _preBorrowPressedUtc = System.DateTime.MinValue;
     private bool _preBorrowGaveUp;
 
@@ -197,31 +173,22 @@ public sealed class Artemis : BaseMeleeDpsRotation<IArtemisContext, IArtemisModu
         _battlehornReader = new Daedalus.Services.Beastmaster.BattlehornReader(log);
         _gaugeReader = new Daedalus.Services.Beastmaster.BeastmasterGaugeReader(log);
 
-        // The action-effect hook sees both halves of the pairing: our Battlehorn presses (which beast
-        // came out) and the familiar's own action resolving (the moment to answer its Trick).
+        // The action-effect hook sees our Battlehorn presses and the familiar's own actions (the moment to answer its Trick).
         _combatEvents = combatEventService;
         _combatEvents.OnAbilityUsed += OnAbilityUsed;
         _capture = new CaptureModule(beastCaptureLedger, _battlehornReader.IsPetUnlocked);
 
-        // Capture first: a missed capture window cannot be retried this pull, while a dropped
-        // damage GCD costs only that GCD.
+        // Capture first: a missed capture window cannot be retried this pull.
         _modules = [_capture, _damage];
         _modules.Sort((a, b) => a.Priority.CompareTo(b.Priority));
     }
 
     #region Abstract Implementation
 
-    /// <summary>
-    /// Nothing to read. Beastmaster's TP gauges are absent from ClientStructs — there is no
-    /// BeastmasterGauge type, and the two false friends (WAR's BeastGauge, MNK's BeastChakraGauge)
-    /// belong to other jobs. The rotation gates on action status codes instead, so no gauge read is
-    /// required for correctness; only the 400→1,000 potency scaling would want the number.
-    /// </summary>
+    /// <summary>Empty: ClientStructs has no Beastmaster gauge; BeastmasterGaugeReader reads it when the context is built.</summary>
     protected override void ReadGaugeValues() { }
 
-    /// <summary>
-    /// Smash Axe → Axeblade Bite → Shieldsplitter. One chain, no AoE variant.
-    /// </summary>
+    /// <summary>Smash Axe, Axeblade Bite, Shieldsplitter: one chain, no AoE variant.</summary>
     protected override int DetermineComboStep(uint comboAction, float comboTimer)
         => ComputeComboStep(comboAction, comboTimer);
 
@@ -232,8 +199,8 @@ public sealed class Artemis : BaseMeleeDpsRotation<IArtemisContext, IArtemisModu
 
         return comboAction switch
         {
-            44879 => 1, // Smash Axe → Axeblade Bite
-            44883 => 2, // Axeblade Bite → Shieldsplitter
+            44879 => 1, // Smash Axe
+            44883 => 2, // Axeblade Bite
             _ => 0,
         };
     }
@@ -243,9 +210,8 @@ public sealed class Artemis : BaseMeleeDpsRotation<IArtemisContext, IArtemisModu
         => MpForecastService.Update((int)player.CurrentMp, (int)player.MaxMp, hasLucidDreaming: false);
 
     /// <summary>
-    /// Keep the Battlehorns on the chosen team, out of combat: the assigner opens the Master's Bestiary
-    /// when they don't match, sets them and closes it. Runs here rather than in the modules so it also
-    /// works with no target and nothing to press.
+    /// Out of combat, keep the Battlehorns on the chosen team (the assigner opens the Master's Bestiary to set
+    /// them). Runs here, not in a module, so it also works with no target.
     /// </summary>
     protected override void UpdateJobSpecificServices(IPlayerCharacter player, bool inCombat)
     {
@@ -261,7 +227,6 @@ public sealed class Artemis : BaseMeleeDpsRotation<IArtemisContext, IArtemisModu
             allowed: cfg.AutoSetBattlehorns && !inCombat);
     }
 
-    /// <inheritdoc />
     protected override IArtemisContext CreateContext(IPlayerCharacter player, bool inCombat, bool isMoving)
         => new ArtemisContext(
             player: player,
@@ -299,9 +264,8 @@ public sealed class Artemis : BaseMeleeDpsRotation<IArtemisContext, IArtemisModu
             wespeInRoster: WespeInRoster());
 
     /// <summary>
-    /// Whether no horn but the out beast's own is ready (see ArtemisFamiliarKeeper.NoReplacementHorn). Read from the
-    /// horns' cooldowns, not the press status: the status also says "no" during an animation lock, which made the check
-    /// flicker in the weave slot where the retreat is decided (field 2026-10-27, logged "held" right after a retreat).
+    /// No horn but the out beast's own is ready (see ArtemisFamiliarKeeper.NoReplacementHorn). Reads the horns'
+    /// cooldowns, not the press status, which also says no during an animation lock and made the check flicker.
     /// </summary>
     private bool NoReplacementHorn(IPlayerCharacter player)
     {
@@ -343,7 +307,6 @@ public sealed class Artemis : BaseMeleeDpsRotation<IArtemisContext, IArtemisModu
         return ArtemisFamiliarKeeper.WespeWaiting(_battlehorns.IsPopulatedFromGame, _lastOutHorn, beasts, usable);
     }
 
-    /// <inheritdoc />
     protected override void SyncDebugState(IArtemisContext context)
     {
         _debugState.PlanningState = _artemisDebugState.PlanningState;
@@ -355,7 +318,6 @@ public sealed class Artemis : BaseMeleeDpsRotation<IArtemisContext, IArtemisModu
         _debugState.TargetInfo = TargetingDebugHelper.FormatTargetInfo(null, context.TargetingService);
     }
 
-    /// <inheritdoc />
     protected override void ExecuteModules(IArtemisContext context, bool isMoving, bool inCombat)
     {
         if (Configuration.Targeting.PauseAllOnStandStillPunisher
@@ -365,8 +327,7 @@ public sealed class Artemis : BaseMeleeDpsRotation<IArtemisContext, IArtemisModu
             && PlayerSafetyHelper.IsPlayerIntentChannelActive(context.Player))
             return;
 
-        // Drop the instinct chain the moment combat ends: the 7s window cannot survive a pull gap,
-        // and a stale chain would send the picker after a combo that expired.
+        // Drop the instinct chain when combat ends: its 7s window cannot survive a pull gap.
         _lastOutHorn = ArtemisFamiliarKeeper.LastOutBetweenFights(
             _lastOutHorn, Daedalus.Services.Beastmaster.CrucibleTracker.Current.OnBoard, inCombat);
         if (!inCombat)
@@ -388,8 +349,7 @@ public sealed class Artemis : BaseMeleeDpsRotation<IArtemisContext, IArtemisModu
         if (!context.HasFamiliar)
             _pairing.Reset();
 
-        // The roster is player-assigned and changes out of combat, so re-read it each frame rather
-        // than caching: it is three bytes off a struct we already have a pointer to.
+        // The roster changes out of combat, so it is re-read each frame (three bytes).
         _battlehornReader.TryRead(_battlehorns);
         _artemisDebugState.Battlehorns = _battlehorns.Describe(
                 context.FamiliarBeast?.Name ?? (context.HasFamiliar ? "unidentified familiar" : null),
@@ -401,8 +361,7 @@ public sealed class Artemis : BaseMeleeDpsRotation<IArtemisContext, IArtemisModu
         if (TryPreBorrow(context, isMoving, inCombat))
             return;
 
-        // No familiar, no Trick, no combos: call one back before anything else. The horn is a cast, so the
-        // modules sit this frame out rather than queue a weaponskill on top of it.
+        // No familiar: call one back first. The horn is a cast, so the modules sit this frame out.
         if (TryKeepFamiliarOut(context, isMoving))
             return;
 
@@ -410,9 +369,7 @@ public sealed class Artemis : BaseMeleeDpsRotation<IArtemisContext, IArtemisModu
         foreach (var module in _modules)
             module.CollectCandidates(context, _scheduler, isMoving);
 
-        // oGCDs FIRST and unconditionally, not only inside a weave window. The instinctual skills
-        // are Weaponskills on an independent 5s recast, so holding them for a weave slot would idle
-        // the job's main damage source behind the combo chain.
+        // oGCDs go first, not only in a weave window: the instinctual skills are weaponskills on their own 5s recast.
         if (inCombat && ActionService.CanExecuteOgcd)
             _scheduler.DispatchOgcd(context);
 
@@ -427,11 +384,10 @@ public sealed class Artemis : BaseMeleeDpsRotation<IArtemisContext, IArtemisModu
     #endregion
 
     /// <summary>
-    /// The pre-fight Borrow on a Crucible board (user, 2026-11-08; fuurie / BMRV D3 clears, TPLemont): between fights,
-    /// call a Beastkin (else Vilekin) from the horns after the first, Borrow its skin, then call the first horn back so
-    /// the fight opens as planned. The card waits on Beast Mode (its 90 s is halted while a familiar is out) and
-    /// DamageModule keeps it until it is used. A horn swap out of combat costs no horn cooldown (fuurie still calls the
-    /// pre-borrowed Behemoth second, ~10 s into Pas de Seul). Returns true when something was sent this frame.
+    /// Pre-fight Borrow on a Crucible board (plan from BMRV and TPLemont D3 clears): between fights, call a Beastkin
+    /// (else Vilekin) from the second or third horn, Borrow its skin, then call the first horn back. The card waits on
+    /// Beast Mode (its 90s is halted while a familiar is out) and DamageModule keeps it until used. A horn swap out of
+    /// combat costs no horn cooldown. Returns true when something was sent this frame.
     /// </summary>
     private bool TryPreBorrow(IArtemisContext context, bool isMoving, bool inCombat)
     {
@@ -455,8 +411,8 @@ public sealed class Artemis : BaseMeleeDpsRotation<IArtemisContext, IArtemisModu
         if (!wanted || (context.HasFamiliar && context.FamiliarBeast == null))
             return false; // a familiar not yet identified: its horn is unknown
 
-        // A card beast's battle (the Banemite's Geshunpest): Borrow is saved for it — pressed here, its 30 s recast
-        // would still be running when that beast comes out.
+        // A card beast's battle (the Banemite's Geshunpest): Borrow is saved for it, since pressed here its 30s
+        // recast would still be running when that beast comes out.
         if (Daedalus.Services.Beastmaster.CrucibleTracker.Current.Enemy is { } foe
             && CrucibleDegreeTeams.CardBeast(Daedalus.Services.Beastmaster.CrucibleHints.Degree, foe.Battle) is { } cardBeast)
         {
@@ -478,7 +434,7 @@ public sealed class Artemis : BaseMeleeDpsRotation<IArtemisContext, IArtemisModu
                 outSlot = i;
         }
 
-        // The plan's own pick for this battle (the video plan names one for every fight), else the kin rule.
+        // The plan's pick for this battle, else the kin rule.
         var planBeast = Daedalus.Services.Beastmaster.CrucibleTracker.Current.Enemy is { } planFoe
             ? CrucibleDegreeTeams.PreBorrowBeast(Daedalus.Services.Beastmaster.CrucibleHints.Degree, planFoe.Battle)
             : null;
@@ -523,8 +479,8 @@ public sealed class Artemis : BaseMeleeDpsRotation<IArtemisContext, IArtemisModu
             ActionService.AnimationLockRemaining, ActionService.SecondsSinceLastAction, ActionService.GcdRemaining);
         var canAct = !player.IsDead && player.CurrentHp > 0 && !isMoving && !mounted && !player.IsCasting
             && !HornGame.IsBestiaryOpen() && pressable;
-        // With no beast out the game refuses Borrow whatever its recast: then only the recast says whether the Borrow
-        // beast is worth calling — and it comes out first, with no detour through the first horn.
+        // With no beast out the game refuses Borrow whatever its recast, so only the recast decides whether the Borrow
+        // beast is worth calling; it then comes out first, with no detour through the first horn.
         var borrowReady = context.HasFamiliar
             ? ActionService.GetActionStatusCode(BSTActions.Borrow.ActionId, player.GameObjectId) == 0
             : ActionService.IsActionReady(BSTActions.Borrow.ActionId);
@@ -560,8 +516,8 @@ public sealed class Artemis : BaseMeleeDpsRotation<IArtemisContext, IArtemisModu
             case ArtemisFamiliarKeeper.PreBorrowStep.SummonBeast:
                 return BlowHornForPreBorrow(player, preSlot, $"[Crucible] pre-borrow: calling {name} for its {cardName}", now);
             case ArtemisFamiliarKeeper.PreBorrowStep.Borrow:
-                // Pressed and waiting for the card to show: not again (it is given up after a retry gap, above). The
-                // first horn follows as soon as the card is held, with no gap of its own.
+                // Pressed and waiting for the card: not again (given up after a retry gap, above). The first horn
+                // follows as soon as the card is held, with no gap of its own.
                 if (_preBorrowPressedUtc != System.DateTime.MinValue)
                     return false;
                 if (!ActionService.ExecuteOgcd(BSTActions.Borrow, player.GameObjectId))
@@ -580,7 +536,6 @@ public sealed class Artemis : BaseMeleeDpsRotation<IArtemisContext, IArtemisModu
         }
     }
 
-    /// <summary>Blow horn <paramref name="slot"/> for the pre-borrow when the game says it is ready.</summary>
     private bool BlowHornForPreBorrow(IPlayerCharacter player, int slot, string log, System.DateTime now)
     {
         var horn = BSTActions.Battlehorns[slot];
@@ -599,9 +554,7 @@ public sealed class Artemis : BaseMeleeDpsRotation<IArtemisContext, IArtemisModu
         return true;
     }
 
-    /// <summary>
-    /// Blow a Battlehorn when no familiar is out. Returns true when a horn was actually sent this frame.
-    /// </summary>
+    /// <summary>Blow a Battlehorn when no familiar is out. Returns true when a horn was sent this frame.</summary>
     private bool TryKeepFamiliarOut(IArtemisContext context, bool isMoving)
     {
         var now = System.DateTime.UtcNow;
@@ -617,8 +570,8 @@ public sealed class Artemis : BaseMeleeDpsRotation<IArtemisContext, IArtemisModu
             _hornWaitLogged = "";
             _familiarGoneSinceUtc = System.DateTime.MinValue;
 
-            // Learn which horn this beast is on from the beast itself, so a death straight after a plugin
-            // reload — when no Battlehorn cast was ever witnessed — still brings the right one back.
+            // Learn the horn from the beast itself, so a death right after a plugin reload (no horn cast seen)
+            // still brings the right one back.
             if (context.FamiliarBeast is { } beast)
             {
                 for (var i = 0; i < ArtemisBattlehornState.SlotCount; i++)
@@ -638,7 +591,7 @@ public sealed class Artemis : BaseMeleeDpsRotation<IArtemisContext, IArtemisModu
                 LogFamiliar($"{(_lastFamiliarName.Length > 0 ? _lastFamiliarName : "the familiar")} is gone; horns: {HornNames()}");
         }
 
-        // The bomb push: no familiar until the worm is caught (it would push the bomb off line). From the last frame.
+        // Bomb push: no familiar until the worm is caught (it would push the bomb off line). Set last frame.
         if (_damage.HoldsFamiliarForBombPush)
         {
             _artemisDebugState.DamageState = "Bomb push — no familiar until the worm is caught";
@@ -675,8 +628,8 @@ public sealed class Artemis : BaseMeleeDpsRotation<IArtemisContext, IArtemisModu
         var slot = ArtemisFamiliarKeeper.PickHorn(
             Configuration.Beastmaster.KeepFamiliarOut, context.HasFamiliar, canAct,
             (now - _familiarGoneSinceUtc).TotalSeconds, (now - _lastHornTryUtc).TotalSeconds,
-            // On a Crucible board before the fight, the first horn: its order is set per battle (Legendary: poison first
-            // or Mantis first), and the beast last out belonged to the previous battle.
+            // On a Crucible board before the fight, the first horn: the order is set per battle, and the beast last
+            // out belonged to the previous battle.
             Daedalus.Services.Beastmaster.CrucibleTracker.Current.OnBoard && !context.InCombat
                 ? ArtemisFamiliarKeeper.None
                 : _lastOutHorn,
@@ -689,9 +642,8 @@ public sealed class Artemis : BaseMeleeDpsRotation<IArtemisContext, IArtemisModu
         var gone = (now - _familiarGoneSinceUtc).TotalSeconds;
         if (!ActionService.ExecuteOgcd(chosen, player.GameObjectId))
         {
-            // The game said ready and then refused the press. Once is most likely a press that met another on its way
-            // out, so the usual gap; twice in a row is something the rule cannot see, and each refusal is an error
-            // toast — so back right off.
+            // Ready, then refused: once is likely a press colliding with another, so the usual gap; repeated refusals
+            // back off further, since each one is an error toast.
             _hornRefusals++;
             var backoff = ArtemisFamiliarKeeper.RefusedBackoffSeconds(_hornRefusals);
             _lastHornTryUtc = now.AddSeconds(backoff - ArtemisFamiliarKeeper.RetrySeconds);
@@ -710,8 +662,8 @@ public sealed class Artemis : BaseMeleeDpsRotation<IArtemisContext, IArtemisModu
     }
 
     /// <summary>
-    /// A falling familiar whose Parting Blow is on cooldown (DamageModule.SwapOutWanted, from the last frame): blow the
-    /// next ready horn, which switches it out before it is knocked out. Returns true when a horn was sent.
+    /// A falling familiar whose Parting Blow is on cooldown (DamageModule.SwapOutWanted, set last frame): blow the next
+    /// ready horn to switch it out before it is knocked out. Returns true when a horn was sent.
     /// </summary>
     private bool TrySwapOutFalling(IArtemisContext context, bool isMoving, System.DateTime now)
     {
@@ -765,9 +717,9 @@ public sealed class Artemis : BaseMeleeDpsRotation<IArtemisContext, IArtemisModu
     }
 
     /// <summary>
-    /// A tankbuster is coming while the beast out is kept for a later battle and the beastmaster is hurt
-    /// (DamageModule.SpareForBusterWanted, from the last frame): blow the horn of a beast no later battle needs. It
-    /// swaps in, tanks as a beast that can be spent does, and is Snarled into the hit. Returns true when a horn was sent.
+    /// A tankbuster is coming, the beast out is kept for a later battle and the beastmaster is hurt
+    /// (DamageModule.SpareForBusterWanted, set last frame): blow the horn of a beast no later battle needs, to take
+    /// the hit. Returns true when a horn was sent.
     /// </summary>
     private bool TrySpareForBuster(IArtemisContext context, bool isMoving, System.DateTime now)
     {
@@ -816,12 +768,10 @@ public sealed class Artemis : BaseMeleeDpsRotation<IArtemisContext, IArtemisModu
         return true;
     }
 
-    /// <summary>The beast on a horn, by name.</summary>
     private string HornName(int slot)
         => _battlehorns[slot].IsEmpty ? "empty"
             : BstFamiliars.ByBestiaryNo(_battlehorns[slot].PactNameId)?.Name ?? $"#{_battlehorns[slot].PactNameId}";
 
-    /// <summary>The three horns in order, for a log line.</summary>
     private string HornNames()
         => string.Join(" > ", System.Linq.Enumerable.Select(System.Linq.Enumerable.Range(0, ArtemisBattlehornState.SlotCount), HornName));
 
@@ -831,7 +781,7 @@ public sealed class Artemis : BaseMeleeDpsRotation<IArtemisContext, IArtemisModu
             warning ? Daedalus.Services.Debug.DebugLogSeverity.Warning : Daedalus.Services.Debug.DebugLogSeverity.Info,
             "[Familiar] " + message);
 
-    /// <summary>Why the pre-fight Borrow is not happening, once per reason between fights.</summary>
+    /// <summary>Logs each distinct reason once between fights.</summary>
     private void LogPreBorrowWait(string why)
     {
         if (why == _preBorrowWaitLogged)
@@ -845,7 +795,7 @@ public sealed class Artemis : BaseMeleeDpsRotation<IArtemisContext, IArtemisModu
     /// <summary>Battlehorn action ids, in slot order.</summary>
     private static readonly uint[] BattlehornIds = [44881, 44892, 44894];
 
-    /// <summary>Auto-attack action ids — the familiar's swings are not its Trick resolving.</summary>
+    /// <summary>Auto-attack action ids: the familiar's swings are not its Trick resolving.</summary>
     private static bool IsAutoAttack(uint actionId) => actionId is 7 or 8;
 
     private void OnAbilityUsed(uint casterEntityId, uint actionId)
@@ -869,7 +819,6 @@ public sealed class Artemis : BaseMeleeDpsRotation<IArtemisContext, IArtemisModu
             _pairing.OnFamiliarAction();
     }
 
-    /// <inheritdoc />
     protected override void Dispose(bool disposing)
     {
         if (disposing)

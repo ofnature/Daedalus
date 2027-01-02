@@ -7,9 +7,6 @@ using Daedalus.Services.Debuff;
 
 namespace Daedalus.Rotation.AsclepiusCore.Modules.Healing;
 
-/// <summary>
-/// Handles debuff cleansing with Esuna for Sage.
-/// </summary>
 public sealed class EsunaHandler : IHealingHandler
 {
     public int Priority => 5;

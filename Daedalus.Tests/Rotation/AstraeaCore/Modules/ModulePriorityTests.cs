@@ -4,11 +4,6 @@ using Daedalus.Rotation.AstraeaCore.Modules;
 
 namespace Daedalus.Tests.Rotation.AstraeaCore.Modules;
 
-/// <summary>
-/// Tests for Astrologian (Astraea) module priority ordering.
-/// Ensures modules execute in the correct priority order:
-///   3 - Card, 5 - Resurrection, 10 - Healing, 20 - Defensive, 30 - Buff, 50 - Damage
-/// </summary>
 public class ModulePriorityTests
 {
     [Fact]
@@ -168,7 +163,6 @@ public class ModulePriorityTests
             new CardModule(),
         };
 
-        // Sort by priority (as Astraea.cs does)
         modules.Sort((a, b) => a.Priority.CompareTo(b.Priority));
 
         var expectedOrder = new[]
@@ -199,11 +193,7 @@ public class ModulePriorityTests
         Assert.Equal(expectedPriority, module.Priority);
     }
 
-    /// <summary>
-    /// Card/Buff/Damage take an optional <see cref="Daedalus.Services.IBurstWindowService"/> ctor arg.
-    /// <see cref="Activator.CreateInstance(Type)"/> requires a true parameterless ctor, so pass null
-    /// for those modules; the rest use an empty ctor.
-    /// </summary>
+    // Card, Buff and Damage have an optional ctor arg, which Activator.CreateInstance(Type) cannot skip.
     private static IAstraeaModule CreateModuleInstance(Type moduleType)
     {
         if (moduleType.GetConstructor(Type.EmptyTypes) != null)

@@ -9,12 +9,8 @@ using Daedalus.Services.Beastmaster;
 namespace Daedalus.Windows.Debug.Tabs;
 
 /// <summary>
-/// Beastmaster capture-research tab: everything the Gauge scans have taught us so far.
-///
-/// <para>
-/// <b>DEBUG BUILD ONLY</b>, like the collection tooling it displays. The auto-capture rule that
-/// reads the same ledger ships to everyone; this window does not.
-/// </para>
+/// Beastmaster capture ledger from Gauge scans. Debug builds only; the auto-capture rule that reads the same ledger
+/// ships in Release.
 /// </summary>
 public static class BeastmasterTab
 {
@@ -71,8 +67,6 @@ public static class BeastmasterTab
         ImGui.SameLine();
         ImGui.Checkbox("Unparsed only", ref _onlyUnparsed);
 
-        // "Unparsed only" is the working view while the scan wording is still unknown: these are
-        // the rows whose raw text the phrase table failed on, i.e. exactly what needs reading.
         var rows = Filter(ledger.Entries, _filter, _onlyCapturable, _onlyUnparsed);
 
         ImGui.Spacing();
@@ -139,7 +133,6 @@ public static class BeastmasterTab
         ImGui.TextColored(Dim, "Position is where YOU stood when scanning, not the beast's spawn point.");
     }
 
-    /// <summary>Pure so the filter behaviour is testable without ImGui.</summary>
     internal static List<BeastCaptureEntry> Filter(
         IReadOnlyList<BeastCaptureEntry> entries, string filter, bool onlyCapturable, bool onlyUnparsed)
     {
@@ -155,9 +148,8 @@ public static class BeastmasterTab
         if (onlyCapturable)
             q = q.Where(e => e.Capturable == true);
 
-        // "Unparsed" = no confirmed phrase has matched any of this beast's replies. Every confirmed
-        // phrase sets Capturable, so null is exact — whereas Difficulty == Unknown is not, because
-        // "already befriended" is fully understood and still carries no tier.
+        // Every confirmed phrase sets Capturable, so null means unparsed. Difficulty Unknown does not:
+        // "already befriended" parses and carries no tier.
         if (onlyUnparsed)
             q = q.Where(e => e.Capturable is null);
 

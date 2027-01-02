@@ -8,11 +8,8 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.PrometheusCore.Modules;
 
-/// <summary>
-/// The raid Queen step pairs advance once per summon (RSR 8153eea2): the gauge's last-summon Battery keeps its
-/// value between pulls and can repeat, so it can't be what advances the step. Step 11 follows step 10's
-/// 50→80 summon, so it is 80→100 (the old 70→100 could never match).
-/// </summary>
+// The Queen step advances once per summon: the gauge's last-summon Battery survives between pulls and can
+// repeat. Step 11 follows step 10's 50 to 80 summon, so it is 80 to 100.
 public class PrometheusQueenStepTests
 {
     [Fact]
@@ -21,8 +18,7 @@ public class PrometheusQueenStepTests
         var tracker = new PrometheusQueenTracker();
         var module = new BuffModule(null, null, tracker);
 
-        // Out of combat after the previous pull, then the first in-combat frame of the next one: the gauge still
-        // remembers the last pull's 50-Battery summon, but no Queen has been summoned this pull.
+        // The gauge still holds the previous pull's 50-Battery summon.
         Frame(module, inCombat: false, queenActive: false, lastQueenBattery: 50);
         Frame(module, inCombat: true, queenActive: false, lastQueenBattery: 50);
 

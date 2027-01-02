@@ -11,30 +11,20 @@ using Daedalus.Services.Targeting;
 namespace Daedalus.Ipc;
 
 /// <summary>
-/// Questionable kill-step bridge. When Questionable has no combat module configured it never
-/// targets the kill mobs itself — its CombatController only engages through a module (RSR/Wrath/
-/// BossMod), and without one the quest just waits at the Combat step. This bridge reads
-/// Questionable's own read-side IPC (<c>Questionable.IsRunning</c> +
-/// <c>Questionable.GetCurrentStepData</c>): while a Combat step is active it holds the
-/// external-combat override AND acquires kill targets Henchman-style — enemies already fighting
-/// us first, then the nearest enemy the game has flagged with a quest nameplate icon; the
-/// automation engage opens on it, and when it dies the next poll targets the next mob until the
-/// step advances.
+/// Questionable kill-step bridge. Without a combat module Questionable never targets kill mobs and
+/// waits at the Combat step. This reads <c>Questionable.IsRunning</c> and
+/// <c>Questionable.GetCurrentStepData</c>; while a Combat step runs it holds the external-combat override
+/// and targets enemies fighting us first, then the nearest mob with the game's gold quest nameplate icon.
 /// </summary>
 /// <remarks>
-/// Questionable's step data does not expose the quest's kill-target data ids, but the game itself
-/// marks objective mobs with a nameplate icon (the gold quest marker) — that is the targeting
-/// filter, so unrelated ambient mobs are never pulled. If the user instead configures
-/// Questionable's combat module to "Rotation Solver Reborn", Questionable does its own (exact)
-/// targeting through <see cref="RsrCompatIpc"/> and this bridge simply re-asserts the same
-/// override alongside it. Fail-open: Questionable missing or IPC errors read as no combat step.
+/// Step data has no kill-target data ids, so the quest icon is the filter. A missing Questionable or an
+/// IPC error reads as no combat step.
 /// </remarks>
 public sealed class QuestionableIpc : IDisposable
 {
     private const string PluginInternalName = "Questionable";
     private const float KillTargetScanRangeYalms = 30f;
-    // Wider than the kill scan so a chasing mob that lags behind during navigation doesn't
-    // flap the cleanup state on and off at the range boundary.
+    // Wider than the kill scan so a mob lagging behind during navigation does not flap cleanup at the boundary.
     private const float CleanupScanRangeYalms = 40f;
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(1);
 
@@ -54,10 +44,9 @@ public sealed class QuestionableIpc : IDisposable
     private bool _questionableRunning;
     private string _currentQuestId = "";
 
-    /// <summary>Quest id of the active Questionable combat step ("" when none) — for status display.</summary>
+    /// <summary>Quest id of the active combat step, or "".</summary>
     public string CurrentQuestId => _currentQuestId;
 
-    /// <summary>Fired when this bridge flips the external-combat override.</summary>
     public event Action<bool>? OverrideChanged;
 
     public QuestionableIpc(
@@ -76,7 +65,7 @@ public sealed class QuestionableIpc : IDisposable
         _objectTable = objectTable;
     }
 
-    /// <summary>Framework-thread poll; internally throttled to once per second.</summary>
+    /// <summary>Framework thread; throttled to once per second.</summary>
     public void Update()
     {
         if (_pollClock.Elapsed < PollInterval)
@@ -85,16 +74,11 @@ public sealed class QuestionableIpc : IDisposable
 
         var combatStep = ReadCombatStepActive();
 
-        // Aggro cleanup (Henchman "HandleHaters" parity): while Questionable is running, anything
-        // engaged on us gets killed before we release — leftovers after a kill objective completes,
-        // and mobs aggroed walking through camps between steps. Without this the override dropped
-        // the instant the step advanced and the toon ran on with a train chewing on it.
+        // While Questionable runs, anything engaged on us is killed before the override is released.
         var cleanup = !combatStep && IsAggroCleanupNeeded();
 
-        // Flagged-mob hunt: kill-objective mobs (gold quest icon) don't always line up with an
-        // InteractionType == "Combat" step — Questionable can sit at "Step completed"/Wait with
-        // 4/8 slugs still flagged around the player. While Questionable is running, any flagged
-        // mob in range is a standing kill order: take them one at a time until no icons remain.
+        // Flagged mobs do not always line up with a Combat step (Questionable can sit at a Wait step
+        // with objective mobs still flagged), so any flagged mob in range is a kill order while it runs.
         var flaggedHunt = !combatStep && !cleanup && HasQuestFlaggedMobNearby();
         var active = combatStep || cleanup || flaggedHunt;
 
@@ -134,16 +118,12 @@ public sealed class QuestionableIpc : IDisposable
     }
 
     /// <summary>
-    /// The bridge writes the hard target only while it is driving AND Daedalus is on. The override
-    /// above already respects the user's Disable, but this targeting ran on its own and did not: with
-    /// Daedalus switched off and Questionable running, every poll put an enemy back as the hard target
-    /// whenever the player had none — so a healer who clicked a party member was yanked straight back
-    /// to a mob, and could not target anything (reported 2026-09-26).
+    /// Targets only while Daedalus is on: otherwise every poll would put an enemy back as the hard
+    /// target and the player could not target anything else.
     /// </summary>
     internal static bool MayAcquireKillTarget(bool bridgeActive, bool daedalusEffectivelyEnabled)
         => bridgeActive && daedalusEffectivelyEnabled;
 
-    /// <summary>True when a quest-flagged (gold icon) attackable mob is within kill range.</summary>
     private bool HasQuestFlaggedMobNearby()
     {
         if (!_questionableRunning)
@@ -156,10 +136,6 @@ public sealed class QuestionableIpc : IDisposable
         return _targetingService.FindNearestQuestFlaggedEnemy(KillTargetScanRangeYalms, player) != null;
     }
 
-    /// <summary>
-    /// True while Questionable is running and hostiles are engaged on us — the rotation must
-    /// clean up the pull before Questionable's navigation drags a train across the map.
-    /// </summary>
     private bool IsAggroCleanupNeeded()
     {
         if (!_questionableRunning)
@@ -176,15 +152,8 @@ public sealed class QuestionableIpc : IDisposable
     }
 
     /// <summary>
-    /// Henchman-style targeting: if the player has no live enemy target while this bridge is
-    /// driving, hard-target the next kill candidate so the rotation opens on it. Priority:
-    /// nearest enemy aggroed on us (finish the pull — never someone else's mobs, and always
-    /// immediately); then — only during an actual Combat step — enemies the game has flagged
-    /// with a quest nameplate icon, the authoritative "counts for the objective" marker. Fresh
-    /// flagged pulls go one deliberate mob at a time: they wait for the post-combat settle gate,
-    /// so the pull cadence is kill → clear everything aggroed → brief pause → next pull, never a
-    /// chain-pull the same second the last mob dies. Idle unflagged mobs are never pulled (a
-    /// nearest-anything fallback aggroed whole camps).
+    /// With no enemy targeted, targets the nearest enemy aggroed on us, else (when allowed) the nearest
+    /// quest-flagged mob once the settle gate allows a fresh pull. Idle unflagged mobs are never pulled.
     /// </summary>
     private void TryAcquireKillTarget(bool allowQuestFlagged)
     {
@@ -192,8 +161,6 @@ public sealed class QuestionableIpc : IDisposable
         if (player == null || player.CurrentHp == 0)
             return;
 
-        // Feed the settle gate every poll: any in-combat frame counts as combat contact, so the
-        // "brief pause before the next fresh pull" clock only starts once the pull is fully over.
         if ((player.StatusFlags & Dalamud.Game.ClientState.Objects.Enums.StatusFlags.InCombat) != 0)
             _pullGate.ReportCombatContact();
 
@@ -203,8 +170,7 @@ public sealed class QuestionableIpc : IDisposable
         var candidate = _targetingService.FindNearestAggroedEnemy(CleanupScanRangeYalms, player);
         if (candidate != null)
         {
-            // Finishing an existing pull is combat contact too (covers the gap frames where the
-            // mob is aggroed but the InCombat flag hasn't caught up).
+            // Counts as contact even in the frames before the InCombat flag catches up.
             _pullGate.ReportCombatContact();
         }
         else if (allowQuestFlagged && _pullGate.CanFreshPull())
@@ -265,7 +231,7 @@ public sealed class QuestionableIpc : IDisposable
 
     public void Dispose()
     {
-        // Only release the override if this bridge is the one currently holding it.
+        // Release the override only if this bridge was active.
         if (_tracker.Observe(false) == AutomationOverrideTracker.OverrideAction.Clear)
         {
             _configuration.ExternalCombatOverride = false;
@@ -274,33 +240,25 @@ public sealed class QuestionableIpc : IDisposable
     }
 
     /// <summary>
-    /// Pull cadence for automation kill loops: a FRESH (not-yet-aggroed) objective pull is allowed
-    /// only after a brief calm window with no combat contact. Aggroed mobs are exempt — anything
-    /// already on us is finished immediately, whatever the clock says. This keeps quest/hunt
-    /// farming to one deliberate pull at a time: kill, clear the leftovers, breathe, pull the
-    /// next — instead of hard-targeting the next flagged mob the same second the last one dies
-    /// (which snowballed camps when flagged mobs stood close together).
+    /// Allows a fresh (not yet aggroed) pull only after a calm window with no combat contact, so the
+    /// next flagged mob is not pulled the moment the last one dies.
     /// </summary>
     public sealed class FreshPullSettleGate
     {
-        /// <summary>Calm seconds required after the last combat contact before a fresh pull.</summary>
         public const float SettleSeconds = 3f;
 
-        /// <summary>Test seam.</summary>
         internal Func<DateTime> UtcNow = () => DateTime.UtcNow;
 
         private DateTime _lastCombatContactUtc = DateTime.MinValue;
 
-        /// <summary>Report combat contact (in-combat frame, or an aggroed mob being finished).</summary>
         public void ReportCombatContact() => _lastCombatContactUtc = UtcNow();
 
-        /// <summary>True once the calm window has fully elapsed since the last combat contact.</summary>
         public bool CanFreshPull() => (UtcNow() - _lastCombatContactUtc).TotalSeconds >= SettleSeconds;
     }
 
     /// <summary>
-    /// Shape-matched copy of Questionable's IPC StepData (Questionable/External/QuestionableIpc.cs).
-    /// Dalamud converts mismatched IPC types by serialization, so field names/types must match.
+    /// Copy of Questionable's IPC StepData. Dalamud converts IPC types by serialization, so names and
+    /// types must match Questionable's.
     /// </summary>
     public sealed class StepData
     {

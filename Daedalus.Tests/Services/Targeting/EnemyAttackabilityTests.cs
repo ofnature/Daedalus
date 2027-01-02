@@ -48,10 +48,7 @@ public sealed class EnemyAttackabilityTests
         Assert.False(EnemyAttackability.IsPlayerAttackable(obj.Object));
     }
 
-    // --- IsMovementApproachable: probe-free movement gate (2026-07-04 field regression) ---
-    // The attackability probe (CanUseActionOnTarget) false-negatives while the mob is still
-    // out of range, so movement gated on it parked melee outside walk-in distance (NIN/rogue
-    // "sometimes doesn't move into melee"). Movement resolution must pass on kind checks alone.
+    // CanUseActionOnTarget reads false while the mob is out of range, so the movement gate uses kind checks only.
 
     [Fact]
     public void IsMovementApproachable_LiveHostileCombatant_Passes()
@@ -63,7 +60,7 @@ public sealed class EnemyAttackabilityTests
     [Fact]
     public void IsMovementApproachable_SubKindZero_Passes()
     {
-        // Quest/overworld mobs report SubKind 0 — same acceptance the combat filters use.
+        // Quest and overworld mobs report SubKind 0.
         var npc = MovementNpc(kind: 0, subKind: 0);
         Assert.True(EnemyAttackability.IsMovementApproachable(npc.Object));
     }
@@ -97,9 +94,7 @@ public sealed class EnemyAttackabilityTests
         Assert.False(EnemyAttackability.IsMovementApproachable(new Mock<IGameObject>().Object));
     }
 
-    // --- IsHostileBattleNpcKind: a boss's part is an enemy (the Lost City of Amdapor, 2026-10-11) ---
-    // The Voracious Maw that holds whoever the Decaying Gourmand ate is kind 1, a part of the boss. Every enemy
-    // filter turned it away, so with the Maw targeted by hand the weaponskills still went to the boss.
+    // A boss's part (kind 1, such as the Decaying Gourmand's Voracious Maw) is an enemy.
 
     [Theory]
     [InlineData(BattleNpcKinds.Combatant)]

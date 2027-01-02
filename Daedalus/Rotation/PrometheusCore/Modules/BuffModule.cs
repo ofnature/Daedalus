@@ -16,10 +16,6 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.PrometheusCore.Modules;
 
-/// <summary>
-/// Handles Machinist buff management and oGCD optimization (scheduler-driven).
-/// Manages Wildfire, Barrel Stabilizer, Reassemble, Hypercharge, Queen, Gauss/Ricochet.
-/// </summary>
 public sealed class BuffModule : IPrometheusModule
 {
     private readonly IBurstWindowService? _burstWindowService;
@@ -91,8 +87,7 @@ public sealed class BuffModule : IPrometheusModule
         if (player.Level < MCHActions.Wildfire.MinLevel) return;
         if (context.HasWildfire) return;
 
-        // Wildfire must pair with Hypercharge — only fire when already Overheated or when
-        // Hypercharge will fire this frame (Heat >= 50, HC ready, no holds blocking it)
+        // Only when Overheated or Hypercharge fires this frame.
         var hcReady = context.Heat >= 50 && context.ActionService.IsActionReady(MCHActions.Hypercharge.ActionId);
         var shouldUse = context.IsOverheated || (hcReady && !context.HasReassemble
             && !PrometheusRotationHelper.ShouldHoldHyperchargeForTools(context, 0));
@@ -320,7 +315,6 @@ public sealed class BuffModule : IPrometheusModule
 
         var bmrDump = PrometheusRotationHelper.ShouldDumpHeatBeforeDowntime(context);
 
-        // Force-fire at overcap threshold regardless of other holds
         bool overcapping = context.Heat >= mchCfg.HeatOvercapThreshold;
 
         if (!overcapping && !bmrDump)
@@ -398,13 +392,12 @@ public sealed class BuffModule : IPrometheusModule
         var petAction = MCHActions.GetPetSummon((byte)level, context.ActionService);
         if (level < petAction.MinLevel) return;
 
-        // Keep the pack-TTK window fed every frame (also while the Queen is out) so the estimate is
-        // warm the moment the next summon decision comes up.
+        // Sampled every frame, Queen out or not, so the estimate is ready at the next summon decision.
         _packTtk.Sample(
             context.TargetingService.SumEnemyCurrentHpInRange(FFXIVConstants.RangedTargetingRange, player),
             DateTime.UtcNow);
 
-        // Before the Queen-active return: the tracker counts summons by the frame the Queen comes out.
+        // Before the Queen-active return: the tracker counts summons on the frame the Queen comes out.
         _queenTracker.OnFrame(context.IsQueenActive);
 
         if (context.IsQueenActive) return;
@@ -440,10 +433,8 @@ public sealed class BuffModule : IPrometheusModule
         }
 
         if (!shouldSummon) return;
-        // Never deploy onto a dying pack — the Queen ramps ~5s before her first hit and Battery
-        // carries to the next pull (overcapping a little beats a zero-damage Queen). Two signals:
-        // HP% (last mob nearly dead) and pack TTK (trash doesn't get LOW, it MELTS — a mob at 45%
-        // dying in 2.5s passes any % check; the recent kill-rate catches it).
+        // Not onto a dying pack: the Queen takes about 5s to hit and Battery carries to the next pull.
+        // Pack TTK catches trash that dies fast from high HP, which an HP% check misses.
         if (PrometheusRotationHelper.ShouldHoldQueenForDyingPack(context))
         {
             context.Debug.BuffState = "Hold Queen (pack dying)";
@@ -495,7 +486,7 @@ public sealed class BuffModule : IPrometheusModule
         if (context.HasFullMetalMachinist && nextGcdId == MCHActions.FullMetalField.ActionId)
             return;
 
-        // Kickstart: only when at max charges (3) so we don't dump charges needed for Overheat weaving
+        // Kickstart only at 3 charges, so charges for Overheated weaving are kept.
         if (level >= ricochetAction.MinLevel
             && context.RicochetCharges >= 3
             && PrometheusRotationHelper.ShouldKickstartCharge(context.ActionService, ricochetAction.ActionId, context.RicochetCharges)
@@ -620,11 +611,7 @@ public sealed class BuffModule : IPrometheusModule
             onDispatched: _ => context.Debug.PlannedAction = RoleActions.SecondWind.Name);
     }
 
-    /// <summary>
-    /// Party mitigation on big pulls. Shield Samba / Troubadour / Tactician are one
-    /// non-stacking buff family — skipped while ANY of the three is already on the player
-    /// (a co-ranged toon's press covers us in multibox parties).
-    /// </summary>
+    /// <summary>Shield Samba, Troubadour and Tactician do not stack, so skip while any is on the player.</summary>
     private void TryPushPartyMitigation(IPrometheusContext context, RotationScheduler scheduler)
     {
         var cfg = context.Configuration.RangedShared;

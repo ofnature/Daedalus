@@ -13,13 +13,10 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.AstraeaCore;
 
 /// <summary>
-/// Astrologian synced to 71 (Holminster Switch). Every value in <see cref="GameData"/> was read from the
-/// game's own Action and Status sheets on 2026-10-05; the kit had only ever been validated at 100.
+/// Astrologian synced to 71. The values in <see cref="GameData"/> come from the game's Action and Status sheets.
 /// </summary>
 public class AstraeaLevel71Tests
 {
-    // ── the data, as the game has it ─────────────────────────────────────────────────────
-
     [Fact]
     public void GameData()
     {
@@ -37,7 +34,7 @@ public class AstraeaLevel71Tests
         Assert.Equal((ushort)956, ASTActions.WheelOfFortuneStatusId);             // 848 is Collective Unconscious
     }
 
-    /// <summary>Lord of Crowns is a 20y burst around the Astrologian, not an enemy-targeted skill.</summary>
+    // Lord of Crowns is a 20y burst around the Astrologian, not enemy-targeted.
     [Fact]
     public void LordOfCrownsIsSelfCentred()
     {
@@ -45,8 +42,6 @@ public class AstraeaLevel71Tests
         Assert.Equal(0f, ASTActions.LordOfCrowns.Range);
         Assert.Equal(20f, ASTActions.LordOfCrowns.Radius);
     }
-
-    // ── the synced ranks ─────────────────────────────────────────────────────────────────
 
     [Fact]
     public void At71_TheRanksAreMaleficIII_CombustII_Gravity()
@@ -65,7 +60,6 @@ public class AstraeaLevel71Tests
         Assert.Equal((uint)1881, ASTActions.GetDotStatusId(72));
     }
 
-    /// <summary>Nothing above 71 is ever picked by the level helpers at 71.</summary>
     [Fact]
     public void At71_NoHelperPicksAnythingAbove71()
     {
@@ -75,8 +69,6 @@ public class AstraeaLevel71Tests
         Assert.True(ASTActions.GetSingleHealGcdForLevel(71).MinLevel <= 71);
         Assert.True(ASTActions.GetAoEHealGcdForLevel(71).MinLevel <= 71);
     }
-
-    // ── Gravity: the pack around the TARGET ──────────────────────────────────────────────
 
     private static (Daedalus.Rotation.AstraeaCore.Context.AstraeaContext Context, Daedalus.Rotation.Common.Scheduling.RotationScheduler Scheduler, Mock<IBattleNpc> Enemy)
         GravityCase(int hitsAroundTarget, int aroundAstrologian)
@@ -99,10 +91,7 @@ public class AstraeaLevel71Tests
         return (context, SchedulerFactory.CreateForTest(actionService), enemy);
     }
 
-    /// <summary>
-    /// Three enemies around the target, none near a healer standing back: Gravity, on that target.
-    /// Before, the pack was counted around the Astrologian with a 5y radius, so this was Malefic.
-    /// </summary>
+    // Gravity counts the pack around the target, not around the Astrologian.
     [Fact]
     public void Gravity_CountsThePackAroundTheTarget()
     {
@@ -122,9 +111,7 @@ public class AstraeaLevel71Tests
         Assert.DoesNotContain(scheduler.InspectGcdQueue(), c => c.Behavior.Action.ActionId == ASTActions.Gravity.ActionId);
     }
 
-    // ── Earthly Star and Lady of Crowns ──────────────────────────────────────────────────
-
-    /// <summary>A 4-man detonates the star at 2 injured, not the configured 3 (CLAUDE.md: never 3 in 4-man).</summary>
+    // A 4-man party detonates the star at 2 injured, not the configured 3.
     [Theory]
     [InlineData(3, 2, 2)]
     [InlineData(3, 3, 3)]
@@ -132,7 +119,6 @@ public class AstraeaLevel71Tests
     public void StarDetonatesAtThePartySizeCount(int configured, int partyRule, int expected)
         => Assert.Equal(expected, EarthlyStarDetonationHandler.MinInjuredToDetonate(configured, partyRule));
 
-    /// <summary>Lady used to fire only under EmergencyOnly, so on the default (OnCooldown) she never did.</summary>
     [Fact]
     public void Lady_PlaysForAGroupHealOnTheDefaultStrategy()
         => Assert.True(LadyOfCrownsHandler.ShouldPlayLady(MinorArcanaUsageStrategy.OnCooldown,

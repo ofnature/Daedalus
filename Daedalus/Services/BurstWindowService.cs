@@ -9,19 +9,9 @@ using Daedalus.Services.Party;
 namespace Daedalus.Services;
 
 /// <summary>
-/// Detects raid buff burst windows by scanning the local player's status effects,
-/// subscribing to party cast events for low-latency detection, and optionally
-/// consulting IPC state from PartyCoordinationService.
-///
-/// Burst window = any of the coordinated party raid buffs is active on the player.
-/// These buffs (Battle Litany, Technical Finish, Brotherhood, etc.) all have ~120s CDs
-/// and ~15–20s durations, creating a predictable ~100s cycle.
-///
-/// Cast-event subscription removes the per-frame status-scan latency: when a party
-/// member's raid buff resolves, we mark the burst window immediately rather than
-/// waiting for the local status list to populate (typically 50-200ms later for
-/// non-self casts due to network propagation + Dalamud refresh). The status scan
-/// stays as a fallback to catch any missed events and to detect buff falloff.
+/// Detects raid buff burst windows from the player's statuses, party cast events and IPC state. Cast events open the
+/// window before the status lands (50-200 ms later for others' casts); the status scan catches missed events and
+/// falloff.
 /// </summary>
 public sealed class BurstWindowService : IBurstWindowService, IDisposable
 {
@@ -31,8 +21,7 @@ public sealed class BurstWindowService : IBurstWindowService, IDisposable
     private readonly IObjectTable? _objectTable;
     private readonly Action<uint, uint>? _onAbilityUsedHandler;
 
-    // Raid buff status IDs that appear on the LOCAL PLAYER when burst is active.
-    // These are party-wide buffs applied by DPS/support jobs to the entire party.
+    // Party-wide raid buffs as they appear on the local player.
     private static readonly HashSet<uint> RaidBuffStatusIds = new()
     {
         DRGActions.StatusIds.BattleLitany,      // 786  – +10% crit rate
@@ -47,9 +36,7 @@ public sealed class BurstWindowService : IBurstWindowService, IDisposable
         ASTActions.DivinationStatusId,           // 1878 – +6% damage
     };
 
-    // Raid debuff status IDs that appear on the ENEMY TARGET during burst.
-    // These are vulnerability/crit debuffs applied by support jobs that extend
-    // the effective burst window on a specific target.
+    // Raid debuffs as they appear on the enemy target.
     private static readonly HashSet<uint> RaidDebuffStatusIds = new()
     {
         SCHActions.ChainStratagemStatusId,       // 1221 – +10% crit rate on target
@@ -57,41 +44,30 @@ public sealed class BurstWindowService : IBurstWindowService, IDisposable
         NINActions.StatusIds.VulnerabilityUp,    // 638  – +5% damage taken (Trick Attack)
     };
 
-    // Burst cycle approximation for timer-based prediction when IPC is unavailable.
-    // Most raid buffs: 120s CD, ~20s duration → gap between windows ≈ 100s.
+    // 120 s raid buff cooldown minus about 20 s duration; used when IPC is unavailable.
     private const float BurstCycleGapSeconds = 100f;
 
     /// <summary>
-    /// After this many seconds in combat without coordinated IPC burst signals,
-    /// stop holding for party burst and use local raid-buff detection only.
-    /// Tuned for solo/trust and short dungeon pulls where 30s was too late.
+    /// After this many seconds in combat without coordinated IPC burst signals, use local raid-buff detection only.
     /// </summary>
     private const float SoloBurstFallbackCombatSeconds = 8f;
 
-    // Cached per-frame state
     private bool _isInBurstWindow;
     private float _secondsRemainingInBurst;
 
-    // Cast-event-opened windows must close on their own: only the DPS base rotations and AST
-    // tick Update() (the sole place _isInBurstWindow was ever cleared), so on tanks and the
-    // other healers a party member's raid buff latched the window forever — the roster's
-    // last-burst column showed a permanent "BURST" on WAR/SGE after a party PCT fired Starry
-    // Muse. All reads honor this expiry; Update() refreshes it from the live status scan.
+    // Only the DPS rotations and AST tick Update(), so a window opened by a cast event must expire on its own or it
+    // latches forever on tanks and the other healers.
     private DateTime _windowExpiresUtc = DateTime.MinValue;
 
     private bool EffectiveInBurstWindow => _isInBurstWindow && UtcNow() < _windowExpiresUtc;
 
-    /// <summary>Test seam: expiry math must be controllable without real waits.</summary>
     internal Func<DateTime> UtcNow { get; set; } = static () => DateTime.UtcNow;
 
-    // Tracks when the most recent burst window ended for timer-based prediction
     private DateTime? _lastBurstWindowEnd;
 
-    // Combat timing for solo burst fallback
     private DateTime? _combatStartUtc;
     private DateTime? _lastCoordinatedBurstSignalUtc;
 
-    // Burst window history tracking
     private readonly List<(DateTime Start, DateTime End)> _burstWindowHistory = new();
     private DateTime _currentWindowStart;
     private bool _wasInBurst;
@@ -120,11 +96,6 @@ public sealed class BurstWindowService : IBurstWindowService, IDisposable
             _combatEventService.OnAbilityUsed -= _onAbilityUsedHandler;
     }
 
-    /// <summary>
-    /// Cast-event handler. Fires when any nearby actor's action effect resolves.
-    /// Filters to coordinated raid buffs cast by the local player or a party member,
-    /// then opens the burst window with the buff's known duration.
-    /// </summary>
     private void OnAbilityUsed(uint casterEntityId, uint actionId)
     {
         if (!CoordinatedRaidBuffs.IsCoordinatedRaidBuff(actionId))
@@ -151,11 +122,9 @@ public sealed class BurstWindowService : IBurstWindowService, IDisposable
 
     private bool IsCasterInParty(uint casterEntityId)
     {
-        // Self-cast always counts: the local player's own raid buff applies to them.
         if (_objectTable?.LocalPlayer?.EntityId == casterEntityId)
             return true;
 
-        // Party member cast: their raid buff applies to the local player.
         if (_partyList == null)
             return false;
         foreach (var member in _partyList)
@@ -173,10 +142,7 @@ public sealed class BurstWindowService : IBurstWindowService, IDisposable
     public float SecondsRemainingInBurst => EffectiveInBurstWindow ? _secondsRemainingInBurst : 0f;
 
     /// <inheritdoc />
-    /// <remarks>
-    /// Computed on read from live combat elapsed (not cached at <see cref="Update"/>)
-    /// so rotation modules and burst scanning agree within the same frame.
-    /// </remarks>
+    /// <remarks>Computed on read so rotation modules and burst scanning agree within the same frame.</remarks>
     public bool UseSoloBurstFallback => ComputeUseSoloBurstFallback();
 
     public IReadOnlyList<(DateTime Start, DateTime End)> BurstWindowHistory => _burstWindowHistory;
@@ -189,8 +155,7 @@ public sealed class BurstWindowService : IBurstWindowService, IDisposable
             if (EffectiveInBurstWindow)
                 return 0f;
 
-            // Expiry-closed without an Update() tick (tank/healer jobs): history bookkeeping
-            // never ran, so measure from the recorded window start instead of reporting "never".
+            // Closed by expiry without an Update() tick, so history never recorded it.
             if (_isInBurstWindow)
                 return Math.Max((float)(UtcNow() - _currentWindowStart).TotalSeconds, 0.1f);
 
@@ -205,21 +170,17 @@ public sealed class BurstWindowService : IBurstWindowService, IDisposable
         if (EffectiveInBurstWindow)
             return false;
 
-        // Solo/trust: do not hold spenders waiting for party IPC or NPC debuff windows.
         if (UseSoloBurstFallback)
             return false;
 
-        // IPC: another Daedalus instance announced incoming raid buff
         if (_partyCoordinationService?.HasPendingRaidBuffIntent(thresholdSeconds) == true)
             return true;
 
-        // IPC: general burst state from party coordination
         var ipcState = _partyCoordinationService?.GetBurstWindowState();
         if (ipcState is { IsImminent: true, SecondsUntilBurst: >= 0 } state &&
             state.SecondsUntilBurst <= thresholdSeconds)
             return true;
 
-        // Timer-based fallback: use the ~100s burst cycle
         var until = TimerBasedSecondsUntilBurst;
         return until >= 0f && until <= thresholdSeconds;
     }
@@ -231,7 +192,6 @@ public sealed class BurstWindowService : IBurstWindowService, IDisposable
             if (EffectiveInBurstWindow)
                 return 0f;
 
-            // IPC estimate
             if (_partyCoordinationService != null)
             {
                 var ipcSeconds = _partyCoordinationService.GetSecondsUntilBurst();
@@ -247,7 +207,6 @@ public sealed class BurstWindowService : IBurstWindowService, IDisposable
     {
         UpdateCombatAndFallbackState(inCombat);
 
-        // Scan player status list for active party raid buffs
         _isInBurstWindow = false;
         _secondsRemainingInBurst = 0f;
 
@@ -264,8 +223,7 @@ public sealed class BurstWindowService : IBurstWindowService, IDisposable
             }
         }
 
-        // Trust/NPC debuffs are not the player's burst cycle — skip in solo fallback so
-        // analytics and pooling align with locally cast raid buffs (Embolden, Litany, etc.).
+        // Trust NPC debuffs are not the player's burst cycle.
         if (!UseSoloBurstFallback && currentTarget?.StatusList != null)
         {
             foreach (var status in currentTarget.StatusList)
@@ -279,24 +237,20 @@ public sealed class BurstWindowService : IBurstWindowService, IDisposable
             }
         }
 
-        // Also check IPC burst state (multi-instance scenario)
         if (!UseSoloBurstFallback && !_isInBurstWindow && _partyCoordinationService?.IsInBurstWindow() == true)
         {
             _isInBurstWindow = true;
             _secondsRemainingInBurst = _partyCoordinationService?.GetBurstWindowRemaining() ?? 0f;
         }
 
-        // The live scan is authoritative where Update runs: refresh the expiry from the actual
-        // remaining buff time (small floor absorbs a just-cast buff whose status hasn't landed).
+        // The live scan is authoritative; the 1 s floor covers a just-cast buff whose status has not landed.
         _windowExpiresUtc = _isInBurstWindow
             ? UtcNow().AddSeconds(Math.Max(_secondsRemainingInBurst, 1f))
             : DateTime.MinValue;
 
-        // Record when the burst window ends for timer-based cycle prediction
         if (_wasInBurst && !_isInBurstWindow)
             _lastBurstWindowEnd = DateTime.UtcNow;
 
-        // Track burst window history transitions
         if (_isInBurstWindow && !_wasInBurst)
             _currentWindowStart = DateTime.UtcNow;
         else if (!_isInBurstWindow && _wasInBurst)
@@ -332,11 +286,7 @@ public sealed class BurstWindowService : IBurstWindowService, IDisposable
         RefreshCoordinatedBurstSignalTimestamp();
     }
 
-    /// <summary>
-    /// Shared combat elapsed for solo-burst fallback. Uses CombatEventService when the
-    /// local timer is unset so rotation reads match Plugin combat duration before the
-    /// first <see cref="Update"/> in a pull.
-    /// </summary>
+    /// <summary>Falls back to CombatEventService's duration before the first <see cref="Update"/> of a pull.</summary>
     private float GetCombatElapsedSeconds()
     {
         var serviceCombatDuration = _combatEventService?.GetCombatDurationSeconds() ?? 0f;
@@ -359,10 +309,7 @@ public sealed class BurstWindowService : IBurstWindowService, IDisposable
         return !IsPartyBurstCoordinationActive();
     }
 
-    /// <summary>
-    /// True while another Daedalus DPS is actively coordinating burst via IPC
-    /// (or we saw a coordinated signal within the fallback grace window).
-    /// </summary>
+    /// <summary>True while another Daedalus DPS coordinates burst via IPC, or did within the grace window.</summary>
     private bool IsPartyBurstCoordinationActive()
     {
         var coord = _partyCoordinationService;
@@ -409,10 +356,7 @@ public sealed class BurstWindowService : IBurstWindowService, IDisposable
             _lastCoordinatedBurstSignalUtc = DateTime.UtcNow;
     }
 
-    /// <summary>
-    /// Estimates seconds until the next burst using the ~100s cycle gap from the last known end.
-    /// Returns -1 if no timing data is available.
-    /// </summary>
+    /// <summary>-1 without timing data.</summary>
     private float TimerBasedSecondsUntilBurst
     {
         get

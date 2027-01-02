@@ -8,7 +8,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.Phantom;
 
-/// <summary>The decisions behind the Bozja Lost Action layer.</summary>
 public class BozjaActionRulesTests
 {
     private static LostActionDef Def(string name) => BozjaActionData.All.Single(d => d.Name == name);
@@ -19,8 +18,6 @@ public class BozjaActionRulesTests
         return id => map.TryGetValue(id, out var r) ? r : null;
     }
 
-    // ---- buffs ----
-
     [Fact]
     public void NoBuff_NeedsOne_InOrOutOfCombat()
     {
@@ -28,7 +25,6 @@ public class BozjaActionRulesTests
         Assert.True(BozjaActionRules.NeedsBuff(Def("Lost Protect"), Has(), inCombat: true));
     }
 
-    /// <summary>Out of combat a 30-minute barrier is renewed with under 5 minutes left.</summary>
     [Fact]
     public void OutOfCombat_ThirtyMinuteBarrier_RenewedUnderFiveMinutes()
     {
@@ -37,7 +33,7 @@ public class BozjaActionRulesTests
         Assert.False(BozjaActionRules.NeedsBuff(def, Has((BozjaActionData.LostShellStatusId, 301f)), inCombat: false));
     }
 
-    /// <summary>A 10-minute buff renews at 2 minutes, not 5 — otherwise it would be recast at half-life.</summary>
+    // A 10-minute buff renews at 2 minutes; at 5 it would be recast at half-life.
     [Fact]
     public void OutOfCombat_TenMinuteBuff_RenewedUnderTwoMinutes()
     {
@@ -46,19 +42,17 @@ public class BozjaActionRulesTests
         Assert.True(BozjaActionRules.NeedsBuff(def, Has((BozjaActionData.LostBraveryStatusId, 100f)), inCombat: false));
     }
 
-    /// <summary>In combat only a missing buff is worth a GCD.</summary>
     [Fact]
     public void InCombat_LeavesARunningBuffAlone()
         => Assert.False(BozjaActionRules.NeedsBuff(
             Def("Lost Protect"), Has((BozjaActionData.LostProtectStatusId, 10f)), inCombat: true));
 
-    /// <summary>Tier I never overwrites tier II (15% for 10%).</summary>
+    // Tier I (10%) never overwrites tier II (15%).
     [Fact]
     public void TierOne_StandsDownForTierTwo()
         => Assert.False(BozjaActionRules.NeedsBuff(
             Def("Lost Protect"), Has((BozjaActionData.LostProtectIIStatusId, 1500f)), inCombat: false));
 
-    /// <summary>Tier II upgrades a tier I rather than waiting for it to run out.</summary>
     [Fact]
     public void TierTwo_UpgradesTierOne()
         => Assert.True(BozjaActionRules.NeedsBuff(
@@ -69,7 +63,6 @@ public class BozjaActionRulesTests
         => Assert.True(BozjaActionRules.NeedsBuff(
             Def("Lost Shell"), Has((BozjaActionData.LostProtectStatusId, 1500f)), inCombat: false));
 
-    /// <summary>Lost Chainspell stands down under any instant-cast buff (RSR's SwiftcastStatus list).</summary>
     [Theory]
     [InlineData(167u)]   // Swiftcast
     [InlineData(1249u)]  // Dualcast
@@ -77,7 +70,6 @@ public class BozjaActionRulesTests
     public void Chainspell_StandsDownUnderInstantCast(uint statusId)
         => Assert.False(BozjaActionRules.NeedsBuff(Def("Lost Chainspell"), Has((statusId, 5f)), inCombat: true));
 
-    /// <summary>Stoneskin and Stoneskin II share one status: either covers both.</summary>
     [Fact]
     public void Stoneskin_TiersShareTheStatus()
         => Assert.False(BozjaActionRules.NeedsBuff(
@@ -91,8 +83,6 @@ public class BozjaActionRulesTests
     public void Party_OnlyWhenBuffPartyIsOn(bool buffParty, bool isSelf, bool allowed)
         => Assert.Equal(allowed, BozjaActionRules.TargetAllowed(new BozjaConfig { BuffParty = buffParty }, isSelf));
 
-    // ---- heals ----
-
     [Fact]
     public void Heal_BelowThresholdOnly()
     {
@@ -101,17 +91,12 @@ public class BozjaActionRulesTests
         Assert.False(BozjaActionRules.NeedsHeal(cfg, 0.6f));
     }
 
-    /// <summary>Four-man parties exist in Bozja too: an area heal needs 2 hurt, never 3.</summary>
+    // Bozja also has four-man parties, so an area heal needs 2 hurt, not 3.
     [Fact]
     public void AreaHeal_NeedsTwo()
         => Assert.Equal(2, BozjaActionRules.AreaHealMinTargets);
 
-    // ---- forges ----
-
-    /// <summary>
-    /// The aversion is on the ENEMY. RSR checks it on the friendly it buffs, which never has it, so RSR's
-    /// forge never fires; this is the intended rule.
-    /// </summary>
+    // The aversion is read on the enemy, not on the member being buffed.
     [Theory]
     // spellforge, member deals magic, enemy magic-averse, enemy physical-averse, expected
     [InlineData(true, false, true, false, true)]    // physical attacker vs magic-averse: Spellforge
@@ -123,18 +108,14 @@ public class BozjaActionRulesTests
     public void Forge_GoesToWhoeverIsDealingTheWrongDamage(bool spellforge, bool magic, bool magAverse, bool physAverse, bool wants)
         => Assert.Equal(wants, BozjaActionRules.WantsForge(spellforge, magic, magAverse, physAverse));
 
-    // ---- Burst / Rampage ----
-
     [Theory]
-    [InlineData(true, 2, false, false, true)]   // RSR default: AoE damage on 2+ enemies, aversion ignored
+    [InlineData(true, 2, false, false, true)]   // default: AoE damage on 2+ enemies, aversion ignored
     [InlineData(true, 1, true, false, false)]   // ...but not on one
     [InlineData(false, 5, true, false, true)]   // strict: an averse target without the debuff
     [InlineData(false, 5, true, true, false)]   // strict: already debuffed
     [InlineData(false, 5, false, false, false)] // strict: not averse
     public void AversionAoe_TwoModes(bool spam, int enemies, bool averse, bool debuffed, bool fire)
         => Assert.Equal(fire, BozjaActionRules.ShouldAversionAoe(spam, enemies, averse, debuffed));
-
-    // ---- Seraph Strike ----
 
     [Theory]
     [InlineData(false, false, true, true)]
@@ -144,11 +125,9 @@ public class BozjaActionRulesTests
     public void SeraphStrike_Gate(bool healer, bool stance, bool dashSafe, bool allowed)
         => Assert.Equal(allowed, BozjaActionRules.SeraphAllowed(healer, stance, dashSafe));
 
-    // ---- GCD pre-empt ----
-
     [Theory]
     [InlineData(false, false, false, false, true)] // out of combat, anyone
-    [InlineData(true, false, false, false, true)]  // DPS/tank in combat (RSR: duty GCDs before the job's)
+    [InlineData(true, false, false, false, true)]  // DPS/tank in combat
     [InlineData(true, true, false, false, false)]  // healer in combat: free GCDs only
     [InlineData(false, true, true, false, false)]  // a body the job can raise comes first
     [InlineData(true, true, true, true, true)]     // ...unless the raise is our own Lost Arise
@@ -156,10 +135,9 @@ public class BozjaActionRulesTests
         => Assert.Equal(may, BozjaActionRules.MayPreemptGcd(inCombat, healer, raisePending, raiseQueued));
 }
 
-/// <summary>The Lost Action table against the game data and RSR's rotation it was read from.</summary>
 public class BozjaActionDataTests
 {
-    /// <summary>Exactly the 29 actions RSR's "Bozja Reborn" rotation uses (BozjaDefault.cs).</summary>
+    // The 29 actions of RSR's Bozja rotation (BozjaDefault.cs).
     [Fact]
     public void CoversRsrsBozjaRotation()
     {
@@ -179,10 +157,7 @@ public class BozjaActionDataTests
     public void ActionIdsAreUnique()
         => Assert.Equal(BozjaActionData.All.Count, BozjaActionData.All.Select(d => d.ActionId).Distinct().Count());
 
-    /// <summary>
-    /// GCD follows the recast group, not the category: Lost Focus is an "Ability" that shares the GCD, and
-    /// Lost Slash is a "Weaponskill" on its own 90s timer.
-    /// </summary>
+    // Lost Focus is an "Ability" that shares the GCD; Lost Slash is a "Weaponskill" on its own 90s timer.
     [Theory]
     [InlineData("Lost Focus", true)]
     [InlineData("Lost Slash", false)]
@@ -191,7 +166,7 @@ public class BozjaActionDataTests
     public void GcdFollowsTheRecastGroup(string name, bool isGcd)
         => Assert.Equal(isGcd, BozjaActionData.All.Single(d => d.Name == name).IsGcd);
 
-    /// <summary>Tier II listed (so prioritised) ahead of tier I.</summary>
+    // List order is priority order.
     [Fact]
     public void TierTwoComesFirst()
     {
@@ -200,7 +175,7 @@ public class BozjaActionDataTests
         Assert.True(names.IndexOf("Lost Shell II") < names.IndexOf("Lost Shell"));
     }
 
-    /// <summary>A raise outranks everything; weave heals outrank GCD heals.</summary>
+    // Weave heals (Cure II, IV) outrank GCD heals (Cure, III).
     [Fact]
     public void RaisesThenWeaveHealsLead()
     {
@@ -210,7 +185,6 @@ public class BozjaActionDataTests
         Assert.True(names.IndexOf("Lost Cure IV") < names.IndexOf("Lost Cure III"));
     }
 
-    /// <summary>Only the two with a real downside start switched off.</summary>
     [Fact]
     public void OffByDefault_OnlySacrificeAndSolemnClarity()
         => Assert.Equal(
@@ -239,7 +213,6 @@ public class BozjaConfigTests
         Assert.False(cfg.IsEnabled(Def("Lost Sacrifice")));
     }
 
-    /// <summary>Only changes are stored, both ways.</summary>
     [Fact]
     public void Override_WinsBothWays()
     {
@@ -250,10 +223,7 @@ public class BozjaConfigTests
         Assert.True(cfg.IsEnabled(Def("Lost Sacrifice")));
     }
 
-    /// <summary>
-    /// A saved config round-trips without a pre-filled default being merged back in (why this is a
-    /// dictionary of overrides and not a pre-populated set).
-    /// </summary>
+    // Only overrides are stored, so a load does not merge defaults back in.
     [Fact]
     public void SavedOverridesSurviveALoad()
     {

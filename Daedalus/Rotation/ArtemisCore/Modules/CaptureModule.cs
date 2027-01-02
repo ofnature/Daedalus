@@ -10,37 +10,12 @@ using Daedalus.Services.Beastmaster;
 
 namespace Daedalus.Rotation.ArtemisCore.Modules;
 
-/// <summary>
-/// Fires Capture at the right moment against a beast that is capturable and not yet in the Bestiary.
-///
-/// <para>
-/// <b>Which enemies.</b> A Gauge scan of that enemy (the ledger) is direct evidence and wins.
-/// Without one, <see cref="BstCaptureMobs"/> — the community's enemy-name → beast list — names the
-/// beast, and the game's own Bestiary says whether you have it; Capture needs you at or above the
-/// enemy's level. See <see cref="CheckTarget"/>.
-/// </para>
-///
-/// <para>
-/// <b>Ships in every build.</b> Only the ledger's <i>collection</i> tooling is debug-gated; this
-/// reads the persisted table and nothing else, so it works in Release off whatever a debug build
-/// recorded. If the table is empty it simply never fires.
-/// </para>
-///
-/// <para>
-/// <b>The timing problem.</b> Interest Captured lasts 120s and the kill must land while it is up.
-/// That makes two opposite mistakes possible: apply too early in a long fight and the debuff
-/// expires before the beast dies; wait too long and the beast dies before Capture ever lands. So
-/// the rule is a window, not a threshold — fire once the estimated time-to-kill has dropped inside
-/// the debuff's reach, biased late to waste as little of the window as possible.
-/// </para>
-///
-/// <para>
-/// <b>It refuses to guess.</b> <c>ITimeToKillService</c> returns <c>float.MaxValue</c> when it has
-/// no confident estimate — early in a pull, or when damage is erratic. That is treated as "do not
-/// act", not as "infinite time": the module no-ops and the player captures manually, which is
-/// strictly better than burning the one attempt on a bad estimate.
-/// </para>
-/// </summary>
+/// <summary>Fires Capture at a beast that is capturable and not yet in the Bestiary.</summary>
+/// <remarks>
+/// A Gauge scan in the ledger wins; otherwise <see cref="BstCaptureMobs"/> names the beast and the Bestiary says whether
+/// you have it (<see cref="CheckTarget"/>). Interest Captured lasts 120 s and the kill must land inside it, so Capture
+/// fires once the time-to-kill drops inside that window, biased late. With no confident TTK it does nothing.
+/// </remarks>
 public sealed class CaptureModule : IArtemisModule
 {
     /// <summary>Ahead of the damage rotation: a missed capture window cannot be retried this pull.</summary>
@@ -48,23 +23,18 @@ public sealed class CaptureModule : IArtemisModule
 
     public string Name => "Capture";
 
-    /// <summary>
-    /// TTK above this is treated as no estimate at all. The service reports <c>float.MaxValue</c>
-    /// for "unknown", but a merely absurd number (a target barely losing HP) is just as useless,
-    /// and both must fail the same way.
-    /// </summary>
+    /// <summary>TTK above this counts as no estimate, the same as the service's <c>float.MaxValue</c>.</summary>
     internal const float NoConfidentEstimateSeconds = 3600f;
 
     private readonly BeastCaptureLedger? _ledger;
     private readonly Func<uint, bool?> _isPetUnlocked;
 
-    /// <summary>Targets we have already fired Capture at, and when. Keyed by game object id.</summary>
+    /// <summary>When Capture was fired at each target, by game object id.</summary>
     private readonly Dictionary<ulong, DateTime> _appliedUtc = new();
 
     internal Func<DateTime> UtcNow = () => DateTime.UtcNow;
 
-    /// <param name="ledger">Gauge scans; may be null.</param>
-    /// <param name="isPetUnlocked">Bestiary number → owned? Null while the Bestiary has not loaded.</param>
+    /// <param name="isPetUnlocked">Bestiary number to owned; null while the Bestiary has not loaded.</param>
     public CaptureModule(BeastCaptureLedger? ledger, Func<uint, bool?>? isPetUnlocked = null)
     {
         _ledger = ledger;
@@ -106,8 +76,7 @@ public sealed class CaptureModule : IArtemisModule
             return;
         }
 
-        // One attempt per target per window — Capture re-applied on a beast that already has the
-        // debuff spends a GCD to refresh something that was not going to expire anyway.
+        // One attempt per target per window.
         if (_appliedUtc.TryGetValue(target.GameObjectId, out var appliedAt)
             && (UtcNow() - appliedAt).TotalSeconds < BSTActions.CaptureWindowSeconds)
         {
@@ -137,21 +106,11 @@ public sealed class CaptureModule : IArtemisModule
         });
     }
 
-    /// <summary>Whether to go after this enemy at all, and why not.</summary>
     internal readonly record struct TargetCheck(bool Go, string Why);
 
     /// <summary>
-    /// Is this enemy worth a Capture? Pure, so the rules are testable.
-    /// <list type="number">
-    /// <item>"No pact" this session → no.</item>
-    /// <item>The list names a beast the Bestiary already holds → no (the game's own record beats an
-    /// old scan).</item>
-    /// <item>A Gauge scan exists → it decides, except a "not yet strong enough" scan of a listed
-    /// enemy, which the level check below re-decides (you may have levelled since).</item>
-    /// <item>Not in the list and never scanned → no: nothing says it is a beast.</item>
-    /// <item>Bestiary not loaded → no: can't tell whether you own it.</item>
-    /// <item>Enemy above your level → no: Capture needs you at or above it.</item>
-    /// </list>
+    /// Whether this enemy is worth a Capture. The Bestiary's record beats an old scan; a scan decides otherwise, except a
+    /// "too strong" scan of a listed enemy, which the level check re-decides. Capture needs you at or above its level.
     /// </summary>
     internal static TargetCheck CheckTarget(
         string name, BeastCaptureEntry? scan, bool noPact, BstFamiliar? listed, bool? listedOwned,
@@ -182,7 +141,6 @@ public sealed class CaptureModule : IArtemisModule
         return new(true, $"{name}: a {listed.Name} you haven't caught");
     }
 
-    /// <summary>The timing decision, pure so it can be tested without a game attached.</summary>
     internal readonly record struct CaptureDecision(bool Fire, string Why)
     {
         public string Reason(string name, float ttk) =>
@@ -192,14 +150,8 @@ public sealed class CaptureModule : IArtemisModule
     }
 
     /// <summary>
-    /// Should Capture fire now?
-    ///
-    /// <para>
-    /// <paramref name="leadSeconds"/> is how close to death we want to be — the "as late as
-    /// possible" knob. It is clamped to the debuff window minus <paramref name="safetyMargin"/>,
-    /// so a lead longer than the debuff can survive is impossible to configure: setting the lead
-    /// to 300s cannot make the module apply a 120s debuff 5 minutes before the kill.
-    /// </para>
+    /// Whether Capture fires now. <paramref name="leadSeconds"/> (how close to death to fire) is clamped to the debuff
+    /// window minus <paramref name="safetyMargin"/>.
     /// </summary>
     internal static CaptureDecision Decide(float ttkSeconds, float leadSeconds, float safetyMargin)
     {
@@ -208,8 +160,7 @@ public sealed class CaptureModule : IArtemisModule
 
         var margin = Math.Max(0f, safetyMargin);
 
-        // The latest moment that still guarantees coverage: the whole remaining fight has to fit
-        // inside the debuff with the margin to spare.
+        // The whole remaining fight has to fit inside the debuff with the margin to spare.
         var latestSafe = BSTActions.CaptureWindowSeconds - margin;
         var lead = Math.Min(Math.Max(0f, leadSeconds), latestSafe);
 
@@ -222,10 +173,7 @@ public sealed class CaptureModule : IArtemisModule
         return new CaptureDecision(true, "firing Capture");
     }
 
-    /// <summary>
-    /// Why auto-capture is leaving this target alone, in terms the player can act on. "Not known
-    /// capturable" alone would hide the difference between "scan it first" and "you already own it".
-    /// </summary>
+    /// <summary>Why auto-capture is leaving this target alone, in terms the player can act on.</summary>
     internal static string DescribeSkip(string name, BeastCaptureEntry? entry, bool noPact = false)
     {
         if (string.IsNullOrWhiteSpace(name))
@@ -245,6 +193,5 @@ public sealed class CaptureModule : IArtemisModule
         };
     }
 
-    /// <summary>Combat end / zone change.</summary>
     public void Reset() => _appliedUtc.Clear();
 }

@@ -5,9 +5,8 @@ using Xunit;
 namespace Daedalus.Tests.Data;
 
 /// <summary>
-/// Third Degree shopping (user, 2026-11-06): every piece of gear whose downsides are countered, the wanted resistances
-/// first, a serum for each status the gear leaves uncovered, and selling what Daedalus never uses. Effect texts are the
-/// game's (docs/crucible-research/xbmitems.md).
+/// Third Degree shopping: gear whose downsides are countered, the wanted resistances first, a serum for each status
+/// the gear leaves uncovered, and selling what Daedalus never uses. Effect texts are the game's.
 /// </summary>
 public class CrucibleDegreeShopTests
 {
@@ -26,8 +25,6 @@ public class CrucibleDegreeShopTests
     private const string HexedHat = "Magic Vulnerability -10%";
 
     private static CrucibleShopOffer Offer(int row, int item, int price) => new(row, item, price, false);
-
-    // --- Downsides and their counters ---
 
     [Theory]
     [InlineData(HexedHat)]
@@ -64,8 +61,6 @@ public class CrucibleDegreeShopTests
         Assert.True(CrucibleAutoPilotRules.HasUncounteredDownside(GenjiArmor, []));
         Assert.False(CrucibleAutoPilotRules.HasUncounteredDownside(GenjiArmor, [MysticBoots]));
     }
-
-    // --- Buying gear on a degree ---
 
     private static readonly Dictionary<int, string> Effects = new()
     {
@@ -115,8 +110,6 @@ public class CrucibleDegreeShopTests
         Assert.DoesNotContain(0, first); // the Hexed Hat waits for the rest of the tokens
     }
 
-    // --- Boss serums ---
-
     [Fact]
     public void PasDeSeulGetsASerumForEachStatusTheGearLeftOpen()
     {
@@ -134,8 +127,6 @@ public class CrucibleDegreeShopTests
         Assert.Equal(1, CrucibleAutoPilotRules.PickBossSerum([sleep, poison], 1, new HashSet<uint> { sleep }));
         Assert.Equal(-1, CrucibleAutoPilotRules.PickBossSerum([sleep, poison], 1, new HashSet<uint> { sleep, poison }));
     }
-
-    // --- Selling what nothing uses ---
 
     [Theory]
     [InlineData(136)] // Tome of Reflection

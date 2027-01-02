@@ -5,11 +5,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Party;
 
-/// <summary>
-/// The fleet limit-break call names a ROLE, so the whole feature rests on each job answering for
-/// exactly one — a job that answers for two would fire on someone else's call and spend the
-/// party's bar on the wrong effect.
-/// </summary>
+/// <summary>The fleet limit-break call names a role, so each job must answer for exactly one.</summary>
 public sealed class LimitBreakPolicyTests
 {
     [Theory]
@@ -37,10 +33,6 @@ public sealed class LimitBreakPolicyTests
         Assert.True(LimitBreakPolicy.Answers(expected, jobId));
     }
 
-    /// <summary>
-    /// The point of the role gate: a call for one role must be dropped by every other box, or
-    /// four toons race for a bar only one of them can spend.
-    /// </summary>
     [Fact]
     public void Answers_IsFalseForEveryOtherRole()
     {
@@ -58,7 +50,6 @@ public sealed class LimitBreakPolicyTests
         }
     }
 
-    /// <summary>A job with no limit break answers for nothing rather than defaulting into a role.</summary>
     [Fact]
     public void RoleFor_IsNullForNonCombatAndUnsetJobs()
     {
@@ -67,10 +58,7 @@ public sealed class LimitBreakPolicyTests
         Assert.Null(LimitBreakPolicy.RoleFor(JobRegistry.Fisher));
     }
 
-    /// <summary>
-    /// The call is retried rather than fired once: the datagram lands on an arbitrary frame and
-    /// the bar can legitimately be uncastable right then.
-    /// </summary>
+    /// <summary>The datagram lands on an arbitrary frame where the bar may be uncastable, so the call is retried.</summary>
     [Fact]
     public void ArmWindow_LeavesRoomToRetry()
     {
@@ -79,29 +67,22 @@ public sealed class LimitBreakPolicyTests
         Assert.True(LimitBreakPolicy.RetryIntervalSeconds < LimitBreakPolicy.ArmWindowSeconds);
     }
 
-    /// <summary>
-    /// The "nobody answered" verdict must not beat the acting toon's own retries, or the operator
-    /// gets told the call missed while the melee is still trying — and the confirmation then
-    /// arrives to contradict it.
-    /// </summary>
+    /// <summary>The "nobody answered" verdict must not come before the acting toon's own retries end.</summary>
     [Fact]
     public void AnswerWait_OutlastsTheActingBoxRetries()
     {
         Assert.True(LimitBreakPolicy.AnswerWaitSeconds > LimitBreakPolicy.ArmWindowSeconds);
     }
 
-    /// <summary>
-    /// A confirmation is a distinct message from a call, and back-compat matters: an older client
-    /// omits the new fields, and an absent Fired must read as "this is a call".
-    /// </summary>
+    /// <summary>An older client omits the new fields, so an absent Fired must read as a call.</summary>
     [Fact]
     public void FiredConfirmation_RoundTrips_AndDefaultsToACall()
     {
         var fired = LanLimitBreakPayload.FromJson(
-            new LanLimitBreakPayload { Role = LimitBreakRole.Melee, Fired = true, Name = "Rosa Discord" }.ToJson());
+            new LanLimitBreakPayload { Role = LimitBreakRole.Melee, Fired = true, Name = "Romeo Delta" }.ToJson());
         Assert.NotNull(fired);
         Assert.True(fired!.Fired);
-        Assert.Equal("Rosa Discord", fired.Name);
+        Assert.Equal("Romeo Delta", fired.Name);
         Assert.Equal(LimitBreakRole.Melee, fired.Role);
 
         var call = LanLimitBreakPayload.FromJson(
@@ -112,9 +93,8 @@ public sealed class LimitBreakPolicyTests
     }
 
     /// <summary>
-    /// The confirmation wait has to outlast the longest limit break cast plus a round trip, or a
-    /// cast that IS landing gets reported as "the bar never moved". It also has to be at least
-    /// the arm window, since the wait begins after the last possible submit.
+    /// The confirmation wait must outlast the longest limit break cast plus a round trip, and the arm window,
+    /// since it begins after the last possible submit.
     /// </summary>
     [Fact]
     public void CastConfirmWindow_OutlastsALimitBreakCast()
@@ -131,7 +111,7 @@ public sealed class LimitBreakPolicyTests
             Assert.False(string.IsNullOrWhiteSpace(LimitBreakPolicy.Label(role)));
     }
 
-    /// <summary>The wire id is part of the protocol — shifting it silently breaks mixed fleets.</summary>
+    /// <summary>The wire id is part of the protocol; changing it breaks mixed-version fleets.</summary>
     [Fact]
     public void LimitBreakMessage_KeepsItsWireId()
     {

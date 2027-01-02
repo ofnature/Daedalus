@@ -9,21 +9,17 @@ using Dalamud.Plugin.Services;
 using Daedalus.Localization;
 using Daedalus.Services.Training;
 
-/// <summary>
-/// Registry for training content loaded from embedded JSON resources.
-/// Supports multi-language content with fallback to English.
-/// </summary>
 public sealed class TrainingDataRegistry
 {
     private const string DefaultLanguage = "en";
 
     private static readonly string[] JobPrefixes = new[]
     {
-        "whm", "sch", "ast", "sge",  // Healers
-        "pld", "war", "drk", "gnb",  // Tanks
-        "drg", "nin", "sam", "mnk", "rpr", "vpr",  // Melee DPS
-        "mch", "brd", "dnc",  // Ranged Physical DPS
-        "blm", "smn", "rdm", "pct",  // Casters
+        "whm", "sch", "ast", "sge",
+        "pld", "war", "drk", "gnb",
+        "drg", "nin", "sam", "mnk", "rpr", "vpr",
+        "mch", "brd", "dnc",
+        "blm", "smn", "rdm", "pct",
     };
 
     private readonly Dictionary<string, LessonDefinition[]> lessonsByJob = new();
@@ -35,19 +31,13 @@ public sealed class TrainingDataRegistry
     private readonly IPluginLog log;
     private string currentLanguage = DefaultLanguage;
 
-    /// <summary>
-    /// Creates a new TrainingDataRegistry and loads all content from embedded resources.
-    /// </summary>
     public TrainingDataRegistry(IPluginLog log)
     {
         this.log = log;
         LoadAllData();
     }
 
-    /// <summary>
-    /// Gets or sets the current language for training content.
-    /// Setting this will reload all content from the new language (with fallback to English).
-    /// </summary>
+    /// <summary>Setting it reloads all content, falling back to English.</summary>
     public string CurrentLanguage
     {
         get => this.currentLanguage;
@@ -61,12 +51,8 @@ public sealed class TrainingDataRegistry
         }
     }
 
-    /// <summary>
-    /// Reloads all training data for the current language.
-    /// </summary>
     public void ReloadAllData()
     {
-        // Clear existing data
         this.lessonsByJob.Clear();
         this.quizzesByJob.Clear();
         this.lessonsById.Clear();
@@ -94,12 +80,9 @@ public sealed class TrainingDataRegistry
             this.currentLanguage);
     }
 
-    /// <summary>
-    /// Gets the resource stream for a training file, trying the current language first and falling back to English.
-    /// </summary>
+    /// <summary>Tries the current language, then English.</summary>
     private Stream? GetLocalizedResourceStream(Assembly assembly, string category, string jobPrefix)
     {
-        // Try current language first
         var localizedResourceName = $"Daedalus.Training.Data.{category}.{this.currentLanguage}.{jobPrefix}.json";
         var stream = assembly.GetManifestResourceStream(localizedResourceName);
 
@@ -108,7 +91,6 @@ public sealed class TrainingDataRegistry
             return stream;
         }
 
-        // Fall back to English
         if (this.currentLanguage != DefaultLanguage)
         {
             var englishResourceName = $"Daedalus.Training.Data.{category}.{DefaultLanguage}.{jobPrefix}.json";
@@ -240,60 +222,36 @@ public sealed class TrainingDataRegistry
         }
     }
 
-    /// <summary>
-    /// Gets a lesson by its ID.
-    /// </summary>
     public LessonDefinition? GetLesson(string lessonId)
     {
         return this.lessonsById.TryGetValue(lessonId, out var lesson) ? lesson : null;
     }
 
-    /// <summary>
-    /// Gets a quiz by its ID.
-    /// </summary>
     public QuizDefinition? GetQuiz(string quizId)
     {
         return this.quizzesById.TryGetValue(quizId, out var quiz) ? quiz : null;
     }
 
-    /// <summary>
-    /// Gets the quiz for a specific lesson.
-    /// </summary>
     public QuizDefinition? GetQuizForLesson(string lessonId)
     {
         return this.quizzesByLessonId.TryGetValue(lessonId, out var quiz) ? quiz : null;
     }
 
-    /// <summary>
-    /// Gets all lessons for a specific job.
-    /// </summary>
     public IReadOnlyList<LessonDefinition> GetLessonsForJob(string jobPrefix)
     {
         var key = jobPrefix.ToLowerInvariant();
         return this.lessonsByJob.TryGetValue(key, out var lessons) ? lessons : Array.Empty<LessonDefinition>();
     }
 
-    /// <summary>
-    /// Gets all quizzes for a specific job.
-    /// </summary>
     public IReadOnlyList<QuizDefinition> GetQuizzesForJob(string jobPrefix)
     {
         var key = jobPrefix.ToLowerInvariant();
         return this.quizzesByJob.TryGetValue(key, out var quizzes) ? quizzes : Array.Empty<QuizDefinition>();
     }
 
-    /// <summary>
-    /// Gets all available job prefixes.
-    /// </summary>
     public IReadOnlyList<string> GetAllJobPrefixes() => JobPrefixes;
 
-    /// <summary>
-    /// Gets all lessons across all jobs.
-    /// </summary>
     public IReadOnlyCollection<LessonDefinition> GetAllLessons() => this.lessonsById.Values;
 
-    /// <summary>
-    /// Gets all quizzes across all jobs.
-    /// </summary>
     public IReadOnlyCollection<QuizDefinition> GetAllQuizzes() => this.quizzesById.Values;
 }

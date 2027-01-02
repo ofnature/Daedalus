@@ -8,11 +8,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Party;
 
-/// <summary>
-/// Tank-swap coordination state on PartyCoordinationService: confirmations stored apart from requests,
-/// the post-swap giver memory (anti-ping-pong), and the manual-swap arm window. Clock is injected so
-/// the time-based windows are deterministic.
-/// </summary>
 public class TankSwapCoordinationTests
 {
     private const uint Boss = 0x4000_0002u;
@@ -35,7 +30,6 @@ public class TankSwapCoordinationTests
     {
         var svc = CreateService();
 
-        // A remote confirmation must NOT masquerade as a pending request...
         svc.HandleRemoteTankSwapIntent(RemoteMsg(take: false, confirm: true));
         Assert.True(svc.HasSwapConfirmation(Boss));
         Assert.Null(svc.GetPendingTankSwapRequest(Boss));
@@ -79,8 +73,7 @@ public class TankSwapCoordinationTests
     [Fact]
     public void ManualSwap_ConsumedOnSwapCompletion()
     {
-        // The press that requested a swap must not survive it — with manual bypassing the
-        // recent-giver hold, a lingering arm would bounce the boss straight back.
+        // A manual swap bypasses the recent-giver hold, so an arm left over would bounce the boss straight back.
         var svc = CreateService();
         svc.ArmManualSwap();
         Assert.True(svc.IsManualSwapArmed());

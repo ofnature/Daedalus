@@ -12,10 +12,7 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.AsclepiusCore.Modules;
 
-/// <summary>
-/// SGE-specific resurrection module (scheduler-driven).
-/// Uses Egeiro (Sage's raise spell) with Swiftcast.
-/// </summary>
+/// <summary>Egeiro, with Swiftcast when it is up.</summary>
 public sealed class ResurrectionModule : BaseResurrectionModule<IAsclepiusContext>, IAsclepiusModule
 {
     protected override ActionDefinition RaiseAction => RoleActions.Egeiro;
@@ -166,9 +163,8 @@ public sealed class ResurrectionModule : BaseResurrectionModule<IAsclepiusContex
             scheduler.PushGcd(AsclepiusAbilities.Egeiro, target.GameObjectId, priority: 1,
                 onDispatched: _ =>
                 {
-                    // Reserve at DISPATCH, not at push (2026-07-19): reserving while merely a CANDIDATE
-                    // let a box that kept failing to dispatch re-reserve every frame and lock every
-                    // other box out of the corpse (500ms-post-completion expiry never lapsed).
+                    // Reserve at dispatch: a candidate that keeps failing to dispatch would re-reserve every frame and
+                    // lock the other boxes out of the corpse.
                     partyCoord?.ReserveRaiseTarget(reservedTargetId, RaiseAction.ActionId, 0, usingSwiftcast: true);
                     var note = GetRaiseSuccessNote(context, hasSwiftcast: true);
                     SetRaiseState(context, "Swiftcast Raise");
@@ -182,16 +178,11 @@ public sealed class ResurrectionModule : BaseResurrectionModule<IAsclepiusContex
         if (config.Resurrection.AllowHardcastRaise)
         {
             var swiftcastCooldown = context.ActionService.GetCooldownRemaining(SwiftcastAction.ActionId);
-            // Out of combat, Swiftcast can NEVER be cast — oGCD dispatch is combat-gated — so
-            // "wait for Swiftcast" waits for the impossible. Field 2026-08-02: battle ended and
-            // the toon was simply left dead, state frozen at "Waiting for Swiftcast (0.0s)".
+            // Out of combat Swiftcast is never cast (oGCD dispatch is combat-gated), so do not wait for it.
             var canWaitForSwiftcast = context.InCombat
                 && swiftcastCooldown <= RaiseModePolicy.SwiftcastWaitThresholdSeconds(config.Resurrection.RaiseMode);
-            // Committing to an 8s cast must not outrank staying alive: the hold pauses BMR's
-            // dodging for the whole cast, so starting a hardcast on unsafe ground is how the
-            // healer dies mid-raise (field 2026-08-02 — the raise finally fired, and the caster
-            // died casting it). Also skip while too hurt to survive unhealable chip damage.
-            // Fail-open: no BMR means QueryPositionSafety says Safe. OOC both checks pass.
+            // The cast hold pauses BMR's dodging for 8 s, so no hardcast on unsafe ground or at low HP. Without BMR
+            // the position counts as safe.
             if (!canWaitForSwiftcast && context.InCombat)
             {
                 var casterHpPct = player.MaxHp > 0 ? (float)player.CurrentHp / player.MaxHp : 1f;
@@ -213,9 +204,7 @@ public sealed class ResurrectionModule : BaseResurrectionModule<IAsclepiusContex
 
             if (!canWaitForSwiftcast && isMoving)
             {
-                // BMR AI's constant micro-follow kept isMoving true for whole fights, so the
-                // hardcast branch never opened (alliance-raid field report 2026-07-19). Hold
-                // movement (Plugin pauses BMR AI) and retry next frame once stationary.
+                // BMR AI's micro-follow can keep isMoving true all fight: hold movement and retry once stationary.
                 Daedalus.Services.Positional.RaiseCastHold.Request(10f);
                 SetRaiseState(context, "Stopping to hardcast raise");
                 return;
@@ -227,7 +216,6 @@ public sealed class ResurrectionModule : BaseResurrectionModule<IAsclepiusContex
                 scheduler.PushGcd(AsclepiusAbilities.Egeiro, target.GameObjectId, priority: 1,
                     onDispatched: _ =>
                     {
-                        // Reserve at DISPATCH (see the Swiftcast branch note).
                         partyCoord?.ReserveRaiseTarget(reservedHardcastId, RaiseAction.ActionId, hardcastMs, usingSwiftcast: false);
                         Daedalus.Services.Positional.RaiseCastHold.Request(9f); // cover the 8s cast
                         var note = GetRaiseSuccessNote(context, hasSwiftcast: false);

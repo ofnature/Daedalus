@@ -4,11 +4,7 @@ using Daedalus.Tests.Mocks;
 
 namespace Daedalus.Tests.Rotation.HermesCore.Helpers;
 
-/// <summary>
-/// Tests for HermesStatusHelper utility methods.
-/// HermesStatusHelper is sealed — status behavior is controlled via StatusList on mock characters.
-/// Null-guard tests exercise the BaseStatusHelper null-safe path.
-/// </summary>
+// HermesStatusHelper is sealed, so status is set through StatusList on mock characters.
 public class StatusHelperTests
 {
     private readonly HermesStatusHelper _helper = new();
@@ -371,7 +367,7 @@ public class StatusHelperTests
     {
         var helper = new MudraHelper();
         helper.StartSequence(NINActions.NinjutsuType.FumaShuriken);
-        helper.AdvanceSequence(); // Input Ten
+        helper.AdvanceSequence();
 
         Assert.Equal(MudraState.ReadyToExecute, helper.State);
         Assert.True(helper.IsReadyToExecute);
@@ -384,11 +380,11 @@ public class StatusHelperTests
         var helper = new MudraHelper();
         helper.StartSequence(NINActions.NinjutsuType.Raiton); // Ten-Chi
 
-        helper.AdvanceSequence(); // Input Ten
+        helper.AdvanceSequence();
         Assert.Equal(MudraState.SecondMudra, helper.State);
         Assert.Equal(1, helper.MudraCount);
 
-        helper.AdvanceSequence(); // Input Chi
+        helper.AdvanceSequence();
         Assert.Equal(MudraState.ReadyToExecute, helper.State);
         Assert.True(helper.IsReadyToExecute);
         Assert.Equal(2, helper.MudraCount);
@@ -400,13 +396,13 @@ public class StatusHelperTests
         var helper = new MudraHelper();
         helper.StartSequence(NINActions.NinjutsuType.Suiton); // Ten-Chi-Jin
 
-        helper.AdvanceSequence(); // Ten
+        helper.AdvanceSequence();
         Assert.Equal(MudraState.SecondMudra, helper.State);
 
-        helper.AdvanceSequence(); // Chi
+        helper.AdvanceSequence();
         Assert.Equal(MudraState.ThirdMudra, helper.State);
 
-        helper.AdvanceSequence(); // Jin
+        helper.AdvanceSequence();
         Assert.Equal(MudraState.ReadyToExecute, helper.State);
         Assert.Equal(3, helper.MudraCount);
     }
@@ -544,7 +540,7 @@ public class StatusHelperTests
     [Fact]
     public void GetRecommendedNinjutsu_LowLevel_NoMudraOptions_ReturnsFumaShuriken()
     {
-        // Level 30 only has Ten, no Raiton (level 35)
+        // Raiton is Lv35.
         var result = MudraHelper.GetRecommendedNinjutsu(
             level: 30,
             hasKassatsu: false,
@@ -557,14 +553,13 @@ public class StatusHelperTests
     [Fact]
     public void GetRecommendedNinjutsu_NeedsSuiton_BelowLevel45_NotSuiton()
     {
-        // Suiton requires level 45
+        // Suiton is Lv45, Raiton Lv35.
         var result = MudraHelper.GetRecommendedNinjutsu(
             level: 35,
             hasKassatsu: false,
-            needsSuiton: true, // Wants Suiton but can't yet
+            needsSuiton: true,
             enemyCount: 1);
 
-        // Falls through to Raiton (level 35 has Raiton)
         Assert.Equal(NINActions.NinjutsuType.Raiton, result);
     }
 

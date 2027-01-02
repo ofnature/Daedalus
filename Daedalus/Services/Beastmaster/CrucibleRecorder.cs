@@ -17,18 +17,11 @@ using FFXIVClientStructs.FFXIV.Component.GUI;
 namespace Daedalus.Services.Beastmaster;
 
 /// <summary>
-/// "/dae crucible record" — writes down everything a Crucible run shows and sends, so the farming mode can be built
-/// from what the game actually does (docs/crucible-farm-plan.md, P0). Off until asked; again to stop.
-/// <list type="bullet">
-/// <item>Every window that opens or closes, and its values whenever they change (HUD windows, named "_…", skipped).</item>
-/// <item>Every click a window sends (<c>AtkUnitBase.FireCallback</c>, the hook Odysseus's recorder uses).</item>
-/// <item>The two Crucible agents — the board's stage list (<c>AgentXBMStageDetailList</c>: mode, content, entries)
-/// and the team picker (<c>AgentXBMPetParty</c>: mode, selected pets) — and what each receives.</item>
-/// <item>The run inventory (<c>InstanceContentCrucibleOfTheUnbroken</c>), territory and combat changes.</item>
-/// <item>Where you walk (POS, every 0.75y moved) and the objects around you as they appear and go (OBJ+ / OBJ-) —
-/// the board is walked, not clicked, so this is what a route follower would be built from.</item>
-/// </list>
-/// One file per recording, under the plugin's config folder, <c>crucible-recordings\</c>.
+/// "/dae crucible record": logs what a Crucible run shows and sends, until toggled off. Windows opening, closing and
+/// changing (HUD windows named "_…" skipped), every <c>AtkUnitBase.FireCallback</c> click, the
+/// <c>AgentXBMStageDetailList</c> and <c>AgentXBMPetParty</c> agents and what they receive, the run inventory,
+/// territory and combat changes, position every 0.75y, and objects appearing and going. One file per recording
+/// under the config folder's <c>crucible-recordings\</c>.
 /// </summary>
 public sealed unsafe class CrucibleRecorder : IDisposable
 {
@@ -60,7 +53,7 @@ public sealed unsafe class CrucibleRecorder : IDisposable
     private readonly Daedalus.Services.ICombatEventService? _combat;
     private readonly System.Collections.Concurrent.ConcurrentQueue<(DateTime At, uint Caster, uint Target, uint Action, int Amount, bool Crit)> _actions = new();
 
-    /// <param name="combat">Action results from every caster — logged for you and your familiar as ACT / HIT lines.</param>
+    /// <param name="combat">Action results; the player's and the familiar's are logged as ACT and HIT lines.</param>
     public CrucibleRecorder(
         IGameInteropProvider interop, string configFolder, Action<string> log, Daedalus.Services.ICombatEventService? combat = null)
     {
@@ -70,16 +63,13 @@ public sealed unsafe class CrucibleRecorder : IDisposable
         _combat = combat;
     }
 
-    // Hook thread: queue only; Update writes them (with names) on the framework thread.
+    // Hook thread: queue only; Update writes them on the framework thread.
     private void OnAbilityUsed(uint caster, uint action) => _actions.Enqueue((DateTime.Now, caster, 0, action, -1, false));
 
     private void OnDamageDealt(Daedalus.Services.DamageDealtEvent e)
         => _actions.Enqueue((DateTime.Now, e.CasterEntityId, e.TargetEntityId, e.ActionId, e.Amount, e.IsCrit));
 
-    /// <summary>
-    /// Every action you or your familiar resolve (ACT) and every hit you or it land (HIT), with names — the rotation as
-    /// the game saw it. Other casters' lines are dropped.
-    /// </summary>
+    /// <summary>Other casters' lines are dropped.</summary>
     private void DrainActions(IPlayerCharacter? player, IObjectTable objects)
     {
         if (player == null)
@@ -120,31 +110,28 @@ public sealed unsafe class CrucibleRecorder : IDisposable
         return name;
     }
 
-    /// <summary>Action id → name (set by the plugin from the Action sheet).</summary>
+    /// <summary>Set by the plugin from the Action sheet.</summary>
     public Func<uint, string>? ActionNameLookup { get; set; }
 
     public bool Recording => _file != null;
 
-    /// <summary>Where the recordings go (pluginConfigs\Daedalus\crucible-recordings).</summary>
     public string Folder => _folder;
 
-    /// <summary>What <see cref="AutoRecord"/> does this frame.</summary>
     public enum AutoStep { None, Start, Stop }
 
     private bool _autoStartedThisBoard;
     private bool _autoRecording;
 
     /// <summary>
-    /// The auto-record rule: start once per board when wanted (a Legendary attempt with the option on) and not already
-    /// recording; stop on leaving the board, but only a recording it started itself. A recording stopped by hand mid-board
-    /// stays stopped until the next board.
+    /// Starts once per board when wanted and not already recording; stops on leaving the board, but only a recording it
+    /// started itself. One stopped by hand mid-board stays stopped until the next board.
     /// </summary>
     public static AutoStep AutoRecordStep(bool wanted, bool onBoard, bool recording, bool startedThisBoard, bool autoRecording)
         => !onBoard
             ? recording && autoRecording ? AutoStep.Stop : AutoStep.None
             : wanted && !recording && !startedThisBoard ? AutoStep.Start : AutoStep.None;
 
-    /// <summary>Framework thread, every frame: start and stop the auto recording (see <see cref="AutoRecordStep"/>).</summary>
+    /// <summary>Framework thread, every frame.</summary>
     public void AutoRecord(bool wanted, bool onBoard)
     {
         switch (AutoRecordStep(wanted, onBoard, Recording, _autoStartedThisBoard, _autoRecording))
@@ -168,7 +155,7 @@ public sealed unsafe class CrucibleRecorder : IDisposable
         }
     }
 
-    /// <summary>Start, or stop if already recording. Returns what to tell the player.</summary>
+    /// <summary>Returns the message for the player.</summary>
     public string Toggle()
     {
         if (_file != null)
@@ -239,7 +226,6 @@ public sealed unsafe class CrucibleRecorder : IDisposable
         }
     }
 
-    /// <summary>Your position when it has moved, and every non-player object as it appears or goes.</summary>
     private void PollWorld(IPlayerCharacter? player, IObjectTable objects)
     {
         if (player == null)
@@ -263,8 +249,7 @@ public sealed unsafe class CrucibleRecorder : IDisposable
             Write($"SELF hp {player.CurrentHp}/{player.MaxHp} ({hpPct:P0})");
         }
 
-        // Keyed on what the object IS (kind, id, name, targetable), so a walking enemy is not re-logged every step;
-        // the position is written when it appears or changes state.
+        // Keyed on kind, id, name and targetable, so a walking enemy is not re-logged every step.
         var now = new Dictionary<ulong, string>();
         foreach (var obj in objects)
         {
@@ -288,10 +273,7 @@ public sealed unsafe class CrucibleRecorder : IDisposable
         _objects = now;
     }
 
-    /// <summary>
-    /// Your buffs as they come and go — One with Nature (4601, from a Battlehorn summon; Tempered Release or Borrow
-    /// spends it), the Kinships Borrow grants, Covered (Snarl) — so the recording shows what the rotation could press.
-    /// </summary>
+    /// <summary>Status 4601 is One with Nature, from a Battlehorn summon, spent by Tempered Release or Borrow.</summary>
     private void PollStatuses(IPlayerCharacter player)
     {
         var ids = player.StatusList.Where(s => s.StatusId != 0).Select(s => s.StatusId).OrderBy(id => id).ToList();
@@ -308,8 +290,7 @@ public sealed unsafe class CrucibleRecorder : IDisposable
     }
 
     /// <summary>
-    /// What the game answers for Tempered Release (both rows: 44890 self, 47092 hostile) and Borrow on your target —
-    /// 0 is usable. The rotation fires them only on 0, and "never used" means it never saw one.
+    /// Action status (0 = usable) of Tempered Release (44890 self, 47092 hostile) and Borrow (44895).
     /// </summary>
     private unsafe void PollReleaseReadiness(IPlayerCharacter player)
     {
@@ -477,13 +458,13 @@ public sealed unsafe class CrucibleRecorder : IDisposable
         }
         catch
         {
-            // Recording must never get in the way of the click itself.
+            // Recording must never get in the way of the click.
         }
 
         return _callbackHook!.Original(unit, valueCount, values, close);
     }
 
-    /// <summary>Values written per window: enough for the whole shop (269, with the held gear past 200).</summary>
+    /// <summary>Enough for the whole shop window (269 values).</summary>
     private const int MaxValuesLogged = 320;
 
     private static string DescribeValues(AtkValue* values, ushort count)

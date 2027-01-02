@@ -11,9 +11,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.Common.Helpers;
 
-/// <summary>
-/// Trust role resolution for party buff targeting (AST cards, etc.).
-/// </summary>
 public sealed class TrustPartyRoleHelperTests
 {
     [Fact]
@@ -47,8 +44,6 @@ public sealed class TrustPartyRoleHelperTests
 
         Assert.Null(tank);
     }
-
-    // ---- Two-tank main-tank preference (Kardia/heal anchors must sit on the MT) ----
 
     private static Mock<IBattleChara> CreateTank(uint entityId, string name)
     {
@@ -121,11 +116,11 @@ public sealed class TrustPartyRoleHelperTests
     {
         var player = MockBuilders.CreateMockPlayerCharacter();
         var partyList = MockBuilders.CreateMockPartyList(0);
-        var offTank = CreateTank(10, "Xia Ferryman");
+        var offTank = CreateTank(10, "Xray Foxtrot");
         var mainTank = CreateTank(11, "Brick Wall");
         var objectTable = CreateObjectTableWithEnemies(); // pre-pull: nothing has aggro
 
-        TrustPartyRoleHelper.DesignatedOffTankNameSource = () => "Xia Ferryman";
+        TrustPartyRoleHelper.DesignatedOffTankNameSource = () => "Xray Foxtrot";
         try
         {
             var tank = TrustPartyRoleHelper.FindTankInParty(
@@ -196,7 +191,7 @@ public sealed class TrustPartyRoleHelperTests
         var partyList = MockBuilders.CreateMockPartyList(0);
         var designatedOt = CreateTank(10, "Designated Ot");
         var designatedMt = CreateTank(11, "Designated Mt");
-        // Post tank-swap reality: the DESIGNATED off-tank now holds the boss.
+        // After a tank swap the designated off-tank holds the boss.
         var objectTable = CreateObjectTableWithEnemies((targetId: 10ul, maxHp: 5_000_000));
 
         TrustPartyRoleHelper.DesignatedOffTankNameSource = () => "Designated Ot";
@@ -220,8 +215,7 @@ public sealed class TrustPartyRoleHelperTests
     [Fact]
     public void TrustCardTargeting_Documentation()
     {
-        // Trust WAR/RDM/PCT expose ClassJob on IBattleChara in-game.
-        // DPS cards must target IsDps allies only — never tank/healer fallbacks.
+        // Trust allies expose ClassJob on IBattleChara in-game.
         Assert.True(JobRegistry.IsTank(JobRegistry.Warrior));
         Assert.True(JobRegistry.IsCasterDps(JobRegistry.RedMage));
         Assert.True(JobRegistry.IsCasterDps(JobRegistry.Pictomancer));

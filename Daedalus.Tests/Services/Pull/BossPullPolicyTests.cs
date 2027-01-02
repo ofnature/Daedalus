@@ -3,10 +3,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Pull;
 
-/// <summary>
-/// Pulling the boss nobody else will (The Porta Decumana with Duty Support, 2026-09-27: a Machinist sat idle until his
-/// target was set by hand). Each test changes one fact of a situation where the target should be taken.
-/// </summary>
+/// <summary>Each test changes one fact of a situation where the boss should be pulled.</summary>
 public sealed class BossPullPolicyTests
 {
     private const ulong Ultima = 0x400015E5;

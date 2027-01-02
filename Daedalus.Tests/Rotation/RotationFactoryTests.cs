@@ -39,7 +39,6 @@ public class RotationFactoryTests
     {
         var factory = new RotationFactory(_services, _mockLog.Object);
 
-        // Try to create a rotation that needs dependencies we haven't registered
         var result = factory.CreateRotation(typeof(RotationNeedingService));
 
         Assert.Null(result);
@@ -81,7 +80,6 @@ public class RotationFactoryTests
 
         Assert.NotNull(result);
         var rotation = Assert.IsType<RotationWithMultipleConstructors>(result);
-        // Should use the constructor that takes TestService since we registered it
         Assert.Same(testService, rotation.Service);
     }
 
@@ -200,7 +198,6 @@ public class RotationFactoryTests
         var factory = new RotationFactory(_services, _mockLog.Object);
         factory.TrackRotation(new SimpleTestRotation());
 
-        // Should not throw
         factory.DisposeRotations();
     }
 
@@ -215,7 +212,6 @@ public class RotationFactoryTests
 
         factory.DisposeRotations();
 
-        // Both should have been attempted despite throw
         Assert.True(throwingRotation.DisposeAttempted);
         Assert.True(normalRotation.IsDisposed);
     }
@@ -226,7 +222,6 @@ public class RotationFactoryTests
 
     private class TestService { }
 
-    // Simple rotation with no dependencies
     [Rotation("SimpleTest", 1)]
     private class SimpleTestRotation : IRotation
     {
@@ -236,7 +231,6 @@ public class RotationFactoryTests
         public void Execute(IPlayerCharacter player) { }
     }
 
-    // Rotation that requires a service
     [Rotation("ServiceTest", 2)]
     private class RotationNeedingService : IRotation
     {
@@ -253,7 +247,6 @@ public class RotationFactoryTests
         public void Execute(IPlayerCharacter player) { }
     }
 
-    // Rotation with multiple constructors
     [Rotation("MultiConstructor", 3)]
     private class RotationWithMultipleConstructors : IRotation
     {
@@ -275,7 +268,6 @@ public class RotationFactoryTests
         public void Execute(IPlayerCharacter player) { }
     }
 
-    // Rotation with default parameter
     [Rotation("DefaultParam", 4)]
     private class RotationWithDefaultParameter : IRotation
     {
@@ -292,7 +284,6 @@ public class RotationFactoryTests
         public void Execute(IPlayerCharacter player) { }
     }
 
-    // Disposable rotation for testing disposal
     [Rotation("Disposable", 5)]
     private class DisposableTestRotation : IRotation, IDisposable
     {
@@ -309,7 +300,6 @@ public class RotationFactoryTests
         }
     }
 
-    // Rotation that throws on dispose
     [Rotation("ThrowingDispose", 6)]
     private class ThrowingDisposeRotation : IRotation, IDisposable
     {

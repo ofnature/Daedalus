@@ -54,14 +54,11 @@ public sealed class HolosHandler : IHealingHandler
 
         var (avgHp, lowestHp, injuredCount) = AsclepiusPartyMetrics.GetAoEHealMetrics(context.PartyHelper, player);
 
-        // Non-Addersgall emergency: when Addersgall is dry there is no Druochole/Taurochole to weave,
-        // so let the free Holos cooldown (heal + shield + 10% mit) cover a critically low ally even if
-        // the usual AoE injured-count isn't met (e.g. a single low tank in a dungeon).
+        // With Addersgall dry, Holos covers a critically low ally even below the AoE injured count.
         var addersgallEmergency = context.AddersgallStacks < 1
             && lowestHp <= context.Configuration.Healing.GcdEmergencyThreshold;
 
-        // AoE emergency ("everyone to 1 HP" recovery): the panic button is exactly what the
-        // 120s cooldown is saved for — bypass the gates and outrank single-target triage.
+        // In an AoE emergency Holos bypasses the gates and outranks single-target triage.
         var aoeEmergency = AsclepiusPartyMetrics.IsAoEEmergency(
             context.PartyHelper, player, context.Configuration.Healing);
 

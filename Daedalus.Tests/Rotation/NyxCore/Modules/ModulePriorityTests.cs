@@ -2,10 +2,6 @@ using Daedalus.Rotation.NyxCore.Modules;
 
 namespace Daedalus.Tests.Rotation.NyxCore.Modules;
 
-/// <summary>
-/// Verifies that Nyx modules have the correct priority ordering.
-/// Priority 5 (EnmityModule) fires before mitigation (10), buffs (20), and damage (30).
-/// </summary>
 public class ModulePriorityTests
 {
     [Fact]

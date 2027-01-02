@@ -5,7 +5,6 @@ using Dalamud.Plugin.Services;
 
 namespace Daedalus.Services.Debug;
 
-/// <summary>Category of a debug-log event, used for filtering and colouring.</summary>
 public enum DebugLogCategory
 {
     Action,
@@ -14,7 +13,6 @@ public enum DebugLogCategory
     General,
 }
 
-/// <summary>Severity of a debug-log event.</summary>
 public enum DebugLogSeverity
 {
     Info,
@@ -22,7 +20,7 @@ public enum DebugLogSeverity
     Error,
 }
 
-/// <summary>A single coalesced debug-log line.</summary>
+/// <summary>A coalesced debug-log line.</summary>
 public sealed class DebugLogEntry
 {
     public DateTime FirstTimestamp { get; init; }
@@ -30,23 +28,17 @@ public sealed class DebugLogEntry
     public DebugLogCategory Category { get; init; }
     public DebugLogSeverity Severity { get; init; }
     public string Message { get; init; } = "";
-    /// <summary>How many times this identical event has fired within the coalescing window.</summary>
     public int Count { get; set; } = 1;
 }
 
 /// <summary>
-/// A curated, low-noise diagnostic log — separate from the Dalamud log. Surfaces meaningful failures
-/// (an action the game refused to cast, a failed BossMod config push, etc.), NOT the per-frame rotation
-/// chatter. Identical events inside a short window are coalesced into one line with a running count, so a
-/// genuine stall shows as "Unable to cast Fast Blade ×42" instead of 42 lines.
-///
-/// Entries are held in a ring buffer for the in-game "Debug Log" tab and, when enabled, appended to
-/// <c>daedalus-debug.log</c> in the plugin config directory for after-the-fact inspection. Fail-open: any
-/// file error is swallowed (reported once to the Dalamud log) and never affects the rotation.
+/// Low-noise diagnostic log, separate from the Dalamud log. Identical events inside a short window coalesce into
+/// one line with a count. Held in a ring buffer for the Debug Log tab and, when enabled, appended to
+/// <c>daedalus-debug.log</c> in the plugin config directory; file errors are swallowed.
 /// </summary>
 public sealed class DebugLogService
 {
-    /// <summary>Identical (category + message) events within this window coalesce instead of adding a line.</summary>
+    /// <summary>Keyed on category and message.</summary>
     private static readonly TimeSpan CoalesceWindow = TimeSpan.FromSeconds(5);
     private const int MaxEntries = 300;
     private const long MaxFileBytes = 5 * 1024 * 1024;
@@ -70,17 +62,13 @@ public sealed class DebugLogService
             : Path.Combine(logDirectory, "daedalus-debug.log");
     }
 
-    /// <summary>Absolute path of the on-disk log, or null when no config directory is available.</summary>
+    /// <summary>Null when no config directory is available.</summary>
     public string? FilePath => _filePath;
 
-    /// <summary>What Explorer is started with to open the log's folder with the file selected.</summary>
+    /// <summary>Explorer arguments that open the folder with the file selected.</summary>
     public static string RevealArguments(string filePath) => $"/select,\"{filePath}\"";
 
-    /// <summary>
-    /// Opens the log's folder in Explorer, the file selected when it exists. The way to the log for someone
-    /// asked to send it: the path is buried under the launcher's plugin config folder. False when there is no
-    /// config directory or Explorer could not be started.
-    /// </summary>
+    /// <summary>Opens the log's folder in Explorer, the file selected when it exists.</summary>
     public bool RevealFile()
     {
         if (_filePath is null)
@@ -102,7 +90,6 @@ public sealed class DebugLogService
         }
     }
 
-    /// <summary>Records a diagnostic event. Identical events are coalesced within a 5s window.</summary>
     public void Log(DebugLogCategory category, DebugLogSeverity severity, string message)
     {
         if (string.IsNullOrEmpty(message))
@@ -140,12 +127,12 @@ public sealed class DebugLogService
             }
         }
 
-        // Only the first occurrence of a coalesced burst is written to disk (keeps the file readable).
+        // Only the first line of a coalesced burst goes to disk.
         if (isNewLine)
             AppendToFile(now, category, severity, message);
     }
 
-    /// <summary>Newest-first snapshot of the current log entries for the UI.</summary>
+    /// <summary>Newest first.</summary>
     public IReadOnlyList<DebugLogEntry> GetSnapshot()
     {
         lock (_gate)
@@ -224,7 +211,7 @@ public sealed class DebugLogService
         }
         catch
         {
-            // Best effort — if rolling fails we just keep appending.
+            // If rolling fails the file keeps growing.
         }
     }
 }

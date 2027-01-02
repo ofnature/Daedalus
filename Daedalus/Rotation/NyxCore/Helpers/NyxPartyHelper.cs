@@ -8,8 +8,7 @@ using Daedalus.Rotation.Common.Helpers;
 namespace Daedalus.Rotation.NyxCore.Helpers;
 
 /// <summary>
-/// Dark Knight party helper with DRK-specific targeting logic.
-/// Extends BasePartyHelper with Oblation and TBN targeting.
+/// Dark Knight party helper with Oblation and TBN targeting.
 /// </summary>
 public sealed class NyxPartyHelper : BasePartyHelper
 {
@@ -18,10 +17,6 @@ public sealed class NyxPartyHelper : BasePartyHelper
     {
     }
 
-    /// <summary>
-    /// Finds the co-tank in the party (another tank that isn't the player).
-    /// Returns null if solo or no co-tank.
-    /// </summary>
     public IBattleChara? FindCoTank(IPlayerCharacter player)
     {
         foreach (var member in PartyList)
@@ -36,20 +31,12 @@ public sealed class NyxPartyHelper : BasePartyHelper
         return null;
     }
 
-    /// <summary>
-    /// Gets the HP percentage of a character.
-    /// </summary>
     public float GetHpPercent(IBattleChara character)
     {
         return GetRawHpPercent(character);
     }
 
-    /// <summary>
-    /// Finds a party member that could benefit from Oblation.
-    /// Returns null if no one needs protection.
-    /// </summary>
-    /// <param name="player">The player character.</param>
-    /// <param name="hpThreshold">HP threshold below which to consider using Oblation.</param>
+    /// <summary>Lowest party member other than the player below the HP threshold (0-1), or null.</summary>
     public IBattleChara? FindOblationTarget(IPlayerCharacter player, float hpThreshold = 0.60f)
     {
         IBattleChara? lowestMember = null;
@@ -71,13 +58,7 @@ public sealed class NyxPartyHelper : BasePartyHelper
         return lowestMember;
     }
 
-    /// <summary>
-    /// Finds a party member that could benefit from The Blackest Night.
-    /// Prioritizes main tank swap targets, then lowest HP party members.
-    /// Returns null if no one needs protection.
-    /// </summary>
-    /// <param name="player">The player character.</param>
-    /// <param name="hpThreshold">HP threshold below which to consider using TBN.</param>
+    /// <summary>Another tank below 80% first, else the lowest member below the threshold (0-1), or null.</summary>
     public IBattleChara? FindTbnTarget(IPlayerCharacter player, float hpThreshold = 0.70f)
     {
         IBattleChara? lowestMember = null;
@@ -85,17 +66,14 @@ public sealed class NyxPartyHelper : BasePartyHelper
 
         foreach (var member in GetAllPartyMembers(player))
         {
-            // TBN on self is handled separately
             if (member.GameObjectId == player.GameObjectId)
                 continue;
 
             var hp = GetHpPercent(member);
 
-            // Prioritize co-tank if they're taking damage
             if (JobRegistry.IsTank(member.ClassJob.RowId) && hp < 0.80f)
                 return member;
 
-            // Otherwise find lowest HP member
             if (hp < hpThreshold && hp < lowestHp)
             {
                 lowestHp = hp;
@@ -106,11 +84,6 @@ public sealed class NyxPartyHelper : BasePartyHelper
         return lowestMember;
     }
 
-    /// <summary>
-    /// Counts how many party members are injured (below threshold).
-    /// </summary>
-    /// <param name="player">The player character.</param>
-    /// <param name="threshold">HP threshold to consider injured.</param>
     public int CountInjuredMembers(IPlayerCharacter player, float threshold = 0.80f)
     {
         var count = 0;

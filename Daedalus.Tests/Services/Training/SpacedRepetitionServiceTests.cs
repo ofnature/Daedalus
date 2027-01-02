@@ -21,8 +21,6 @@ public sealed class SpacedRepetitionServiceTests
         service = new SpacedRepetitionService(config, trainingService.Object, log.Object);
     }
 
-    // IsEnabled tests
-
     [Fact]
     public void IsEnabled_BothTrue_ReturnsTrue()
     {
@@ -43,8 +41,6 @@ public sealed class SpacedRepetitionServiceTests
         Assert.False(service.IsEnabled);
     }
 
-    // GetRetentionData tests
-
     [Fact]
     public void GetRetentionData_UnknownConcept_ReturnsNull()
     {
@@ -60,8 +56,6 @@ public sealed class SpacedRepetitionServiceTests
         Assert.NotNull(data);
         Assert.True(data.HasBeenPracticed);
     }
-
-    // Forgetting curve / review detection tests
 
     [Fact]
     public void GetConceptsNeedingReview_Empty_WhenNothingPracticed()
@@ -109,8 +103,7 @@ public sealed class SpacedRepetitionServiceTests
     [Fact]
     public void GetConceptsNeedingRelearning_Excludes_MediumRetentionConcept()
     {
-        // 5 days old with 0 demonstrations: effectiveDays = 5 / 1.0 = 5
-        // Retention = 0.80 - ((5 - 3) * 0.05) = 0.80 - 0.10 = 0.70 (~70%) — above relearning threshold
+        // 5 days, 0 demonstrations: retention = 0.80 - (5 - 3) * 0.05 = 0.70, above the relearning threshold.
         config.ConceptRetention["whm.ogcd_weaving"] = new ConceptRetentionData
         {
             ConceptId = "whm.ogcd_weaving",
@@ -121,8 +114,6 @@ public sealed class SpacedRepetitionServiceTests
         var result = service.GetConceptsNeedingRelearning();
         Assert.DoesNotContain(result, d => d.ConceptId == "whm.ogcd_weaving");
     }
-
-    // Review recording tests
 
     [Fact]
     public void RecordReview_IncrementsReviewCount()

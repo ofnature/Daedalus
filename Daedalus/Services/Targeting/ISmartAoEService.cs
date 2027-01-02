@@ -3,18 +3,10 @@ using Daedalus.Models;
 
 namespace Daedalus.Services.Targeting;
 
-/// <summary>
-/// Interface for smart AoE service — computes optimal facing angles for directional abilities.
-/// </summary>
+/// <summary>Facing angles for directional (cone and line) AoEs.</summary>
 public interface ISmartAoEService
 {
-    /// <summary>
-    /// Returns true if the given action is a directional (cone/line) AoE.
-    /// </summary>
     bool IsDirectionalAoE(uint actionId);
 
-    /// <summary>
-    /// Finds the optimal target to face for a directional AoE ability.
-    /// </summary>
     AoEResult FindBestAoETarget(uint actionId, float maxRange, IPlayerCharacter player, bool recordPrediction = true);
 }

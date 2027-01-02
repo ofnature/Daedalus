@@ -4,15 +4,9 @@ using Daedalus.Config.DPS;
 
 namespace Daedalus.Config;
 
-/// <summary>
-/// Validates configuration settings and relationships.
-/// Ensures thresholds are logically consistent and within valid bounds.
-/// </summary>
+/// <summary>Checks that configured thresholds are consistent with each other.</summary>
 public static class ConfigValidator
 {
-    /// <summary>
-    /// Represents a validation issue.
-    /// </summary>
     public sealed class ValidationIssue
     {
         public ValidationSeverity Severity { get; init; }
@@ -28,21 +22,14 @@ public static class ConfigValidator
         Error
     }
 
-    /// <summary>
-    /// Validates the entire configuration and returns any issues found.
-    /// </summary>
-    /// <param name="config">The configuration to validate.</param>
-    /// <returns>List of validation issues.</returns>
     public static List<ValidationIssue> Validate(Configuration config)
     {
         var issues = new List<ValidationIssue>();
 
-        // Existing healer validation
         ValidateHealingThresholds(config.Healing, issues);
         ValidateTriageWeights(config.Healing, issues);
         ValidateDefensiveSettings(config.Defensive, issues);
 
-        // New validations
         ValidateTankSettings(config.Tank, issues);
         ValidatePartyCoordinationSettings(config.PartyCoordination, issues);
         ValidateDpsSettings(config, issues);
@@ -50,12 +37,8 @@ public static class ConfigValidator
         return issues;
     }
 
-    /// <summary>
-    /// Validates healing threshold relationships.
-    /// </summary>
     private static void ValidateHealingThresholds(HealingConfig healing, List<ValidationIssue> issues)
     {
-        // Benediction (emergency) should trigger at lower HP than Tetra (oGCD emergency)
         if (healing.BenedictionEmergencyThreshold >= healing.OgcdEmergencyThreshold)
         {
             issues.Add(new ValidationIssue
@@ -67,9 +50,7 @@ public static class ConfigValidator
             });
         }
 
-        // GCD emergency should be strictly lower than oGCD emergency.
-        // GCD heals interrupt DPS and should only fire at lower HP than oGCD heals.
-        // All presets deliberately set oGCD > GCD (e.g., oGCD=0.45, GCD=0.35).
+        // GCD heals cost damage, so they fire below the oGCD threshold.
         if (healing.GcdEmergencyThreshold >= healing.OgcdEmergencyThreshold)
         {
             issues.Add(new ValidationIssue
@@ -81,7 +62,6 @@ public static class ConfigValidator
             });
         }
 
-        // Proactive Benediction threshold should be higher than emergency
         if (healing.EnableProactiveBenediction &&
             healing.ProactiveBenedictionHpThreshold <= healing.BenedictionEmergencyThreshold)
         {
@@ -94,7 +74,6 @@ public static class ConfigValidator
             });
         }
 
-        // Preemptive healing threshold should be between GCD emergency and oGCD emergency
         if (healing.EnablePreemptiveHealing)
         {
             if (healing.PreemptiveHealingThreshold < healing.BenedictionEmergencyThreshold)
@@ -109,7 +88,7 @@ public static class ConfigValidator
             }
         }
 
-        // Regen high damage threshold should be above normal threshold (90%)
+        // 0.90 is the normal Regen threshold.
         if (healing.EnableDynamicRegenThreshold && healing.RegenHighDamageThreshold <= 0.90f)
         {
             issues.Add(new ValidationIssue
@@ -121,7 +100,6 @@ public static class ConfigValidator
             });
         }
 
-        // Damage rate thresholds - moderate should be less than aggressive
         if (healing.EnableDamageAwareLilySelection &&
             healing.ModerateLilyDamageRate >= healing.AggressiveLilyDamageRate)
         {
@@ -134,7 +112,6 @@ public static class ConfigValidator
             });
         }
 
-        // AoE heal targets should be at least 2
         if (healing.AoEHealMinTargets < 2)
         {
             issues.Add(new ValidationIssue
@@ -146,7 +123,6 @@ public static class ConfigValidator
             });
         }
 
-        // Assize healing targets should be reasonable
         if (healing.EnableAssizeHealing && healing.AssizeHealingMinTargets < 2)
         {
             issues.Add(new ValidationIssue
@@ -159,9 +135,6 @@ public static class ConfigValidator
         }
     }
 
-    /// <summary>
-    /// Validates triage weight relationships.
-    /// </summary>
     private static void ValidateTriageWeights(HealingConfig healing, List<ValidationIssue> issues)
     {
         if (healing.TriagePreset != TriagePreset.Custom)
@@ -170,7 +143,6 @@ public static class ConfigValidator
         var weights = healing.CustomTriageWeights;
         var totalCore = weights.DamageRate + weights.TankBonus + weights.MissingHp + weights.DamageAcceleration;
 
-        // Core weights should sum to approximately 1.0
         if (totalCore < 0.8f || totalCore > 1.2f)
         {
             issues.Add(new ValidationIssue
@@ -182,7 +154,6 @@ public static class ConfigValidator
             });
         }
 
-        // Enhanced weights are optional but should not exceed reasonable limits
         var totalEnhanced = weights.ShieldPenalty + weights.MitigationPenalty + weights.HealerBonus + weights.TtdUrgency;
         if (totalEnhanced > 0.5f)
         {
@@ -196,12 +167,9 @@ public static class ConfigValidator
         }
     }
 
-    /// <summary>
-    /// Validates defensive configuration settings.
-    /// </summary>
     private static void ValidateDefensiveSettings(DefensiveConfig defensive, List<ValidationIssue> issues)
     {
-        // Proactive Aquaveil damage rate should be lower than Benison (Aquaveil is more valuable)
+        // Aquaveil mitigates more, so it should trigger at a lower damage rate than Benison.
         if (defensive.EnableProactiveCooldowns && defensive.EnableAquaveil && defensive.EnableDivineBenison)
         {
             if (defensive.ProactiveAquaveilDamageRate >= defensive.ProactiveBenisonDamageRate)
@@ -216,7 +184,6 @@ public static class ConfigValidator
             }
         }
 
-        // Defensive cooldown threshold should be reasonable
         if (defensive.DefensiveCooldownThreshold < 0.50f)
         {
             issues.Add(new ValidationIssue
@@ -229,12 +196,8 @@ public static class ConfigValidator
         }
     }
 
-    /// <summary>
-    /// Validates tank configuration settings.
-    /// </summary>
     private static void ValidateTankSettings(TankConfig tank, List<ValidationIssue> issues)
     {
-        // Negative value guards for float percentage fields
         if (tank.MitigationThreshold < 0f)
         {
             issues.Add(new ValidationIssue
@@ -257,7 +220,6 @@ public static class ConfigValidator
             });
         }
 
-        // Mitigation threshold sanity - very low values may leave tank vulnerable
         if (tank.MitigationThreshold < 0.50f)
         {
             issues.Add(new ValidationIssue
@@ -269,8 +231,7 @@ public static class ConfigValidator
             });
         }
 
-        // TBN is proactive — apply at HIGH HP (>60%) to catch incoming damage for Dark Arts.
-        // A low threshold means TBN fires reactively after damage, defeating its purpose.
+        // TBN is proactive: it should go on at high HP so the hits it absorbs grant Dark Arts.
         if (tank.TBNThreshold < 0.60f)
         {
             issues.Add(new ValidationIssue
@@ -282,7 +243,6 @@ public static class ConfigValidator
             });
         }
 
-        // Heart of Corundum is proactive — same reasoning as TBN.
         if (tank.HeartOfCorundumThreshold < 0.60f)
         {
             issues.Add(new ValidationIssue
@@ -294,7 +254,6 @@ public static class ConfigValidator
             });
         }
 
-        // Invuln stagger should be >= defensive stagger (invulns are longer cooldowns)
         if (tank.InvulnerabilityStaggerWindowSeconds < tank.DefensiveStaggerWindowSeconds)
         {
             issues.Add(new ValidationIssue
@@ -306,7 +265,6 @@ public static class ConfigValidator
             });
         }
 
-        // Provoke delay sanity - very long delays may cause aggro loss
         if (tank.ProvokeDelay > 3.0f)
         {
             issues.Add(new ValidationIssue
@@ -318,7 +276,6 @@ public static class ConfigValidator
             });
         }
 
-        // Sheltron gauge threshold sanity
         if (tank.SheltronMinGauge > 75)
         {
             issues.Add(new ValidationIssue
@@ -331,12 +288,8 @@ public static class ConfigValidator
         }
     }
 
-    /// <summary>
-    /// Validates party coordination configuration settings.
-    /// </summary>
     private static void ValidatePartyCoordinationSettings(PartyCoordinationConfig coord, List<ValidationIssue> issues)
     {
-        // Instance timeout should be at least 2x heartbeat for reliability
         if (coord.InstanceTimeoutMs < coord.HeartbeatIntervalMs * 2)
         {
             issues.Add(new ValidationIssue
@@ -348,7 +301,6 @@ public static class ConfigValidator
             });
         }
 
-        // Cooldown overlap window sanity - very short may cause stacking
         if (coord.CooldownOverlapWindowSeconds < 1.5f)
         {
             issues.Add(new ValidationIssue
@@ -360,7 +312,6 @@ public static class ConfigValidator
             });
         }
 
-        // Raid buff alignment vs max desync - alignment should be less than max desync
         if (coord.RaidBuffAlignmentWindowSeconds > coord.MaxBuffDesyncSeconds)
         {
             issues.Add(new ValidationIssue
@@ -372,7 +323,6 @@ public static class ConfigValidator
             });
         }
 
-        // Secondary heal assist threshold sanity
         if (coord.SecondaryHealAssistThreshold < 0.40f)
         {
             issues.Add(new ValidationIssue
@@ -384,7 +334,6 @@ public static class ConfigValidator
             });
         }
 
-        // Ground effect overlap threshold sanity
         if (coord.GroundEffectOverlapThreshold < 0.4f)
         {
             issues.Add(new ValidationIssue
@@ -397,14 +346,10 @@ public static class ConfigValidator
         }
     }
 
-    /// <summary>
-    /// Validates DPS job-specific configuration settings.
-    /// Only checks cross-field relationships that can silently lock out an ability.
-    /// </summary>
+    /// <summary>Only cross-field relationships that silently lock out an ability.</summary>
     private static void ValidateDpsSettings(Configuration config, List<ValidationIssue> issues)
     {
-        // Ninja: if minimum Ninki exceeds the overcap threshold, the Ninki spender is
-        // never reached — the overcap dump fires (or not) before the minimum check passes.
+        // Min above overcap: the overcap dump runs before the minimum check can pass, so the spender is never reached.
         if (config.Ninja.NinkiMinGauge > config.Ninja.NinkiOvercapThreshold)
         {
             issues.Add(new ValidationIssue
@@ -416,7 +361,6 @@ public static class ConfigValidator
             });
         }
 
-        // Samurai: same min/overcap pattern for Kenki gauge.
         if (config.Samurai.KenkiMinGauge > config.Samurai.KenkiOvercapThreshold)
         {
             issues.Add(new ValidationIssue
@@ -428,7 +372,6 @@ public static class ConfigValidator
             });
         }
 
-        // Reaper: same min/overcap pattern for Soul gauge.
         if (config.Reaper.SoulMinGauge > config.Reaper.SoulOvercapThreshold)
         {
             issues.Add(new ValidationIssue
@@ -440,7 +383,6 @@ public static class ConfigValidator
             });
         }
 
-        // Machinist: same min/overcap pattern for Heat gauge (Hypercharge).
         if (config.Machinist.HeatMinGauge > config.Machinist.HeatOvercapThreshold)
         {
             issues.Add(new ValidationIssue
@@ -452,7 +394,6 @@ public static class ConfigValidator
             });
         }
 
-        // Machinist: same min/overcap pattern for Battery gauge (Automaton Queen).
         if (config.Machinist.BatteryMinGauge > config.Machinist.BatteryOvercapThreshold)
         {
             issues.Add(new ValidationIssue
@@ -464,7 +405,6 @@ public static class ConfigValidator
             });
         }
 
-        // Dancer: same min/overcap pattern for Esprit gauge (Saber Dance).
         if (config.Dancer.SaberDanceMinGauge > config.Dancer.EspritOvercapThreshold)
         {
             issues.Add(new ValidationIssue
@@ -476,7 +416,6 @@ public static class ConfigValidator
             });
         }
 
-        // Dancer: same min/overcap pattern for Feather gauge (Fan Dance).
         if (config.Dancer.FanDanceMinFeathers > config.Dancer.FeatherOvercapThreshold)
         {
             issues.Add(new ValidationIssue
@@ -488,7 +427,6 @@ public static class ConfigValidator
             });
         }
 
-        // DRG: warn if GeirskogulMinEyes > 0 but EnableGeirskogul is false
         if (!config.Dragoon.EnableGeirskogul && config.Dragoon.GeirskogulMinEyes > 0)
         {
             issues.Add(new ValidationIssue
@@ -500,7 +438,6 @@ public static class ConfigValidator
             });
         }
 
-        // PCT: warn if HolyMinPalette > 0 but EnableHolyInWhite is false
         if (!config.Pictomancer.EnableHolyInWhite && config.Pictomancer.HolyMinPalette > 0)
         {
             issues.Add(new ValidationIssue
@@ -512,8 +449,7 @@ public static class ConfigValidator
             });
         }
 
-        // SAM: if KenkiReserveForBurst >= KenkiOvercapThreshold while burst pooling is enabled,
-        // the overcap dump fires before the reserve is ever saved — burst reserve is unreachable.
+        // Reserve at or above overcap: the overcap dump fires before the reserve is saved.
         if (config.Samurai.EnableBurstPooling &&
             config.Samurai.KenkiReserveForBurst >= config.Samurai.KenkiOvercapThreshold)
         {
@@ -526,8 +462,6 @@ public static class ConfigValidator
             });
         }
 
-        // BRD: if UsePitchPerfectEarly is enabled but PitchPerfectEarlyThreshold is 0,
-        // the early-use window is never reached and the feature has no effect.
         if (config.Bard.UsePitchPerfectEarly && config.Bard.PitchPerfectEarlyThreshold <= 0f)
         {
             issues.Add(new ValidationIssue
@@ -540,16 +474,11 @@ public static class ConfigValidator
         }
     }
 
-    /// <summary>
-    /// Auto-fixes critical configuration issues.
-    /// </summary>
-    /// <param name="config">The configuration to fix.</param>
-    /// <returns>Number of issues fixed.</returns>
+    /// <summary>Fixes the inversions that lock out abilities; returns how many were fixed.</summary>
     public static int AutoFix(Configuration config)
     {
         int fixes = 0;
 
-        // Fix inverted healing thresholds
         if (config.Healing.BenedictionEmergencyThreshold >= config.Healing.OgcdEmergencyThreshold)
         {
             config.Healing.BenedictionEmergencyThreshold = 0.30f;
@@ -563,7 +492,6 @@ public static class ConfigValidator
             fixes++;
         }
 
-        // Fix damage rate thresholds
         if (config.Healing.ModerateLilyDamageRate >= config.Healing.AggressiveLilyDamageRate)
         {
             config.Healing.ModerateLilyDamageRate = 200f;
@@ -571,7 +499,6 @@ public static class ConfigValidator
             fixes++;
         }
 
-        // Fix negative or dangerously low tank thresholds
         if (config.Tank.MitigationThreshold < 0.50f)
         {
             config.Tank.MitigationThreshold = 0.70f;
@@ -584,29 +511,25 @@ public static class ConfigValidator
             fixes++;
         }
 
-        // Fix tank invuln stagger window
         if (config.Tank.InvulnerabilityStaggerWindowSeconds < config.Tank.DefensiveStaggerWindowSeconds)
         {
             config.Tank.InvulnerabilityStaggerWindowSeconds = config.Tank.DefensiveStaggerWindowSeconds + 2f;
             fixes++;
         }
 
-        // Fix party coordination instance timeout
         if (config.PartyCoordination.InstanceTimeoutMs < config.PartyCoordination.HeartbeatIntervalMs * 2)
         {
             config.PartyCoordination.InstanceTimeoutMs = config.PartyCoordination.HeartbeatIntervalMs * 2;
             fixes++;
         }
 
-        // Fix raid buff alignment exceeding max desync
         if (config.PartyCoordination.RaidBuffAlignmentWindowSeconds > config.PartyCoordination.MaxBuffDesyncSeconds)
         {
             config.PartyCoordination.RaidBuffAlignmentWindowSeconds = config.PartyCoordination.MaxBuffDesyncSeconds * 0.5f;
             fixes++;
         }
 
-        // Fix DPS gauge min/overcap inversions — clamp the overcap threshold first,
-        // then reset min to overcap - 10 (floor 50, matching property setter clamp)
+        // Gauge min/overcap inversions: min becomes overcap - 10, floor 50 as the property setters clamp.
         if (config.Ninja.NinkiMinGauge > config.Ninja.NinkiOvercapThreshold)
         {
             config.Ninja.NinkiOvercapThreshold = Math.Max(50, config.Ninja.NinkiOvercapThreshold);
@@ -649,7 +572,7 @@ public static class ConfigValidator
             fixes++;
         }
 
-        // FanDanceMinFeathers ranges 1–4 (not 0–100) — subtract 1, not 10; floor at 1 not 0
+        // FanDanceMinFeathers ranges 1-4, so step by 1 with a floor of 1.
         if (config.Dancer.FanDanceMinFeathers > config.Dancer.FeatherOvercapThreshold)
         {
             config.Dancer.FeatherOvercapThreshold = Math.Max(1, config.Dancer.FeatherOvercapThreshold);

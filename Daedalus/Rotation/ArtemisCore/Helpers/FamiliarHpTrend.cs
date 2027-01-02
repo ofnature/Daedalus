@@ -5,16 +5,13 @@ using System.Linq;
 namespace Daedalus.Rotation.ArtemisCore.Helpers;
 
 /// <summary>
-/// How fast the familiar out right now is losing HP: the biggest single drop seen on it lately, and its HP lost per
-/// second over the last few seconds. Feeds <see cref="ArtemisCooldownRules.FallingLine"/>, so a familiar being hit
-/// hard is retreated earlier than the flat line. Starts over when a different familiar comes out.
+/// How fast the current familiar is losing HP (biggest recent drop, loss per second), for
+/// <see cref="ArtemisCooldownRules.FallingLine"/>. Starts over when a different familiar comes out.
 /// </summary>
 public sealed class FamiliarHpTrend
 {
-    /// <summary>A drop counts toward "biggest hit" for this long.</summary>
     public const double HitMemorySeconds = 10;
 
-    /// <summary>HP lost per second is measured over this window.</summary>
     public const double RateWindowSeconds = 3;
 
     private readonly Queue<(DateTime At, float Pct)> _samples = new();
@@ -22,7 +19,7 @@ public sealed class FamiliarHpTrend
     private (DateTime At, float Pct)? _last;
     private ulong _familiarId;
 
-    /// <summary>One reading of the familiar's HP (0-1). A new id clears what was known about the last one.</summary>
+    /// <summary>One reading of the familiar's HP (0-1); a new id clears the history.</summary>
     public void Sample(ulong familiarId, float hpPct, DateTime now)
     {
         if (familiarId != _familiarId)
@@ -48,9 +45,8 @@ public sealed class FamiliarHpTrend
     public float BiggestHitPct => _drops.Count == 0 ? 0f : _drops.Max(d => d.Drop);
 
     /// <summary>
-    /// Fraction of max HP lost per second over the last <see cref="RateWindowSeconds"/>; 0 when healing or idle.
-    /// Divided by the whole window even before it has filled, so a fresh familiar's first hit does not read as a
-    /// huge rate.
+    /// Fraction of max HP lost per second over <see cref="RateWindowSeconds"/>, 0 when healing or idle. Divided by the
+    /// whole window even before it fills, so a fresh familiar's first hit does not read as a huge rate.
     /// </summary>
     public float LossPerSecond
     {

@@ -12,17 +12,8 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.PersephoneCore;
 
-/// <summary>
-/// Level-80 SMN "sim" (2026-07-23, user question: would the rotation change vs 90+?).
-/// Runs the SAME game states through the scheduler at level 80 and level 100 and diffs what the
-/// modules queue. The level-80 kit differences the modules must respect:
-///   • Aetherflow spender: Fester (until 92 upgrades it to Necrotize)
-///   • No Searing Flash (96) — Searing Light windows have one fewer oGCD
-///   • No Mountain Buster / Crimson Cyclone→Strike / Slipstream (all 86) — Ifrit/Titan/Garuda
-///     phases are bare gemshines at 80
-///   • Demi cycle is Bahamut↔Phoenix (Solar Bahamut is 100 and only ever reachable via live
-///     status flags the game can't grant at 80 — the module keys off those flags, not level)
-/// </summary>
+// The same game states at level 80 and 100. Level 80 has Fester (Necrotize is Lv92), no Searing
+// Flash (Lv96), and no Mountain Buster, Crimson Cyclone/Strike or Slipstream (all Lv86).
 public class PersephoneLevel80SimTests
 {
     private static (Daedalus.Rotation.PersephoneCore.Context.IPersephoneContext context, RotationScheduler scheduler)
@@ -65,12 +56,10 @@ public class PersephoneLevel80SimTests
             hasTitansFavor: hasTitansFavor,
             isIfritAttuned: hasIfritsFavor,
             isGarudaAttuned: hasGarudasFavor,
-            hasPetSummoned: true); // Carbuncle out — otherwise the DamageModule stops at "summon pet first"
+            hasPetSummoned: true); // without Carbuncle the DamageModule stops at "summon pet first"
 
         return (context, scheduler);
     }
-
-    // ── Aetherflow spender: Fester at 80, Necrotize at 92+ ──
 
     [Fact]
     public void Level80_AetherflowSpender_IsFester()
@@ -94,8 +83,6 @@ public class PersephoneLevel80SimTests
         Assert.DoesNotContain(ogcds, c => c.Behavior == PersephoneAbilities.Fester);
     }
 
-    // ── Searing Flash: absent below 96 ──
-
     [Fact]
     public void Level80_SearingFlash_NeverQueued()
     {
@@ -114,8 +101,6 @@ public class PersephoneLevel80SimTests
         Assert.Contains(scheduler.InspectOgcdQueue(), c => c.Behavior == PersephoneAbilities.SearingFlash);
     }
 
-    // ── Mountain Buster: 86+ only ──
-
     [Fact]
     public void Level80_MountainBuster_NeverQueued()
     {
@@ -133,8 +118,6 @@ public class PersephoneLevel80SimTests
 
         Assert.Contains(scheduler.InspectOgcdQueue(), c => c.Behavior == PersephoneAbilities.MountainBuster);
     }
-
-    // ── Ifrit/Garuda favor GCDs: Crimson Cyclone / Slipstream are 86+ ──
 
     [Fact]
     public void Level80_IfritFavor_NoCrimsonCyclone()

@@ -11,10 +11,8 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.AresCore.Helpers;
 
 /// <summary>
-/// RSR WAR_Reborn NascentFlashCanUse + StatusHelper.CanBeHealed (6b52e1df): Nascent Flash skips a
-/// member whose invuln or heal block lasts beyond two GCDs. Without it, a co-tank sitting at 1 HP in
-/// Superbolide won the lowest-HP pick. Dalamud's StatusList can't be faked, so the per-member status
-/// read goes through the helper's seam; the status-id list is checked directly.
+/// As in RSR (WAR_Reborn NascentFlashCanUse, StatusHelper.CanBeHealed), Nascent Flash skips a member whose invuln or
+/// heal block lasts beyond two GCDs. A StatusList cannot be faked, so status reads go through the helper's seam.
 /// </summary>
 public class AresNascentFlashTargetTests
 {

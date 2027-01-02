@@ -12,9 +12,6 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation.NyxCore.Modules;
 
-/// <summary>
-/// Handles the Dark Knight defensive rotation (scheduler-driven).
-/// </summary>
 public sealed class MitigationModule : INyxModule
 {
     public int Priority => 10;
@@ -134,7 +131,6 @@ public sealed class MitigationModule : INyxModule
         var level = player.Level;
         if (context.HasLivingDead) return;
 
-        // Priority 1: Rampart
         if (level >= RoleActions.Rampart.MinLevel && !context.HasActiveMitigation && !context.StatusHelper.HasRampart(player))
         {
             if (context.ActionService.IsActionReady(RoleActions.Rampart.ActionId))
@@ -150,7 +146,6 @@ public sealed class MitigationModule : INyxModule
             }
         }
 
-        // Priority 2: Shadow Wall / Shadowed Vigil
         if (context.Configuration.Tank.EnableShadowWall &&
             level >= DRKActions.ShadowWall.MinLevel && !context.HasShadowWall)
         {
@@ -279,7 +274,6 @@ public sealed class MitigationModule : INyxModule
         if (context.HasDarkMind) return;
         if (context.HasLivingDead) return;
         if (context.HasWalkingDead) return;
-        // Use when taking magic damage — approximate via damage rate
         if (hpPercent > 0.70f) return;
         if (!context.ActionService.IsActionReady(DRKActions.DarkMind.ActionId)) return;
 
@@ -292,10 +286,8 @@ public sealed class MitigationModule : INyxModule
     }
 
     /// <summary>
-    /// Proactive TBN banking: while actively taking tank damage with MP to spare and no Dark Arts already
-    /// banked, popping TBN breaks the 25% shield and grants Dark Arts → a free Edge/Flood (consumes Dark
-    /// Arts instead of 3000 MP). MP-neutral + a free shield, so it's a small DPS gain. The damage-rate gate
-    /// ensures the shield actually breaks; the MP floor keeps enough to maintain Darkside via the free Edge.
+    /// TBN while taking damage with MP to spare: the broken shield grants Dark Arts, a free Edge, so it costs
+    /// no MP overall. Damage must be coming in or the shield does not break.
     /// </summary>
     internal static bool ShouldBankTbn(bool enabled, bool hasDarkArts, float damageRate, int currentMp, int mpFloor = 6000)
         => enabled && !hasDarkArts && damageRate > 0f && currentMp >= mpFloor;
@@ -310,17 +302,14 @@ public sealed class MitigationModule : INyxModule
         if (!context.HasEnoughMpForTbn) return;
         if (!context.ActionService.IsActionReady(DRKActions.TheBlackestNight.ActionId)) return;
 
-        // Reactive: shield self at/below the HP threshold.
         bool reactive = hpPercent <= context.Configuration.Tank.TBNThreshold;
-        // Proactive: bank Dark Arts for a free Edge while tanking (DPS-positive).
         var damageRate = context.DamageIntakeService.GetDamageRate(player.EntityId);
         bool banking = ShouldBankTbn(context.Configuration.Tank.TBNProactiveBanking,
             context.HasDarkArts, damageRate, context.CurrentMp);
 
         if (!reactive && !banking) return;
 
-        // Reactive shielding takes the mitigation weave slot (priority 3); pure banking is opportunistic
-        // (priority 6) so it never preempts real mitigation or key damage oGCDs.
+        // Banking goes at priority 6 so it never displaces mitigation or damage oGCDs.
         var reason = reactive ? $"TBN shield ({hpPercent:P0} HP)" : "TBN bank (Dark Arts → free Edge)";
         scheduler.PushOgcd(NyxAbilities.TheBlackestNight, player.GameObjectId, priority: reactive ? 3 : 6,
             onDispatched: _ =>
@@ -336,8 +325,8 @@ public sealed class MitigationModule : INyxModule
         var player = context.Player;
         if (player.Level < DRKActions.Oblation.MinLevel) return;
         if (context.HasOblation) return;
-        // 2 charges bypass the 1s repeat-oGCD block and the buff can land after the next weave slot, so the
-        // status check alone burns the second charge on a refresh (RSR 7b8a2f52).
+        // With 2 charges the buff can land after the next weave slot, so the status check alone would
+        // spend the second charge on a refresh.
         if (context.ActionService.WasLastOgcd(DRKActions.Oblation.ActionId)) return;
         if (context.HasWalkingDead) return;
         if (hpPercent > context.Configuration.Tank.MitigationThreshold) return;

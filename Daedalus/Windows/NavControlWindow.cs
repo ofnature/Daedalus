@@ -7,10 +7,7 @@ using Daedalus.Windows.Config;
 
 namespace Daedalus.Windows;
 
-/// <summary>
-/// Global navigation control panel. All vNav / max-melee tuning lives here in one place (not per-job):
-/// the vNav Flex grace band, solo position lock, debug rings, and the tank-feature stubs.
-/// </summary>
+/// <summary>Global (not per-job) navigation panel: vNav Flex band, solo lock, debug rings and movement readouts.</summary>
 public sealed class NavControlWindow : Window
 {
     private readonly Configuration configuration;
@@ -146,9 +143,6 @@ public sealed class NavControlWindow : Window
         ImGui.Spacing();
         Common.DaedalusTheme.GoldHeader("Movement Cadence");
 
-        // The two toggles that used to sit here -- yield to the boss engine, hold movement while casting --
-        // moved to Settings > General > Boss handling: both follow whichever engine is selected there, so they
-        // belong beside the choice rather than in the nav panel. The live readouts stay here.
         ImGui.TextColored(Dim, "Yield and cast-hold live in Settings ▸ General ▸ Boss handling.");
 
         if (castMovementHoldService is { } holdService)
@@ -161,9 +155,6 @@ public sealed class NavControlWindow : Window
 
         DrawArbiterStatus();
 
-        // Auto-Manage BMR AI and its two distances moved to Settings > General > Boss handling, where they are
-        // shown only while BossMod Reborn is the selected engine -- under Minerva the service is inert. Its live
-        // status stays here, with the rest of the nav readouts.
         if (nav.AutoManageBmrAi)
         {
             ImGui.Spacing();
@@ -197,17 +188,12 @@ public sealed class NavControlWindow : Window
         }
     }
 
-    // Theme sweep: status colors from the shared identity, never ad-hoc.
     private static readonly Vector4 Green = Common.DaedalusTheme.StatusGreen;
     private static readonly Vector4 Yellow = Common.DaedalusTheme.StatusYellow;
     private static readonly Vector4 Red = Common.DaedalusTheme.StatusRed;
     private static readonly Vector4 Dim = Common.DaedalusTheme.TextSecondary;
 
-    /// <summary>
-    /// Positional-anchor gate chain + live movement verdict (field origin 2026-07-20: camping was
-    /// switched on for a SAM and "nothing moved, no debugs" — the solo party gate was invisible).
-    /// Reads the static snapshot the active melee rotation writes every frame.
-    /// </summary>
+    /// <summary>Positional-anchor gate chain, from the static snapshot the active melee rotation writes each frame.</summary>
     private static void DrawAnchorDiagnostics()
     {
         ImGui.Spacing();
@@ -232,10 +218,7 @@ public sealed class NavControlWindow : Window
         ImGui.TextColored(Dim, $"Movement: {Daedalus.Services.Positional.PositionalAnchorDiagnostics.ServiceState}");
     }
 
-    /// <summary>
-    /// Live diagnostics for the BMR push — without this it's a black box, since BMR can't be exercised in
-    /// tests. Shows whether BMR is loaded, whether a preset is blocking our config, and the last IPC result.
-    /// </summary>
+    /// <summary>BMR push diagnostics: whether BMR is loaded, who holds the preset slot, and the last IPC result.</summary>
     private void DrawBmrStatus()
     {
         ImGui.Spacing();
@@ -250,8 +233,7 @@ public sealed class NavControlWindow : Window
 
         ImGui.TextColored(Green, "BossMod Reborn: loaded");
 
-        // AI mode tracking: read from BMR's own "bmr-ai" status-bar entry — the only place BMR
-        // publishes the real /bmrai state (there is no IPC for it).
+        // The /bmrai state is read from BMR's "bmr-ai" status-bar entry; there is no IPC for it.
         switch (bmrAiConfigService.AiMode())
         {
             case Daedalus.Services.Positional.Navigation.BmrAiConfigService.BmrAiMode.On:
@@ -298,7 +280,7 @@ public sealed class NavControlWindow : Window
         ImGui.Unindent();
     }
 
-    /// <summary>Two-line live view of the movement arbiter: who owns steering, and why we're held back.</summary>
+    /// <summary>Movement arbiter view: who owns steering, and why Daedalus is held.</summary>
     private void DrawArbiterStatus()
     {
         if (movementArbiter is not { } arbiter)

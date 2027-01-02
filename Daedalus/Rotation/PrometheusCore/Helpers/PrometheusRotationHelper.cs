@@ -10,17 +10,13 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation.PrometheusCore.Helpers;
 
-/// <summary>
-/// RSR-parity rotation helpers for Machinist (MCH_Reborn reference).
-/// </summary>
+/// <summary>Machinist decisions following RSR's MCH_Reborn.</summary>
 internal static class PrometheusRotationHelper
 {
     internal const float ToolChargeWindowSeconds = 8f;
     internal const float ProcExpiryWindowSeconds = 3f;
 
-    /// <summary>
-    /// True when combo timer is in the 1–2 GCD rescue window after Split or Slug (RSR GeneralGCD lines 305–331).
-    /// </summary>
+    /// <summary>The combo timer is within one to two GCDs of running out after Split Shot or Slug Shot.</summary>
     internal static bool NeedsComboRescue(IPrometheusContext context)
     {
         if (context.IsOverheated || context.ComboTimeRemaining <= 0f)
@@ -48,19 +44,15 @@ internal static class PrometheusRotationHelper
         return last == MCHActions.SlugShot.ActionId || last == MCHActions.HeatedSlugShot.ActionId;
     }
 
-    /// <summary>
-    /// RSR defer FMF until major tools are spent or procs are expiring.
-    /// </summary>
+    /// <summary>Full Metal Field waits until the major tools are spent, unless a proc is about to expire.</summary>
     internal static bool ShouldUseFullMetalFieldNow(IPrometheusContext context)
     {
         if (!context.HasFullMetalMachinist)
             return false;
 
-        // NO cooldown/ready check here: FMF sits on the GLOBAL recast group, so IsActionReady reads
-        // 0 charges whenever the GCD is rolling — i.e. at every submit moment at full uptime. That
-        // check was a permanent lock (FMF never fired in-game). Its availability IS the status; RSR
-        // checks none (FullMetalFieldPvE ActionCheck = !HasReassembled && HasFullMetalMachinist).
-        // Don't eat a Reassemble charge either — FMF is guaranteed crit/DH already (RSR parity).
+        // No ready check: Full Metal Field is on the global recast group, so IsActionReady is false whenever the
+        // GCD rolls, which is at every submit. It is already a guaranteed critical direct hit, so it does not
+        // take Reassemble.
         if (context.HasReassemble)
             return false;
 
@@ -107,9 +99,7 @@ internal static class PrometheusRotationHelper
         return false;
     }
 
-    /// <summary>
-    /// RSR ToolChargeSoon — hold Hypercharge when a major tool returns within 8s (ST pulls).
-    /// </summary>
+    /// <summary>Single target only: hold Hypercharge while a major tool returns within 8s (RSR ToolChargeSoon).</summary>
     internal static bool ShouldHoldHyperchargeForTools(IPrometheusContext context, int enemyCount)
     {
         if (context.IsOverheated)
@@ -165,9 +155,7 @@ internal static class PrometheusRotationHelper
         return remaining > 0f && remaining <= withinSeconds;
     }
 
-    /// <summary>
-    /// Wildfire recast within 15s — save Heat for burst (RSR IsPreBurst).
-    /// </summary>
+    /// <summary>Wildfire is back within 15s, so Heat is saved for it (RSR IsPreBurst).</summary>
     internal static bool IsPreBurstWindow(IPrometheusContext context)
     {
         var level = context.Player.Level;
@@ -181,9 +169,7 @@ internal static class PrometheusRotationHelper
         return wfRemaining > 0f && wfRemaining <= 15f;
     }
 
-    /// <summary>
-    /// BMR-style heat dump before timeline phase transition (RSR BmrDumpBeforeDowntime).
-    /// </summary>
+    /// <summary>Spend Heat before a timeline phase transition (RSR BmrDumpBeforeDowntime).</summary>
     internal static bool ShouldDumpHeatBeforeDowntime(IPrometheusContext context)
     {
         if (!context.Configuration.Machinist.DumpHeatBeforeDowntime)
@@ -201,9 +187,7 @@ internal static class PrometheusRotationHelper
         return BurstHoldHelper.ShouldHoldForPhaseTransition(context.TimelineService, 15f);
     }
 
-    /// <summary>
-    /// Prefer Ricochet when recast elapsed is equal (RSR default).
-    /// </summary>
+    /// <summary>Ties go to Ricochet, as in RSR.</summary>
     internal static bool PreferGaussRoundOverRicochet(IActionService actionService, uint gaussId, uint ricochetId)
     {
         var gaussElapsed = actionService.GetRecastTimeElapsed(gaussId);
@@ -211,9 +195,7 @@ internal static class PrometheusRotationHelper
         return gaussElapsed > ricochetElapsed;
     }
 
-    /// <summary>
-    /// Kickstart Gauss/Ricochet recast timers when fully charged and idle (RSR AttackAbility lines 177–199).
-    /// </summary>
+    /// <summary>Starts the Gauss Round or Ricochet recast when it is fully charged and idle (RSR AttackAbility).</summary>
     internal static bool ShouldKickstartCharge(IActionService actionService, uint actionId, int currentCharges)
     {
         if (currentCharges <= 0)
@@ -224,7 +206,8 @@ internal static class PrometheusRotationHelper
     }
 
     /// <summary>
-    /// Hold Hypercharge while Full Metal Machinist proc is unspent — FMF must not be wasted inside Overheat.
+    /// Holds Hypercharge while Full Metal Machinist is up, so the order is tools, Full Metal Field, Hypercharge.
+    /// The hold ends because ShouldUseFullMetalFieldNow spends the proc before it expires.
     /// </summary>
     internal static bool ShouldHoldHyperchargeForFullMetalField(IPrometheusContext context)
     {
@@ -232,20 +215,12 @@ internal static class PrometheusRotationHelper
             return false;
         if (!context.Configuration.Machinist.EnableFullMetalField)
             return false;
-        // FMF proc pending → hold Hypercharge so the burst order is tools → FMF → HC (RSR opener) and
-        // the proc is never buried under Overheat GCDs. Bounded: the 30s proc always gets spent (the
-        // expiry rescue in ShouldUseFullMetalFieldNow fires it at <=3s remaining), then HC proceeds.
-        // Was gated on IsActionReady(FMF) — a global-recast-group action that reads not-ready whenever
-        // the GCD is rolling — so this hold NEVER engaged and HC fired ahead of FMF (validated log:
-        // HC at +8s with FMF unspent, proc expired 20s later unused).
         return true;
     }
 
     /// <summary>
-    /// Hold the Queen when the pack is about to die: she needs several seconds of Arm Punches
-    /// before Pile Bunker, and Battery carries to the next pull — a Queen summoned onto a mob at
-    /// 4% HP does nothing (validated log 2026-07-01: Queen deployed 0.7s before combat ended).
-    /// "Pack dying" = even the highest-current-HP enemy in range is below the configured HP%.
+    /// The Queen needs several seconds before Pile Bunker and Battery carries to the next pull, so she is held
+    /// while even the highest-HP enemy in range is under the configured HP percent.
     /// </summary>
     internal static bool ShouldHoldQueenForDyingPack(IPrometheusContext context)
     {
@@ -261,9 +236,7 @@ internal static class PrometheusRotationHelper
         return beefiest.CurrentHp * 100f / beefiest.MaxHp < threshold;
     }
 
-    /// <summary>
-    /// Trial/raid content uses RSR 14-step battery pairs; dungeons/trust use simple overcap rules.
-    /// </summary>
+    /// <summary>Trials and raids use RSR's 14-step battery pairs; other content uses the overcap rules.</summary>
     internal static bool UseRaidQueenStepPairs(IDutyContentService? dutyContentService, Configuration configuration)
     {
         if (dutyContentService == null)
@@ -279,9 +252,7 @@ internal static class PrometheusRotationHelper
         return dutyContentService.CurrentDuty is DutyContentType.Trial or DutyContentType.Raid;
     }
 
-    /// <summary>
-    /// RSR opener: summon at 60 Battery immediately after Excavator in the first 15s of combat.
-    /// </summary>
+    /// <summary>RSR opener: summon at 60 Battery right after Excavator, in the first 15s of combat.</summary>
     internal static bool ShouldSummonQueenOpener(IPrometheusContext context)
     {
         if (context.Battery != 60)

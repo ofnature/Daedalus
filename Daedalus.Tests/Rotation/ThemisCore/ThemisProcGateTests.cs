@@ -6,12 +6,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.ThemisCore;
 
-/// <summary>
-/// Regression guards for PLD proc-gated actions. Previously Blade of Honor and the
-/// Confiteor blades inferred readiness from cooldown (IsActionReady), which is always
-/// true for no-recast combo/proc actions and caused per-frame requeue spam.
-/// Correct source is button replacement via GetAdjustedActionId (RSR parity).
-/// </summary>
+/// <summary>Proc actions have no recast, so readiness comes from button replacement, not IsActionReady.</summary>
 public class ThemisProcGateTests
 {
     private static Mock<IActionService> WithAdjust(uint baseId, uint adjustedId)

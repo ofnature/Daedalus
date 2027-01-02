@@ -11,27 +11,18 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.AsclepiusCore.Modules.Healing;
 
-/// <summary>
-/// Handles single-target oGCD heals for Sage: Druochole and Taurochole.
-/// Tank takes priority over lowest-HP DPS when the tank needs emergency healing.
-/// </summary>
+/// <summary>Druochole and Taurochole; the tank comes before the lowest-HP ally when it needs healing.</summary>
 public sealed class SingleTargetOgcdHandler : IHealingHandler
 {
     private const int EmergencyPriority = 5;
     private const int NormalPriority = 12;
 
-    /// <summary>
-    /// HP ceiling for dumping Addersgall via Druochole when a new stack is about to cap.
-    /// We still have headroom here, so only dump onto a clearly injured ally.
-    /// </summary>
+    /// <summary>Target HP ceiling for a Druochole cap dump while a stack is about to cap.</summary>
     private const float AddersgallDumpThreshold = 0.90f;
 
     /// <summary>
-    /// HP ceiling for dumping Addersgall via Druochole when already at a hard cap (regen frozen).
-    /// Above 1.0 so the dump fires regardless of target HP: at a hard cap the stack and its 20s of
-    /// regen are being wasted outright, and Druochole still refunds 700 MP and un-sticks the timer
-    /// even on a topped-off ally. This is what "Prevent Addersgall Cap" promises — otherwise stacks
-    /// sit pinned at 3 during calm phases when nobody is below ~99%.
+    /// Target HP ceiling at a hard cap. Above 1.0 so the dump fires on a topped-off ally: the frozen regen is wasted
+    /// otherwise, and Druochole still refunds MP.
     /// </summary>
     private const float HardCapDumpThreshold = 1.01f;
 
@@ -78,12 +69,8 @@ public sealed class SingleTargetOgcdHandler : IHealingHandler
                       && addersgall.ShouldPreventCap(config.AddersgallCapPreventWindow)
                       && hpPercent <= dumpCeiling;
 
-        // MP harvest: the 7% refund is the POINT of Addersgall, not a side effect, and until now
-        // nothing ever spent a stack to get it. Raise-heavy content (Occult Crescent field ops)
-        // drains a Sage past what Lucid alone refills — ~2,400 MP a raise against 3,850 per 60s —
-        // and a stack that regenerates every 20s is the cheapest MP in the kit. Only bypasses the
-        // TARGET-HP gate: the reserve check below still stands, so the tank's emergency stack is
-        // never traded for mana.
+        // MP harvest: spend a stack for its 7% MP refund when MP is low. Only the target-HP gate is bypassed; the
+        // reserve check below still applies.
         var mpPercent = player.MaxMp > 0 ? (float)player.CurrentMp / player.MaxMp : 1f;
         var mpDump = config.HarvestAddersgallForMp && mpPercent < config.AddersgallMpThreshold;
 
@@ -98,12 +85,7 @@ public sealed class SingleTargetOgcdHandler : IHealingHandler
 
         var threshold = GetDruocholeThreshold(context, target);
 
-        // Addersgall cap prevention: when stacks are capped (passive regen is paused) or about to
-        // cap, dump Druochole on the most-injured ally so neither the stack nor its 700 MP refund
-        // is wasted. At a hard cap the timer is frozen and the stack is fully stuck, so spend it even
-        // on a topped-off ally (ceiling > 1.0); while merely about to cap we still have headroom, so
-        // only dump onto a clearly injured ally. This self-limits to ~once per regen cycle: spending
-        // leaves the cap, the timer restarts, and ShouldPreventCap only re-triggers near the next cap.
+        // A cap dump or MP harvest goes above the heal threshold.
         if (hpPercent > threshold && !capDump && !mpDump)
         {
             context.Debug.DruocholeState = $"{hpPercent:P0} > {threshold:P0}";
@@ -269,15 +251,9 @@ public sealed class SingleTargetOgcdHandler : IHealingHandler
             ? Math.Min(config.Sage.DruocholeThreshold, config.Healing.OgcdEmergencyThreshold)
             : config.Sage.DruocholeThreshold;
 
-        // Druochole is a free, MP-restoring oGCD that strictly dominates the Diagnosis GCD heal as a
-        // reactive top-up. Never leave a band where Diagnosis would fire but Druochole would not:
-        // float the oGCD threshold up to the Diagnosis threshold so the weave-friendly free heal is
-        // always the first choice and Addersgall keeps draining instead of capping while the bot
-        // hardcasts the weaker, DPS-costing GCD heal.
+        // Never below the Diagnosis threshold, so Druochole fires wherever Diagnosis would.
         baseThreshold = Math.Max(baseThreshold, config.Sage.DiagnosisThreshold);
 
-        // HoT-aware (RSR parity): a target already covered by Kerachole/Physis regen is less urgent,
-        // so relax the threshold proportionally to remaining HoT time.
         return AsclepiusStatusHelper.ApplyHotAwareness(baseThreshold, target);
     }
 

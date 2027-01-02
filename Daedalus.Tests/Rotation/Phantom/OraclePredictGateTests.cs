@@ -5,10 +5,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.Phantom;
 
-/// <summary>
-/// A prophecy must never expire unplayed (False Prediction: 50,000 potency to self). The two ways it
-/// did: opening one as the fight ended, and then waiting for a better card while the toon mounted up.
-/// </summary>
+// A prophecy that expires unplayed becomes False Prediction (50,000 potency to self).
 public class OraclePredictGateTests
 {
     private const float Unknown = float.MaxValue;
@@ -33,7 +30,6 @@ public class OraclePredictGateTests
     public void FightEnding(bool inCombat, bool hasTarget, float ttk, bool ending)
         => Assert.Equal(ending, OracleCardPolicy.FightEnding(inCombat, hasTarget, ttk));
 
-    /// <summary>Blessing normally waits for someone to be hurt; with the fight ending it plays now.</summary>
     [Fact]
     public void FightEnding_PlaysBlessingEvenWithEveryoneFull()
     {
@@ -46,7 +42,6 @@ public class OraclePredictGateTests
             selfHpPct: 1f, partyAvgHpPct: 1f, invulnBuffUp: false, invulnReady: false, fightEnding: true));
     }
 
-    /// <summary>An unsafe Starfall still beats a certain False Prediction once the fight is ending.</summary>
     [Fact]
     public void FightEnding_PlaysAnUnsafeStarfallRatherThanLetItExpire()
         => Assert.Equal(OracleDecision.PlayCard, OracleCardPolicy.Decide(
@@ -54,20 +49,20 @@ public class OraclePredictGateTests
             selfHpPct: 0.5f, partyAvgHpPct: 1f, invulnBuffUp: false, invulnReady: false, fightEnding: true));
 }
 
-/// <summary>Invulnerability (HP can't drop below 1 for 8s) against a False Prediction that landed anyway.</summary>
+// Invulnerability keeps HP above 0 for 8s, which answers a False Prediction that landed.
 public class OracleInvulnerabilityOnFalsePredictionTests
 {
     [Theory]
     [InlineData(true, false, true)]   // hit by False Prediction, unprotected: cast it
-    [InlineData(true, true, false)]   // already covered: don't waste the recast
+    [InlineData(true, true, false)]   // already covered
     [InlineData(false, false, false)] // nothing to answer
     public void CastWhenFalsePredictionIsUnanswered(bool falsePrediction, bool invulnerable, bool cast)
         => Assert.Equal(cast, OracleCardPolicy.NeedsInvulnerabilityForFalsePrediction(falsePrediction, invulnerable));
 }
 
-/// <summary>Healers put a False Prediction victim first, like a Doomed member.</summary>
 public class PriorityHealDotTests
 {
+    // 4269 is False Prediction.
     [Fact]
     public void FalsePrediction_IsAPriorityHealDot()
         => Assert.True(HealerPartyHelper.IsPriorityHealDotStatusId(4269));

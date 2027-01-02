@@ -18,10 +18,7 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.Common.Helpers;
 
 /// <summary>
-/// Loose-mob pickup. Field 2026-12-07, Eureka Pyros: a second mob came onto the healers behind a
-/// stationary tank, which had no answer to it — the astrologian died four seconds after the first hit.
-/// A mob on a party member who is not a tank now gets the tank's ranged GCD ahead of everything else.
-/// The shared helper is tested here through the Warrior context; the per-tank wiring has its own tests.
+/// A mob on a non-tank party member gets the tank's ranged GCD first. Tested through the Warrior context.
 /// </summary>
 public sealed class LooseEnemyPickupTests
 {
@@ -44,7 +41,7 @@ public sealed class LooseEnemyPickupTests
         return mock.Object;
     }
 
-    /// <summary>A targeting service that reports one loose mob, and honours the skip list like the real one.</summary>
+    // Reports one loose mob and honours the skip list like the real service.
     private Mock<ITargetingService> Targeting(IBattleNpc? loose)
     {
         var targeting = MockBuilders.CreateMockTargetingService();
@@ -159,10 +156,7 @@ public sealed class LooseEnemyPickupTests
         Assert.Empty(scheduler.InspectGcdQueue());
     }
 
-    /// <summary>
-    /// A mob that cannot be turned (a fixate, a cast aimed at a random player) must not eat every GCD:
-    /// once a throw has gone out, that mob waits out the retry time.
-    /// </summary>
+    // A mob that cannot be turned (a fixate) waits out the retry time after one throw.
     [Fact]
     public void TheSameMob_IsNotThrownAtAgain_UntilTheRetryTimePasses()
     {
@@ -183,7 +177,7 @@ public sealed class LooseEnemyPickupTests
         Assert.Single(again.InspectGcdQueue());
     }
 
-    /// <summary>The wait starts when the throw goes out, not when it is queued: a queued throw can lose the GCD.</summary>
+    // The wait starts when the throw goes out; a queued throw can lose the GCD.
     [Fact]
     public void AThrowThatWasNeverDispatched_StartsNoWait()
     {
@@ -213,8 +207,8 @@ public sealed class LooseEnemyPickupTests
     [Fact]
     public void TheLogLine_NamesTheActionTheMobAndWhoItWasOn()
         => Assert.Equal(
-            "Loose mob pickup: Tomahawk at Clipper [DE], which was on Soaking Wet",
-            LooseEnemyPickup.Describe("Tomahawk", "Clipper", 222UL, "Soaking Wet"));
+            "Loose mob pickup: Tomahawk at Clipper [DE], which was on Golf Victor",
+            LooseEnemyPickup.Describe("Tomahawk", "Clipper", 222UL, "Golf Victor"));
 
     [Fact]
     public void TheLogLine_SurvivesMissingNames()

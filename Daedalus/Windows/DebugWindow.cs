@@ -11,9 +11,6 @@ using Daedalus.Windows.Debug.Tabs;
 
 namespace Daedalus.Windows;
 
-/// <summary>
-/// Debug window with tabbed interface for organized debug information display.
-/// </summary>
 public sealed class DebugWindow : Window
 {
     private readonly DebugService _debugService;
@@ -30,17 +27,16 @@ public sealed class DebugWindow : Window
 #endif
     private readonly Dalamud.Plugin.Services.IObjectTable? _objectTable;
 
-    private uint _selectedJobId; // 0 = unset; auto-selects active job on next Draw
+    private uint _selectedJobId; // 0 = unset, auto-selects the active job
 
-    /// <summary>Loaded-assembly write time — distinguishes which build is actually running in-game.</summary>
+    /// <summary>Identifies which build is loaded in game.</summary>
     private static readonly string BuildStamp = ResolveBuildStamp();
 
     private static string ResolveBuildStamp()
     {
         try
         {
-            // MVID changes on every compile — works even when Dalamud byte-loads the assembly
-            // (empty Assembly.Location). The file write time is added when resolvable.
+            // MVID changes on every compile and survives Dalamud byte-loading the assembly (empty Location).
             var assembly = typeof(DebugWindow).Assembly;
             var mvid = assembly.ManifestModule.ModuleVersionId.ToString("N")[..8];
 
@@ -55,8 +51,7 @@ public sealed class DebugWindow : Window
         }
     }
 
-    // Ordered list for the Job Details combo. Advanced jobs only — no base classes.
-    // Entries with JobId == 0 are non-selectable role group headers.
+    // Entries with JobId 0 are non-selectable role headers.
     private static readonly (uint JobId, string DisplayName)[] JobList =
     [
         (0,                       "── Tanks ──"),
@@ -88,7 +83,6 @@ public sealed class DebugWindow : Window
         (JobRegistry.BlueMage, JobRegistry.GetJobName(JobRegistry.BlueMage)),
     ];
 
-    /// <summary>Phoenix Down's own reason string — computed every second, previously shown nowhere.</summary>
     private readonly Daedalus.Services.Consumables.PhoenixDownService? _phoenixDown;
     private readonly Dalamud.Plugin.Services.IPartyList? _partyList;
     private readonly Daedalus.Services.Party.IPartyCoordinationService? _partyCoordination;
@@ -140,14 +134,10 @@ public sealed class DebugWindow : Window
     {
         var snapshot = _debugService.GetSnapshot();
 
-        // Build stamp: identifies exactly which DLL is loaded — rapid Debug rebuilds auto-reload
-        // in-game, and a missed reload otherwise looks like a code bug (stale-build test sessions).
         ImGui.TextDisabled($"build {BuildStamp}");
 
-        // Tab bar
         if (ImGui.BeginTabBar("DebugTabs"))
         {
-            // Generic Tabs
             if (ImGui.BeginTabItem(Loc.T(LocalizedStrings.Debug.TabOverview, "Overview")))
             {
                 OverviewTab.Draw(snapshot, _configuration);
@@ -172,7 +162,6 @@ public sealed class DebugWindow : Window
                 ImGui.EndTabItem();
             }
 
-            // Healing/Overheal only apply to healer jobs — hide for tanks/DPS to reduce clutter.
             var activeJobId = MapToAdvancedJobId(_debugService.GetJobId());
             var showHealerTabs = activeJobId == 0 || JobRegistry.IsHealer(activeJobId);
 
@@ -247,7 +236,6 @@ public sealed class DebugWindow : Window
             }
 
 #if DEBUG
-            // Beastmaster capture research. DEBUG-only, like the collection tooling it shows.
             if (ImGui.BeginTabItem("Beasts"))
             {
                 BeastmasterTab.Draw(_beastLedger, _gaugeScanWatcher, DescribeBattlehorns());
@@ -264,19 +252,14 @@ public sealed class DebugWindow : Window
     private readonly Daedalus.Rotation.ArtemisCore.Helpers.ArtemisBattlehornState _battlehornState = new();
     private readonly Daedalus.Services.Beastmaster.BeastmasterGaugeReader _beastGaugeReader = new();
 
-    /// <summary>
-    /// Live Battlehorn roster, read straight from ActionManager.BeastmasterPets. Reads three
-    /// bytes, so it is cheap enough to do per draw rather than plumbing the rotation's copy in —
-    /// and this way the readout works even when no Beastmaster rotation is running.
-    /// </summary>
+    /// <summary>Live Battlehorn roster from ActionManager.BeastmasterPets, plus familiar and gauge.</summary>
     private string DescribeBattlehorns()
     {
         _battlehornReader.TryRead(_battlehornState);
         var unlocked = _battlehornReader.UnlockedCount();
         var bestiary = unlocked is null ? "Bestiary: not loaded" : $"Bestiary: {unlocked}/50 captured";
 
-        // What is actually in the world, found the same way the rotation finds it — so "none out" here
-        // means the rotation sees none either.
+        // Same lookup as the rotation, so "none out" here means the rotation sees none.
         string? familiarOut = null;
         var oneWithNature = false;
         if (_objectTable?.LocalPlayer is { } player)
@@ -285,9 +268,7 @@ public sealed class DebugWindow : Window
             oneWithNature = Daedalus.Services.Beastmaster.FamiliarLookup.HasOneWithNature(player);
         }
 
-        // The job gauge, raw — including the fields whose numbering is still unverified, so they can be
-        // read off against what is on screen. Only on Beastmaster: the gauge bytes belong to whatever job
-        // is active.
+        // The gauge bytes belong to whatever job is active, so only read them on Beastmaster.
         var gauge = _objectTable?.LocalPlayer?.ClassJob.RowId == Daedalus.Data.JobRegistry.Beastmaster
             ? _beastGaugeReader.TryRead()?.Describe() ?? "gauge unreadable"
             : "gauge: not on Beastmaster";
@@ -298,26 +279,22 @@ public sealed class DebugWindow : Window
 
     private void DrawJobDetailsTab()
     {
-        // Auto-select current job each frame until a valid job is resolved (resets on close)
         if (_selectedJobId == 0)
         {
             var rawJobId = _debugService.GetJobId();
             _selectedJobId = MapToAdvancedJobId(rawJobId);
         }
 
-        // Resolve display name for the combo preview
         var previewName = _selectedJobId != 0
             ? JobRegistry.GetJobName(_selectedJobId)
             : "Unknown";
 
-        // Job selector combo
         if (ImGui.BeginCombo("##JobSelector", previewName))
         {
             foreach (var (jobId, displayName) in JobList)
             {
                 if (jobId == 0)
                 {
-                    // Non-selectable role header
                     ImGui.Selectable(displayName, false, ImGuiSelectableFlags.Disabled);
                 }
                 else
@@ -334,29 +311,24 @@ public sealed class DebugWindow : Window
 
         ImGui.Separator();
 
-        // Fallback: player not logged in or job unresolved
         if (_selectedJobId == 0)
         {
             ImGui.TextDisabled(Loc.T(LocalizedStrings.Debug.NotLoggedIn, "Not logged in."));
             return;
         }
 
-        // Dispatch to the appropriate job tab
         switch (_selectedJobId)
         {
-            // Tanks
             case JobRegistry.Warrior:     AresTab.Draw(_debugService.GetAresDebugState(), _configuration); break;
             case JobRegistry.Paladin:     ThemisTab.Draw(_debugService.GetThemisDebugState(), _configuration); break;
             case JobRegistry.DarkKnight:  NyxTab.Draw(_debugService.GetNyxDebugState(), _configuration); break;
             case JobRegistry.Gunbreaker:  HephaestusTab.Draw(_debugService.GetHephaestusDebugState(), _configuration); break;
 
-            // Healers
             case JobRegistry.WhiteMage:   ApolloTab.Draw(_debugService.GetApolloDebugState(), _configuration); break;
             case JobRegistry.Scholar:     ScholarTab.Draw(_debugService.GetAthenaDebugState(), _configuration); break;
             case JobRegistry.Astrologian: AstrologianTab.Draw(_debugService.GetAstraeaDebugState(), _configuration); break;
             case JobRegistry.Sage:        AsclepiusTab.Draw(_debugService.GetAsclepiusDebugState(), _configuration); break;
 
-            // Melee DPS
             case JobRegistry.Monk:        KratosTab.Draw(_debugService.GetKratosDebugState(), _configuration); break;
             case JobRegistry.Dragoon:     ZeusTab.Draw(_debugService.GetZeusDebugState(), _configuration); break;
             case JobRegistry.Ninja:       HermesTab.Draw(_debugService.GetHermesDebugState(), _configuration); break;
@@ -364,12 +336,10 @@ public sealed class DebugWindow : Window
             case JobRegistry.Reaper:      ThanatosTab.Draw(_debugService.GetThanatosDebugState(), _configuration); break;
             case JobRegistry.Viper:       EchidnaTab.Draw(_debugService.GetEchidnaDebugState(), _configuration); break;
 
-            // Physical Ranged
             case JobRegistry.Bard:        CalliopeTab.Draw(_debugService.GetCalliopeDebugState(), _configuration); break;
             case JobRegistry.Machinist:   PrometheusTab.Draw(_debugService.GetPrometheusDebugState(), _configuration); break;
             case JobRegistry.Dancer:      TerpsichoreTab.Draw(_debugService.GetTerpsichoreDebugState(), _configuration); break;
 
-            // Casters
             case JobRegistry.BlackMage:   HecateTab.Draw(_debugService.GetHecateDebugState(), _configuration); break;
             case JobRegistry.Summoner:    PersephoneTab.Draw(_debugService.GetPersephoneDebugState(), _configuration); break;
             case JobRegistry.RedMage:     CirceTab.Draw(_debugService.GetCirceDebugState(), _configuration); break;
@@ -382,10 +352,7 @@ public sealed class DebugWindow : Window
         }
     }
 
-    /// <summary>
-    /// Maps a raw job ID (which may be a base class) to the canonical advanced job ID
-    /// used in JobList. Returns 0 if the ID cannot be mapped to any supported job.
-    /// </summary>
+    /// <summary>Maps a base class id to its advanced job; other ids pass through.</summary>
     private static uint MapToAdvancedJobId(uint rawJobId) => rawJobId switch
     {
         JobRegistry.Conjurer    => JobRegistry.WhiteMage,

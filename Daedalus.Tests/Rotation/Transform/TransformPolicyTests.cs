@@ -3,11 +3,8 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.Transform;
 
-/// <summary>
-/// Transformed by a deep-dungeon pomander: the job's actions are refused and the bar holds one action (Pilgrim's
-/// Traverse, 2026-11-21: two bombs stood in the pack with Big Burst unpressed). Each rejection test changes one fact
-/// of a frame in which the action should be pressed.
-/// </summary>
+// A deep-dungeon pomander transformation refuses the job's actions and leaves one action on the bar.
+// Each rejection test changes one fact of a frame in which the action should be pressed.
 public sealed class TransformPolicyTests
 {
     private static TransformAction BigBurst() => TransformPolicy.ActionFor(TransformForm.Bomb)!.Value;
@@ -64,8 +61,7 @@ public sealed class TransformPolicyTests
     public void OutOfCombat_AnEnemyThePlayerDidNotTarget_IsLeftAlone()
         => Assert.Equal("not in combat", TransformPolicy.Reject(BigBurst(), InThePack() with { InCombat = false }));
 
-    // A pomander transforms the whole party, so nobody else will start the fight (2026-11-23: every transformation
-    // on two characters was spent waiting for combat).
+    // A pomander transforms the whole party, so nobody else will start the fight.
     [Fact]
     public void OutOfCombat_ThePlayersTarget_IsAttacked()
         => Assert.Null(TransformPolicy.Reject(BigBurst(), InThePack() with { InCombat = false, UsersTarget = true }));

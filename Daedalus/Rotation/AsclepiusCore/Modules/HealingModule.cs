@@ -6,10 +6,7 @@ using Daedalus.Rotation.Common.Scheduling;
 
 namespace Daedalus.Rotation.AsclepiusCore.Modules;
 
-/// <summary>
-/// Coordinates healing for Sage. All handlers push scheduler candidates;
-/// dispatch happens centrally.
-/// </summary>
+/// <summary>Runs the Sage healing handlers, which push scheduler candidates.</summary>
 public sealed class HealingModule : IAsclepiusModule
 {
     private readonly List<IHealingHandler> _handlers;

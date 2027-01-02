@@ -38,7 +38,7 @@ public sealed class FightTargetHintsTests
 
     private const ulong Drake = 0x4000_1234, Barbmole = 0x4000_1235;
 
-    /// <summary>Drake Piece, 2026-10-31: dropped at Blaze Spikes, targeted again once the reflect wears off.</summary>
+    // A target dropped during a reflect (Blaze Spikes) is taken again once it wears off.
     [Fact]
     public void ShouldRestore_ADroppedTargetComesBackOnceNoLongerForbidden()
     {
@@ -55,10 +55,7 @@ public sealed class FightTargetHintsTests
     public void ShouldRestore_NothingDropped_IsNothingToRestore()
         => Assert.False(FightTargetHints.ShouldRestore(0, 0, []));
 
-    /// <summary>
-    /// The Bone Bishop dies before the Bone Knight (user, 2026-11-15). The engine names the Knight first whenever the
-    /// beastmaster is behind his Forward Guard, and the target went back and forth seven times in two minutes.
-    /// </summary>
+    // The Bone Bishop dies before the Bone Knight, which the engine names first.
     [Fact]
     public void KillFirst_PutsTheBishopAheadOfTheEnginesKnight()
     {

@@ -1973,7 +1973,7 @@ All notable changes to Daedalus will be documented in this file.
 - **Retried for a few seconds** rather than fired once, because the call arrives on whatever frame it arrives on — mid-cast, mid-animation, or with the bar a hair short. One press shouldn't be wasted on bad timing
 - Scoped to your **party**, so a second group on the same network can't spend your bar
 - A role nobody in the roster can answer shows **disabled with the reason**, and the window reports what happened to the last call — a limit break that quietly doesn't go off looks exactly like one nobody called
-- **The toon that fires reports back**, so the window says *"Melee LB fired by Rosa Discord"* even when the toon you're sitting on was never the one meant to act. If nothing answers within a few seconds it says that too, and a refusal is named — *"bar not charged"*, *"no limit break in this content"*, or the game's own status code — instead of going quiet
+- **The toon that fires reports back**, so the window says *"Melee LB fired by Romeo Delta"* even when the toon you're sitting on was never the one meant to act. If nothing answers within a few seconds it says that too, and a refusal is named — *"bar not charged"*, *"no limit break in this content"*, or the game's own status code — instead of going quiet
 
 ### New — Phantom Red Mage uses Dualcast instead of throwing it away
 - Casting any phantom spell with a cast time grants **Dualcast**, which makes your next spell instant. Nothing spent it, and the trait's own rule is that **any weaponskill cancels it** — so on a melee or tank main job the very next GCD of your normal rotation destroyed it about two seconds later. Every single time
@@ -2563,7 +2563,7 @@ All notable changes to Daedalus will be documented in this file.
 - **One Gobskin per fleet**: the barrier doesn't stack — the healer-mimic (250 vs 100 potency) wins the election, everyone else suppresses, and even the owner yields when a real SCH/SGE shield is already on the party
 - **Cactguard the tank**: when BossMod forecasts a tankbuster within 5 seconds, one designated non-tank casts Cactguard on the tank (5% damage down — 15% if the caster runs tank mimicry). Works with a real tank or the tank-mimic BLU
 - **Coil pre-pull checklist in the Party Coordination window**: inside T5/T9/T13 the window shows each utility slot's assigned carrier — Level 5 Death (T5 ×1, T13 ×2), Sticky Tongue (T9 ×2), Avail (T13 ×2) — green when covered, **red when the fleet can't cover it** so you fix loadouts before the pull, plus the T13 Flute stagger groups. The mechanics themselves stay manual by design
-- Debug window (Blue Mage tab) shows the live owner election ("2×BLU bleed:me MF:Saar BoM:me …")
+- Debug window (Blue Mage tab) shows the live owner election ("2×BLU bleed:me MF:Sierra India BoM:me …")
 
 ## v0.1.19 — 2026-07-12
 
@@ -2685,7 +2685,7 @@ All notable changes to Daedalus will be documented in this file.
 ## v0.1.12 — 2026-07-07
 
 ### Improved — Party Coordination window: mock-parity layout, scrambled machine names, sturdier mode sync
-- The burst readiness strip is now a proper bordered panel with per-toon lightning pips and a gold **Force burst now** button; the status summary line is mode-aware (e.g. `Focus: 2/3 DPS on Gate Sentry · Rosa down · MT holds boss`), rows show a gold `→ focus` marker for DPS actually on the party focus target, dead toons get a dark DEAD bar with a red role chip, and latency sits flush right
+- The burst readiness strip is now a proper bordered panel with per-toon lightning pips and a gold **Force burst now** button; the status summary line is mode-aware (e.g. `Focus: 2/3 DPS on Gate Sentry · Romeo Delta down · MT holds boss`), rows show a gold `→ focus` marker for DPS actually on the party focus target, dead toons get a dark DEAD bar with a red role chip, and latency sits flush right
 - **Scramble Names** now also covers machine names (hostnames become Greek places like `Olympus`, `Delphi`) and the alert feed — alerts substitute toon aliases at display time, so even alerts that fired *before* you flipped the toggle are covered in screenshots
 - Two sync robustness fixes: switching the target mode back to **None** is re-announced for a few seconds so a single lost network packet can't leave other PCs enforcing a dead mode, and the targeting override now applies/clears immediately on job changes or login instead of waiting for a zone change
 

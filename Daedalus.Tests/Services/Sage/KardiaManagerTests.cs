@@ -81,7 +81,6 @@ public class KardiaManagerTests
 
         Assert.True(manager.IsTankKardionLatched(tank.Object.EntityId));
 
-        // Duty start: stale latch must be cleared so Kardion is re-applied on the new tank.
         manager.ResetSession();
 
         Assert.False(manager.IsTankKardionLatched(tank.Object.EntityId));
@@ -102,14 +101,12 @@ public class KardiaManagerTests
 
         var manager = new KardiaManager(partyList.Object, objectTable.Object);
 
-        // Fresh manager (no zone change yet) is not in warmup.
         Assert.False(manager.IsPostZoneWarmupActive);
 
-        // Zone change starts the grace period.
         manager.ResetSession();
         Assert.True(manager.IsPostZoneWarmupActive);
 
-        // Once the grace period elapses, placement is allowed again.
+        // Backdate the zone change past the grace period.
         typeof(KardiaManager)
             .GetField("_sessionResetTime", BindingFlags.Instance | BindingFlags.NonPublic)!
             .SetValue(manager, DateTime.Now.AddSeconds(-(KardiaManager.PostZoneWarmupSeconds + 0.1)));
@@ -150,8 +147,7 @@ public class KardiaManagerTests
 
         var manager = new KardiaManager(partyList.Object, objectTable.Object);
 
-        // No Kardia self-buff yet → self is not considered to already have Kardion, so the
-        // first solo self-cast is allowed (not suppressed).
+        // Without the Kardia self-buff, self does not count as having Kardion.
         Assert.False(manager.IsKardionOnTarget(
             player.Object, player.Object, objectTable.Object, partyList.Object));
     }
@@ -167,8 +163,7 @@ public class KardiaManagerTests
         var manager = new KardiaManager(partyList.Object, objectTable.Object);
         manager.ConfirmTankKardion(tank.Object);
 
-        // First frame of absence only STARTS the grace timer — object-table flicker must not
-        // instantly kill the latch.
+        // The first frame of absence only starts the grace timer, since the object table flickers.
         manager.UpdateKardiaTarget(player.Object);
 
         Assert.True(manager.IsTankKardionLatched(42u));
@@ -191,8 +186,7 @@ public class KardiaManagerTests
             .GetField("_bearerAbsentSinceUtc", BindingFlags.Instance | BindingFlags.NonPublic)!
             .SetValue(manager, DateTime.Now.AddSeconds(-(KardiaManager.BearerAbsenceGraceSeconds + 0.1)));
 
-        // Tank left the zone: the latch must drop and the manager must stop asserting a phantom
-        // placement (the chain-cast bug was this latch surviving forever mid-zone).
+        // The tank left the zone.
         manager.UpdateKardiaTarget(player.Object);
 
         Assert.False(manager.IsTankKardionLatched(42u));
@@ -212,7 +206,7 @@ public class KardiaManagerTests
         var manager = new KardiaManager(partyList.Object, objectTable.Object);
         manager.ConfirmTankKardion(deadTank.Object);
 
-        // Kardion strips on death — no grace period, the placement is gone with certainty.
+        // Kardion strips on death, so there is no grace period.
         manager.UpdateKardiaTarget(player.Object);
 
         Assert.False(manager.IsTankKardionLatched(42u));

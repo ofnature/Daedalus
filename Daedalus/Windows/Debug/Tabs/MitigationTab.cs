@@ -4,9 +4,6 @@ using Daedalus.Windows.Debug;
 
 namespace Daedalus.Windows.Debug.Tabs;
 
-/// <summary>
-/// Mitigation tab: defensive CDs and role actions by level/category.
-/// </summary>
 public static class MitigationTab
 {
     public static void Draw(DebugSnapshot snapshot, Configuration config, DebugService debugService)

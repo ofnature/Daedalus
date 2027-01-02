@@ -5,9 +5,8 @@ using Xunit;
 namespace Daedalus.Tests.Data;
 
 /// <summary>
-/// The Crimson Ribbon makes every soul serum a 50% heal ("When carrying a crimson ribbon, restores 50% of target's total
-/// HP"; TPLemont's D3 guides, user 2026-11-08): drunk as a heal, kept at the shop, bought as a heal, and the Ribbon taken
-/// for the list's resist slot on any board.
+/// The Crimson Ribbon makes every soul serum a 50% heal: drunk as a heal, kept at the shop, bought as a heal, and the
+/// Ribbon taken for the list's resist slot on any board.
 /// </summary>
 public class CrucibleRibbonSerumTests
 {

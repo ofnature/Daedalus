@@ -3,11 +3,7 @@ using Daedalus.Services.Action;
 
 namespace Daedalus.Data;
 
-/// <summary>
-/// Dragoon (DRG) and Lancer (LNC) action definitions.
-/// Action IDs and data sourced from FFXIV game data.
-/// Named after Zeus, the Greek god of sky and thunder.
-/// </summary>
+/// <summary>Dragoon (DRG) and Lancer (LNC) action definitions.</summary>
 public static class DRGActions
 {
     #region Single-Target Combo GCDs
@@ -32,9 +28,8 @@ public static class DRGActions
     };
 
     /// <summary>
-    /// Raiden Thrust - replaces True Thrust as the combo starter (Lv.76) when the Draconian Fire / Sharper
-    /// proc is active. Same combo position as True Thrust (step 1); higher potency + builds Firstmind's Focus.
-    /// The game reports THIS id in Combo.Action once it fires, so combo step detection must treat it as a starter.
+    /// Raiden Thrust - replaces True Thrust as the combo starter (Lv.76) while Draconian Fire is up.
+    /// The game reports this id in Combo.Action, so combo step detection must treat it as a starter.
     /// </summary>
     public static readonly ActionDefinition RaidenThrust = new()
     {
@@ -91,9 +86,8 @@ public static class DRGActions
     };
 
     /// <summary>
-    /// Lance Barrage - Vorpal Thrust upgrade (Lv.96, Dawntrail).
-    /// The game reports THIS id as the combo action once upgraded — combo-step
-    /// reads and step-3 branch selection must accept both ids.
+    /// Lance Barrage - Vorpal Thrust upgrade (Lv.96).
+    /// The game reports this id as the combo action, so combo-step reads must accept both ids.
     /// </summary>
     public static readonly ActionDefinition LanceBarrage = new()
     {
@@ -175,9 +169,8 @@ public static class DRGActions
     };
 
     /// <summary>
-    /// Spiral Blow - Disembowel upgrade (Lv.96, Dawntrail).
-    /// The game reports THIS id as the combo action once upgraded — combo-step
-    /// reads and step-3 branch selection must accept both ids.
+    /// Spiral Blow - Disembowel upgrade (Lv.96).
+    /// The game reports this id as the combo action, so combo-step reads must accept both ids.
     /// </summary>
     public static readonly ActionDefinition SpiralBlow = new()
     {
@@ -425,7 +418,6 @@ public static class DRGActions
     /// <summary>
     /// Mirage Dive - Follow-up dive (Lv.68)
     /// Requires Dive Ready status
-    /// Grants Dragon Eye
     /// </summary>
     public static readonly ActionDefinition MirageDive = new()
     {
@@ -440,8 +432,6 @@ public static class DRGActions
         Range = 20f,
         MpCost = 0,
         DamagePotency = 200
-        // Requires Dive Ready
-        // Grants Dragon Eye
     };
 
     /// <summary>
@@ -488,8 +478,7 @@ public static class DRGActions
     #region Life of the Dragon Actions (oGCD)
 
     /// <summary>
-    /// Geirskogul - Life activation (Lv.60)
-    /// Enters Life of the Dragon at 2 Dragon Eyes
+    /// Geirskogul - Line AoE that grants Life of the Dragon (Lv.60)
     /// </summary>
     public static readonly ActionDefinition Geirskogul = new()
     {
@@ -504,8 +493,6 @@ public static class DRGActions
         Range = 15f,
         MpCost = 0,
         DamagePotency = 280
-        // Line AoE
-        // At 2 Dragon Eyes: Enters Life of the Dragon
     };
 
     /// <summary>
@@ -588,7 +575,7 @@ public static class DRGActions
         Radius = 5f,
         MpCost = 0,
         DamagePotency = 550
-        // Requires Draconian Fire
+        // Requires Dragon's Flight
     };
 
     /// <summary>
@@ -768,12 +755,12 @@ public static class DRGActions
         // Combo/Proc statuses
         public const uint FangAndClawBared = 802;   // Flank proc ready
         public const uint WheelInMotion = 803;      // Rear proc ready
-        public const uint DraconianFire = 1863;     // From combo 5th hit (76+) — morphs True Thrust → Raiden Thrust
-        public const uint DragonsFlight = 3845;     // From Dragonfire Dive — enables Rise of the Dragon (92+); RSR-verified
+        public const uint DraconianFire = 1863;     // From combo 5th hit (76+); turns True Thrust into Raiden Thrust
+        public const uint DragonsFlight = 3845;     // From Dragonfire Dive; enables Rise of the Dragon (92+)
 
         // Life of the Dragon
         public const uint DiveReady = 1243;         // Can use Mirage Dive
-        public const uint LifeOfTheDragon = 3177;   // Life state active (RSR-verified; 2546 was wrong)
+        public const uint LifeOfTheDragon = 3177;   // Life state active
         public const uint NastrondReady = 3844;     // Can use Nastrond
         public const uint StarcrossReady = 3846;    // Can use Starcross
 
@@ -792,39 +779,23 @@ public static class DRGActions
 
     #region Lookup Helpers
 
-    /// <summary>
-    /// Gets the best third combo action for the True Thrust > Vorpal line.
-    /// </summary>
+    /// <summary>Third hit of the True Thrust, Vorpal line.</summary>
     public static ActionDefinition GetVorpalFinisher(byte level, IActionService? actionService = null)
         => ActionAvailability.FirstAvailable(level, actionService, [HeavensThrust, FullThrust, VorpalThrust], VorpalThrust);
 
-    /// <summary>
-    /// Gets the best third combo action for the True Thrust > Disembowel line.
-    /// </summary>
+    /// <summary>Third hit of the True Thrust, Disembowel line.</summary>
     public static ActionDefinition GetDisembowelFinisher(byte level, IActionService? actionService = null)
         => ActionAvailability.FirstAvailable(level, actionService, [ChaoticSpring, ChaosThrust, Disembowel], Disembowel);
 
-    /// <summary>
-    /// Gets the positional finisher action based on level.
-    /// </summary>
     public static ActionDefinition GetPositionalFinisher(byte level, IActionService? actionService = null)
         => ActionAvailability.FirstAvailable(level, actionService, [Drakesbane, WheelingThrust, FangAndClaw], FangAndClaw);
 
-    /// <summary>
-    /// Gets the best jump action for the player's level.
-    /// </summary>
     public static ActionDefinition GetJumpAction(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, HighJump, Jump);
 
-    /// <summary>
-    /// Gets the AoE combo finisher for the player's level.
-    /// </summary>
     public static ActionDefinition GetAoeFinisher(byte level, IActionService? actionService = null)
         => ActionAvailability.FirstAvailable(level, actionService, [CoerthanTorment, SonicThrust, DoomSpike], DoomSpike);
 
-    /// <summary>
-    /// Gets the DoT status ID based on level.
-    /// </summary>
     public static uint GetDotStatusId(byte level)
     {
         if (level >= ChaoticSpring.MinLevel)

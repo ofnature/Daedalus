@@ -9,9 +9,8 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.AresCore.Modules;
 
 /// <summary>
-/// Bloodwhetting / Raw Intuition now uses a dedicated <c>BloodwhettingThreshold</c> (decoupled from the
-/// shared major-cooldown <c>MitigationThreshold</c>) and weaves at oGCD priority 2 so it isn't starved out
-/// of the single weave slot by damage oGCDs (Upheaval/Orogeny pri 2, Onslaught pri 4) at low HP.
+/// Bloodwhetting and Raw Intuition use their own <c>BloodwhettingThreshold</c>, not <c>MitigationThreshold</c>, and
+/// weave at oGCD priority 2 so damage oGCDs do not starve them at low HP.
 /// </summary>
 public sealed class AresBloodwhettingThresholdTests
 {
@@ -62,8 +61,7 @@ public sealed class AresBloodwhettingThresholdTests
     [Fact]
     public void UsesDedicatedThreshold_NotSharedMitigationThreshold()
     {
-        // Shared mitigation gate is conservative (30%) but Bloodwhetting's own slider is generous (80%).
-        // At 60% HP it must fire off its OWN threshold, proving the two are decoupled.
+        // Shared gate 30%, Bloodwhetting's own 80%: at 60% HP it fires.
         Assert.NotNull(CollectBloodwhetting(
             hpPercent: 0.60f, bloodwhettingThreshold: 0.80f, mitigationThreshold: 0.30f));
     }
@@ -71,7 +69,7 @@ public sealed class AresBloodwhettingThresholdTests
     [Fact]
     public void DoesNotFire_WhenHpAboveDedicatedThreshold_EvenIfBelowSharedThreshold()
     {
-        // Shared gate would allow it (HP below 90%) but the dedicated slider is tighter (40%).
+        // Shared gate 90% would allow it, Bloodwhetting's own 40% does not.
         Assert.Null(CollectBloodwhetting(
             hpPercent: 0.60f, bloodwhettingThreshold: 0.40f, mitigationThreshold: 0.90f));
     }

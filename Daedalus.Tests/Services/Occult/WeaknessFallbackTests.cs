@@ -9,14 +9,8 @@ using Xunit;
 namespace Daedalus.Tests.Services.Occult;
 
 /// <summary>
-/// Looking up an enemy's revealed weakness. The exact row wins; after that the fallbacks exist
-/// because the game does not give one creature one identity — it gives it several NameIds, and a
-/// creature living in both Horns gets a row per zone.
-/// <para>
-/// The whole chain silently never ran until 2026-09-03: the only caller passed an id and no name,
-/// so the same-name tier returned immediately and nothing failed loudly. Hence the wiring tests at
-/// the bottom, which are the ones that would have caught it.
-/// </para>
+/// The exact row wins; the fallbacks exist because one creature can have several NameIds and gets a row
+/// per Horn it lives in.
 /// </summary>
 public sealed class WeaknessFallbackTests
 {
@@ -30,9 +24,7 @@ public sealed class WeaknessFallbackTests
         IEnumerable<OccultWeaknessEntry> rows, ushort zone, uint nameId, string? name = null)
         => ElementalWeaknessLog.ResolveFallback(rows, zone, nameId, name);
 
-    /// <summary>
-    /// Crescent Bomb, measured: known ice in South Horn, blank in North. Same id, same creature.
-    /// </summary>
+    /// <summary>Crescent Bomb: known ice in South Horn, blank in North, same id.</summary>
     [Fact]
     public void SameNameId_InTheOtherHorn_IsUsed()
     {
@@ -40,10 +32,7 @@ public sealed class WeaknessFallbackTests
         Assert.Equal(OccultElement.Ice, Resolve(rows, North, 13939));
     }
 
-    /// <summary>
-    /// Crescent Void Viper is 13896 and 13907; Animated Doll is 13893 and 13894. The weakness
-    /// belongs to the creature, not to the id it happened to spawn under.
-    /// </summary>
+    /// <summary>Crescent Void Viper is 13896 and 13907; Animated Doll is 13893 and 13894.</summary>
     [Fact]
     public void SameName_DifferentId_InThisZone_IsUsed()
     {
@@ -51,7 +40,6 @@ public sealed class WeaknessFallbackTests
         Assert.Equal(OccultElement.Ice, Resolve(rows, South, 13907, "Crescent Void Viper"));
     }
 
-    /// <summary>Without a name that tier cannot fire — which is exactly how it lay dead.</summary>
     [Fact]
     public void SameName_WithoutBeingToldTheName_CannotResolve()
     {
@@ -67,7 +55,6 @@ public sealed class WeaknessFallbackTests
         Assert.Null(Resolve(rows, North, 99999, "Crescent Void Viper"));
     }
 
-    /// <summary>A row with no element is not an answer — it is the absence of one.</summary>
     [Fact]
     public void RowsWithNoElement_AreNotAnAnswer()
     {
@@ -83,7 +70,7 @@ public sealed class WeaknessFallbackTests
     public void NothingKnown_StaysNull()
         => Assert.Null(Resolve([], South, 12345, "Nobody"));
 
-    /// <summary>Id beats name: it is the stronger claim, and both tiers can match at once.</summary>
+    /// <summary>Both tiers can match at once, and the id wins.</summary>
     [Fact]
     public void SameId_IsPreferredOverSameName()
     {
@@ -95,12 +82,7 @@ public sealed class WeaknessFallbackTests
         Assert.Equal(OccultElement.Wind, Resolve(rows, North, 4242, "Twin"));
     }
 
-    // ---- wiring: the half that was missing --------------------------------------------------
-
-    /// <summary>
-    /// The layer must hand over a NAME as well as an id, or the same-name tier is unreachable no
-    /// matter how correct it is.
-    /// </summary>
+    /// <summary>The layer must pass a name as well as an id, or the same-name tier is unreachable.</summary>
     [Fact]
     public void TheLayerAsksWithAName()
     {
@@ -113,7 +95,7 @@ public sealed class WeaknessFallbackTests
         Assert.Equal(typeof(string), args[1]);
     }
 
-    /// <summary>And every call site must actually pass one.</summary>
+    /// <summary>Every call site must pass one.</summary>
     [Fact]
     public void EveryCallSitePassesTheName()
     {

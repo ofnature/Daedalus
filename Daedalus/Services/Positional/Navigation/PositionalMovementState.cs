@@ -3,7 +3,6 @@ using Daedalus.Services.Positional;
 
 namespace Daedalus.Services.Positional.Navigation;
 
-/// <summary>Lifecycle phase for an in-flight positional reposition.</summary>
 public enum PositionalMovementPhase
 {
     Idle,
@@ -12,9 +11,6 @@ public enum PositionalMovementPhase
     Aborted,
 }
 
-/// <summary>
-/// Last-tick positional movement decision state (for debug and future UI).
-/// </summary>
 public readonly record struct PositionalMovementState(
     PositionalMovementPhase Phase,
     PositionalType? TargetZone = null,

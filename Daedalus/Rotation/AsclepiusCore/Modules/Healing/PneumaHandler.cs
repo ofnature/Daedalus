@@ -41,8 +41,7 @@ public sealed class PneumaHandler : IHealingHandler
 
         var (avgHp, _, injuredCount) = AsclepiusPartyMetrics.GetAoEHealMetrics(context.PartyHelper, player);
 
-        // AoE emergency ("everyone to 1 HP" recovery): 600-potency party heal + damage in one
-        // GCD — the best possible recovery GCD, so it outranks Prognosis and the damage queue.
+        // In an AoE emergency Pneuma is the best recovery GCD and outranks Prognosis.
         var emergency = AsclepiusPartyMetrics.IsAoEEmergency(
             context.PartyHelper, player, context.Configuration.Healing);
         if (!emergency)

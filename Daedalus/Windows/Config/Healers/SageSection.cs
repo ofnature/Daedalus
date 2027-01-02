@@ -6,9 +6,6 @@ using Daedalus.Localization;
 
 namespace Daedalus.Windows.Config.Healers;
 
-/// <summary>
-/// Renders the Sage (Asclepius) settings section.
-/// </summary>
 public sealed class SageSection
 {
     private readonly Configuration config;

@@ -8,11 +8,8 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.NyxCore.Modules;
 
-/// <summary>
-/// Oblation has 2 charges, so the 1s repeat-oGCD block lets a second press through, and its status (2682)
-/// can land after the next weave slot. Without a last-oGCD guard the second charge was burnt on a refresh
-/// (RSR 7b8a2f52 "Fix double Oblation usage").
-/// </summary>
+// Oblation has 2 charges and its status (2682) can land after the next weave slot, so only a
+// last-oGCD guard stops the second charge going on a refresh.
 public sealed class NyxOblationRepeatTests
 {
     [Fact]

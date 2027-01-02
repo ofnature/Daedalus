@@ -8,9 +8,6 @@ using Daedalus.Windows.Debug;
 
 namespace Daedalus.Windows.Debug.Tabs;
 
-/// <summary>
-/// Bard tab: Calliope-specific debug info including songs, Soul Voice, and DoT tracking.
-/// </summary>
 public static class CalliopeTab
 {
     public static void Draw(CalliopeDebugState? state, Configuration config)
@@ -22,23 +19,18 @@ public static class CalliopeTab
             return;
         }
 
-        // Song Section
         DrawSongSection(state);
         ImGui.Spacing();
 
-        // Gauge Section
         DrawGaugeSection(state);
         ImGui.Spacing();
 
-        // Buffs Section
         DrawBuffSection(state);
         ImGui.Spacing();
 
-        // DoTs Section
         DrawDotSection(state);
         ImGui.Spacing();
 
-        // Target Section
         DrawTargetSection(state);
     }
 
@@ -46,7 +38,6 @@ public static class CalliopeTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Song, "Song"), "BrdSongTable", () =>
         {
-            // Current Song
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.CurrentSong, "Current Song:"));
@@ -60,7 +51,6 @@ public static class CalliopeTab
             };
             ImGui.TextColored(songColor, state.CurrentSong);
 
-            // Song Timer
             if (state.SongTimer > 0)
             {
                 ImGui.TableNextRow();
@@ -71,7 +61,6 @@ public static class CalliopeTab
                 ImGui.TextColored(timerColor, $"{state.SongTimer:F1}s");
             }
 
-            // Repertoire
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Repertoire, "Repertoire:"));
@@ -79,7 +68,6 @@ public static class CalliopeTab
             var repColor = state.Repertoire >= 3 ? new Vector4(0.5f, 1f, 0.5f, 1f) : new Vector4(0.7f, 0.7f, 0.7f, 1f);
             ImGui.TextColored(repColor, $"{state.Repertoire}/3");
 
-            // Coda
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Coda, "Coda:"));
@@ -93,7 +81,6 @@ public static class CalliopeTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Gauge, "Gauge"), "BrdGaugeTable", () =>
         {
-            // Soul Voice
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.SoulVoice, "Soul Voice:"));
@@ -101,7 +88,6 @@ public static class CalliopeTab
             var soulVoicePercent = state.SoulVoice / 100f;
             ImGui.ProgressBar(soulVoicePercent, new Vector2(-1, 0), $"{state.SoulVoice}/100");
 
-            // Bloodletter Charges
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Bloodletter, "Bloodletter:"));
@@ -115,14 +101,12 @@ public static class CalliopeTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Buffs, "Buffs"), "BrdBuffTable", () =>
         {
-            // Hawk's Eye (Straight Shot Ready)
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.HawksEye, "Hawk's Eye:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasHawksEye);
 
-            // Raging Strikes
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.RagingStrikes, "Raging Strikes:"));
@@ -136,42 +120,36 @@ public static class CalliopeTab
                 ImGui.TextDisabled(Loc.T(LocalizedStrings.Debug.JobInactiveLabel, "Inactive"));
             }
 
-            // Battle Voice
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.BattleVoice, "Battle Voice:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasBattleVoice);
 
-            // Barrage
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Barrage, "Barrage:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasBarrage);
 
-            // Radiant Finale
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.RadiantFinale, "Radiant Finale:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasRadiantFinale);
 
-            // Blast Arrow Ready
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.BlastArrow, "Blast Arrow:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasBlastArrowReady);
 
-            // Resonant Arrow Ready
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.ResonantArrow, "Resonant Arrow:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasResonantArrowReady);
 
-            // Radiant Encore Ready
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.RadiantEncore, "Radiant Encore:"));
@@ -184,7 +162,6 @@ public static class CalliopeTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.DoTs, "DoTs"), "BrdDotTable", () =>
         {
-            // Caustic Bite
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.CausticBite, "Caustic Bite:"));
@@ -199,7 +176,6 @@ public static class CalliopeTab
                 ImGui.TextColored(new Vector4(1f, 0.5f, 0.5f, 1f), Loc.T(LocalizedStrings.Debug.NotApplied, "Not applied"));
             }
 
-            // Stormbite
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Stormbite, "Stormbite:"));
@@ -220,7 +196,6 @@ public static class CalliopeTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.TargetLabel, "Target"), "BrdTargetTable", () =>
         {
-            // Current Target
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.TargetLabel, "Target:"));

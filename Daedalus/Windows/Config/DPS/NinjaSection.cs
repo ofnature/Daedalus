@@ -6,9 +6,6 @@ using Daedalus.Localization;
 
 namespace Daedalus.Windows.Config.DPS;
 
-/// <summary>
-/// Renders the Ninja (Hermes) settings section.
-/// </summary>
 public sealed class NinjaSection
 {
     private readonly Configuration config;

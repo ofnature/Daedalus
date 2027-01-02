@@ -3,13 +3,8 @@ using Daedalus.Rotation.Common.Scheduling;
 
 namespace Daedalus.Rotation.ApolloCore.Abilities;
 
-/// <summary>
-/// Declarative <see cref="AbilityBehavior"/> for White Mage abilities pushed through
-/// the scheduler.
-/// </summary>
 public static class ApolloAbilities
 {
-    // --- Resurrection ---
     public static readonly AbilityBehavior Raise = new()
     {
         Action = RoleActions.Raise,
@@ -22,14 +17,12 @@ public static class ApolloAbilities
         Toggle = cfg => cfg.Resurrection.EnableRaise,
     };
 
-    // --- Cleanse ---
     public static readonly AbilityBehavior Esuna = new()
     {
         Action = RoleActions.Esuna,
         Toggle = cfg => cfg.RoleActions.EnableEsuna,
     };
 
-    // --- Healing oGCDs ---
     public static readonly AbilityBehavior Benediction = new()
     {
         Action = WHMActions.Benediction,
@@ -50,7 +43,6 @@ public static class ApolloAbilities
 
     public static readonly AbilityBehavior AssizeBuff = new() { Action = WHMActions.Assize };
 
-    // --- Healing GCDs ---
     public static readonly AbilityBehavior Cure = new() { Action = WHMActions.Cure };
     public static readonly AbilityBehavior CureII = new() { Action = WHMActions.CureII };
     public static readonly AbilityBehavior CureIII = new() { Action = WHMActions.CureIII };
@@ -73,7 +65,6 @@ public static class ApolloAbilities
         Toggle = cfg => cfg.EnableHealing && cfg.Healing.EnableRegen,
     };
 
-    // --- Buff oGCDs ---
     public static readonly AbilityBehavior ThinAir = new() { Action = WHMActions.ThinAir };
     public static readonly AbilityBehavior PresenceOfMind = new() { Action = WHMActions.PresenceOfMind };
     public static readonly AbilityBehavior Asylum = new() { Action = WHMActions.Asylum };
@@ -81,7 +72,6 @@ public static class ApolloAbilities
     public static readonly AbilityBehavior Surecast = new() { Action = RoleActions.Surecast };
     public static readonly AbilityBehavior AetherialShift = new() { Action = WHMActions.AetherialShift };
 
-    // --- Defensive oGCDs ---
     public static readonly AbilityBehavior Temperance = new() { Action = WHMActions.Temperance };
     public static readonly AbilityBehavior DivineCaress = new() { Action = WHMActions.DivineCaress };
     public static readonly AbilityBehavior PlenaryIndulgence = new() { Action = WHMActions.PlenaryIndulgence };
@@ -89,7 +79,6 @@ public static class ApolloAbilities
     public static readonly AbilityBehavior Aquaveil = new() { Action = WHMActions.Aquaveil };
     public static readonly AbilityBehavior LiturgyOfTheBell = new() { Action = WHMActions.LiturgyOfTheBell };
 
-    // --- Damage GCDs ---
     public static readonly AbilityBehavior AfflatusMisery = new()
     {
         Action = WHMActions.AfflatusMisery,
@@ -102,7 +91,5 @@ public static class ApolloAbilities
         Toggle = cfg => cfg.EnableDamage && cfg.Damage.EnableGlareIV,
     };
 
-    // Single-target damage, AoE, and DoT actions are level-resolved at push time
-    // (Stone/Glare, Holy/HolyIII, Aero/AeroII/Dia). Modules construct an inline
-    // AbilityBehavior { Action = action } when pushing.
+    // Stone/Glare, Holy and Aero/Dia are resolved by level when pushed, with an inline AbilityBehavior.
 }

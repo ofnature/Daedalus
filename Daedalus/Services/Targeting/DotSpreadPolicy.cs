@@ -9,11 +9,7 @@ namespace Daedalus.Services.Targeting;
 /// <param name="TimeToKill">Estimated seconds to death; float.MaxValue when unknown.</param>
 public readonly record struct DotSpreadCandidate(ulong Id, bool FightingOurSide, float DotRemaining, float TimeToKill);
 
-/// <summary>
-/// Where a DoT goes when the targeting strategy's own pick cannot take it (dying, or already dotted):
-/// another enemy in the fight that needs it and will live long enough — the one expected to live longest.
-/// RSR parity; stopping at the strategy's pick left whole trash packs undotted under Tank Assist.
-/// </summary>
+/// <summary>Where a DoT goes when the strategy's pick cannot take it: the enemy in our fight that needs it and is expected to live longest.</summary>
 public static class DotSpreadPolicy
 {
     /// <param name="candidates">Valid enemies in range, the strategy's pick already removed.</param>

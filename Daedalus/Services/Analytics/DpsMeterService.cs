@@ -11,10 +11,8 @@ using Daedalus.Services.Network;
 namespace Daedalus.Services.Analytics;
 
 /// <summary>
-/// Accumulates per-combatant damage from <see cref="ICombatEventService.OnDamageDealt"/> into
-/// encounters. The hook callback only enqueues; identity resolution (object table) and
-/// accumulation happen in <see cref="Update"/> on the framework thread — same split as
-/// BossMechanicDetector. Only friendly→hostile damage counts; pets merge into their owner.
+/// Hook callbacks only enqueue; resolution against the object table and accumulation run in
+/// <see cref="Update"/> on the framework thread. Only friendly-to-hostile damage counts.
 /// </summary>
 public sealed class DpsMeterService : IDpsMeterService, IDisposable
 {
@@ -31,47 +29,37 @@ public sealed class DpsMeterService : IDpsMeterService, IDisposable
     private readonly List<DpsEncounter> history = new();
 
     /// <summary>
-    /// Sanity ceiling for a single DoT tick. The ActorControl param layout is community-
-    /// documented, not ClientStructs-verified — if a game patch shuffles params, amounts
-    /// turn absurd; this keeps garbage out of the meter while the decode gets fixed.
+    /// Sanity ceiling for one tick. The ActorControl param layout is community-documented,
+    /// so a patch that shuffles params would otherwise feed absurd amounts into the meter.
     /// </summary>
     internal const int MaxPlausibleTickAmount = 2_000_000;
 
-    /// <summary>
-    /// Looks up which entity applied status <c>effectId</c> on <c>targetId</c> (0 = unknown).
-    /// Default reads the target's status list; injectable for tests.
-    /// </summary>
+    /// <summary>Entity that applied status <c>effectId</c> on <c>targetId</c>, 0 when unknown.</summary>
     internal Func<uint, uint, uint> StatusSourceLookup;
 
-    /// <summary>Sole friendly status source on the target (0 = none or ambiguous). Injectable for tests.</summary>
+    /// <summary>Sole friendly status source on the target, 0 when none or several.</summary>
     internal Func<uint, uint> SoleFriendlyStatusSourceLookup;
 
-    /// <summary>Whether the tick's target is a hostile NPC (gates the unattributed counter). Injectable for tests.</summary>
     internal Func<uint, bool> IsHostileTargetLookup;
 
-    /// <summary>
-    /// Known DoT statuses on the target with their casters and relative tick-potency weights —
-    /// feeds the ACT-style split of aggregated multi-source ticks. Injectable for tests.
-    /// </summary>
+    /// <summary>DoT casters on the target with relative tick-potency weights, for splitting merged ticks.</summary>
     internal Func<uint, IReadOnlyList<(uint SourceId, int Weight)>> DotSourcesLookup;
 
-    // IPC/LAN self-report sharing (milestone 2) — null when party coordination is off.
+    // Null when party coordination is off.
     private CoordinationBus? bus;
     private readonly Func<ushort>? territoryProvider;
     private DateTime lastReportSentUtc = DateTime.MinValue;
     private const double ReportIntervalSeconds = 2.0;
 
     /// <summary>
-    /// Combat-flag flickers (phase cutscenes, e.g. Porta Decumana's mid-fight transition)
-    /// must not split one fight into two encounters: the encounter only finalizes after
-    /// this long continuously out of combat.
+    /// Seconds continuously out of combat before the encounter ends, so a combat-flag flicker
+    /// in a phase cutscene does not split one fight in two.
     /// </summary>
     internal const double EncounterLingerSeconds = 8.0;
 
-    /// <summary>Test hook — wall clock for encounter timing.</summary>
     internal Func<DateTime> UtcNow = () => DateTime.UtcNow;
 
-    // Per-encounter caches so the object table is hit once per combatant, not per packet.
+    // Per-encounter, so the object table is read once per combatant rather than per packet.
     private readonly Dictionary<uint, CombatantIdentity?> casterCache = new();
     private readonly Dictionary<uint, string?> targetCache = new();
 
@@ -102,7 +90,7 @@ public sealed class DpsMeterService : IDpsMeterService, IDisposable
         combatEventService.OnHotTick += OnHotTick;
     }
 
-    /// <summary>Test constructor — inject a resolver instead of the object table.</summary>
+    /// <summary>Test constructor with a resolver in place of the object table.</summary>
     internal DpsMeterService(
         ICombatEventService combatEventService,
         ParserConfig config,
@@ -126,7 +114,7 @@ public sealed class DpsMeterService : IDpsMeterService, IDisposable
         combatEventService.OnHotTick += OnHotTick;
     }
 
-    /// <summary>Is this character name in OUR party right now? Gate for merging remote reports.</summary>
+    /// <summary>Gate for merging remote reports.</summary>
     internal Func<string, bool> IsPartyMemberName;
 
     private static bool IsInPartyList(IPartyList? partyList, string name)
@@ -166,10 +154,7 @@ public sealed class DpsMeterService : IDpsMeterService, IDisposable
             + screenLog;
     }
 
-    /// <summary>
-    /// Attaches the coordination bus so this toon broadcasts its own parse (~2s cadence in
-    /// combat) and merges other Daedalus toons' authoritative self-reports.
-    /// </summary>
+    /// <summary>Broadcasts this toon's parse every 2s in combat and merges other toons' self-reports.</summary>
     public void AttachCoordinationBus(CoordinationBus coordinationBus)
     {
         bus = coordinationBus;
@@ -183,8 +168,7 @@ public sealed class DpsMeterService : IDpsMeterService, IDisposable
 
         if (inCombat && current is not { IsActive: true })
         {
-            // New pull — drop anything queued between fights, start fresh. (A combat-flag
-            // flicker inside the linger window keeps the existing encounter instead.)
+            // New pull: drop anything queued between fights.
             while (pending.TryDequeue(out _)) { }
             while (pendingTicks.TryDequeue(out _)) { }
             while (pendingHeals.TryDequeue(out _)) { }
@@ -199,8 +183,7 @@ public sealed class DpsMeterService : IDpsMeterService, IDisposable
             if (inCombat)
             {
                 lastInCombatUtc = now;
-                // Wall clock from encounter start — survives combat-flag flickers, and keeps
-                // one consistent clock for every displayed number (ACT semantics).
+                // Wall clock from encounter start, so it survives combat-flag flickers.
                 var duration = (float)(now - current.StartUtc).TotalSeconds;
                 if (duration > current.DurationSeconds)
                     current.DurationSeconds = duration;
@@ -299,10 +282,7 @@ public sealed class DpsMeterService : IDpsMeterService, IDisposable
         bus.BroadcastDpsReport(report);
     }
 
-    /// <summary>
-    /// Builds this toon's self-report from its own row of the encounter, or null when it
-    /// hasn't dealt damage yet. Static + pure for testability.
-    /// </summary>
+    /// <summary>Null until this toon has dealt damage.</summary>
     internal static LanDpsReportPayload? BuildSelfReport(DpsEncounter encounter, bool isFinal)
     {
         foreach (var stats in encounter.GetRanked())
@@ -340,11 +320,8 @@ public sealed class DpsMeterService : IDpsMeterService, IDisposable
     }
 
     /// <summary>
-    /// Cross-bleed gate. Reports broadcast on the LAN reach ALL our toons — including ones
-    /// fighting something else entirely (observed live: a Lv81 dungeon parse merging into a
-    /// Porta Decumana run; start times alone can't discriminate concurrent fights). Only
-    /// merge senders that are actually in OUR party — a different instance can never
-    /// contain them — with a territory check as belt-and-braces.
+    /// LAN reports reach every toon, including ones in other fights, and start times cannot tell
+    /// concurrent fights apart. Only senders in this party (and territory) are merged.
     /// </summary>
     internal bool ShouldAcceptReport(LanDpsReportPayload report)
     {
@@ -359,9 +336,8 @@ public sealed class DpsMeterService : IDpsMeterService, IDisposable
     }
 
     /// <summary>
-    /// Picks the encounter a (party-gated) report applies to: the live one while fighting;
-    /// after our combat ends, the newest history entry still catches trailing finals
-    /// (start within ±30s — partied toons pull together).
+    /// The live encounter, or after combat the newest history entry if it started within 30s of
+    /// the report's, so trailing final reports still land.
     /// </summary>
     internal DpsEncounter? FindEncounterForReport(LanDpsReportPayload report)
     {
@@ -391,10 +367,8 @@ public sealed class DpsMeterService : IDpsMeterService, IDisposable
     }
 
     /// <summary>
-    /// Direct heals. Identity resolution is the damage resolver — a combatant that both deals
-    /// damage and heals is deliberately ONE row keyed the same way, so pet merging and Trust
-    /// detection apply identically. The target name is discarded: the encounter is titled by
-    /// what was damaged, and healing your tank must never rename the fight.
+    /// Uses the damage resolver so a combatant keeps one row. The target name is dropped so a
+    /// heal never renames the encounter.
     /// </summary>
     private void DrainHeals(DpsEncounter encounter)
     {
@@ -408,10 +382,7 @@ public sealed class DpsMeterService : IDpsMeterService, IDisposable
         }
     }
 
-    /// <summary>
-    /// HoT ticks. Category 1540 carries the source entity, so attribution is exact — there is
-    /// no aggregated-tick guessing and no unattributed bucket, unlike the DoT path.
-    /// </summary>
+    /// <summary>Category 1540 carries the source entity, so HoT ticks need no attribution guess.</summary>
     private void DrainHotTicks(DpsEncounter encounter)
     {
         while (pendingHotTicks.TryDequeue(out var tick))
@@ -427,8 +398,7 @@ public sealed class DpsMeterService : IDpsMeterService, IDisposable
             if (resolved == null)
                 continue;
 
-            // Overheal is not in the tick packet — a HoT ticking into a full bar is invisible
-            // here, so HoT overheal is under-counted rather than guessed at.
+            // The tick packet carries no overheal, so HoT overheal is not counted.
             encounter.AddHotTick(resolved.Value.Caster, tick.Amount);
         }
     }
@@ -445,10 +415,8 @@ public sealed class DpsMeterService : IDpsMeterService, IDisposable
             var resolved = TryAttributeTick(tick);
             if (resolved == null)
             {
-                // ACT-style estimate: split the merged tick across the known DoT statuses on the
-                // target by relative tick potency. Off, or no known DoTs found → count the drop
-                // (only on hostile targets — enemy DoTs on players / HoT ticks are correctly
-                // nobody's damage and stay invisible).
+                // Split the merged tick by relative potency of the known DoTs on the target.
+                // Otherwise count it as unattributed, on hostile targets only.
                 if (config.EstimateSharedDotTicks && TrySplitAggregatedTick(encounter, tick))
                     continue;
                 if (IsHostileTargetLookup(tick.TargetEntityId))
@@ -461,11 +429,8 @@ public sealed class DpsMeterService : IDpsMeterService, IDisposable
     }
 
     /// <summary>
-    /// Attributes a DoT tick: the packet's source id when present (newer packets carry it),
-    /// otherwise whoever applied the ticking status on the target; as a last resort, when
-    /// exactly ONE friendly combatant has any status on the enemy, an aggregated tick can only
-    /// be theirs. Multi-source aggregated ticks (typical with Trust casters DoTing alongside
-    /// you) are dropped and counted as unattributed — visible, never guessed.
+    /// Packet source id when present, else whoever applied the ticking status, else the only
+    /// friendly with any status on the enemy. Null when several could own it.
     /// </summary>
     internal ResolvedDamage? TryAttributeTick(in DotTickEvent tick)
     {
@@ -483,8 +448,7 @@ public sealed class DpsMeterService : IDpsMeterService, IDisposable
                 return resolver(sourceId, tick.TargetEntityId);
         }
 
-        // Aggregated tick (no source, no effect id — the game rolls all DoTs on a target into
-        // one tick): if a single friendly is the only status source on this enemy, it's theirs.
+        // Merged tick with no source and no effect id.
         var sole = SoleFriendlyStatusSourceLookup(tick.TargetEntityId);
         if (sole != 0)
             return resolver(sole, tick.TargetEntityId);
@@ -511,10 +475,6 @@ public sealed class DpsMeterService : IDpsMeterService, IDisposable
         return 0;
     }
 
-    /// <summary>
-    /// Returns the entity id of the ONLY friendly combatant with any status on the target, or 0
-    /// when there are none / several. Used to attribute aggregated DoT ticks in the solo case.
-    /// </summary>
     private uint DefaultSoleFriendlyStatusSourceLookup(uint targetId)
     {
         var obj = objectTable?.SearchById(targetId);
@@ -538,12 +498,12 @@ public sealed class DpsMeterService : IDpsMeterService, IDisposable
                 casterCache[sourceId] = identity;
             }
             if (identity == null)
-                continue; // not a countable friendly (enemy self-buffs etc.)
+                continue; // not a countable friendly, e.g. an enemy self-buff
 
             if (sole == 0)
                 sole = sourceId;
             else if (sole != sourceId)
-                return 0; // two-plus friendly sources — ambiguous, stay honest
+                return 0;
         }
 
         return sole;
@@ -551,10 +511,7 @@ public sealed class DpsMeterService : IDpsMeterService, IDisposable
 
     private bool DefaultIsHostileTarget(uint targetId) => ResolveHostileTargetName(targetId) != null;
 
-    /// <summary>
-    /// Splits an aggregated multi-source tick across the target's known DoT casters by relative
-    /// tick potency. Returns false when nothing is known about the target's DoTs.
-    /// </summary>
+    /// <summary>False when no known DoT is on the target.</summary>
     private bool TrySplitAggregatedTick(DpsEncounter encounter, in DotTickEvent tick)
     {
         var sources = DotSourcesLookup(tick.TargetEntityId);
@@ -587,7 +544,6 @@ public sealed class DpsMeterService : IDpsMeterService, IDisposable
         return true;
     }
 
-    /// <summary>Known DoT statuses on the target: (caster, relative tick weight) per status.</summary>
     private IReadOnlyList<(uint SourceId, int Weight)> DefaultDotSourcesLookup(uint targetId)
     {
         var obj = objectTable?.SearchById(targetId);
@@ -631,7 +587,7 @@ public sealed class DpsMeterService : IDpsMeterService, IDisposable
         return new ResolvedDamage(identity.Value, targetName);
     }
 
-    /// <summary>Returns the target's name when it is a hostile battle NPC, else null (not counted).</summary>
+    /// <summary>Null unless the target is a hostile battle NPC.</summary>
     private string? ResolveHostileTargetName(uint targetId)
     {
         if (targetCache.TryGetValue(targetId, out var cached))
@@ -661,12 +617,11 @@ public sealed class DpsMeterService : IDpsMeterService, IDisposable
 
         if (obj is IBattleNpc npc)
         {
-            // Trust/Duty Support allies FIRST — the canonical test the party helpers use.
-            // Must precede the owner merge: avatars are their own combatants, never pets.
+            // Before the owner merge: Trust avatars are their own combatants, not pets.
             if (Rotation.Common.Helpers.BasePartyHelper.IsValidTrustNpc(obj, out _, includeDead: true))
                 return new CombatantIdentity(casterId, CombatantKind.Support, npc.Name.TextValue, GetJobAbbrev(npc));
 
-            // Pets, summons, chocobos — attribute to the owner so demis/Queen merge into the caster's row.
+            // Pets, summons and chocobos merge into the owner's row.
             if (npc.OwnerId != 0 && npc.OwnerId != Data.FFXIVConstants.InvalidTargetId)
             {
                 if (casterCache.TryGetValue(npc.OwnerId, out var owner))
@@ -676,7 +631,6 @@ public sealed class DpsMeterService : IDpsMeterService, IDisposable
                 return resolvedOwner;
             }
 
-            // Enemies never get a row; anything friendly that fights is Trust/duty support.
             if (IsHostile(npc))
                 return null;
 
@@ -686,14 +640,11 @@ public sealed class DpsMeterService : IDpsMeterService, IDisposable
         return null;
     }
 
-    /// <summary>Same hostility test the targeting service uses: combatant subkind, or subkind 0.</summary>
+    /// <summary>Same test the targeting service uses: combatant subkind, or subkind 0.</summary>
     private static bool IsHostile(IBattleNpc npc)
         => (byte)npc.BattleNpcKind == Compat.BattleNpcKinds.Combatant || npc.SubKind == 0;
 
-    /// <summary>
-    /// A player's phantom job and level ("Oracle 4"): every phantom job is a permanent status whose stack count is
-    /// its level, readable on anyone in range, not only the party. Empty when they carry none.
-    /// </summary>
+    /// <summary>Each phantom job is a permanent status whose stack count is its level.</summary>
     private static string GetPhantomTag(IBattleChara chara)
     {
         if (chara.StatusList == null)

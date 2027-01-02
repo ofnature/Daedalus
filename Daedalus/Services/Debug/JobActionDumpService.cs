@@ -6,18 +6,10 @@ using Dalamud.Plugin.Services;
 
 namespace Daedalus.Services.Debug;
 
-/// <summary>One action as read off the game's own sheets, ready to be transcribed into a catalog.</summary>
-/// <param name="ActionId">Row id.</param>
-/// <param name="Name">Display name.</param>
-/// <param name="Level">`ClassJobLevel` — the unlock level.</param>
-/// <param name="CastSeconds">Cast time; 0 for instants.</param>
-/// <param name="RecastSeconds">Recast (the GCD for weaponskills/spells).</param>
-/// <param name="Range">Ability range in yalms; 0 = self.</param>
-/// <param name="EffectRange">AoE radius in yalms; 0 = single target.</param>
-/// <param name="Category">ActionCategory name — Ability / Weaponskill / Spell.</param>
-/// <param name="IsRoleAction">True for shared role actions.</param>
-/// <param name="TargetsArea">Ground-placed.</param>
-/// <param name="Description">ActionTransient tooltip — where potencies actually live.</param>
+/// <param name="Level">ClassJobLevel, the unlock level.</param>
+/// <param name="Range">Yalms; 0 is self.</param>
+/// <param name="EffectRange">AoE radius in yalms; 0 is single target.</param>
+/// <param name="Description">ActionTransient tooltip, which holds the potencies.</param>
 public readonly record struct JobActionRow(
     uint ActionId,
     string Name,
@@ -32,21 +24,8 @@ public readonly record struct JobActionRow(
     string Description);
 
 /// <summary>
-/// Dumps every action belonging to a ClassJob straight from the client's own Excel sheets.
-///
-/// <para>
-/// Built for a job whose data has not reached XIVAPI yet — Beastmaster on 7.56 being the case in
-/// hand. The client has the sheets the moment the patch installs, so reading them in-process
-/// beats waiting on a third-party mirror, and it is the same source the catalogs were always
-/// meant to come from. Output goes to <c>/xllog</c> in a shape that can be transcribed into a
-/// catalog without re-typing numbers.
-/// </para>
-///
-/// <para>
-/// Potencies are deliberately NOT parsed out of the description — they are left in the tooltip
-/// text verbatim, because reading them off the sheet is the rule and paraphrasing them is how a
-/// wrong number gets laundered into a catalog.
-/// </para>
+/// Dumps a ClassJob's actions from the client's own sheets to <c>/xllog</c>, for jobs not yet on XIVAPI. Potencies
+/// stay in the tooltip text verbatim.
 /// </summary>
 public sealed class JobActionDumpService
 {
@@ -54,10 +33,7 @@ public sealed class JobActionDumpService
 
     public JobActionDumpService(IDataManager dataManager) => _dataManager = dataManager;
 
-    /// <summary>
-    /// Every non-PvP action whose <c>ClassJob</c> is <paramref name="jobId"/>, ordered by level
-    /// then id. Empty when the sheet is unavailable or the job has no rows yet.
-    /// </summary>
+    /// <summary>Non-PvP actions whose ClassJob is <paramref name="jobId"/>, by level then id.</summary>
     public IReadOnlyList<JobActionRow> Collect(uint jobId)
     {
         var sheet = _dataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>();
@@ -69,8 +45,7 @@ public sealed class JobActionDumpService
 
         foreach (var row in sheet)
         {
-            // RowId only — never .Value on a RowRef here. An invalid reference THROWS, and a
-            // sheet mid-patch is exactly where invalid references live.
+            // RowId only: .Value on an invalid RowRef throws, common in a sheet mid-patch.
             if (row.ClassJob.RowId != jobId)
                 continue;
             if (row.RowId == 0 || row.IsPvP)
@@ -101,21 +76,8 @@ public sealed class JobActionDumpService
     }
 
     /// <summary>
-    /// Every action currently sitting on the <b>pet hotbar</b>, read live from
-    /// <c>RaptureHotbarModule.PetHotbar</c>.
-    ///
-    /// <para>
-    /// The familiar's own skills do not belong to the player's ClassJob, so <see cref="Collect"/>
-    /// never sees them — but they are what Trick and Parting Blow actually order, and the
-    /// familiar's instinctual skill carries one of the four affinities. Which one is currently the
-    /// single thing the instinct tracker cannot know, so it advances the chain without naming an
-    /// affinity; harvesting these rows is what would close that gap.
-    /// </para>
-    ///
-    /// <para>
-    /// This reads the bar for the familiar out RIGHT NOW. Different beasts carry different skills,
-    /// so building a complete table means dumping once per familiar.
-    /// </para>
+    /// Actions on the pet hotbar now (<c>RaptureHotbarModule.PetHotbar</c>). Familiar skills belong to no ClassJob,
+    /// and each familiar carries different ones.
     /// </summary>
     public unsafe IReadOnlyList<JobActionRow> CollectPetBar()
     {
@@ -137,8 +99,7 @@ public sealed class JobActionDumpService
             if (actionId == 0 || !seen.Add(actionId))
                 continue;
 
-            // GetRowOrDefault, not GetRow: an empty or stale slot can name a row that is not there,
-            // and a throw here would take the whole dump with it.
+            // A stale slot can name a row that does not exist.
             var row = sheet.GetRowOrDefault(actionId);
             if (row is null)
                 continue;
@@ -164,16 +125,9 @@ public sealed class JobActionDumpService
         return rows;
     }
 
-    /// <summary>
-    /// Sentinel job id for a pet-bar dump — the pet hotbar belongs to no ClassJob, and 0 is a real
-    /// "job unknown" value, so it needs an id that cannot collide with one.
-    /// </summary>
+    /// <summary>Job id for a pet-bar dump; 0 already means job unknown.</summary>
     public const uint PetBarPseudoJobId = uint.MaxValue;
 
-    /// <summary>
-    /// Paste-ready dump. Pure over the collected rows so the formatting is testable without a
-    /// game attached.
-    /// </summary>
     public static string Format(uint jobId, string jobName, IReadOnlyList<JobActionRow> rows)
     {
         if (rows.Count == 0)

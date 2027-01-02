@@ -2,9 +2,6 @@ using System;
 
 namespace Daedalus.Models;
 
-/// <summary>
-/// Result of an action attempt
-/// </summary>
 public enum ActionResult
 {
     Success,
@@ -20,9 +17,6 @@ public enum ActionResult
     Unknown
 }
 
-/// <summary>
-/// Represents a single action attempt for tracking and debugging
-/// </summary>
 public sealed class ActionAttempt
 {
     public DateTime Timestamp { get; init; }
@@ -37,24 +31,17 @@ public sealed class ActionAttempt
     public uint? StatusCode { get; init; }
 
     /// <summary>
-    /// For AoE actions: alive hostile NPCs within the action's radius of the primary target at
-    /// commit time (circle approximation — cones/lines over-count slightly). Null for non-AoE.
+    /// For AoE actions: live hostile NPCs within the radius of the primary target at commit time,
+    /// as a circle (cones and lines over-count). Null for non-AoE.
     /// </summary>
     public int? AoeTargetCount { get; init; }
 
-    /// <summary>
-    /// Maps ActionManager status codes to ActionResult.
-    /// Status code 0 = ready, anything else = not ready.
-    /// </summary>
     public static ActionResult StatusCodeToResult(uint statusCode) => statusCode switch
     {
         0 => ActionResult.Success,
         _ => ActionResult.ActionNotReady
     };
 
-    /// <summary>
-    /// Gets description - just shows raw status code since mappings vary by game version
-    /// </summary>
     public static string StatusCodeDescription(uint statusCode) => statusCode switch
     {
         0 => "Ready",

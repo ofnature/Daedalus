@@ -5,15 +5,8 @@ using Xunit;
 
 namespace Daedalus.Tests.Data;
 
-/// <summary>
-/// Third Degree fights (user, 2026-11-06): the Wespe stings in every fight and at once, the Bone Knight's guard plan
-/// (the Wespe holds him, Challenge turns him back, sting from behind), the documented teams' weakness coverage, and food
-/// before a run.
-/// </summary>
 public class CrucibleDegreeFightTests
 {
-    // --- Final Sting on a degree ---
-
     [Fact]
     public void OnStandardTheFirstBoardStingsOnlyAtTheOgreAndTheBoss()
     {
@@ -36,9 +29,7 @@ public class CrucibleDegreeFightTests
         Assert.True(ArtemisCooldownRules.StingsAtOnce(3));
     }
 
-    // --- The Bone Knight fight: the Wespe stings at once and comes back for him ---
-
-    /// <summary>Its horn back, the Wespe is brought out again only once his Forward Guard has been seen.</summary>
+    // Its horn back, the Wespe returns only once the Bone Knight's Forward Guard has been seen.
     [Fact]
     public void TheWespeComesBackOnceHisGuardHasBeenSeen()
     {
@@ -47,22 +38,17 @@ public class CrucibleDegreeFightTests
         Assert.True(ArtemisCooldownRules.CyclesToWespeInKnightFight(knightFight: false, guardSeen: false));
     }
 
-    // --- Weakness coverage ---
-
-    /// <summary>The First Board's lead enemies' weaknesses (XBMBattleDetail, docs/crucible-research/client-enemy-moves.md).</summary>
+    // The First Board's lead enemies' weaknesses, from XBMBattleDetail.
     [Theory]
     [InlineData(1, CrucibleElement.Blunt)]     // bone knight + bishop
     [InlineData(2, CrucibleElement.Lightning)] // arch demon
     [InlineData(3, CrucibleElement.Slashing)]  // piscodemon
-    // The Banemite (Ice) has no row: its Ice Golem went to the Arch Demon for the Geshunpest's Scouring Ash (2026-11-15).
+    // The Banemite (Ice) has no row: its Ice Golem goes to the Arch Demon for the Geshunpest's Scouring Ash.
     [InlineData(5, CrucibleElement.Wind)]      // ogre
     [InlineData(6, CrucibleElement.Piercing)]  // Pas de Seul
     public void EveryDocumentedTeamHitsItsEnemysWeakness(int battle, CrucibleElement weakness)
         => Assert.Contains(CrucibleDegreeTeams.For(3, battle)!, no => BstFamiliarAttacks.Of(no) == weakness);
 
-    // --- Food before a run ---
-
-    /// <summary>Korha, 2026-11-15: eight runs begun with Start run, none Well Fed — the meal was a step of the loop's walk only.</summary>
     [Fact]
     public void FoodIsEatenStandingInTheLobbyWithNothingOpen()
         => Assert.True(CrucibleLoopRules.EatsInLobbyNow(enabled: true, entering: false, entryScreenOpen: false, yalmsToLauda: 5f));
@@ -111,8 +97,6 @@ public class CrucibleDegreeFightTests
         => Assert.Equal(CrucibleLoopRules.FoodStep.None,
             CrucibleLoopRules.NextFood(4650, 0, 1, 1, CrucibleLoopRules.FoodTriesPerRun));
 
-    // --- The Behemoth's Meteor on the Banemite's Mitelings ---
-
     private static bool Hold(int? beast = ArtemisCooldownRules.BehemothBestiaryNo, float? banemite = 0.6f, int up = 0,
         bool bunched = false, double sinceUp = 0, double secondsIn = 40, bool falling = false, bool onBoard = true)
         => ArtemisCooldownRules.HoldMeteorForMitelings(onBoard, beast, banemite, up, bunched, sinceUp, secondsIn, falling);
@@ -142,10 +126,7 @@ public class CrucibleDegreeFightTests
         Assert.False(Hold(up: 3, sinceUp: ArtemisCooldownRules.MeteorWaitsForMitelingsSeconds, secondsIn: 65)); // waited long enough
     }
 
-    /// <summary>
-    /// A Miteling stands still for 4.9 s after it appears and has gathered by 6-7 s: at 6 s (the old limit) Meteor went
-    /// out with them 10 to 21 yalms away (user, 2026-11-15).
-    /// </summary>
+    // A Miteling stands still for 4.9 s after it appears and has gathered by 6-7 s.
     [Fact]
     public void MeteorStillWaitsWhileTheMitelingsAreWalkingIn()
     {
@@ -169,8 +150,6 @@ public class CrucibleDegreeFightTests
     [Fact]
     public void AFallingBehemothReleasesBeforeItRetreats()
         => Assert.False(Hold(falling: true, secondsIn: 50));
-
-    // --- Ymir Plan A ---
 
     private const int WespeNo = 10, IceGolemNo = ArtemisCooldownRules.IceGolemBestiaryNo, DiremiteNo = ArtemisCooldownRules.DiremiteBestiaryNo;
 

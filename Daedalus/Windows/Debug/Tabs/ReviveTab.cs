@@ -8,18 +8,7 @@ using Daedalus.Services.Party;
 
 namespace Daedalus.Windows.Debug.Tabs;
 
-/// <summary>
-/// Every way Daedalus can put a body back on its feet, on one screen, with the reason each one is or
-/// is not doing it.
-///
-/// <para>
-/// Built 2026-09-20 after "no reviving is getting done from healers, phoenix downs, nor variants".
-/// Each path already worked out a precise verdict every frame and then dropped it somewhere different
-/// — a job tab, a line nobody read, or nowhere at all — so answering that question meant reading four
-/// subsystems' source, which produced four wrong guesses before the cause turned up. Anything that can
-/// raise reports to <see cref="ReviveDiagnostics"/>; this reads it.
-/// </para>
-/// </summary>
+/// <summary>Every revive path's last verdict from <see cref="ReviveDiagnostics"/>, plus downed members and raise reservations.</summary>
 public static class ReviveTab
 {
     private static readonly Vector4 Good = new(0.45f, 0.85f, 0.45f, 1f);
@@ -73,10 +62,6 @@ public static class ReviveTab
         }
     }
 
-    /// <summary>
-    /// Who is actually down, and the things every raise path checks before it will touch them: range,
-    /// and whether a raise is already pending. A body that fails these is invisible to all of them.
-    /// </summary>
     private static void DrawBodies(
         IObjectTable? objectTable, IPartyList? partyList, IPartyCoordinationService? partyCoordination)
     {
@@ -146,7 +131,6 @@ public static class ReviveTab
         _ => source.ToString(),
     };
 
-    /// <summary>Green for doing something, amber for a deliberate hold, grey for nothing to do.</summary>
     private static Vector4 Colour(string state)
     {
         if (state.Contains("casting", System.StringComparison.OrdinalIgnoreCase)

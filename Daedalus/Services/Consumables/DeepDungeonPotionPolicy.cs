@@ -2,12 +2,10 @@ using Daedalus.Data;
 
 namespace Daedalus.Services.Consumables;
 
-/// <summary>Everything the deep-dungeon potion decision needs, gathered live.</summary>
 /// <param name="DungeonId">InstanceContentDeepDungeon.DeepDungeonId; 0 outside a deep dungeon.</param>
 /// <param name="Regenerating">A Rehabilitation (or Anointed) is already on the character.</param>
 /// <param name="ItemsBlocked">The Item Penalty floor effect is up.</param>
 /// <param name="RaiseImmune">Transcendent is up: just raised, immune to damage until something is used.</param>
-/// <param name="Held">How many of this dungeon's potion are in the bag.</param>
 /// <param name="SecondsSinceAttempt">Since the last press, confirmed or not.</param>
 /// <param name="UnconfirmedAttempts">Presses in a row that no regen followed.</param>
 public readonly record struct DeepDungeonPotionSituation(
@@ -30,15 +28,15 @@ public readonly record struct DeepDungeonPotionSituation(
 public readonly record struct DeepDungeonPotionDecision(bool Fire, bool Wanted, DeepDungeonPotion Potion, string Reason);
 
 /// <summary>
-/// Drinks the deep dungeon's own regen potion when HP is low in a fight. The gates are BossMod's
-/// (Autorotation/Standard/xan/AI/DeepDungeon.cs): in combat, no regen running, no Item Penalty.
+/// Drinks the deep dungeon's regen potion when HP is low in a fight. Gates as BossMod's
+/// xan/AI/DeepDungeon.cs: in combat, no regen running, no Item Penalty.
 /// </summary>
 public static class DeepDungeonPotionPolicy
 {
-    /// <summary>Between presses. The item's animation lock is about a second, and the regen takes a moment to show.</summary>
+    /// <summary>The item's animation lock is about a second and the regen takes a moment to show.</summary>
     public const float RetrySeconds = 3f;
 
-    /// <summary>This many presses with no regen to show for them, and the game is refusing: wait it out.</summary>
+    /// <summary>Presses with no regen after which the game is taken to be refusing.</summary>
     public const int AttemptsBeforeBackoff = 3;
 
     public const float BackoffSeconds = 30f;

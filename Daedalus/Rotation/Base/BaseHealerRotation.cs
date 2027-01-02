@@ -19,12 +19,6 @@ using Daedalus.Services.Stats;
 
 namespace Daedalus.Rotation.Base;
 
-/// <summary>
-/// Base class for healer rotation implementations.
-/// Provides shared healer services and update patterns.
-/// </summary>
-/// <typeparam name="TContext">The healer job-specific context type.</typeparam>
-/// <typeparam name="TModule">The healer job-specific module interface type.</typeparam>
 public abstract class BaseHealerRotation<TContext, TModule> : BaseRotation<TContext, TModule>
     where TContext : IHealerRotationContext
     where TModule : IRotationModule<TContext>
@@ -38,12 +32,8 @@ public abstract class BaseHealerRotation<TContext, TModule> : BaseRotation<TCont
     protected readonly ShieldTrackingService ShieldTrackingService;
     protected readonly IPartyCoordinationService? PartyCoordinationService;
 
-    /// <summary>
-    /// Timer for rate-limiting gauge state broadcasts to once per second.
-    /// </summary>
     private readonly Stopwatch _gaugeBroadcastTimer = Stopwatch.StartNew();
 
-    // Reusable lists to avoid per-frame allocations in UpdateJobSpecificServices
     private readonly List<IBattleChara> _allMembersBuffer = new(8);
     private readonly List<IBattleChara> _aliveMembersBuffer = new(8);
     private readonly List<uint> _entityIdBuffer = new(8);
@@ -98,7 +88,7 @@ public abstract class BaseHealerRotation<TContext, TModule> : BaseRotation<TCont
         ShieldTrackingService = shieldTrackingService;
         PartyCoordinationService = partyCoordinationService;
 
-        // Initialize smart healing services (these are healer-specific and per-rotation)
+        // Owned by this rotation and disposed with it.
         CoHealerDetectionService = new CoHealerDetectionService(
             combatEventService, partyList, objectTable, configuration.Healing, partyCoordinationService);
         BossMechanicDetector = new BossMechanicDetector(
@@ -109,50 +99,31 @@ public abstract class BaseHealerRotation<TContext, TModule> : BaseRotation<TCont
 
     #region Healer-Specific Updates
 
-    /// <summary>
-    /// Updates shared healer services (shield tracking, co-healer detection, mechanic detection).
-    /// </summary>
     protected virtual void UpdateHealerServices(IPlayerCharacter player, bool inCombat)
     {
         CoHealerDetectionService.Update(player.EntityId);
         BossMechanicDetector.Update();
     }
 
-    /// <summary>
-    /// Updates damage trend service with party entity IDs.
-    /// </summary>
     protected virtual void UpdateDamageTrend(IPlayerCharacter player, IEnumerable<uint> partyEntityIds)
     {
         DamageTrendService.Update(1f / 60f, partyEntityIds);
     }
 
-    /// <summary>
-    /// Updates cooldown planner with party health state.
-    /// </summary>
     protected virtual void UpdateCooldownPlanner(float avgHpPercent, float lowestHpPercent, int injuredCount)
     {
         var criticalCount = lowestHpPercent < 0.30f ? Math.Max(1, injuredCount / 2) : 0;
         CooldownPlanner.Update(avgHpPercent, lowestHpPercent, injuredCount, criticalCount);
     }
 
-    /// <summary>
-    /// The party helper for this healer rotation.
-    /// Used by the default implementations of GetPartyEntityIds and GetPartyHealthMetrics.
-    /// </summary>
     protected abstract HealerPartyHelper HealerParty { get; }
 
-    /// <summary>
-    /// Collects party entity IDs for damage trend tracking.
-    /// </summary>
     protected virtual IEnumerable<uint> GetPartyEntityIds(IPlayerCharacter player)
     {
         foreach (var member in HealerParty.GetAllPartyMembers(player))
             yield return member.EntityId;
     }
 
-    /// <summary>
-    /// Gets party health metrics for cooldown planning.
-    /// </summary>
     protected virtual (float avgHpPercent, float lowestHpPercent, int injuredCount) GetPartyHealthMetrics(IPlayerCharacter player)
     {
         return HealerParty.CalculatePartyHealthMetrics(player);
@@ -162,9 +133,6 @@ public abstract class BaseHealerRotation<TContext, TModule> : BaseRotation<TCont
 
     #region IDisposable
 
-    /// <summary>
-    /// Disposes resources used by the healer rotation.
-    /// </summary>
     protected override void Dispose(bool disposing)
     {
         if (disposing)
@@ -179,7 +147,6 @@ public abstract class BaseHealerRotation<TContext, TModule> : BaseRotation<TCont
 
     #region Override Base Methods
 
-    /// <inheritdoc />
     protected override void UpdateModuleDebugStates(TContext context)
     {
         base.UpdateModuleDebugStates(context);
@@ -190,22 +157,12 @@ public abstract class BaseHealerRotation<TContext, TModule> : BaseRotation<TCont
         }
     }
 
-    /// <summary>
-    /// Override to add healer-specific service updates.
-    /// </summary>
     protected override void UpdateJobSpecificServices(IPlayerCharacter player, bool inCombat)
     {
-        // Combat state is now updated centrally in Plugin.OnFrameworkUpdate()
-        // before the dead-player gate, so all roles get correct session tracking.
-
-        // Update healer services
         UpdateHealerServices(player, inCombat);
 
-        // Update damage trends and cooldown planner when in combat.
-        // Compute party members once and reuse for both calls to avoid a second object-table scan.
         if (inCombat)
         {
-            // Reuse buffers to avoid per-frame allocations
             _allMembersBuffer.Clear();
             _aliveMembersBuffer.Clear();
             _entityIdBuffer.Clear();
@@ -225,12 +182,10 @@ public abstract class BaseHealerRotation<TContext, TModule> : BaseRotation<TCont
             var (avgHpPercent, lowestHpPercent, injuredCount) = HealerPartyHelper.CalculatePartyHealthMetrics(_aliveMembersBuffer);
             UpdateCooldownPlanner(avgHpPercent, lowestHpPercent, injuredCount);
 
-            // Update party counts for debug tabs
             DebugState.PartyListCount = _allMembersBuffer.Count;
             DebugState.PartyValidCount = _aliveMembersBuffer.Count;
         }
 
-        // Broadcast gauge state every 1s (not every frame) for multi-healer coordination
         if (PartyCoordinationService != null &&
             PartyCoordinationService.IsPartyCoordinationEnabled &&
             _gaugeBroadcastTimer.ElapsedMilliseconds >= 1000)
@@ -240,15 +195,9 @@ public abstract class BaseHealerRotation<TContext, TModule> : BaseRotation<TCont
         }
     }
 
-    /// <summary>
-    /// Override in derived classes to broadcast job-specific gauge state.
-    /// Called once per second when party coordination is enabled.
-    /// </summary>
-    /// <param name="player">The local player character.</param>
+    /// <summary>Called once per second while party coordination is enabled.</summary>
     protected virtual void BroadcastHealerGaugeState(IPlayerCharacter player)
     {
-        // Default implementation does nothing.
-        // Override in derived healer classes to broadcast job-specific gauge state.
     }
 
     #endregion

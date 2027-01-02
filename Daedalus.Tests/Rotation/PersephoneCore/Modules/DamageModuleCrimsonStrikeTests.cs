@@ -12,13 +12,8 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.PersephoneCore.Modules;
 
-/// <summary>
-/// SMN first-run field regression (Worqor Zormor, 2026-07-05): Crimson Strike — the melee
-/// follow-up Crimson Cyclone grants via the Crimson Strike Ready buff (4403, RSR StatusNeed
-/// parity) — was never wired: every Ifrit phase dashed in with Cyclone and left the free
-/// instant unspent. The push is range-guarded module-side (a knockback after the dash must
-/// not park the GCD on an unreachable melee action) and ProcBuff-gated at dispatch.
-/// </summary>
+// Crimson Cyclone grants Crimson Strike Ready (4403) for the melee follow-up. The push is range-guarded
+// in the module and ProcBuff-gated at dispatch.
 public class DamageModuleCrimsonStrikeTests
 {
     private readonly DamageModule _module = new();
@@ -76,8 +71,7 @@ public class DamageModuleCrimsonStrikeTests
     [Fact]
     public void CrimsonStrikeReady_OutOfMelee_DoesNotQueueAnUnreachablePush()
     {
-        // Knocked back after the Cyclone dash: a melee push at 20y would just park the GCD.
-        // The Ready buff rides until we're back in reach.
+        // Knocked back after the dash: a melee push at 20y would park the GCD.
         var (context, scheduler) = Setup(strikeReady: true, enemyPosition: new Vector3(20f, 0f, 0f));
 
         _module.CollectCandidates(context, scheduler, isMoving: false);
@@ -88,8 +82,6 @@ public class DamageModuleCrimsonStrikeTests
     [Fact]
     public void CrimsonStrikeBehavior_CarriesReadyProcGate()
     {
-        // Dispatch-level defense in depth (Thunderhead pattern): even if a module push slips
-        // through, the scheduler's ProcBuff gate rejects a Strike without the Ready buff.
         Assert.Equal(SMNActions.StatusIds.CrimsonStrikeReady, PersephoneAbilities.CrimsonStrike.ProcBuff);
     }
 

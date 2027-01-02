@@ -8,38 +8,24 @@ using P = Daedalus.Rotation.Phantom.PhantomBandRules.PotionCandidate;
 
 namespace Daedalus.Tests.Rotation.Phantom;
 
-/// <summary>
-/// Phantom Chemist's Occult Ether: the self-only toggle and the HP potion reserve.
-/// <para>
-/// Game data: Occult Ether and Occult Potion both "Consume an Occult Potion" — one item for the HP
-/// and MP restores. <c>ChemistEtherSelfOnly</c> was shown in Settings but read by nothing, so Ether
-/// always went to the player whatever the toggle said.
-/// </para>
-/// </summary>
+// Occult Ether and Occult Potion both consume an Occult Potion item.
 public sealed class PhantomChemistEtherTests
 {
     private static PhantomConfig Cfg(int reserve = 1) => new() { ChemistEtherMpThreshold = 2000, ChemistPotionReserve = reserve };
 
-    // ── the potion reserve ──────────────────────────────────────────────────────────────
-
-    /// <summary>With the default reserve of one, the last potion is never spent on MP.</summary>
     [Theory]
     [InlineData(0u, false)]
-    [InlineData(1u, false)]   // exactly the reserve — kept for HP
+    [InlineData(1u, false)]   // exactly the reserve, kept for HP
     [InlineData(2u, true)]
     [InlineData(5u, true)]
     public void EtherLeavesTheReserveAlone(uint potions, bool expected)
         => Assert.Equal(expected, PhantomBandRules.ShouldUseEther(Cfg(reserve: 1), currentMp: 500, maxMp: 10000, potions, inCombat: true));
 
-    /// <summary>Reserve 0 restores the old behaviour: a single potion may go on MP.</summary>
     [Fact]
     public void AReserveOfZeroLetsTheLastPotionGoOnMp()
         => Assert.True(PhantomBandRules.ShouldUseEther(Cfg(reserve: 0), currentMp: 500, maxMp: 10000, potionCount: 1, inCombat: true));
 
-    /// <summary>
-    /// The reserve exists FOR the HP potion, so the HP potion must be able to use it — a reserve that
-    /// also blocked Occult Potion would keep the last potion back and then refuse to drink it.
-    /// </summary>
+    // The reserve is kept for the HP potion.
     [Fact]
     public void TheHpPotionIgnoresTheReserve()
     {
@@ -49,7 +35,6 @@ public sealed class PhantomChemistEtherTests
         Assert.True(PhantomBandRules.ShouldUsePotion(cfg, selfHpPct: 0.2f, potionCount: 1, inCombat: true));
     }
 
-    /// <summary>A hand-edited negative reserve is treated as zero, not as "always spare".</summary>
     [Fact]
     public void ANegativeReserveClampsToZero()
     {
@@ -57,9 +42,6 @@ public sealed class PhantomChemistEtherTests
         Assert.True(PhantomBandRules.HasPotionToSpareForEther(Cfg(reserve: -4), potionCount: 1));
     }
 
-    // ── party targeting (self-only off) ─────────────────────────────────────────────────
-
-    /// <summary>The lowest MP pool below the threshold wins, so a starving caster is never passed over.</summary>
     [Fact]
     public void PicksTheLowestMpBelowTheThreshold()
     {
@@ -85,7 +67,6 @@ public sealed class PhantomChemistEtherTests
         Assert.Null(PhantomBandRules.PickEtherTarget(party, mpThreshold: 2000));
     }
 
-    /// <summary>The dead, the out-of-range, and the MP-less are never picked, however low they read.</summary>
     [Fact]
     public void SkipsDeadOutOfRangeAndMpLessMembers()
     {
@@ -100,7 +81,7 @@ public sealed class PhantomChemistEtherTests
         Assert.Equal(1ul, PhantomBandRules.PickEtherTarget(party, mpThreshold: 2000));
     }
 
-    /// <summary>Ties go to the first candidate; the layer lists the player first, so self wins.</summary>
+    // The layer lists the player first, so self wins a tie.
     [Fact]
     public void ATieGoesToTheFirstCandidate()
     {
@@ -114,12 +95,6 @@ public sealed class PhantomChemistEtherTests
         => Assert.Equal(7ul, PhantomBandRules.PickEtherTarget(
             [new C(7, 100, 10000, PhantomBandRules.OccultEtherRangeYalms, false)], mpThreshold: 2000));
 
-    // ── Occult Potion party targeting (self-only off) ───────────────────────────────────
-
-    /// <summary>
-    /// Lowest HP FRACTION wins, not lowest raw HP — a tank on 40% of a big pool is in more danger
-    /// than a caster on 45% of a small one, even with more HP left.
-    /// </summary>
     [Fact]
     public void PotionPicksTheLowestHpFractionNotTheLowestRawHp()
     {
@@ -157,12 +132,7 @@ public sealed class PhantomChemistEtherTests
         => Assert.Equal(1ul, PhantomBandRules.PickPotionTarget(
             [new P(1, 3000, 10000, 0, false), new P(2, 3000, 10000, 7, false)], hpFraction: 0.5f));
 
-    // ── wiring, against the source ─────────────────────────────────────────────────────
-
-    /// <summary>
-    /// The potion toggle had the same defect as the ether one: shown in Settings, read by nothing.
-    /// The survival block must consult it — and must NOT consult the reserve, which exists for it.
-    /// </summary>
+    // Reads PhantomActionLayer.cs to check the Settings toggles are actually used.
     [Fact]
     public void TheChemistSurvivalBlockReadsThePotionToggleButNotTheReserve()
     {
@@ -176,10 +146,6 @@ public sealed class PhantomChemistEtherTests
         Assert.DoesNotContain("HasPotionToSpareForEther", body);
     }
 
-    /// <summary>
-    /// The regression this change exists for: the toggle was a setting nothing read. The Chemist MP
-    /// block must consult it, and the reserve, or the Settings UI is lying again.
-    /// </summary>
     [Fact]
     public void TheChemistMpBlockReadsTheToggleAndTheReserve()
     {

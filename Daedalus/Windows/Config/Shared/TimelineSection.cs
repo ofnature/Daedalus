@@ -4,9 +4,6 @@ using Daedalus.Localization;
 
 namespace Daedalus.Windows.Config.Shared;
 
-/// <summary>
-/// Renders the Timeline Integration settings section, shared across all roles.
-/// </summary>
 public sealed class TimelineSection
 {
     private readonly Configuration config;

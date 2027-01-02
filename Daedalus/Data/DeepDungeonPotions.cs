@@ -6,9 +6,8 @@ namespace Daedalus.Data;
 public readonly record struct DeepDungeonPotion(uint ItemId, string Name);
 
 /// <summary>
-/// The regen potion each deep dungeon hands out. Item sheet rows 20309/23163/38944/47102, read off XIVAPI 2026-11-24:
-/// all four grant Rehabilitation for 30s on a 15s recast, have no high-quality version, and are "only available for
-/// use in" their own dungeon — so the dungeon picks the potion, never the bag.
+/// The regen potion each deep dungeon hands out (Item sheet rows). Each grants Rehabilitation for 30s on a 15s recast,
+/// has no HQ, and works only in its own dungeon, so the dungeon picks the potion.
 /// </summary>
 public static class DeepDungeonPotions
 {
@@ -21,8 +20,8 @@ public static class DeepDungeonPotions
     public const uint ItemPenaltyStatusId = 1094;
 
     /// <summary>
-    /// A regen already on the character: every Status row named Rehabilitation (which one a potion applies differs by
-    /// dungeon — 648 in the Palace, 4191 in Pilgrim's Traverse), plus Anointed (4587), the Traverse's own.
+    /// Every Status row named Rehabilitation (the one a potion applies differs by dungeon: 648 in the Palace, 4191 in
+    /// Pilgrim's Traverse), plus the Traverse's Anointed (4587).
     /// </summary>
     public static readonly IReadOnlySet<uint> RegenStatusIds = new HashSet<uint>
     {

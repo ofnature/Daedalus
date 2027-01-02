@@ -3,12 +3,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.HephaestusCore;
 
-/// <summary>
-/// Pure-switch tests for Hephaestus.ComputeComboStep. Distinct from
-/// HephaestusGaugeTests (which covers ComputeStepsFromAmmoCombo, the
-/// Gnashing Fang / Reign chain). This covers the basic Keen Edge combo
-/// and the Demon Slice AoE combo.
-/// </summary>
 public class HephaestusComboStepTests
 {
     [Theory]

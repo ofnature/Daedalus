@@ -4,10 +4,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Healing;
 
-/// <summary>
-/// Tests for SpellEnablementService.
-/// Verifies correct mapping of action IDs to configuration settings.
-/// </summary>
 public class SpellEnablementServiceTests
 {
     private static SpellEnablementService CreateService(Configuration? config = null)
@@ -536,7 +532,6 @@ public class SpellEnablementServiceTests
         var config = new Configuration();
         var service = CreateService(config);
 
-        // Unknown action ID should default to enabled
         Assert.True(service.IsSpellEnabled(99999));
         Assert.True(service.IsSpellEnabled(0));
     }
@@ -550,7 +545,6 @@ public class SpellEnablementServiceTests
     {
         var service = CreateService();
 
-        // Verify default configuration has all spells enabled
         Assert.True(service.IsSpellEnabled(WHMActions.Cure.ActionId));
         Assert.True(service.IsSpellEnabled(WHMActions.CureII.ActionId));
         Assert.True(service.IsSpellEnabled(WHMActions.Regen.ActionId));
@@ -573,16 +567,12 @@ public class SpellEnablementServiceTests
         var config = new Configuration();
         var service = CreateService(config);
 
-        // Initially enabled
         Assert.True(service.IsSpellEnabled(WHMActions.Cure.ActionId));
 
-        // Disable via config
         config.Healing.EnableCure = false;
 
-        // Should immediately reflect change
         Assert.False(service.IsSpellEnabled(WHMActions.Cure.ActionId));
 
-        // Re-enable
         config.Healing.EnableCure = true;
         Assert.True(service.IsSpellEnabled(WHMActions.Cure.ActionId));
     }

@@ -2,48 +2,35 @@ using Daedalus.Rotation.Common;
 
 namespace Daedalus.Rotation.IrisCore.Context;
 
-/// <summary>
-/// Debug state for Iris (Pictomancer) rotation.
-/// Tracks all relevant gauge, buff, and ability state for debugging.
-/// </summary>
 public sealed class IrisDebugState : IEnemyPackDebug
 {
-    // Planning state
     public string PlanningState { get; set; } = "";
     public string PlannedAction { get; set; } = "";
 
-    // Module states
     public string DamageState { get; set; } = "";
     public string BuffState { get; set; } = "";
 
-    // Palette Gauge
     public int PaletteGauge { get; set; }
     public bool CanUseSubtractive { get; set; }
 
-    // Paint stacks
     public int WhitePaint { get; set; }
     public bool HasBlackPaint { get; set; }
 
-    // Canvas state
     public string CreatureMotif { get; set; } = "None";
     public bool HasCreatureCanvas { get; set; }
     public bool HasWeaponCanvas { get; set; }
     public bool HasLandscapeCanvas { get; set; }
 
-    // Portrait state
     public bool MogReady { get; set; }
     public bool MadeenReady { get; set; }
 
-    // Hammer combo
     public bool IsInHammerCombo { get; set; }
     public int HammerComboStep { get; set; }
     public string HammerComboStepName { get; set; } = "None";
 
-    // Base combo
     public int BaseComboStep { get; set; }
     public bool IsInSubtractiveCombo { get; set; }
 
-    // Buff state
     public bool HasStarryMuse { get; set; }
     public float StarryMuseRemaining { get; set; }
     public bool HasHyperphantasia { get; set; }
@@ -56,7 +43,6 @@ public sealed class IrisDebugState : IEnemyPackDebug
     public bool HasHammerTime { get; set; }
     public int HammerTimeStacks { get; set; }
 
-    // Cooldown state
     public bool StarryMuseReady { get; set; }
     public bool LivingMuseReady { get; set; }
     public int LivingMuseCharges { get; set; }
@@ -66,16 +52,13 @@ public sealed class IrisDebugState : IEnemyPackDebug
     public bool TemperaGrassaReady { get; set; }
     public bool SmudgeReady { get; set; }
 
-    // Resource state
     public int CurrentMp { get; set; }
     public int MaxMp { get; set; }
 
-    // Combat info
     public string CurrentTarget { get; set; } = "None";
     public int EngagedEnemies { get; set; }
     public int AoeRangeEnemies { get; set; }
     public int NearbyEnemies { get => AoeRangeEnemies; set => AoeRangeEnemies = value; }
 
-    // Phase tracking
     public string Phase { get; set; } = "Waiting";
 }

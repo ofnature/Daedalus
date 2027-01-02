@@ -18,7 +18,6 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation.ArtemisCore.Context;
 
-/// <summary>Beastmaster-specific context implementation.</summary>
 public sealed class ArtemisContext : IArtemisContext
 {
     #region IRotationContext
@@ -49,7 +48,6 @@ public sealed class ArtemisContext : IArtemisContext
 
     public (float avgHpPercent, float lowestHpPercent, int injuredCount) PartyHealthMetrics { get; }
 
-    /// <summary>Beastmaster has no role actions at all, so no Swiftcast.</summary>
     public bool HasSwiftcast => false;
 
     #endregion
@@ -60,9 +58,7 @@ public sealed class ArtemisContext : IArtemisContext
     public uint LastComboAction { get; }
     public float ComboTimeRemaining { get; }
 
-    // Positional state is reported honestly as "no requirement". Beastmaster's published kit
-    // states no flank or rear bonus on any action, so the rotation never asks the player to move
-    // for one — see the plan doc's open question on whether BST has positionals at all.
+    // No Beastmaster action has a flank or rear bonus, so positionals report "no requirement".
     public bool IsAtRear => false;
     public bool IsAtFlank => false;
     public bool TargetHasPositionalImmunity => true;
@@ -81,7 +77,7 @@ public sealed class ArtemisContext : IArtemisContext
     public ArtemisTrickPairing TrickPairing { get; }
     public ArtemisGauge? Gauge { get; }
 
-    /// <summary>The familiar's entity id, 0 when none is out — for the action-effect hook.</summary>
+    /// <summary>The familiar's entity id, 0 when none is out.</summary>
     public uint FamiliarEntityId { get; }
     public ArtemisDebugState Debug { get; }
 
@@ -155,8 +151,6 @@ public sealed class ArtemisContext : IArtemisContext
         LastComboAction = lastComboAction;
         ComboTimeRemaining = comboTimeRemaining;
 
-        // The familiar is an owned pet in the object table, same shape as the Scholar fairy and
-        // the Summoner's egis.
         var familiar = Daedalus.Services.Beastmaster.FamiliarLookup.Find(objectTable, player);
         HasFamiliar = familiar != null;
         FamiliarEntityId = familiar?.EntityId ?? 0;

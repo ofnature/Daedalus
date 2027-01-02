@@ -3,13 +3,7 @@ using System;
 namespace Daedalus.Services.Party;
 
 /// <summary>
-/// The coordination window's "FATE sync" button: every toon in the group level-syncs to the FATE it is standing
-/// in, with the game's own <c>/levelsync on</c> (also what a Eureka notorious monster asks for). "on", never the
-/// bare command: bare toggles, and would un-sync a toon that had already synced by hand.
-/// <para>
-/// The game decides whether it applies: a toon outside the FATE, or one that is not over its level, gets the
-/// game's own refusal in chat and nothing else happens.
-/// </para>
+/// Sends <c>/levelsync on</c> for the group's FATE sync. Always "on": the bare command toggles and would un-sync a toon.
 /// </summary>
 public sealed class LevelSyncService
 {
@@ -19,14 +13,14 @@ public sealed class LevelSyncService
     private readonly Action<string>? _note;
     private bool _pending;
 
-    /// <param name="send">Runs a game text command; false = the game was not ready and nothing was sent.</param>
+    /// <param name="send">False when the game was not ready and nothing was sent.</param>
     public LevelSyncService(Func<string, bool> send, Action<string>? note = null)
     {
         _send = send;
         _note = note;
     }
 
-    /// <summary>The fleet called for a level sync. Sent on the next frame.</summary>
+    /// <summary>Sent on the next frame.</summary>
     public void Request() => _pending = true;
 
     /// <summary>Framework thread, every frame.</summary>

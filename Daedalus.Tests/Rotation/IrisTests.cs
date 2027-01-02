@@ -10,10 +10,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation;
 
-/// <summary>
-/// Integration tests for Iris (Pictomancer) rotation orchestrator.
-/// Tests module priority ordering, debug state management, and execution flow.
-/// </summary>
 public class IrisTests
 {
     #region Module Priority Tests
@@ -30,7 +26,6 @@ public class IrisTests
     [Fact]
     public void AllModules_HaveCorrectExpectedPriorities()
     {
-        // Iris (PCT) has different priorities: Buff=30, Damage=50
         Assert.Equal(30, new BuffModule().Priority);
         Assert.Equal(50, new DamageModule().Priority);
     }
@@ -142,8 +137,7 @@ public class IrisTests
     [Fact]
     public void DamageModule_ReturnsFalse_WhenNotInCombat()
     {
-        // PCT's DamageModule may try prepaint when not in combat.
-        // With all motif needs set to false (default), prepaint does nothing and returns false.
+        // Out of combat the module may prepaint; with no motif needed it does nothing.
         var module = new DamageModule();
         var actionService = MockBuilders.CreateMockActionService(canExecuteGcd: true);
         var context = IrisTestContext.Create(

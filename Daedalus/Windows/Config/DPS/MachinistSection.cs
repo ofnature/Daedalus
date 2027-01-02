@@ -6,9 +6,6 @@ using Daedalus.Localization;
 
 namespace Daedalus.Windows.Config.DPS;
 
-/// <summary>
-/// Renders the Machinist (Prometheus) settings section.
-/// </summary>
 public sealed class MachinistSection
 {
     private readonly Configuration config;

@@ -19,10 +19,6 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation.CalliopeCore.Context;
 
-/// <summary>
-/// Bard-specific context implementation.
-/// Provides all state needed for Calliope rotation modules.
-/// </summary>
 public sealed class CalliopeContext : ICalliopeContext
 {
     #region IRotationContext Implementation
@@ -52,7 +48,7 @@ public sealed class CalliopeContext : ICalliopeContext
     public IPluginLog? Log { get; }
 
     public (float avgHpPercent, float lowestHpPercent, int injuredCount) PartyHealthMetrics { get; }
-    public bool HasSwiftcast => false; // Ranged physical DPS don't use Swiftcast
+    public bool HasSwiftcast => false;
 
     #endregion
 
@@ -66,20 +62,17 @@ public sealed class CalliopeContext : ICalliopeContext
 
     #region ICalliopeContext Implementation
 
-    // Gauge state
     public int SoulVoice { get; }
     public float SongTimer { get; }
     public int Repertoire { get; }
     public byte CurrentSong { get; }
     public int CodaCount { get; }
 
-    // Song state
     public bool IsWanderersMinuetActive { get; }
     public bool IsMagesBalladActive { get; }
     public bool IsArmysPaeonActive { get; }
     public bool NoSongActive { get; }
 
-    // Buff state
     public bool HasHawksEye { get; }
     public bool HasRagingStrikes { get; }
     public float RagingStrikesRemaining { get; }
@@ -90,24 +83,19 @@ public sealed class CalliopeContext : ICalliopeContext
     public bool HasResonantArrowReady { get; }
     public bool HasRadiantEncoreReady { get; }
 
-    // DoT state
     public bool HasCausticBite { get; }
     public float CausticBiteRemaining { get; }
     public bool HasStormbite { get; }
     public float StormbiteRemaining { get; }
 
-    // Cooldown tracking
     public int BloodletterCharges { get; }
 
-    // Helpers
     public CalliopeStatusHelper StatusHelper { get; }
     public RangedDpsPartyHelper PartyHelper { get; }
     public CalliopeDebugState Debug { get; }
 
-    // Party Coordination
     public IPartyCoordinationService? PartyCoordinationService { get; }
 
-    // Training
     public ITrainingService? TrainingService { get; }
 
     #endregion
@@ -178,25 +166,21 @@ public sealed class CalliopeContext : ICalliopeContext
         PartyHelper = partyHelper;
         Debug = debugState;
 
-        // Combo state (Bard has no combo, but base class requires it)
         ComboStep = comboStep;
         LastComboAction = lastComboAction;
         ComboTimeRemaining = comboTimeRemaining;
 
-        // Gauge state
         SoulVoice = soulVoice;
         SongTimer = songTimer;
         Repertoire = repertoire;
         CurrentSong = currentSong;
         CodaCount = codaCount;
 
-        // Song state from gauge
         IsWanderersMinuetActive = currentSong == (byte)BRDActions.Song.WanderersMinuet && songTimer > 0;
         IsMagesBalladActive = currentSong == (byte)BRDActions.Song.MagesBallad && songTimer > 0;
         IsArmysPaeonActive = currentSong == (byte)BRDActions.Song.ArmysPaeon && songTimer > 0;
         NoSongActive = currentSong == (byte)BRDActions.Song.None || songTimer <= 0;
 
-        // Buff state
         HasHawksEye = statusHelper.HasHawksEye(player);
         HasRagingStrikes = statusHelper.HasRagingStrikes(player);
         RagingStrikesRemaining = statusHelper.GetRagingStrikesRemaining(player);
@@ -207,16 +191,13 @@ public sealed class CalliopeContext : ICalliopeContext
         HasResonantArrowReady = statusHelper.HasResonantArrowReady(player);
         HasRadiantEncoreReady = statusHelper.HasRadiantEncoreReady(player);
 
-        // Calculate party health metrics
         PartyHealthMetrics = CalculatePartyHealth(player);
 
-        // Get current target for DoT tracking
         _currentTarget = targetingService.FindEnemy(
             configuration.Targeting.EnemyStrategy,
             FFXIVConstants.RangedTargetingRange,
             player);
 
-        // DoT state
         if (_currentTarget != null)
         {
             HasCausticBite = statusHelper.HasCausticBite(_currentTarget, player.EntityId);
@@ -232,16 +213,13 @@ public sealed class CalliopeContext : ICalliopeContext
             StormbiteRemaining = 0f;
         }
 
-        // Cooldown tracking - get charges from ActionService
         BloodletterCharges = GetActionCharges(BRDActions.Bloodletter.ActionId);
 
-        // Update debug state
         UpdateDebugState();
     }
 
     private int GetActionCharges(uint actionId)
     {
-        // Get charges via ActionService
         return (int)ActionService.GetCurrentCharges(actionId);
     }
 
@@ -271,13 +249,11 @@ public sealed class CalliopeContext : ICalliopeContext
 
     private void UpdateDebugState()
     {
-        // Gauge
         Debug.SoulVoice = SoulVoice;
         Debug.SongTimer = SongTimer;
         Debug.Repertoire = Repertoire;
         Debug.CodaCount = CodaCount;
 
-        // Song name
         Debug.CurrentSong = CurrentSong switch
         {
             (byte)BRDActions.Song.WanderersMinuet => "Wanderer's Minuet",
@@ -286,7 +262,6 @@ public sealed class CalliopeContext : ICalliopeContext
             _ => "None"
         };
 
-        // Buffs
         Debug.HasHawksEye = HasHawksEye;
         Debug.HasRagingStrikes = HasRagingStrikes;
         Debug.RagingStrikesRemaining = RagingStrikesRemaining;
@@ -297,16 +272,13 @@ public sealed class CalliopeContext : ICalliopeContext
         Debug.HasResonantArrowReady = HasResonantArrowReady;
         Debug.HasRadiantEncoreReady = HasRadiantEncoreReady;
 
-        // DoTs
         Debug.HasCausticBite = HasCausticBite;
         Debug.CausticBiteRemaining = CausticBiteRemaining;
         Debug.HasStormbite = HasStormbite;
         Debug.StormbiteRemaining = StormbiteRemaining;
 
-        // Cooldowns
         Debug.BloodletterCharges = BloodletterCharges;
 
-        // Target
         Debug.CurrentTarget = _currentTarget?.Name?.TextValue ?? "None";
     }
 }

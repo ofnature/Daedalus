@@ -7,8 +7,8 @@ using Daedalus.Data;
 namespace Daedalus.Services.Beastmaster;
 
 /// <summary>
-/// Keeps <see cref="CrucibleRunLedger"/> in <c>crucible-runs.jsonl</c> in the plugin's config folder, one line a run,
-/// and remembers the last enemy fought so a run that ended early says where.
+/// Keeps <see cref="CrucibleRunLedger"/> in the config folder, one line a run, and remembers the last enemy fought so
+/// a run that ended early says where.
 /// </summary>
 public sealed class CrucibleRunLedgerFile
 {
@@ -24,7 +24,6 @@ public sealed class CrucibleRunLedgerFile
         _log = log;
     }
 
-    /// <summary>The last enemy fought on the board being run ("" before the first).</summary>
     public string LastEnemy { get; private set; } = "";
 
     /// <summary>Framework thread, every frame.</summary>
@@ -42,7 +41,7 @@ public sealed class CrucibleRunLedgerFile
             LastEnemy = enemy.Name;
     }
 
-    /// <summary>Writes the run down and says how runs made this way have gone.</summary>
+    /// <summary>Appends the run and logs how runs made this way have gone.</summary>
     public void Record(CrucibleLedgerEntry entry)
     {
         try

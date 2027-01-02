@@ -2,15 +2,12 @@ using System;
 
 namespace Daedalus.Config;
 
-/// <summary>
-/// Shared role-action configuration for melee DPS jobs (DRG/MNK/NIN/SAM/RPR/VPR).
-/// </summary>
+/// <summary>Role-action settings shared by the melee DPS jobs (DRG/MNK/NIN/SAM/RPR/VPR).</summary>
 public sealed class MeleeSharedConfig
 {
-    /// <summary>Master toggle for Second Wind across all melee DPS.</summary>
     public bool EnableSecondWind { get; set; } = true;
 
-    /// <summary>HP percentage threshold to trigger Second Wind (0.0 to 1.0). Default 0.50.</summary>
+    /// <summary>HP fraction (0 to 1) below which Second Wind fires.</summary>
     private float _secondWindHpThreshold = 0.50f;
     public float SecondWindHpThreshold
     {
@@ -18,10 +15,9 @@ public sealed class MeleeSharedConfig
         set => _secondWindHpThreshold = Math.Clamp(value, 0f, 1f);
     }
 
-    /// <summary>Master toggle for Bloodbath across all melee DPS.</summary>
     public bool EnableBloodbath { get; set; } = true;
 
-    /// <summary>HP percentage threshold to trigger Bloodbath (0.0 to 1.0). Default 0.85.</summary>
+    /// <summary>HP fraction (0 to 1) below which Bloodbath fires.</summary>
     private float _bloodbathHpThreshold = 0.85f;
     public float BloodbathHpThreshold
     {
@@ -29,11 +25,6 @@ public sealed class MeleeSharedConfig
         set => _bloodbathHpThreshold = Math.Clamp(value, 0f, 1f);
     }
 
-    /// <summary>
-    /// Master toggle for True North auto-fire on missed positionals.
-    /// Per-rotation positional detection logic determines when True North is needed;
-    /// this gate only controls whether the rotation may fire it at all.
-    /// Currently only VPR and SAM have positional detection wired.
-    /// </summary>
+    /// <summary>Lets rotations fire True North on a missed positional. Only VPR and SAM detect positionals.</summary>
     public bool EnableTrueNorth { get; set; } = true;
 }

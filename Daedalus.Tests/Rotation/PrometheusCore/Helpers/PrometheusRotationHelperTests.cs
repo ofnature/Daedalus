@@ -78,10 +78,8 @@ public class PrometheusRotationHelperTests
     [Fact]
     public void ShouldUseFullMetalFieldNow_FiresEvenWhenActionReadyReadsFalse()
     {
-        // Regression (2026-07-01 MCH validation): FMF sits on the GLOBAL recast group, so
-        // IsActionReady/GetCurrentCharges reads not-ready whenever the GCD is rolling — every submit
-        // moment at full uptime. The old IsActionReady(FMF) gate was therefore a permanent lock and
-        // FMF never fired in-game. Availability is the STATUS (RSR parity) — no cooldown check.
+        // FMF is on the global recast group, so IsActionReady reads false whenever the GCD rolls.
+        // Availability comes from the Full Metal Machinist status.
         var actionService = MockBuilders.CreateMockActionService();
         actionService.Setup(x => x.IsActionReady(MCHActions.FullMetalField.ActionId)).Returns(false);
         actionService.Setup(x => x.IsActionReady(MCHActions.AirAnchor.ActionId)).Returns(false);
@@ -101,8 +99,7 @@ public class PrometheusRotationHelperTests
     [Fact]
     public void ShouldUseFullMetalFieldNow_DefersWhileReassembled()
     {
-        // FMF is guaranteed crit/DH — spending a Reassemble charge on it is a waste
-        // (RSR: !HasReassembled && HasFullMetalMachinist). Let a tool consume Reassemble first.
+        // FMF is a guaranteed crit/DH, so a tool should use Reassemble first.
         var actionService = MockBuilders.CreateMockActionService();
         actionService.Setup(x => x.IsActionReady(MCHActions.AirAnchor.ActionId)).Returns(false);
         actionService.Setup(x => x.IsActionReady(MCHActions.Drill.ActionId)).Returns(false);
@@ -122,9 +119,7 @@ public class PrometheusRotationHelperTests
     [Fact]
     public void ShouldHoldHyperchargeForFullMetalField_HoldsEvenWhenActionReadyReadsFalse()
     {
-        // Same broken IsActionReady(FMF) read gated the Hypercharge hold — it NEVER engaged, so HC
-        // fired ahead of FMF and buried the proc under Overheat GCDs until it expired unspent.
-        // With the proc up (and not overheated), the hold must engage unconditionally.
+        // Same global-recast read as above.
         var actionService = MockBuilders.CreateMockActionService();
         actionService.Setup(x => x.IsActionReady(MCHActions.FullMetalField.ActionId)).Returns(false);
 
@@ -145,8 +140,6 @@ public class PrometheusRotationHelperTests
     [Fact]
     public void ShouldHoldQueenForDyingPack_HoldsWhenBeefiestEnemyNearlyDead()
     {
-        // Regression (2026-07-01): Queen deployed onto a trash mob at 3.8% HP, 0.7s before combat
-        // ended — pure Battery waste. Hold when even the highest-HP enemy in range is nearly dead.
         var context = PrometheusTestContext.Create(
             targetingService: TargetingWithBeefiest(currentHp: 38_000, maxHp: 1_000_000)); // 3.8%
         Assert.True(PrometheusRotationHelper.ShouldHoldQueenForDyingPack(context));

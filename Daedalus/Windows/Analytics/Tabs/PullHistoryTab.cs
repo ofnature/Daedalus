@@ -8,14 +8,11 @@ using Daedalus.Services.Analytics;
 
 namespace Daedalus.Windows.Analytics.Tabs;
 
-/// <summary>
-/// Pull History tab: browse past coaching summaries with callout detail and trend display.
-/// </summary>
 public static class PullHistoryTab
 {
     private static int _selectedIndex;
 
-    // Colors (match FightSummaryWindow)
+    // Same colors as FightSummaryWindow.
     private static readonly Vector4 GradeS = new(1.0f, 0.84f, 0.0f, 1f);
     private static readonly Vector4 GradeA = new(0.13f, 0.77f, 0.37f, 1f);
     private static readonly Vector4 GradeB = new(0.98f, 0.75f, 0.14f, 1f);
@@ -38,21 +35,18 @@ public static class PullHistoryTab
             return;
         }
 
-        // Pull list section
         if (IsSectionVisible(config, "PullHistoryList"))
         {
             DrawPullList(summaries);
             ImGui.Spacing();
         }
 
-        // Selected pull detail section
         if (IsSectionVisible(config, "PullHistoryDetail"))
         {
             DrawSelectedDetail(summaries);
             ImGui.Spacing();
         }
 
-        // Trend section
         if (IsSectionVisible(config, "PullHistoryTrend"))
         {
             DrawTrend(summaries);
@@ -79,7 +73,6 @@ public static class PullHistoryTab
                 var summary = summaries[i];
                 ImGui.TableNextRow();
 
-                // Pull number column — selectable spans entire row
                 ImGui.TableNextColumn();
                 var isSelected = _selectedIndex == i;
                 if (ImGui.Selectable($"{summaries.Count - i}##pull{i}", isSelected,
@@ -88,19 +81,15 @@ public static class PullHistoryTab
                     _selectedIndex = i;
                 }
 
-                // Grade
                 ImGui.TableNextColumn();
                 ImGui.TextColored(GetGradeColor(summary.Grade), summary.Grade);
 
-                // Duration
                 ImGui.TableNextColumn();
                 ImGui.Text($"{summary.Duration.Minutes}:{summary.Duration.Seconds:D2}");
 
-                // GCD Uptime
                 ImGui.TableNextColumn();
                 ImGui.Text($"{summary.GcdUptimePercent:F1}%");
 
-                // Job
                 ImGui.TableNextColumn();
                 ImGui.Text(JobRegistry.GetJobName(summary.JobId));
             }
@@ -122,13 +111,11 @@ public static class PullHistoryTab
 
         ImGui.Separator();
 
-        // Header
         var jobName = JobRegistry.GetJobName(selected.JobId);
         ImGui.TextDisabled($"{jobName} · {selected.ZoneName} · {selected.Duration.Minutes}m{selected.Duration.Seconds:D2}s");
 
         ImGui.Spacing();
 
-        // Callouts (same rendering as popup)
         if (selected.Callouts.Count == 0)
         {
             ImGui.TextColored(GoodColor,
@@ -161,7 +148,7 @@ public static class PullHistoryTab
         ImGui.Text(Loc.T(LocalizedStrings.Analytics.TrendLabel, "GCD Uptime Trend"));
         ImGui.Spacing();
 
-        // Show GCD uptime per pull as progress bars (most recent first in list, but display oldest→newest)
+        // The list is newest first; bars draw oldest to newest.
         for (var i = summaries.Count - 1; i >= 0; i--)
         {
             var s = summaries[i];

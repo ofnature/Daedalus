@@ -25,9 +25,8 @@ public sealed class LadyOfCrownsHandler : IHealingHandler
     public bool TryExecute(IAstraeaContext context, bool isMoving) => false;
 
     /// <summary>
-    /// When to play Lady. Every strategy plays her for a real group heal (party under the threshold, 2+
-    /// injured) — she used to fire only under EmergencyOnly, so on the default (OnCooldown) she never did.
-    /// Outside EmergencyOnly she is also played, if anyone is hurt, before the next draw replaces her.
+    /// Every strategy plays Lady for a group heal (party under the threshold, 2+ injured). Outside
+    /// EmergencyOnly she is also played, if anyone is hurt, before the next draw replaces her.
     /// </summary>
     internal static bool ShouldPlayLady(MinorArcanaUsageStrategy strategy, float avgHp, float threshold,
         int injured, float drawCooldownRemaining, float expireBeforeDrawSeconds)

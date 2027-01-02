@@ -8,10 +8,6 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.EchidnaCore.Modules;
 
-/// <summary>
-/// Handles the Viper buff management (scheduler-driven).
-/// Manages Serpent's Ire (party buff) and Reawaken timing setup.
-/// </summary>
 public sealed class BuffModule : IEchidnaModule
 {
     public int Priority => 20;

@@ -6,9 +6,6 @@ using Daedalus.Localization;
 
 namespace Daedalus.Windows.Config.DPS;
 
-/// <summary>
-/// Renders settings that apply to all ranged physical DPS jobs (BRD/MCH/DNC).
-/// </summary>
 public sealed class RangedSharedSection
 {
     private readonly Configuration config;

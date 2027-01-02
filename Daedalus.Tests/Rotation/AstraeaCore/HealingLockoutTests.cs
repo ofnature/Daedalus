@@ -9,10 +9,8 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.AstraeaCore;
 
 /// <summary>
-/// The healing lockout holds the routine GCD heals while Macrocosmos or a mature Earthly Star is up.
-/// Field 2026-10-04 (Holminster Switch): it returned before EVERY healing handler — including the
-/// Stellar Detonation and Microcosmos handlers that spend those very states — and it also fired on
-/// Divining, an Oracle-ready buff that lasts 30 s and has nothing to do with healing.
+/// The lockout holds routine GCD heals while Macrocosmos is up. Divining is an Oracle-ready buff, not a
+/// healing state.
 /// </summary>
 public class HealingLockoutTests
 {
@@ -34,17 +32,13 @@ public class HealingLockoutTests
     [Fact]
     public void MacrocosmosLocksOut() => Assert.True(AstraeaCardHelper.HasHealingLockout(Context(macro: true)));
 
-    /// <summary>
-    /// Not a mature star (2026-10-05, the level-71 audit): Stellar Detonation waits for the party to need it,
-    /// so a tank at 15% with everyone else full got no GCD heal until the star expired.
-    /// </summary>
+    // A mature star does not lock out: Stellar Detonation waits for the party to need it.
     [Fact]
     public void AMatureStarDoesNotLockOut() => Assert.False(AstraeaCardHelper.HasHealingLockout(Context(star: true)));
 
     [Fact]
     public void TheSettingTurnsItOff() => Assert.False(AstraeaCardHelper.HasHealingLockout(Context(macro: true, enabled: false)));
 
-    /// <summary>Held under the lockout: the routine GCD heals.</summary>
     [Fact]
     public void TheGcdHealsAreHeld()
     {
@@ -53,7 +47,6 @@ public class HealingLockoutTests
         Assert.False(HealingModule.RunsUnder(new AoEHealingHandler(), lockout: true));
     }
 
-    /// <summary>Never held: the releases the lockout waits for, and the oGCD and emergency heals.</summary>
     [Fact]
     public void TheReleasesAndOgcdHealsStillRun()
     {

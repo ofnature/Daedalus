@@ -4,14 +4,9 @@ using Dalamud.Game.ClientState.Objects.Types;
 
 namespace Daedalus.Services.Combat;
 
-/// <summary>
-/// HP-sampling TTK estimator. Records each enemy's HP at ~1 Hz over a rolling
-/// window and derives a linear HP-loss rate. Self-contained (no combat-event
-/// dependency), matching RSR's periodic-HP-sample approach.
-/// </summary>
+/// <summary>Samples each enemy's HP at about 1 Hz over a rolling window and fits a linear HP-loss rate.</summary>
 public sealed class TimeToKillService : ITimeToKillService
 {
-    /// <summary>Minimal HP snapshot used by the internal sampling seam (test-friendly, no Dalamud types).</summary>
     internal readonly struct EnemyHpSnapshot
     {
         public readonly ulong Id;
@@ -27,10 +22,10 @@ public sealed class TimeToKillService : ITimeToKillService
         public HpSample(float time, uint hp) { Time = time; Hp = hp; }
     }
 
-    private const float SampleIntervalSeconds = 1f; // RSR samples HP at ~1 Hz
-    private const float WindowSeconds = 6f;          // rolling window for the rate estimate
+    private const float SampleIntervalSeconds = 1f;
+    private const float WindowSeconds = 6f;
     private const int MaxSamplesPerEnemy = 8;
-    private const float StaleAfterSeconds = 3f;      // drop enemies not seen recently
+    private const float StaleAfterSeconds = 3f;
 
     private readonly Dictionary<ulong, List<HpSample>> _samples = new();
     private readonly Dictionary<ulong, float> _lastSeen = new();
@@ -42,11 +37,7 @@ public sealed class TimeToKillService : ITimeToKillService
 
     public float AverageTtk { get; private set; } = float.MaxValue;
 
-    /// <summary>
-    /// Creates the service. <paramref name="nowSeconds"/> supplies a monotonically
-    /// increasing time source in seconds; defaults to a process Stopwatch. Tests
-    /// inject a controllable clock for deterministic sampling.
-    /// </summary>
+    /// <param name="nowSeconds">Monotonic seconds; defaults to a Stopwatch.</param>
     public TimeToKillService(Func<double>? nowSeconds = null)
     {
         if (nowSeconds is not null)
@@ -76,8 +67,7 @@ public sealed class TimeToKillService : ITimeToKillService
     {
         _now = (float)_nowSeconds();
 
-        // Throttle to ~1 Hz. Enumeration is lazy at the call site, so returning
-        // here avoids iterating the object table on non-sample frames.
+        // The enumerable is lazy, so returning here skips the object table walk.
         if (_lastSampleTime >= 0f && _now - _lastSampleTime < SampleIntervalSeconds)
             return;
         _lastSampleTime = _now;
@@ -126,7 +116,7 @@ public sealed class TimeToKillService : ITimeToKillService
         var dt = newest.Time - oldest.Time;
         if (dt <= 0f) return float.MaxValue;
         var lost = (float)oldest.Hp - newest.Hp;
-        if (lost <= 0f) return float.MaxValue; // stable or healing -> not dying
+        if (lost <= 0f) return float.MaxValue;
         return currentHp / (lost / dt);
     }
 

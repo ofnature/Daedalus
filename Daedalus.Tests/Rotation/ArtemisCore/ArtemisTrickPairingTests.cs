@@ -8,9 +8,8 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.ArtemisCore;
 
 /// <summary>
-/// The Beastmaster combo is the familiar's Trick answered by the clockwise axe (Trick first, so our own
-/// skill finishes it and banks Mastered Instinct). Before this, Artemis fired axes on their own and
-/// Trick blind, so the pair only happened by accident.
+/// The familiar's Trick answered by the clockwise axe: Trick first, so our own skill finishes the combo and
+/// banks Mastered Instinct.
 /// </summary>
 public class ArtemisTrickPairingTests
 {
@@ -32,10 +31,7 @@ public class ArtemisTrickPairingTests
         Assert.Equal(axe, _pairing.AnswerAffinity);
     }
 
-    /// <summary>
-    /// The familiar is slow to act. Answer straight away and our axe resolves first — the combo comes out
-    /// backwards and banks the wrong diamond.
-    /// </summary>
+    // The familiar is slow to act: answered at once, our axe resolves first and the combo banks the wrong diamond.
     [Fact]
     public void DoesNotAnswerBeforeTheFamiliarActs()
     {
@@ -54,7 +50,6 @@ public class ArtemisTrickPairingTests
         Assert.True(_pairing.ReadyToAnswer);
     }
 
-    /// <summary>If the familiar's action is never seen, answer after the fallback delay anyway.</summary>
     [Fact]
     public void AnswersAfterTheFallbackDelayWithoutSeeingTheFamiliar()
     {
@@ -65,7 +60,7 @@ public class ArtemisTrickPairingTests
         Assert.True(_pairing.ReadyToAnswer);
     }
 
-    /// <summary>The Heart lasts 7 s; past the deadline the pending answer is dropped.</summary>
+    // The Heart lasts 7 s.
     [Fact]
     public void GivesUpAtTheDeadline()
     {
@@ -75,7 +70,6 @@ public class ArtemisTrickPairingTests
         Assert.Equal(InstinctAffinity.None, _pairing.AnswerAffinity);
     }
 
-    /// <summary>The familiar swinging before any Trick was sent says nothing.</summary>
     [Fact]
     public void AFamiliarActionWithNoTrickPendingCountsForNothing()
     {
@@ -107,7 +101,6 @@ public class ArtemisTrickPairingTests
     }
 }
 
-/// <summary>What the pairing presses each frame.</summary>
 public class ArtemisPairingDecisionTests
 {
     [Theory]
@@ -123,7 +116,7 @@ public class ArtemisPairingDecisionTests
     public void Decide(bool awaiting, bool ready, bool axe, bool trick, bool expired, DamageModule.PairingStep step)
         => Assert.Equal(step, DamageModule.DecidePairing(awaiting, ready, axe, trick, expired));
 
-    /// <summary>While a Trick is pending, nothing new starts — not even a fresh Trick.</summary>
+    // While a Trick is pending nothing new starts, not even a fresh Trick.
     [Fact]
     public void APendingTrickBlocksEverythingElse()
         => Assert.Equal(DamageModule.PairingStep.WaitForFamiliar,
@@ -137,7 +130,7 @@ public class BstFamiliarsTests
     public void FiftyBeasts_NumberedOneToFifty()
         => Assert.Equal(Enumerable.Range(1, 50), BstFamiliars.All.Select(b => b.BestiaryNo));
 
-    /// <summary>The guide's colour spread, so a mis-typed row shows up.</summary>
+    // The guide's colour spread, so a mis-typed row shows up.
     [Fact]
     public void TrickColourSpread()
     {
@@ -166,7 +159,7 @@ public class BstFamiliarsTests
     [InlineData(51u)]
     public void OutOfRangeRowsAreNull(uint no) => Assert.Null(BstFamiliars.ByBestiaryNo(no));
 
-    /// <summary>The game writes common beasts in lower case ("squirrel", "opo-opo").</summary>
+    // The game writes common beasts in lower case ("squirrel", "opo-opo").
     [Theory]
     [InlineData("squirrel", 2)]
     [InlineData("opo-opo", 5)]
@@ -180,12 +173,12 @@ public class BstFamiliarsTests
 
 public class ArtemisFamiliarIdentityTests
 {
-    /// <summary>The name is what the game shows; it wins over a possibly stale horn record.</summary>
+    // The shown name wins over a possibly stale horn record.
     [Fact]
     public void TheNameWinsOverTheHorn()
         => Assert.Equal("Squirrel", ArtemisFamiliarIdentity.Resolve(true, "squirrel", 16)!.Name);
 
-    /// <summary>A name the table does not know (another client language) falls back to the horn.</summary>
+    // A name the table does not know (another client language) falls back to the horn.
     [Fact]
     public void AnUnknownNameFallsBackToTheHorn()
         => Assert.Equal("Mantis", ArtemisFamiliarIdentity.Resolve(true, "Eichhörnchen", 16)!.Name);

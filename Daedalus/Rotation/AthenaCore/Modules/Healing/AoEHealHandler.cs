@@ -41,8 +41,7 @@ public sealed class AoEHealHandler : IHealingHandler
         var minTargets = AoEHealTargetHelper.GetEffectiveMinTargets(
             context.Configuration.Healing, context.PartyHelper.GetPartySize(player));
 
-        // AoE emergency ("everyone to 1 HP" recovery): gates and the cross-healer reservation
-        // must not hold back group heals — see AoEEmergencyHelper.
+        // In an AoE emergency no gate or cross-healer reservation holds the group heal back.
         var emergency = AoEEmergencyHelper.IsAoEEmergency(
             context.PartyHelper, player, context.Configuration.Healing);
 
@@ -81,7 +80,7 @@ public sealed class AoEHealHandler : IHealingHandler
         if (emergency)
             context.Debug.AoEHealState = "AoE EMERGENCY";
 
-        // Emergency priority 6: above single-target GCD heals (20) and Recitation prep (10).
+        // Emergency priority 6 sits above single-target GCD heals (20) and Recitation prep (10).
         scheduler.PushGcd(behavior, player.GameObjectId, priority: emergency ? 6 : Priority,
             onDispatched: _ =>
             {

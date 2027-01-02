@@ -17,8 +17,7 @@ using Daedalus.Services.Training;
 namespace Daedalus.Rotation.NikeCore.Modules;
 
 /// <summary>
-/// Handles the Samurai damage rotation (scheduler-driven).
-/// Manages combos, Iaijutsu, Kaeshi, Ogi Namikiri, Kenki spenders.
+/// Samurai damage: combos, Iaijutsu, Kaeshi, Ogi Namikiri and Kenki spenders.
 /// </summary>
 public sealed class DamageModule : INikeModule
 {
@@ -69,11 +68,8 @@ public sealed class DamageModule : INikeModule
             player);
         if (target == null)
         {
-            // Automation engage beyond melee (melee audit 2026-07-18, the MNK Henchman lesson):
-            // a PASSIVE hard-targeted mark is invisible to the engaged-enemy scans, so this
-            // branch pushed nothing and the driver waited forever. Keep the combo starter
-            // QUEUED at the override's hard target — the dispatch range-gate holds it until
-            // the driver walks us into reach, then the opener fires. Manual play unchanged.
+            // Under automation, a passive hard target is invisible to the engaged-enemy scans.
+            // Queue the starter on it; the dispatch range gate holds it until in reach.
             if (context.Configuration.ExternalCombatOverride
                 && context.TargetingService.GetUserEnemyTarget() is { IsDead: false } engageTarget)
             {
@@ -97,20 +93,16 @@ public sealed class DamageModule : INikeModule
         var enemyCount = aoeEnabled ? pack.AoeRange : 0;
         var useAoE = aoeEnabled && pack.AoeRange >= aoeThreshold;
 
-        // oGCDs
         TryPushFeint(context, scheduler, target);
         TryPushSecondWind(context, scheduler);
         TryPushBloodbath(context, scheduler);
         TryPushKenkiSpender(context, scheduler, target, useAoE);
 
-        // GCDs (priority order)
         TryPushKaeshiNamikiri(context, scheduler, target);
         TryPushTsubameGaeshi(context, scheduler, target);
 
-        // Cast-time GCDs (Ogi Namikiri / Iaijutsu, 1.3s bar) never fire while moving — starting
-        // the cast mid-step just cancels it (RSR blocks moving casts the same way). isMoving
-        // includes Daedalus's own vNav paths (anchor hops/drifts), so the toon finishes the step,
-        // plants, and casts next cycle; combo/filler GCDs below keep the GCD rolling meanwhile.
+        // Ogi Namikiri and Iaijutsu have a 1.3s cast that movement cancels. isMoving includes
+        // our own vNav paths.
         if (!isMoving)
         {
             TryPushOgiNamikiri(context, scheduler, target);
@@ -317,14 +309,10 @@ public sealed class DamageModule : INikeModule
         var player = context.Player;
         if (player.Level < SAMActions.OgiNamikiri.MinLevel) return;
         if (!context.HasOgiNamikiriReady) return;
-        // RSR parity: Ogi only fires with BOTH damage buffs up (HasFugetsuAndFuka) — a 1000-potency
-        // cast without Fugetsu's +13% is a straight loss, and the Ready buff lasts 30s so there is
-        // always time to re-establish the buffs first (the combo does it naturally).
+        // Needs both Fugetsu and Fuka; the Ready buff lasts 30s, long enough to restore them.
         if (!context.HasFugetsu || !context.HasFuka) return;
-        // Block re-dispatch during the server RTT window after Ogi Namikiri fires: status 2959
-        // stays visible on the client for 2–3 frames before the remove-packet arrives, but
-        // KaeshiNamikiriReady (2960) isn't granted yet — without this guard a second Ogi fires
-        // before Kaeshi can be seen. WasLastAction resets the moment Kaeshi is dispatched.
+        // Status 2959 stays on the client for 2-3 frames after Ogi fires, before 2960 arrives,
+        // so block a second Ogi until Kaeshi is dispatched.
         if (context.ActionService.WasLastAction(SAMActions.OgiNamikiri.ActionId)) return;
 
         scheduler.PushGcd(NikeAbilities.OgiNamikiri, target.GameObjectId, priority: 2,
@@ -356,10 +344,7 @@ public sealed class DamageModule : INikeModule
         var level = player.Level;
         if (context.SenCount == 0) return;
 
-        // Tendo (Meikyo at Lv.100): the plain 2/3-Sen Iaijutsu are INVALID while the Tendo
-        // status is up (RSR: `SenCount == N && !HasTendo`) — the game rejects them with 572
-        // "Cannot use yet." for the whole window. Pick the Tendo variants instead. Higanbana
-        // (1 Sen) is unaffected (RSR gates it on Sen only).
+        // While Tendo is up the plain 2 and 3 Sen Iaijutsu are rejected with 572; Higanbana is not affected.
         var hasTendo = level >= SAMActions.TendoSetsugekka.MinLevel
             && context.ActionService.PlayerHasStatus(SAMActions.StatusIds.Tendo);
 
@@ -368,10 +353,8 @@ public sealed class DamageModule : INikeModule
             case 1:
                 if (!context.Configuration.Samurai.MaintainHiganbana) return;
                 if (level < SAMActions.Higanbana.MinLevel) return;
-                // Skip Higanbana at 2+ targets — DoT on one mob is a DPS loss vs AoE filler
                 if (enemyCount >= 2) return;
-                // RSR parity: the 60s DoT SNAPSHOTS the damage buffs at cast — never apply it
-                // without both Fugetsu and Fuka up (a full minute of unbuffed ticks otherwise).
+                // The DoT snapshots buffs at cast.
                 if (!context.HasFugetsu || !context.HasFuka) return;
                 if (context.HasHiganbanaOnTarget && context.HiganbanaRemaining > context.Configuration.Samurai.HiganbanaRefreshThreshold) return;
                 var targetHpPercent = target.MaxHp > 0 ? (float)target.CurrentHp / target.MaxHp : 1f;
@@ -381,9 +364,7 @@ public sealed class DamageModule : INikeModule
 
             case 2:
                 if (level < SAMActions.TenkaGoken.MinLevel) return;
-                // Single target builds to 3 Sen for Midare — but below Midare (Lv50, with Yukikaze the only
-                // Setsu source) Sen caps at Getsu+Ka, so holding 2 Sen stalled Iaijutsu forever and Higanbana
-                // (1 Sen) was never re-applied. Spend the pair on Tenka Goken there.
+                // Single target waits for 3 Sen and Midare. Without Midare, Sen caps at 2, so spend it here.
                 if (!useAoE && ActionAvailability.MeetsLevelAndLearned(level, context.ActionService, SAMActions.MidareSetsugekka))
                     return;
                 if (hasTendo)
@@ -474,8 +455,8 @@ public sealed class DamageModule : INikeModule
     {
         var level = context.Player.Level;
 
-        // The order is shared with SamuraiPositionalAnticipationProvider, so the side the mover is asked for is
-        // the side this stack needs -- including Kasha first from a flank when both Getsu and Ka are missing.
+        // Order shared with SamuraiPositionalAnticipationProvider, so the mover is sent to the side this
+        // stack needs, including Kasha first from a flank when both Getsu and Ka are missing.
         var positionalsMatter = !context.HasTrueNorth && !context.TargetHasPositionalImmunity;
         var next = SAMActions.NextMeikyoFinisher(context.HasGetsu, context.HasKa, context.HasSetsu,
             context.IsAtFlank && positionalsMatter).ActionId;
@@ -557,7 +538,7 @@ public sealed class DamageModule : INikeModule
             return;
         }
 
-        // Overflow — all Sen held: prefer Gekko
+        // All Sen held: spend the stack on Gekko.
         if (level >= SAMActions.Gekko.MinLevel)
         {
             scheduler.PushGcd(NikeAbilities.Gekko, target.GameObjectId, priority: 4,
@@ -664,13 +645,6 @@ public sealed class DamageModule : INikeModule
 
     private void TryPushComboRotation(INikeContext context, RotationScheduler scheduler, IBattleChara target, int enemyCount, bool useAoE)
     {
-        // Out of melee: Gyoten in, or let an arriving melee hit land, and only throw Enpi when neither
-        // applies (NikeOutOfMeleePolicy). Enpi used to fire the instant the target was out of reach,
-        // which took the GCD a melee hit a moment later would have used far better (field 2026-09-24,
-        // Shinryu Paradox at the Hollow King spawn: SAM targeted the add and spammed Enpi at it).
-        // Higher-priority GCDs (Iaijutsu/Ogi/Kaeshi/Tsubame/Meikyo) are pushed earlier in
-        // CollectCandidates and are re-decided from game state every frame, so they resume on their
-        // own once back in range.
         switch (DecideOutOfMelee(context, target))
         {
             case NikeOutOfMeleeAction.Enpi:
@@ -679,16 +653,15 @@ public sealed class DamageModule : INikeModule
 
             case NikeOutOfMeleeAction.Gyoten:
                 TryPushGyoten(context, scheduler, target);
-                break; // fall through: the combo is queued and lands straight after the dash
+                break; // the combo below lands after the dash
 
             case NikeOutOfMeleeAction.HoldForApproach:
-                // Fall through: the combo is queued anyway. The scheduler's range gate holds it
-                // quietly and the server-side queue fires it the instant we arrive.
+                // The combo below is queued; the scheduler's range gate holds it until we arrive.
                 context.Debug.DamageState = "Closing to melee — melee hit next, not Enpi";
                 break;
         }
 
-        // Continue an in-progress AoE combo even if the enemy count dropped below threshold mid-chain.
+        // Finish an AoE combo already started even if the count dropped.
         if (!useAoE && enemyCount > 0 && IsInAoeCombo(context))
             useAoE = true;
 
@@ -696,9 +669,6 @@ public sealed class DamageModule : INikeModule
         else TryPushSingleTargetCombo(context, scheduler, target);
     }
 
-    /// <summary>
-    /// Gathers the live readings behind <see cref="NikeOutOfMeleePolicy"/>, which owns the decision.
-    /// </summary>
     private NikeOutOfMeleeAction DecideOutOfMelee(INikeContext context, IBattleChara target)
     {
         var player = context.Player;
@@ -709,10 +679,8 @@ public sealed class DamageModule : INikeModule
 
         _approach.Sample(target.GameObjectId, distance);
 
-        // Measured closing is the ground truth for "moving toward the target". Minerva's uptime walk
-        // heads for our target, so it is trusted from the moment it starts, before the tracker has a
-        // sample window — unless the gap is visibly growing, in which case it is a dodge, not an
-        // approach.
+        // External movement heads for our target, so it counts as closing before the tracker has a
+        // sample, unless the gap is growing (a dodge).
         var measuredClosing = _approach.ClosingSpeed >= NikeApproachTracker.MinClosingSpeed;
         var steering = Daedalus.Rotation.Base.RotationServices.MovementArbiter?.IsExternalMovementActive == true;
         var closing = measuredClosing || (steering && !_approach.DistanceIncreasing);
@@ -735,12 +703,7 @@ public sealed class DamageModule : INikeModule
         return decision;
     }
 
-    /// <summary>
-    /// Gyoten is possible right now: enabled, learned, off cooldown, affordable, in reach — and safe.
-    /// The safety check comes last because it is the expensive one, as with every other melee gap
-    /// closer; it refuses a dash onto ground that is about to go off, which is exactly the situation
-    /// in a fight with an invulnerable boss phase and an add across the arena.
-    /// </summary>
+    // The gap-closer safety check is last because it is the expensive one.
     private static bool IsGyotenUsable(INikeContext context, IBattleChara target, float edgeDistance)
     {
         var gyoten = SAMActions.Gyoten;
@@ -821,20 +784,13 @@ public sealed class DamageModule : INikeModule
         var comboStep = context.ComboStep;
         var comboStarter = SAMActions.GetComboStarter((byte)level, context.ActionService);
         var starterAbility = comboStarter == SAMActions.Gyofu ? NikeAbilities.Gyofu : NikeAbilities.Hakaze;
-        // Dual-source starter detection — same resilience as the AoE path. Guards against the gauge
-        // combo-step read lagging after Gyofu/Hakaze, which would otherwise drop the step-2 push and
-        // re-issue the (blocked) starter, stalling the rotation. WasLastGcd (not WasLastAction) so an
-        // oGCD weave (Shinten/Feint/etc.) between the starter and step 2 doesn't mask the starter.
+        // The combo-step read can lag a frame or two after a GCD, or desync after a target swap, so
+        // also treat "last GCD was X" as being on that step. WasLastGcd, so an oGCD weave does not hide it.
         var justFiredStarter = context.ActionService.WasLastGcd(comboStarter.ActionId)
                                || context.ActionService.WasLastGcd(SAMActions.Hakaze.ActionId)
                                || context.ActionService.WasLastGcd(SAMActions.Gyofu.ActionId);
-        // Symmetric dual-source detection for the step2->finisher transition. Same failure mode as the
-        // starter->step2 case: the gauge combo-step read can lag or desync (notably right after a target
-        // swap), leaving comboStep stuck at 1 / LastComboAction on the starter. Without this, the Gekko/
-        // Kasha finisher push (which needs comboStep==2 && LastComboAction==Jinpu/Shifu) is dropped and the
-        // onStarter block re-issues Jinpu every GCD forever — the "Jinpu lock" seen on the 2nd pack mob.
-        // Treating "we just cast Jinpu/Shifu" as equivalent guarantees the finisher fires the next GCD, and
-        // it suppresses the onStarter step-2 re-push so the two don't collide at the same priority.
+        // A just-fired Jinpu/Shifu counts as step 2 and suppresses the step-2 re-push, which would
+        // collide with the finisher at the same priority.
         var justFiredJinpu = context.ActionService.WasLastGcd(SAMActions.Jinpu.ActionId);
         var justFiredShifu = context.ActionService.WasLastGcd(SAMActions.Shifu.ActionId);
         var onStarter = ((comboStep == 1 &&
@@ -843,7 +799,7 @@ public sealed class DamageModule : INikeModule
                         || justFiredStarter)
                         && !justFiredJinpu && !justFiredShifu;
 
-        // Step 2 finishers at p6 — no early return; starter at p7 is ActionStatus fallback (PLD parity)
+        // Finishers and step 2 at p6 with no early return; the starter at p7 is the fallback.
         if (((comboStep == 2 && context.LastComboAction == SAMActions.Jinpu.ActionId) || justFiredJinpu) &&
             level >= SAMActions.Gekko.MinLevel)
         {
@@ -896,10 +852,9 @@ public sealed class DamageModule : INikeModule
                 });
         }
 
-        // Step 1 at p6 — no early return
         if (onStarter)
         {
-            // Ends-first: refresh whichever buff expires sooner so neither drops.
+            // Refresh whichever buff expires sooner.
             var fugetsuUrgent = (!context.HasFugetsu || context.FugetsuRemaining < 10f) && level >= SAMActions.Jinpu.MinLevel;
             var fukaUrgent    = (!context.HasFuka    || context.FukaRemaining    < 10f) && level >= SAMActions.Shifu.MinLevel;
             var fugetsuFirst  = fugetsuUrgent && (!fukaUrgent || context.FugetsuRemaining <= context.FukaRemaining);
@@ -966,7 +921,6 @@ public sealed class DamageModule : INikeModule
             }
         }
 
-        // Combo starter / fallback at p7
         if (level >= comboStarter.MinLevel)
         {
             scheduler.PushGcd(starterAbility, target.GameObjectId, priority: 7,
@@ -1022,8 +976,7 @@ public sealed class DamageModule : INikeModule
         var player = context.Player;
         var level = player.Level;
         var comboStep = context.ComboStep;
-        // No AoE chain before Fuga (Lv26, or not learned): the starter push below is level-gated, so a pack
-        // queued no GCD at all. Run the single-target combo instead (DRG Doom Spike parity).
+        // Without Fuga there is no AoE chain, so run the single-target combo.
         if (!ActionAvailability.MeetsLevelAndLearned((byte)level, context.ActionService, SAMActions.Fuga))
         {
             TryPushSingleTargetCombo(context, scheduler, target);
@@ -1032,16 +985,10 @@ public sealed class DamageModule : INikeModule
 
         var aoeStarter = SAMActions.GetAoeComboStarter((byte)level, context.ActionService);
         var starterAbility = aoeStarter == SAMActions.Fuko ? NikeAbilities.Fuko : NikeAbilities.Fuga;
-        // Fuko is self-centred, but Fuga is a hostile-targeted cone (game Action sheet: CanTargetSelf False,
-        // CanTargetHostile True) — at the player the game refused it and Lv26-85 packs never started the combo.
+        // Fuko is self-centred; Fuga is a cone that must target the enemy.
         var starterTargetId = aoeStarter == SAMActions.Fuko ? player.GameObjectId : target.GameObjectId;
-        // Dual-source starter detection. The gauge combo-step read can lag (or briefly read 0) for a
-        // frame or two after Fuko/Fuga fires; if we rely on it alone, onStarter is false, the finisher
-        // is never pushed, and the p7 starter re-push gets blocked by ShouldBlockRepeatGcd (Fuko was the
-        // last GCD) — the "Fuko lockup". Treating "we just dispatched the starter" as equivalent keeps the
-        // finisher flowing. Use WasLastGcd, NOT WasLastAction: an oGCD weave (Shinten/Kyuten/Feint) after
-        // the starter overwrites LastAction but combos only advance on GCDs, so WasLastGcd still points at
-        // the starter. Clears as soon as the finisher GCD dispatches, so it can't double-fire.
+        // The combo-step read can lag or read 0 for a frame or two after the starter, and the starter
+        // re-push is then blocked as a repeat GCD, so also accept "last GCD was the starter".
         var justFiredStarter = context.ActionService.WasLastGcd(aoeStarter.ActionId)
                                || context.ActionService.WasLastGcd(SAMActions.Fuga.ActionId)
                                || context.ActionService.WasLastGcd(SAMActions.Fuko.ActionId);
@@ -1050,7 +997,7 @@ public sealed class DamageModule : INikeModule
                           context.LastComboAction == SAMActions.Fuga.ActionId))
                         || justFiredStarter;
 
-        // Step 2 finishers at p6 — no early return; starter at p7 is fallback (PLD parity)
+        // Finishers at p6 with no early return; the starter at p7 is the fallback.
         if (onStarter)
         {
             if ((!context.HasFugetsu || !context.HasGetsu) && level >= SAMActions.Mangetsu.MinLevel)
@@ -1123,7 +1070,6 @@ public sealed class DamageModule : INikeModule
             }
         }
 
-        // AoE combo starter / fallback at p7
         if (level >= aoeStarter.MinLevel)
         {
             scheduler.PushGcd(starterAbility, starterTargetId, priority: 7,

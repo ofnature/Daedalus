@@ -7,37 +7,25 @@ using Dalamud.Plugin.Services;
 namespace Daedalus.Ipc;
 
 /// <summary>
-/// RSR-compatible IPC surface. Plugins that drive RotationSolverReborn — most importantly
-/// Questionable's kill-quest combat module — probe and control the rotation through two gates:
-/// <c>RotationSolverReborn.Test</c> (availability check) and
-/// <c>RotationSolverReborn.ChangeOperatingMode</c> (Manual on fight start, Off on fight end).
-/// Registering the same gates lets those plugins drive Daedalus as a drop-in RSR replacement:
-/// Questionable does its own kill-target selection (sets the hard target via ITargetManager),
-/// so all Daedalus has to do is run the rotation while the override is active.
+/// Registers RSR's <c>RotationSolverReborn.Test</c> and <c>RotationSolverReborn.ChangeOperatingMode</c>
+/// gates so plugins that drive RSR (Questionable's combat module: Manual on fight start, Off on fight end)
+/// drive Daedalus instead. Those plugins pick the hard target themselves.
 /// </summary>
 /// <remarks>
-/// The override is transient (<see cref="Configuration.ExternalCombatOverride"/>, never persisted):
-/// a crash mid-quest must not leave the rotation permanently enabled, and the user's master
-/// switch / saved config is untouched by quest-driven starts and stops.
-/// Registration is skipped when the real RSR plugin is loaded — Dalamud call gates are global,
-/// and stealing RSR's gate names while it is running would break both plugins.
+/// The override is never persisted, so a crash cannot leave the rotation on. Registration is skipped
+/// while the real RSR is loaded: call gate names are global.
 /// </remarks>
 public sealed class RsrCompatIpc : IDisposable
 {
     private const string RsrInternalName = "RotationSolverReborn";
 
-    /// <summary>
-    /// ActionUpdater event gate names — the wire contract with positional-following movement
-    /// plugins (EzIPC naming: prefix + "." + member). Never rename.
-    /// </summary>
+    /// <summary>RSR ActionUpdater event gates (EzIPC naming), read by positional-following movement plugins. Never rename.</summary>
     public const string NextGcdActionChangedGate = "RotationSolverReborn.ActionUpdater.NextGCDActionChanged";
     public const string NextActionChangedGate = "RotationSolverReborn.ActionUpdater.NextActionChanged";
 
     /// <summary>
-    /// Mirror of RSR's <c>StateCommandType</c>. Member names AND numeric values must match RSR
-    /// (Off=0, Auto=1, TargetOnly=2, Manual=3, AutoDuty=4, Henched=5) — callers like Questionable
-    /// declare their own copy and Dalamud converts by serialized value across assemblies.
-    /// Never reorder or insert members.
+    /// Mirror of RSR's <c>StateCommandType</c>: names and values must match RSR, since callers declare
+    /// their own copy and Dalamud converts by serialized value. Never reorder or insert members.
     /// </summary>
     public enum StateCommandType : byte
     {
@@ -49,8 +37,7 @@ public sealed class RsrCompatIpc : IDisposable
         Henched,
     }
 
-    // Striking dummy BNpcName ids (541 = striking dummy, 13078 = timeworn striking dummy) —
-    // same detection RSR uses in ObjectHelper.IsDummy, plus the timeworn variant.
+    // BNpcName ids: 541 striking dummy (as RSR's ObjectHelper.IsDummy), 13078 timeworn striking dummy.
     private static readonly uint[] TrainingDummyNameIds = [541, 13078];
 
     private readonly Configuration _configuration;
@@ -59,19 +46,14 @@ public sealed class RsrCompatIpc : IDisposable
     private readonly ICallGateProvider<string, object>? _test;
     private readonly ICallGateProvider<StateCommandType, object>? _changeOperatingMode;
 
-    // RSR ActionUpdater event parity: RSR broadcasts its planned next action via EzIPC events
-    // ("RotationSolverReborn.ActionUpdater.NextGCDActionChanged"/"NextActionChanged").
-    // Positional-following movement plugins ("Follow RotationSolverReborn's desired positional")
-    // subscribe and derive the desired flank/rear from the action id. Daedalus broadcasts its
-    // anticipated positional finisher on the same gates so those plugins follow us instead.
+    // Carry the anticipated positional finisher's action id; subscribers derive flank or rear from it.
     private readonly ICallGateProvider<uint, object>? _nextGcdActionChanged;
     private readonly ICallGateProvider<uint, object>? _nextActionChanged;
     private uint _lastBroadcastActionId;
 
-    /// <summary>True when the RSR-compat gates were registered (real RSR not loaded, no gate error).</summary>
     public bool Registered { get; }
 
-    /// <summary>Fired on the IPC caller's thread when the quest-combat override flips.</summary>
+    /// <summary>Fired on the IPC caller's thread.</summary>
     public event Action<bool>? OverrideChanged;
 
     public RsrCompatIpc(IDalamudPluginInterface pluginInterface, Configuration configuration, IPluginLog log)
@@ -93,7 +75,7 @@ public sealed class RsrCompatIpc : IDisposable
             _changeOperatingMode = pluginInterface.GetIpcProvider<StateCommandType, object>("RotationSolverReborn.ChangeOperatingMode");
             _changeOperatingMode.RegisterAction(ChangeOperatingMode);
 
-            // Event gates (broadcast-only — subscribers attach on their side; no RegisterAction).
+            // Send-only event gates.
             _nextGcdActionChanged = pluginInterface.GetIpcProvider<uint, object>(NextGcdActionChangedGate);
             _nextActionChanged = pluginInterface.GetIpcProvider<uint, object>(NextActionChangedGate);
 
@@ -108,11 +90,7 @@ public sealed class RsrCompatIpc : IDisposable
         }
     }
 
-    /// <summary>
-    /// Broadcasts the anticipated next GCD on the RSR ActionUpdater event gates (deduped on
-    /// change; 0 = no anticipated action, which clears the consumer's desired positional).
-    /// Fired from the melee base rotation's positional-anticipation pass each frame.
-    /// </summary>
+    /// <summary>Sent only on change; 0 means no anticipated action and clears the consumer's positional.</summary>
     public void PublishNextGcd(uint actionId)
     {
         if (!Registered || actionId == _lastBroadcastActionId)
@@ -126,11 +104,11 @@ public sealed class RsrCompatIpc : IDisposable
         }
         catch
         {
-            // Subscriber threw — never let a foreign plugin break the rotation frame.
+            // A subscriber threw; keep it out of the rotation frame.
         }
     }
 
-    /// <summary>Maps an RSR operating mode to "rotation should run". TargetOnly performs no actions.</summary>
+    /// <summary>Whether the rotation should run in this mode; TargetOnly performs no actions.</summary>
     public static bool MapsToEnabled(StateCommandType stateCommand)
     {
         return stateCommand switch
@@ -141,7 +119,7 @@ public sealed class RsrCompatIpc : IDisposable
         };
     }
 
-    /// <summary>True for striking-dummy BNpcName ids — quest-driven combat must never grind on one.</summary>
+    /// <summary>Quest-driven combat must never grind on a striking dummy.</summary>
     public static bool IsTrainingDummy(uint nameId)
     {
         return Array.IndexOf(TrainingDummyNameIds, nameId) >= 0;
@@ -149,7 +127,7 @@ public sealed class RsrCompatIpc : IDisposable
 
     private void Test(string param)
     {
-        // Availability probe (Questionable calls this to decide RSR is present). No-op.
+        // Questionable's availability probe.
         _log.Debug("RSR-compat IPC Test called. Param: {0}", param);
     }
 

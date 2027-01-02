@@ -20,10 +20,6 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation.CirceCore.Context;
 
-/// <summary>
-/// Red Mage-specific context implementation.
-/// Provides all state needed for Circe rotation modules.
-/// </summary>
 public sealed class CirceContext : ICirceContext
 {
     #region IRotationContext Implementation
@@ -67,7 +63,7 @@ public sealed class CirceContext : ICirceContext
     public bool CanSlidecast { get; }
 
     public bool HasSwiftcast { get; }
-    public bool HasTriplecast { get; } // RDM doesn't have Triplecast
+    public bool HasTriplecast { get; }
     public int TriplecastStacks { get; }
     public bool HasInstantCast { get; }
 
@@ -75,7 +71,6 @@ public sealed class CirceContext : ICirceContext
 
     #region ICirceContext Implementation
 
-    // Mana state
     public int BlackMana { get; }
     public int WhiteMana { get; }
     public int ManaImbalance { get; }
@@ -85,11 +80,7 @@ public sealed class CirceContext : ICirceContext
     public bool CanStartMeleeCombo { get; }
     public bool HasMagickedSwordplay { get; }
 
-    /// <summary>
-    /// Combo entry: mana at the configured floor OR Magicked Swordplay up (Manafication grants
-    /// 3 free enchanted melee GCDs at 25y range — mana is irrelevant while it lasts).
-    /// Extracted from the wrapper for unit-test coverage.
-    /// </summary>
+    // Magicked Swordplay (from Manafication) gives 3 enchanted melee GCDs with no mana cost, so it bypasses the mana floor.
     internal static bool ComputeCanStartMeleeCombo(
         bool inCombat, bool hasMeleeMana, bool hasMagickedSwordplay,
         float combatElapsed, float minCombatSeconds) =>
@@ -98,12 +89,10 @@ public sealed class CirceContext : ICirceContext
         && combatElapsed >= minCombatSeconds;
     public int LowerMana { get; }
 
-    // Dualcast state
     public bool HasDualcast { get; }
     public float DualcastRemaining { get; }
     public bool ShouldHardcast { get; }
 
-    // Proc state
     public bool HasVerfire { get; }
     public float VerfireRemaining { get; }
     public bool HasVerstone { get; }
@@ -111,7 +100,6 @@ public sealed class CirceContext : ICirceContext
     public bool HasAnyProc { get; }
     public bool HasBothProcs { get; }
 
-    // Melee combo state
     public bool IsInMeleeCombo { get; }
     public int MeleeComboStep { get; }
     public bool IsInMoulinetCombo { get; }
@@ -121,7 +109,6 @@ public sealed class CirceContext : ICirceContext
     public bool IsResolutionReady { get; }
     public bool IsGrandImpactReady { get; }
 
-    // Buff state
     public bool HasEmbolden { get; }
     public float EmboldenRemaining { get; }
     public bool HasManafication { get; }
@@ -132,7 +119,6 @@ public sealed class CirceContext : ICirceContext
     public bool HasPrefulgenceReady { get; }
     public bool HasMagickBarrier { get; }
 
-    // Cooldown state
     public bool FlecheReady { get; }
     public bool ContreSixteReady { get; }
     public bool EmboldenReady { get; }
@@ -143,15 +129,12 @@ public sealed class CirceContext : ICirceContext
     public bool SwiftcastReady { get; }
     public bool LucidDreamingReady { get; }
 
-    // Helpers
     public CirceStatusHelper StatusHelper { get; }
     public CasterPartyHelper PartyHelper { get; }
     public CirceDebugState Debug { get; }
 
-    // Party Coordination
     public IPartyCoordinationService? PartyCoordinationService { get; }
 
-    // Training
     public ITrainingService? TrainingService { get; }
 
     #endregion
@@ -219,21 +202,17 @@ public sealed class CirceContext : ICirceContext
         PartyHelper = partyHelper;
         Debug = debugState;
 
-        // MP state
         CurrentMp = (int)player.CurrentMp;
         MaxMp = (int)player.MaxMp;
         MpPercent = MaxMp > 0 ? (float)CurrentMp / MaxMp : 0f;
 
-        // Cast state
         IsCasting = player.IsCasting;
         CastRemaining = player.TotalCastTime - player.CurrentCastTime;
         CanSlidecast = IsCasting && CastRemaining <= 0.5f;
 
-        // RDM doesn't have Triplecast
         HasTriplecast = false;
         TriplecastStacks = 0;
 
-        // Mana state (from gauge)
         BlackMana = blackMana;
         WhiteMana = whiteMana;
         ManaImbalance = blackMana - whiteMana;
@@ -249,20 +228,16 @@ public sealed class CirceContext : ICirceContext
             combatElapsed, configuration.RedMage.MeleeComboMinCombatSeconds);
         LowerMana = Math.Min(blackMana, whiteMana);
 
-        // Dualcast state
         HasDualcast = statusHelper.HasDualcast(player);
         DualcastRemaining = statusHelper.GetDualcastRemaining(player);
 
-        // Buff state
         HasSwiftcast = BaseStatusHelper.HasSwiftcast(player);
         HasAcceleration = statusHelper.HasAcceleration(player);
         AccelerationRemaining = statusHelper.GetAccelerationRemaining(player);
 
-        // Instant cast check
         HasInstantCast = HasDualcast || HasSwiftcast || HasAcceleration;
         ShouldHardcast = !HasInstantCast;
 
-        // Proc state
         HasVerfire = statusHelper.HasVerfireReady(player);
         VerfireRemaining = statusHelper.GetVerfireRemaining(player);
         HasVerstone = statusHelper.HasVerstoneReady(player);
@@ -270,7 +245,6 @@ public sealed class CirceContext : ICirceContext
         HasAnyProc = HasVerfire || HasVerstone;
         HasBothProcs = HasVerfire && HasVerstone;
 
-        // Other buff state
         HasEmbolden = statusHelper.HasEmbolden(player);
         EmboldenRemaining = statusHelper.GetEmboldenRemaining(player);
         HasManafication = statusHelper.HasManafication(player);
@@ -280,8 +254,6 @@ public sealed class CirceContext : ICirceContext
         IsGrandImpactReady = statusHelper.HasGrandImpactReady(player);
         HasMagickBarrier = statusHelper.HasMagickBarrier(player);
 
-        // Melee combo state - determined by mana stacks + game combo field
-        // (computed upstream in Circe.UpdateMeleeComboStep and passed in as meleeComboStep)
         DetermineComboState(meleeComboStep, player.Level, out var inCombo, out var comboStep,
             out var finisherReady, out var scorchReady, out var resolutionReady);
         IsInMeleeCombo = inCombo;
@@ -290,20 +262,16 @@ public sealed class CirceContext : ICirceContext
         IsScorchReady = scorchReady;
         IsResolutionReady = resolutionReady;
 
-        // Moulinet (AoE melee) combo state - from action replacement upstream
         MoulinetStep = moulinetStep;
         IsInMoulinetCombo = moulinetStep > 0;
 
-        // Calculate party health metrics
         PartyHealthMetrics = CalculatePartyHealth(player);
 
-        // Get current target
         _currentTarget = targetingService.FindEnemy(
             configuration.Targeting.EnemyStrategy,
             FFXIVConstants.CasterTargetingRange,
             player);
 
-        // Cooldown tracking
         var level = player.Level;
         FlecheReady = level >= RDMActions.Fleche.MinLevel &&
                       actionService.IsActionReady(RDMActions.Fleche.ActionId);
@@ -329,7 +297,6 @@ public sealed class CirceContext : ICirceContext
         LucidDreamingReady = level >= RoleActions.LucidDreaming.MinLevel &&
                             actionService.IsActionReady(RoleActions.LucidDreaming.ActionId);
 
-        // Update debug state
         UpdateDebugState();
     }
 
@@ -369,24 +336,20 @@ public sealed class CirceContext : ICirceContext
 
     private void UpdateDebugState()
     {
-        // Mana state
         Debug.BlackMana = BlackMana;
         Debug.WhiteMana = WhiteMana;
         Debug.ManaImbalance = ManaImbalance;
         Debug.ManaStacks = ManaStacks;
         Debug.CanStartMeleeCombo = CanStartMeleeCombo;
 
-        // Dualcast state
         Debug.HasDualcast = HasDualcast;
         Debug.DualcastRemaining = DualcastRemaining;
 
-        // Proc state
         Debug.HasVerfire = HasVerfire;
         Debug.VerfireRemaining = VerfireRemaining;
         Debug.HasVerstone = HasVerstone;
         Debug.VerstoneRemaining = VerstoneRemaining;
 
-        // Melee combo state
         Debug.IsInMeleeCombo = IsInMeleeCombo;
         Debug.MeleeComboStep = MeleeComboStep switch
         {
@@ -402,7 +365,6 @@ public sealed class CirceContext : ICirceContext
         Debug.IsScorchReady = IsScorchReady;
         Debug.IsResolutionReady = IsResolutionReady;
 
-        // Buff state
         Debug.HasEmbolden = HasEmbolden;
         Debug.EmboldenRemaining = EmboldenRemaining;
         Debug.HasManafication = HasManafication;
@@ -411,12 +373,10 @@ public sealed class CirceContext : ICirceContext
         Debug.AccelerationRemaining = AccelerationRemaining;
         Debug.HasSwiftcast = HasSwiftcast;
 
-        // Special abilities
         Debug.HasThornedFlourish = HasThornedFlourish;
         Debug.HasGrandImpactReady = IsGrandImpactReady;
         Debug.HasPrefulgenceReady = HasPrefulgenceReady;
 
-        // Cooldowns
         Debug.FlecheReady = FlecheReady;
         Debug.ContreSixteReady = ContreSixteReady;
         Debug.EmboldenReady = EmboldenReady;
@@ -425,14 +385,11 @@ public sealed class CirceContext : ICirceContext
         Debug.EngagementCharges = EngagementCharges;
         Debug.AccelerationCharges = AccelerationCharges;
 
-        // Resources
         Debug.CurrentMp = CurrentMp;
         Debug.MaxMp = MaxMp;
 
-        // Target
         Debug.CurrentTarget = _currentTarget?.Name?.TextValue ?? "None";
 
-        // Phase
         if (IsResolutionReady)
             Debug.Phase = "Resolution";
         else if (IsScorchReady)

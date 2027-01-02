@@ -9,16 +9,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.Phantom;
 
-/// <summary>
-/// The damage band reports "damage held for burst window" only for jobs listed in
-/// DamageBandJobs. When a job has damage actions but is missing from that list, the hold
-/// returns SILENTLY and the Duty tab reads "idle — nothing eligible" instead.
-/// <para>
-/// Field 2026-08-01: every North Horn job was missing. A Lv4 Phantom Red Mage on an ice-weak
-/// mob with Blizzard slotted fired nothing but Cure II for a whole fight — survival ignores the
-/// hold, so it looked like the damage band was broken rather than held.
-/// </para>
-/// </summary>
+// Only jobs in DamageBandJobs report a burst hold; for any other job the hold is silent.
 public sealed class PhantomDamageBandJobsTests
 {
     private static HashSet<PhantomJob> DamageBandJobs()
@@ -50,18 +41,14 @@ public sealed class PhantomDamageBandJobsTests
         Assert.Contains(job, DamageBandJobs());
     }
 
-    /// <summary>Drain Touch fires before the hold, so claiming it was held would be a lie.</summary>
+    // Drain Touch fires before the hold.
     [Fact]
     public void Necromancer_IsDeliberatelyExcluded()
     {
         Assert.DoesNotContain(PhantomJob.Necromancer, DamageBandJobs());
     }
 
-    /// <summary>
-    /// The list has to stay in step with the switch in PushDamage — it drifted once already and
-    /// cost a whole job its damage output with no diagnostic. Read the case labels straight out
-    /// of the source so adding a job without listing it fails here.
-    /// </summary>
+    // Reads the case labels of PushDamage from the source, so a job added there must be listed too.
     [Fact]
     public void EveryJobWithADamageCase_IsInTheList()
     {

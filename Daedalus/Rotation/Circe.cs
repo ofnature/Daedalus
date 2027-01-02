@@ -23,11 +23,7 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation;
 
-/// <summary>
-/// Red Mage rotation module (RSR-style reactive execution).
-/// Orchestrates modular execution: each module handles a specific concern.
-/// Named after Circe, the Greek goddess of sorcery who transformed her enemies with magic.
-/// </summary>
+/// <summary>Red Mage rotation.</summary>
 [Rotation("Circe", JobRegistry.RedMage, Role = RotationRole.Caster)]
 public sealed class Circe : BaseCasterDpsRotation<ICirceContext, ICirceModule>
 {
@@ -43,53 +39,37 @@ public sealed class Circe : BaseCasterDpsRotation<ICirceContext, ICirceModule>
     /// <inheritdoc />
     protected override List<ICirceModule> Modules => _modules;
 
-    /// <summary>
-    /// Gets the Circe-specific debug state. Used for Red Mage-specific debug display.
-    /// </summary>
     public CirceDebugState CirceDebug => _circeDebugState;
 
-    // Persistent debug state
     private readonly CirceDebugState _circeDebugState = new();
 
-    // IRotation-compatible debug state (for common debug interface)
     private readonly DebugState _debugState = new();
 
-    // Helpers (shared across modules)
     private readonly CirceStatusHelper _statusHelper;
     private readonly CasterPartyHelper _partyHelper;
 
-    // Modules (sorted by priority - lower = higher priority)
+    // Sorted by priority, lower runs first.
     private readonly List<ICirceModule> _modules;
 
-    // Timeline service for fight-aware rotation (optional)
     private readonly ITimelineService? _timelineService;
 
-    // Party coordination service for raid buff synchronization (optional)
     private readonly IPartyCoordinationService? _partyCoordinationService;
 
-    // Training service for decision explanations (optional)
     private readonly ITrainingService? _trainingService;
 
-    // Gauge values (read each frame)
     private int _blackMana;
     private int _whiteMana;
     private int _manaStacks;
 
-    // Melee combo step tracking (0=None, 1=Zwerchhau next, 2=Redoublement next,
-    // 3=Finisher next, 4=Scorch next, 5=Resolution next).
-    // Computed via ManaStacks + the game's combo field (Verflare→Resolution).
-    // combo field. Replaces the old raw combo-action/combo-timer pair which was
-    // unreliable for the Enchanted chain.
+    // 0=none, 1=Zwerchhau next, 2=Redoublement next, 3=finisher next, 4=Scorch next, 5=Resolution next.
     private int _meleeComboStep;
 
-    // Moulinet (AoE melee) combo step tracking (0=None, 1=Deux next, 2=Trois next).
-    // Computed via action replacement on Enchanted Moulinet.
+    // 0=none, 1=Deux next, 2=Trois next.
     private int _moulinetStep;
 
     private bool _wasInCombat;
     private bool _suppressMeleeComboStep;
 
-    // Scheduler
     private readonly RotationScheduler _scheduler;
 
     public Circe(
@@ -139,19 +119,16 @@ public sealed class Circe : BaseCasterDpsRotation<ICirceContext, ICirceModule>
 
         _scheduler = new RotationScheduler(actionService, jobGauges, configuration, timelineService, errorMetrics);
 
-        // Initialize helpers
         _statusHelper = new CirceStatusHelper();
         _partyHelper = new CasterPartyHelper(objectTable, partyList);
 
-        // Initialize modules (ordered by priority - lower = executed first)
         _modules = new List<ICirceModule>
         {
-            new ResurrectionModule(),              // Priority 15 - Raise dead party members (Dualcast/Swiftcast Verraise)
-            new BuffModule(BurstWindowService),    // Priority 20 - oGCD management (Fleche, Contre Sixte, Embolden, etc.)
-            new DamageModule(BurstWindowService, SmartAoEService),  // Priority 30 - GCD rotation (Dualcast, melee combo, finishers)
+            new ResurrectionModule(),
+            new BuffModule(BurstWindowService),
+            new DamageModule(BurstWindowService, SmartAoEService),
         };
 
-        // Sort by priority
         _modules.Sort((a, b) => a.Priority.CompareTo(b.Priority));
     }
 
@@ -168,12 +145,7 @@ public sealed class Circe : BaseCasterDpsRotation<ICirceContext, ICirceModule>
         UpdateMoulinetStep();
     }
 
-    /// <summary>
-    /// Pure mapping from the adjusted Moulinet action ID to the Moulinet AoE
-    /// chain step. Returns 1 if Deux is next (after Moulinet), 2 if Trois is
-    /// next (after Deux), 0 otherwise. Extracted from the wrapper for unit-test
-    /// coverage.
-    /// </summary>
+    /// <summary>Maps the adjusted Moulinet action id to the Moulinet step: 1 if Deux is next, 2 if Trois is next, else 0.</summary>
     internal static int ComputeMoulinetStep(uint adjustedMoulinetId)
     {
         if (adjustedMoulinetId == RDMActions.EnchantedMoulinetDeux.ActionId)
@@ -183,11 +155,7 @@ public sealed class Circe : BaseCasterDpsRotation<ICirceContext, ICirceModule>
         return 0;
     }
 
-    /// <summary>
-    /// Updates the Moulinet (AoE melee) combo step using action replacement on
-    /// Enchanted Moulinet. The chain is Moulinet → Moulinet Deux → Moulinet Trois.
-    /// Only the Deux/Trois steps exist at Lv.96+; below that, Moulinet is a single hit.
-    /// </summary>
+    /// <summary>Reads the Moulinet step from action replacement. Deux and Trois exist only at Lv.96+.</summary>
     private unsafe void UpdateMoulinetStep()
     {
         _moulinetStep = 0;
@@ -196,31 +164,15 @@ public sealed class Circe : BaseCasterDpsRotation<ICirceContext, ICirceModule>
         if (actionManager == null)
             return;
 
-        // Probe the BASE hotbar button — only 7513 morphs to Deux/Trois mid-chain. Probing the
-        // Enchanted id (7530) always returns itself, so the chain never advanced past hit 1
-        // (Mistwake log 2026-07-02: lone Moulinets interleaved with hardcasts).
+        // Probe the base button 7513: only it morphs to Deux/Trois. The Enchanted id 7530 always returns itself.
         var adjustedId = actionManager->GetAdjustedActionId(RDMActions.MoulinetHotbarBaseId);
         _moulinetStep = ComputeMoulinetStep(adjustedId);
     }
 
-    /// <summary>
-    /// Pure mapping from ManaStacks / vanilla-combo state to the 5-step Enchanted
-    /// melee chain index. Precedence (top wins):
-    ///   1) comboTimer &gt; 0 AND comboAction is Verflare/Verholy ⇒ 4
-    ///   2) comboTimer &gt; 0 AND comboAction is Scorch ⇒ 5
-    ///   3) comboTimer &gt; 0 AND comboAction is a Moulinet-chain hit ⇒ 3 at 3 stacks
-    ///      (finisher next), otherwise 0 — Moulinet hits grant Mana Stacks while keeping the
-    ///      combo timer alive, so without this the stacks fallback below maps an in-progress
-    ///      Moulinet chain onto the single-target chain (Zwerchhau mid-Moulinet). Steps 1-2 of
-    ///      the AoE chain are owned by MoulinetStep, not this mapping
-    ///   4) comboTimer &gt; 0 AND (ManaStacks ≥ 3 OR last hit was Redoublement) ⇒ 3
-    ///   5) comboTimer &gt; 0 AND (ManaStacks ≥ 2 OR last hit was Zwerchhau) ⇒ 2
-    ///   6) comboTimer &gt; 0 AND (ManaStacks ≥ 1 OR last hit was Riposte) ⇒ 1
-    ///   else ⇒ 0
-    /// Both comboAction and ManaStacks require an active combo timer so stale gauge
-    /// or combo IDs from downtime do not start the chain at combat entry.
-    /// Extracted from the wrapper for unit-test coverage.
-    /// </summary>
+    /// <summary>Maps Mana Stacks and the game combo field to the melee chain step (see _meleeComboStep).</summary>
+    // Both inputs need a live combo timer, so stale gauge or combo ids from downtime do not start the chain.
+    // Moulinet hits grant Mana Stacks and keep the combo timer, so a Moulinet combo maps to 3 only at 3 stacks,
+    // else 0; otherwise the stacks fallback would put a Zwerchhau in the middle of a Moulinet chain.
     internal static int ComputeMeleeComboStep(int manaStacks, uint comboAction, float comboTimer)
     {
         if (comboTimer > 0)
@@ -266,10 +218,6 @@ public sealed class Circe : BaseCasterDpsRotation<ICirceContext, ICirceModule>
         || actionId == RDMActions.EnchantedMoulinetDeux.ActionId
         || actionId == RDMActions.EnchantedMoulinetTrois.ActionId;
 
-    /// <summary>
-    /// Updates the melee combo step from Mana Stacks (steps 1-3) and the game's
-    /// combo field for steps 4-5 (Scorch/Resolution).
-    /// </summary>
     private void UpdateMeleeComboStep()
     {
         if (_suppressMeleeComboStep)
@@ -310,9 +258,6 @@ public sealed class Circe : BaseCasterDpsRotation<ICirceContext, ICirceModule>
         base.UpdateCombatState(inCombat);
     }
 
-    /// <summary>
-    /// Updates MP forecast. Red Mages use Lucid Dreaming for MP management.
-    /// </summary>
     protected override void UpdateMpForecast(IPlayerCharacter player)
     {
         var hasLucid = BaseStatusHelper.HasLucidDreaming(player);
@@ -362,15 +307,12 @@ public sealed class Circe : BaseCasterDpsRotation<ICirceContext, ICirceModule>
     /// <inheritdoc />
     protected override void SyncDebugState(ICirceContext context)
     {
-        // Map Red Mage debug state to common debug state fields
         _debugState.PlanningState = _circeDebugState.PlanningState;
         _debugState.PlannedAction = _circeDebugState.PlannedAction;
         _debugState.DpsState = _circeDebugState.DamageState;
-        // Note: BuffState is tracked in CirceDebugState but not in common DebugState
 
         EnemyPackDebugHelper.SyncAoEDps(_debugState, _circeDebugState, context.Configuration.RedMage.AoEMinTargets, JobAoERadiusYalms.Caster);
 
-        // Party/player info
         _debugState.PlayerHpPercent = (float)context.Player.CurrentHp / context.Player.MaxHp;
         _debugState.PartyListCount = context.PartyList.Length;
         _debugState.TargetInfo = TargetingDebugHelper.FormatTargetInfo(null, context.TargetingService);
@@ -393,9 +335,7 @@ public sealed class Circe : BaseCasterDpsRotation<ICirceContext, ICirceModule>
         foreach (var module in _modules)
             module.CollectCandidates(context, _scheduler, isMoving);
 
-        // RDM ResurrectionModule fires Verraise via Dualcast/Swiftcast both pre and
-        // post combat (raise during phase resets, downtime). Drop the inCombat gate
-        // on the oGCD pass so Swiftcast can dispatch out of combat.
+        // No inCombat gate on the oGCD pass: Swiftcast for Verraise must dispatch out of combat too.
         if (ActionService.CanExecuteOgcd)
             _scheduler.DispatchOgcd(context);
 

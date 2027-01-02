@@ -6,33 +6,26 @@ using Daedalus.Services.Debug;
 
 namespace Daedalus.Windows.Debug.Tabs;
 
-/// <summary>
-/// Actions tab: action history, spell usage, GCD state details.
-/// </summary>
 public static class ActionsTab
 {
-    // Filter state (persists across frames)
     private static bool _showSuccess = true;
     private static bool _showFailures = true;
     private static bool _showSkips = true;
 
     public static void Draw(DebugSnapshot snapshot, Configuration config, DebugService debugService)
     {
-        // GCD State Details Section
         if (IsSectionVisible(config, "GcdDetails"))
         {
             DrawGcdStateDetails(snapshot);
             ImGui.Spacing();
         }
 
-        // Spell Usage Section
         if (IsSectionVisible(config, "SpellUsage"))
         {
             DrawSpellUsage(snapshot);
             ImGui.Spacing();
         }
 
-        // Action History Section
         if (IsSectionVisible(config, "ActionHistory"))
         {
             DrawFilters(debugService, snapshot);
@@ -64,7 +57,6 @@ public static class ActionsTab
             DrawTableRow(Loc.T(LocalizedStrings.Debug.WeaveSlots, "Weave Slots:"), gcd.WeaveSlots.ToString());
             DrawTableRow(Loc.T(LocalizedStrings.Debug.LastAction, "Last Action:"), gcd.LastActionName);
 
-            // Debug flags from ActionTracker
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.TextColored(DebugColors.Dim, Loc.T(LocalizedStrings.Debug.DebugFlags, "--- Debug Flags ---"));
@@ -103,7 +95,6 @@ public static class ActionsTab
             return;
         }
 
-        // Calculate columns based on available width
         var columnWidth = 160f;
         var columns = (int)(ImGui.GetContentRegionAvail().X / columnWidth);
         if (columns < 1) columns = 1;
@@ -184,10 +175,7 @@ public static class ActionsTab
         ImGui.EndChild();
     }
 
-    /// <summary>
-    /// " ×N" suffix for AoE actions — alive hostiles within the action's radius of the primary
-    /// target when the cast committed. Validation aid: shows whether AoE choices matched pack size.
-    /// </summary>
+    /// <summary>" ×N" suffix: live hostiles within the AoE radius of the primary target when the cast committed.</summary>
     private static string FormatAoeCount(ActionAttempt attempt)
         => attempt.AoeTargetCount is { } n ? $" ×{n}" : string.Empty;
 
@@ -204,7 +192,7 @@ public static class ActionsTab
 
     private static void DrawAttemptLine(ActionAttempt attempt)
     {
-        // Combat markers render as separator lines
+        // ActionId 0 with NotInCombat is a combat start/end marker.
         if (attempt.ActionId == 0 && attempt.Result == ActionResult.NotInCombat)
         {
             ImGui.Separator();
@@ -217,20 +205,16 @@ public static class ActionsTab
         var timestamp = attempt.Timestamp.ToString("HH:mm:ss.fff");
         var resultIcon = DebugColors.GetResultIcon(attempt.Result);
 
-        // Timestamp
         ImGui.TextColored(DebugColors.Dim, timestamp);
         ImGui.SameLine();
 
-        // Result icon and spell name (AoE actions show enemies-in-radius at commit, e.g. "×3")
         ImGui.TextColored(color, $"{resultIcon} [{attempt.SpellName}{FormatAoeCount(attempt)}]");
         ImGui.SameLine();
 
-        // Target or failure reason
         if (attempt.Result == ActionResult.Success)
         {
             ImGui.TextColored(color, $"-> {attempt.TargetName} (HP: {attempt.TargetHp})");
 
-            // Show time since last cast if significant
             if (attempt.TimeSinceLastCast > 0.1f)
             {
                 ImGui.SameLine();
@@ -242,7 +226,6 @@ public static class ActionsTab
         {
             ImGui.TextColored(color, attempt.FailureReason ?? attempt.Result.ToString());
 
-            // Show status code if available
             if (attempt.StatusCode.HasValue && attempt.StatusCode.Value != 0)
             {
                 ImGui.SameLine();

@@ -21,25 +21,13 @@ using Daedalus.Services.Targeting;
 
 namespace Daedalus.Tests.Mocks;
 
-/// <summary>
-/// Factory methods for creating common mock objects used across tests.
-/// </summary>
 public static class MockBuilders
 {
-    /// <summary>
-    /// Creates a mock ICombatEventService with configurable shadow HP behavior.
-    /// </summary>
-    /// <param name="getShadowHp">
-    /// Optional function to control GetShadowHp behavior.
-    /// Parameters: entityId, fallbackHp. Returns: shadow HP value.
-    /// If null, returns fallbackHp (pass-through behavior).
-    /// </param>
     public static Mock<ICombatEventService> CreateMockCombatEventService(
         Func<uint, uint, uint>? getShadowHp = null)
     {
         var mock = new Mock<ICombatEventService>();
 
-        // Default behavior: return fallbackHp (pass-through)
         getShadowHp ??= (entityId, fallbackHp) => fallbackHp;
 
         mock.Setup(x => x.GetShadowHp(It.IsAny<uint>(), It.IsAny<uint>()))
@@ -48,24 +36,17 @@ public static class MockBuilders
         return mock;
     }
 
-    /// <summary>
-    /// Creates a Configuration with default values suitable for testing.
-    /// All healing spells are enabled by default.
-    /// </summary>
     public static Configuration CreateDefaultConfiguration()
     {
         var config = new Configuration
         {
-            // Master switches
             EnableHealing = true,
             EnableDamage = true,
             EnableDoT = true,
 
-            // Other settings
             Enabled = true,
         };
 
-        // All healing spells enabled
         config.Healing.EnableCure = true;
         config.Healing.EnableCureII = true;
         config.Healing.EnableCureIII = true;
@@ -87,36 +68,28 @@ public static class MockBuilders
         config.Defensive.EnableLiturgyOfTheBell = true;
         config.Defensive.EnableDivineCaress = true;
 
-        // Thresholds
         config.Healing.AoEHealMinTargets = 3;
         config.Healing.BenedictionEmergencyThreshold = 0.30f;
         config.Defensive.DefensiveCooldownThreshold = 0.80f;
 
-        // Esuna settings
         config.RoleActions.EnableEsuna = true;
         config.RoleActions.EsunaPriorityThreshold = 2;
 
         return config;
     }
 
-    /// <summary>
-    /// Creates a Configuration with all healing spells disabled.
-    /// Useful for testing "no valid candidates" scenarios.
-    /// </summary>
+    /// <summary>Healing stays on as a master switch, with every healing spell off.</summary>
     public static Configuration CreateDisabledConfiguration()
     {
         var config = new Configuration
         {
-            // Master switches - keep healing enabled but individual spells disabled
             EnableHealing = true,
             EnableDamage = false,
             EnableDoT = false,
 
-            // Other settings
             Enabled = true,
         };
 
-        // All healing spells disabled
         config.Healing.EnableCure = false;
         config.Healing.EnableCureII = false;
         config.Healing.EnableCureIII = false;
@@ -138,23 +111,12 @@ public static class MockBuilders
         config.Defensive.EnableLiturgyOfTheBell = false;
         config.Defensive.EnableDivineCaress = false;
 
-        // Esuna disabled
         config.RoleActions.EnableEsuna = false;
 
         return config;
     }
 
-    /// <summary>
-    /// Creates a mock IActionService with configurable behavior.
-    /// </summary>
-    /// <param name="isActionReady">Function to determine if action is ready. Default: always true.</param>
-    /// <param name="canExecuteGcd">Whether GCD can be executed. Default: true.</param>
-    /// <param name="canExecuteOgcd">Whether oGCD can be executed. Default: true.</param>
-    /// <remarks>
-    /// GetCurrentCharges defaults to 0u (no charges). Tests for charge-based abilities
-    /// must explicitly call .Setup(a => a.GetCurrentCharges(actionId)).Returns(N).
-    /// GetCooldownRemaining defaults to 0f (not on cooldown).
-    /// </remarks>
+    /// <summary>GetCurrentCharges returns 0: tests of charge-based abilities must set it up themselves.</summary>
     public static Mock<IActionService> CreateMockActionService(
         Func<uint, bool>? isActionReady = null,
         bool canExecuteGcd = true,
@@ -162,7 +124,6 @@ public static class MockBuilders
     {
         var mock = new Mock<IActionService>();
 
-        // Default: all actions ready
         isActionReady ??= _ => true;
 
         mock.Setup(x => x.IsActionReady(It.IsAny<uint>()))
@@ -203,12 +164,6 @@ public static class MockBuilders
         return mock;
     }
 
-    /// <summary>
-    /// Creates a mock IPlayerStatsService with configurable stats.
-    /// </summary>
-    /// <param name="mind">Mind stat value. Default: 3000.</param>
-    /// <param name="determination">Determination stat value. Default: 2000.</param>
-    /// <param name="weaponDamage">Weapon damage value. Default: 126.</param>
     public static Mock<IPlayerStatsService> CreateMockPlayerStatsService(
         int mind = 3000,
         int determination = 2000,
@@ -225,22 +180,12 @@ public static class MockBuilders
         return mock;
     }
 
-    /// <summary>
-    /// Creates a mock IDamageIntakeService with configurable behavior.
-    /// </summary>
-    /// <param name="getRecentDamageIntake">
-    /// Function to get recent damage intake. Default: returns 0.
-    /// </param>
-    /// <param name="getDamageRate">
-    /// Function to get damage rate. Default: returns 0.
-    /// </param>
     public static Mock<IDamageIntakeService> CreateMockDamageIntakeService(
         Func<uint, float, int>? getRecentDamageIntake = null,
         Func<uint, float, float>? getDamageRate = null)
     {
         var mock = new Mock<IDamageIntakeService>();
 
-        // Default: no recent damage
         getRecentDamageIntake ??= (_, _) => 0;
         getDamageRate ??= (_, _) => 0f;
 
@@ -256,20 +201,11 @@ public static class MockBuilders
         return mock;
     }
 
-    /// <summary>
-    /// Creates a mock IHpPredictionService with configurable behavior.
-    /// </summary>
-    /// <param name="getPredictedHp">
-    /// Function to calculate predicted HP.
-    /// Parameters: entityId, currentHp, maxHp. Returns: predicted HP.
-    /// Default: returns currentHp (no pending heals).
-    /// </param>
     public static Mock<IHpPredictionService> CreateMockHpPredictionService(
         Func<uint, uint, uint, uint>? getPredictedHp = null)
     {
         var mock = new Mock<IHpPredictionService>();
 
-        // Default: return currentHp (no pending heals)
         getPredictedHp ??= (entityId, currentHp, maxHp) => currentHp;
 
         mock.Setup(x => x.GetPredictedHp(It.IsAny<uint>(), It.IsAny<uint>(), It.IsAny<uint>()))
@@ -289,19 +225,11 @@ public static class MockBuilders
         return mock;
     }
 
-    /// <summary>
-    /// Creates a mock IDebuffDetectionService with configurable behavior.
-    /// </summary>
-    /// <param name="findHighestPriorityDebuff">
-    /// Function to return debuff info for a target.
-    /// Default: returns no debuff (None priority).
-    /// </param>
     public static Mock<IDebuffDetectionService> CreateMockDebuffDetectionService(
         Func<IBattleChara, (uint statusId, DebuffPriority priority, float remainingTime)>? findHighestPriorityDebuff = null)
     {
         var mock = new Mock<IDebuffDetectionService>();
 
-        // Default: no debuffs found
         findHighestPriorityDebuff ??= _ => (0, DebuffPriority.None, 0f);
 
         mock.Setup(x => x.FindHighestPriorityDebuff(It.IsAny<IBattleChara>()))
@@ -313,18 +241,12 @@ public static class MockBuilders
         return mock;
     }
 
-    /// <summary>
-    /// Creates a mock ITargetingService with configurable behavior.
-    /// </summary>
-    /// <param name="findEnemy">Function to find enemy target. Default: returns null.</param>
-    /// <param name="countEnemiesInRange">Number of enemies in range. Default: 0.</param>
     public static Mock<ITargetingService> CreateMockTargetingService(
         Func<EnemyTargetingStrategy, float, IPlayerCharacter, IBattleNpc?>? findEnemy = null,
         int countEnemiesInRange = 0)
     {
         var mock = new Mock<ITargetingService>();
 
-        // Default: no enemies found
         findEnemy ??= (_, _, _) => null;
 
         mock.Setup(x => x.FindEnemy(It.IsAny<EnemyTargetingStrategy>(), It.IsAny<float>(), It.IsAny<IPlayerCharacter>()))
@@ -357,8 +279,7 @@ public static class MockBuilders
                 It.IsAny<uint[]>(), It.IsAny<uint>(), It.IsAny<float>(), It.IsAny<IPlayerCharacter>()))
             .Returns(0f);
 
-        // Default: not paused, no user target, gap closers allowed — these safety checks
-        // always evaluate to "permissive" in tests unless a specific test overrides them.
+        // Safety checks default to permissive: not paused, no user target, gap closers allowed.
         mock.Setup(x => x.IsDamageTargetingPaused()).Returns(false);
         mock.Setup(x => x.GetUserEnemyTarget()).Returns((IBattleNpc?)null);
 
@@ -371,10 +292,7 @@ public static class MockBuilders
         return mock;
     }
 
-    /// <summary>
-    /// Keeps CountEnemyPack, CountEngagedEnemies, and CountEnemiesInRange in sync on a mock.
-    /// Use when tests override enemy counts after CreateMockTargetingService.
-    /// </summary>
+    /// <summary>Sets CountEnemyPack, CountEngagedEnemies and CountEnemiesInRange together so they agree.</summary>
     public static void SetupEnemyPackCount(Mock<ITargetingService> mock, int aoeRange, int? engaged = null)
     {
         var engagedCount = engaged ?? aoeRange;
@@ -388,12 +306,6 @@ public static class MockBuilders
             .Returns(aoeRange);
     }
 
-    /// <summary>
-    /// Creates a mock IPartyHelper with configurable behavior.
-    /// </summary>
-    /// <param name="partyMembers">List of party members to return. Default: empty list.</param>
-    /// <param name="lowestHpMember">The lowest HP party member. Default: null.</param>
-    /// <param name="deadMember">Dead party member needing raise. Default: null.</param>
     public static Mock<IPartyHelper> CreateMockPartyHelper(
         List<IBattleChara>? partyMembers = null,
         IBattleChara? lowestHpMember = null,
@@ -439,14 +351,6 @@ public static class MockBuilders
         return mock;
     }
 
-    /// <summary>
-    /// Creates a mock IPlayerCharacter with basic properties set.
-    /// </summary>
-    /// <param name="level">Player level. Default: 90.</param>
-    /// <param name="currentHp">Current HP. Default: 50000.</param>
-    /// <param name="maxHp">Max HP. Default: 50000.</param>
-    /// <param name="currentMp">Current MP. Default: 10000.</param>
-    /// <param name="position">Player position. Default: origin.</param>
     public static Mock<IPlayerCharacter> CreateMockPlayerCharacter(
         byte level = 90,
         uint currentHp = 50000,
@@ -471,15 +375,6 @@ public static class MockBuilders
         return mock;
     }
 
-    /// <summary>
-    /// Creates a mock IBattleChara (party member) with basic properties set.
-    /// </summary>
-    /// <param name="entityId">Entity ID.</param>
-    /// <param name="name">Character name.</param>
-    /// <param name="currentHp">Current HP.</param>
-    /// <param name="maxHp">Max HP.</param>
-    /// <param name="isDead">Whether the character is dead.</param>
-    /// <param name="position">Character position.</param>
     public static Mock<IBattleChara> CreateMockBattleChara(
         uint entityId = 2u,
         string name = "PartyMember",
@@ -497,18 +392,11 @@ public static class MockBuilders
         mock.Setup(x => x.IsDead).Returns(isDead);
         mock.Setup(x => x.Position).Returns(position ?? Vector3.Zero);
 
-        // Note: Name property uses SeString which has non-virtual TextValue.
-        // For tests that need Name, they must use the real game objects or
-        // accept that Name.TextValue will return empty/null.
-        // Note: StatusList cannot be easily mocked - tests requiring status checks
-        // should create their own mock setup for specific status IDs.
+        // Name is not set: SeString.TextValue is not virtual. StatusList is not set either.
 
         return mock;
     }
 
-    /// <summary>
-    /// Creates a mock IObjectTable.
-    /// </summary>
     public static Mock<IObjectTable> CreateMockObjectTable()
     {
         var mock = new Mock<IObjectTable>();
@@ -516,12 +404,6 @@ public static class MockBuilders
         return mock;
     }
 
-    /// <summary>
-    /// Creates a mock IPartyList.
-    /// Callers that need a realistic party size should pass length explicitly (e.g. 4 for dungeon, 8 for raid).
-    /// Default 0 represents a solo/non-party scenario. Most rotation test contexts pass this through
-    /// without using the length, so changing the default would be safe but noisy.
-    /// </summary>
     public static Mock<IPartyList> CreateMockPartyList(int length = 4)
     {
         var mock = new Mock<IPartyList>();
@@ -530,18 +412,12 @@ public static class MockBuilders
         return mock;
     }
 
-    /// <summary>
-    /// Creates a mock IDataManager.
-    /// </summary>
     public static Mock<IDataManager> CreateMockDataManager()
     {
         var mock = new Mock<IDataManager>();
         return mock;
     }
 
-    /// <summary>
-    /// Creates an ActionTracker with mocked dependencies.
-    /// </summary>
     public static ActionTracker CreateMockActionTracker(Configuration? config = null)
     {
         config ??= CreateDefaultConfiguration();
@@ -549,9 +425,6 @@ public static class MockBuilders
         return new ActionTracker(dataManager.Object, config);
     }
 
-    /// <summary>
-    /// Creates a mock IDamageTrendService with configurable behavior.
-    /// </summary>
     public static Mock<IDamageTrendService> CreateMockDamageTrendService(
         DamageTrend partyTrend = DamageTrend.Stable,
         bool spikeImminent = false)
@@ -576,9 +449,6 @@ public static class MockBuilders
         return mock;
     }
 
-    /// <summary>
-    /// Creates a mock IFrameScopedCache with basic behavior.
-    /// </summary>
     public static Mock<IFrameScopedCache> CreateMockFrameScopedCache()
     {
         var mock = new Mock<IFrameScopedCache>();
@@ -595,9 +465,6 @@ public static class MockBuilders
         return mock;
     }
 
-    /// <summary>
-    /// Creates a mock IMpForecastService with configurable behavior.
-    /// </summary>
     public static Mock<IMpForecastService> CreateMockMpForecastService(
         int currentMp = 10000,
         int maxMp = 10000,
@@ -620,9 +487,6 @@ public static class MockBuilders
         return mock;
     }
 
-    /// <summary>
-    /// Creates a mock ICooldownPlanner with configurable behavior.
-    /// </summary>
     public static Mock<ICooldownPlanner> CreateMockCooldownPlanner(
         bool shouldUseMajorDefensive = false,
         bool shouldUseMinorDefensive = false,

@@ -13,10 +13,8 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.CirceCore.Modules;
 
 /// <summary>
-/// Solo burst chain regression tests (Vanguard log 2026-07-02): Embolden fired unpaired,
-/// Manafication deadlocked on "Hold for Embolden CD" forever, and the melee combo was parked
-/// through the live Embolden window. The chain must fire Manafication → Embolden → combo, and
-/// every hold must have an escape when the thing it waits for cannot happen.
+/// The solo chain is Manafication, then Embolden, then the melee combo; every hold needs an escape
+/// when what it waits for cannot happen.
 /// </summary>
 public class BuffModuleSoloBurstTests
 {
@@ -33,7 +31,7 @@ public class BuffModuleSoloBurstTests
     [Fact]
     public void SoloBurst_Manafication_FiresOnCooldown_WhenEmboldenDesynced()
     {
-        // Embolden 60s away: pairing is impossible this window — never drift behind it.
+        // Embolden 60s away: pairing is impossible this window.
         var (module, context, scheduler) = Setup(
             manaficationReady: true, emboldenReady: false, emboldenCd: 60f, lowerMana: 30);
 
@@ -56,8 +54,7 @@ public class BuffModuleSoloBurstTests
     [Fact]
     public void SoloBurst_Embolden_Held_WhileManaficationReadyUnfired()
     {
-        // Mana still building: Manafication holds for mana, and Embolden must wait for it
-        // instead of burning the window (chain order Manafication → Embolden).
+        // Mana still building: Manafication holds for mana and Embolden waits for Manafication.
         var (module, context, scheduler) = Setup(
             emboldenReady: true, manaficationReady: true, lowerMana: 20);
 
@@ -93,9 +90,7 @@ public class BuffModuleSoloBurstTests
     [Fact]
     public void SoloBurst_Embolden_FollowsActiveManafication_EvenWhenPackNotViable()
     {
-        // Regression (Mistwake log 2026-07-02): Manafication fired while the pack was viable,
-        // mobs died one GCD later, and Embolden was then held on "pack dying/small" forever —
-        // Manafication burned alone. Once the chain leader has fired, the follower goes out.
+        // Once Manafication has fired, Embolden follows even if the pack is now dying.
         var (module, context, scheduler) = Setup(
             emboldenReady: true, hasManafication: true, enemiesNearTarget: 1, targetCurrentHp: 100000u);
 
@@ -118,8 +113,6 @@ public class BuffModuleSoloBurstTests
     [Fact]
     public void SoloBurst_FillerOgcds_YieldWeaveSlot_WhileEmboldenFollows()
     {
-        // Regression (Mistwake log 2026-07-02): Contre Sixte and Prefulgence (priority 1) ate
-        // the scarce hardcast-phase weave slots and delayed Embolden 15s behind Manafication.
         var (module, context, scheduler) = Setup(
             emboldenReady: true, hasManafication: true, flecheReady: true, contreSixteReady: true);
 
@@ -134,9 +127,8 @@ public class BuffModuleSoloBurstTests
     [Fact]
     public void Engagement_NotPushed_WhenOutOfMeleeRange()
     {
-        // Regression (Mistwake log 2026-07-02): Engagement (3y) dispatched from caster range is
-        // queue-accepted then dropped by the game — no charge consumed — so it re-fired every
-        // weave slot as a phantom. Manafication extends the sword GCDs to 25y, not Engagement.
+        // Engagement is 3y; from caster range the game drops it without using a charge.
+        // Manafication extends the sword GCDs to 25y, not Engagement.
         var (module, context, scheduler) = Setup(engagementCharges: 2, targetDistance: 20f);
 
         module.CollectCandidates(context, scheduler, isMoving: false);
@@ -157,8 +149,6 @@ public class BuffModuleSoloBurstTests
     [Fact]
     public void Prefulgence_OutranksFleche_ForTheWeaveSlot()
     {
-        // Regression (Mistwake log 2026-07-02): both at priority 1, Fleche took the two
-        // post-Embolden weave slots and the 900p Prefulgence proc timed out with the pull.
         var (module, context, scheduler) = Setup(
             hasEmbolden: true, hasManafication: true, flecheReady: true, hasPrefulgenceReady: true);
 
@@ -192,7 +182,7 @@ public class BuffModuleSoloBurstTests
         var module = new BuffModule(burst.Object);
 
         var enemy = CreateMockEnemy(currentHp: targetCurrentHp, distance: targetDistance);
-        // countEnemiesInRange feeds CountEnemiesInRangeOfTarget → pack viability (min 2 enemies).
+        // countEnemiesInRange feeds pack viability, which needs at least 2 enemies.
         var targeting = MockBuilders.CreateMockTargetingService(countEnemiesInRange: enemiesNearTarget);
         targeting.Setup(x => x.FindEnemy(
                 It.IsAny<EnemyTargetingStrategy>(), It.IsAny<float>(), It.IsAny<IPlayerCharacter>()))

@@ -5,10 +5,8 @@ using Xunit;
 namespace Daedalus.Tests.Services.Occult;
 
 /// <summary>
-/// Doom top-off board (2026-07-31): Necromancer Deep Freeze Dooms its caster and the Doom is
-/// dispelled ONLY at 100% HP, so a Doomed toon at 90% outranks a healthy one at 40% — the
-/// inversion HP-deficit healing gets wrong. Local healers already catch Doom 1769 from the
-/// status list; this board is the cross-box announcement. Static state → serialized collection.
+/// Necromancer Deep Freeze Dooms its caster and the Doom clears only at 100% HP, so a Doomed toon at 90%
+/// outranks a healthy one at 40%. The watch is static state, hence the serialized collection.
 /// </summary>
 [Collection("DoomTopOffWatchState")]
 public class DoomTopOffWatchTests : IDisposable
@@ -31,10 +29,10 @@ public class DoomTopOffWatchTests : IDisposable
         string? announced = null;
         DoomTopOffWatch.OnLocalRequest = (n, _) => announced = n;
 
-        DoomTopOffWatch.RequestTopOff("Saar Ishere");
+        DoomTopOffWatch.RequestTopOff("Sierra India");
 
-        Assert.True(DoomTopOffWatch.NeedsTopOff("Saar Ishere"));
-        Assert.Equal("Saar Ishere", announced);
+        Assert.True(DoomTopOffWatch.NeedsTopOff("Sierra India"));
+        Assert.Equal("Sierra India", announced);
     }
 
     /// <summary>The chat line names the cause: Deep Freeze by default, False Prediction from the Oracle.</summary>
@@ -44,10 +42,10 @@ public class DoomTopOffWatchTests : IDisposable
         string? reason = null;
         DoomTopOffWatch.OnLocalRequest = (_, r) => reason = r;
 
-        DoomTopOffWatch.RequestTopOff("Saar Ishere");
+        DoomTopOffWatch.RequestTopOff("Sierra India");
         Assert.Equal("Deep Freeze cast — DOOM", reason);
 
-        DoomTopOffWatch.RequestTopOff("Saar Ishere", "False Prediction");
+        DoomTopOffWatch.RequestTopOff("Sierra India", "False Prediction");
         Assert.Equal("False Prediction", reason);
     }
 
@@ -57,36 +55,36 @@ public class DoomTopOffWatchTests : IDisposable
         var announcements = 0;
         DoomTopOffWatch.OnLocalRequest = (_, _) => announcements++;
 
-        DoomTopOffWatch.Record("Korha Ishere"); // arrived over LAN from another box
+        DoomTopOffWatch.Record("Kilo India"); // arrived over LAN from another box
 
-        Assert.True(DoomTopOffWatch.NeedsTopOff("Korha Ishere"));
+        Assert.True(DoomTopOffWatch.NeedsTopOff("Kilo India"));
         Assert.Equal(0, announcements); // never echo a received request back onto the wire
     }
 
     [Fact]
     public void Request_ExpiresAfterTheDoomWindow()
     {
-        DoomTopOffWatch.RequestTopOff("Saar Ishere");
+        DoomTopOffWatch.RequestTopOff("Sierra India");
         Advance(DoomTopOffWatch.RequestTtlSeconds + 0.1);
 
-        Assert.False(DoomTopOffWatch.NeedsTopOff("Saar Ishere"));
+        Assert.False(DoomTopOffWatch.NeedsTopOff("Sierra India"));
         Assert.Empty(DoomTopOffWatch.ActiveRequests());
     }
 
     [Fact]
     public void Ttl_OutlivesTheTenSecondDoom()
     {
-        // The Doom itself is 10s — the request must survive long enough for the heal to land.
+        // The Doom itself is 10s; the request must last long enough for the heal to land.
         Assert.True(DoomTopOffWatch.RequestTtlSeconds > 10.0);
     }
 
     [Fact]
     public void Clear_EndsTheRequestEarly()
     {
-        DoomTopOffWatch.RequestTopOff("Saar Ishere");
-        DoomTopOffWatch.Clear("Saar Ishere");
+        DoomTopOffWatch.RequestTopOff("Sierra India");
+        DoomTopOffWatch.Clear("Sierra India");
 
-        Assert.False(DoomTopOffWatch.NeedsTopOff("Saar Ishere"));
+        Assert.False(DoomTopOffWatch.NeedsTopOff("Sierra India"));
     }
 
     [Fact]
@@ -101,7 +99,7 @@ public class DoomTopOffWatchTests : IDisposable
     [Fact]
     public void NameMatching_IsCaseInsensitive()
     {
-        DoomTopOffWatch.Record("Saar Ishere");
-        Assert.True(DoomTopOffWatch.NeedsTopOff("saar ishere"));
+        DoomTopOffWatch.Record("Sierra India");
+        Assert.True(DoomTopOffWatch.NeedsTopOff("sierra india"));
     }
 }

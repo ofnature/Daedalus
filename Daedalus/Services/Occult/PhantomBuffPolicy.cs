@@ -4,36 +4,28 @@ using Daedalus.Data;
 
 namespace Daedalus.Services.Occult;
 
-/// <summary>Why a buff is not going to be collected this cycle.</summary>
 public enum BuffSkipReason
 {
-    /// <summary>Not skipped — this one will be cast.</summary>
     None = 0,
 
-    /// <summary>Turned off in settings. The user asked; say nothing.</summary>
+    /// <summary>Turned off in settings; not reported.</summary>
     Disabled,
 
-    /// <summary>The phantom job has never been unlocked.</summary>
     JobLocked,
 
-    /// <summary>Job unlocked but below the level the buff action needs.</summary>
     JobUnderLevelled,
 
-    /// <summary>Already up with plenty of time left — nothing to do.</summary>
+    /// <summary>Still up with enough time left.</summary>
     AlreadyFresh,
 }
 
-/// <summary>One buff's disposition for a cycle, with a reason the UI can print.</summary>
-/// <param name="Buff">The buff.</param>
-/// <param name="Skip">Why it is being skipped, or <see cref="BuffSkipReason.None"/>.</param>
-/// <param name="CurrentLevel">The character's level in that job (0 = locked).</param>
+/// <param name="CurrentLevel">0 when the job is locked.</param>
 public readonly record struct BuffPlanEntry(PhantomBuff Buff, BuffSkipReason Skip, byte CurrentLevel)
 {
     public bool WillCast => Skip == BuffSkipReason.None;
 
     /// <summary>
-    /// Human reason for the skip, or empty when it is being cast. Deliberately names the number
-    /// the user needs — "Monk Lv1 (needs 3)" is actionable where "unavailable" is not.
+    /// Empty when cast; otherwise names what is missing, e.g. "Monk Lv1 (needs 3)".
     /// </summary>
     public string Describe() => Skip switch
     {
@@ -46,32 +38,16 @@ public readonly record struct BuffPlanEntry(PhantomBuff Buff, BuffSkipReason Ski
 }
 
 /// <summary>
-/// Pure decisions for the phantom buff cycle — which buffs are worth collecting and when the set
-/// needs refreshing. No game access, so all of it is directly testable.
+/// Pure decisions for the phantom buff cycle.
 /// </summary>
 public static class PhantomBuffPolicy
 {
     /// <summary>
-    /// Works out what this cycle will actually do.
-    ///
-    /// <para>
-    /// A character routinely will not have all four — jobs unlock separately and level
-    /// separately — so a partial set is the normal case, not an error. Every skip carries a
-    /// reason so the button can say which and why rather than silently doing less than asked.
-    /// </para>
+    /// A partial set is normal, since each phantom job unlocks and levels separately.
     /// </summary>
-    /// <param name="jobLevels">Per-job phantom levels; missing or 0 means locked.</param>
-    /// <param name="isEnabled">Per-buff user toggle.</param>
-    /// <param name="remainingSeconds">
-    /// Seconds left on each buff's status right now (0 = absent). Used only when
-    /// <paramref name="skipFresh"/> is set.
-    /// </param>
-    /// <param name="skipFresh">
-    /// Leave buffs alone that still have <paramref name="freshThresholdSeconds"/> or more left.
-    /// A manual press should generally re-apply everything (false); an automatic refresh should
-    /// only top up what is running out (true).
-    /// </param>
-    /// <param name="freshThresholdSeconds">What counts as "still up" for the above.</param>
+    /// <param name="jobLevels">Missing or 0 means locked.</param>
+    /// <param name="remainingSeconds">0 when absent; used only with <paramref name="skipFresh"/>.</param>
+    /// <param name="skipFresh">Skip buffs with at least <paramref name="freshThresholdSeconds"/> left.</param>
     public static IReadOnlyList<BuffPlanEntry> Plan(
         IReadOnlyDictionary<PhantomJob, byte>? jobLevels,
         Func<PhantomBuff, bool> isEnabled,
@@ -86,9 +62,7 @@ public static class PhantomBuffPolicy
             byte level = 0;
             jobLevels?.TryGetValue(buff.Job, out level);
 
-            // Order matters: the user's own toggle wins over everything, then hard availability,
-            // then freshness. Reporting "Dancer not unlocked" for a buff the user turned off
-            // would be noise about a thing they do not care about.
+            // The user's toggle first, so a disabled buff is not reported as locked.
             var skip = !isEnabled(buff) ? BuffSkipReason.Disabled
                 : level == 0 ? BuffSkipReason.JobLocked
                 : level < buff.RequiredLevel ? BuffSkipReason.JobUnderLevelled
@@ -102,38 +76,26 @@ public static class PhantomBuffPolicy
         return plan;
     }
 
-    /// <summary>Inquiring Mind — the Freelancer ability that grants the whole set in one cast.</summary>
+    /// <summary>Inquiring Mind: the Freelancer action that grants the whole set in one cast.</summary>
     public const uint InquiringMindActionId = 46606;
 
     /// <summary>
-    /// Freelancer level it unlocks at. Freelancer levels by mastery count rather than by phantom
-    /// EXP, so its unlocks run 5 / 10 / 15 / 20 where every other job stops at 5 — Inquiring Mind
-    /// is the third of those (game's own MKDSupportJob table).
+    /// Freelancer levels by mastery count; its unlocks are at 5, 10, 15 and 20 (MKDSupportJob sheet).
     /// </summary>
     public const byte InquiringMindFreelancerLevel = 15;
 
     /// <summary>Occult Treasuresight: reports how many treasure coffers are in the zone.</summary>
     public const uint TreasuresightActionId = 41651;
 
-    /// <summary>The second of Freelancer's four unlocks (5 / 10 / 15 / 20).</summary>
     public const byte TreasuresightFreelancerLevel = 10;
 
-    /// <summary>Has this character unlocked Occult Treasuresight, whatever job it is on right now?</summary>
     public static bool CanUseTreasuresight(IReadOnlyDictionary<PhantomJob, byte>? jobLevels)
         => jobLevels is not null
            && jobLevels.TryGetValue(PhantomJob.Freelancer, out var level)
            && level >= TreasuresightFreelancerLevel;
 
     /// <summary>
-    /// Can this character collect the whole set with one cast instead of touring four jobs?
-    /// <para>
-    /// The crystal is not optional here, unlike the individual buffs. Pray, Counterstance,
-    /// Romeo's Ballad and Quickstep all buff the caster anywhere and merely BROADCAST at a
-    /// crystal; Inquiring Mind does nothing at all away from one — "when executed near a
-    /// knowledge crystal" is the whole tooltip. So away from a crystal the four-job cycle is
-    /// still the only way, and this returns false rather than trading a working cycle for a
-    /// wasted GCD.
-    /// </para>
+    /// Inquiring Mind does nothing away from a Knowledge Crystal, unlike the individual buffs.
     /// </summary>
     public static bool CanUseInquiringMind(
         IReadOnlyDictionary<PhantomJob, byte>? jobLevels, bool nearKnowledgeCrystal)
@@ -146,9 +108,7 @@ public static class PhantomBuffPolicy
     }
 
     /// <summary>
-    /// The one-cast stand-in for the whole plan. Its status is that of the first buff the
-    /// character actually qualifies for: all four come from the same cast, so any one of them
-    /// landing proves the cast landed, and one is all the verifier can watch.
+    /// Carries the status of the first planned buff, which is the one the verifier watches.
     /// </summary>
     public static PhantomBuff? InquiringMindStandIn(IReadOnlyList<BuffPlanEntry> plan)
     {
@@ -167,16 +127,8 @@ public static class PhantomBuffPolicy
     }
 
     /// <summary>
-    /// Lowest remaining time across the buffs this character can actually hold, which is what the
-    /// refresh threshold and the UI readout key off.
-    ///
-    /// <para>
-    /// Only <b>collectable</b> buffs count. Including one the character can never have would peg
-    /// the minimum at zero forever and make an automatic refresh fire endlessly, re-collecting
-    /// three buffs to chase a fourth that will never appear.
-    /// </para>
-    ///
-    /// <para>Returns null when there is nothing collectable at all — a different state from zero.</para>
+    /// Over collectable buffs only, or an uncollectable one would pin it at 0 and refresh forever.
+    /// Null when nothing is collectable.
     /// </summary>
     public static float? LowestRemaining(
         IReadOnlyList<BuffPlanEntry> plan,
@@ -186,7 +138,6 @@ public static class PhantomBuffPolicy
 
         foreach (var entry in plan)
         {
-            // AlreadyFresh is collectable — it is skipped for being up, not for being impossible.
             if (entry.Skip is BuffSkipReason.JobLocked or BuffSkipReason.JobUnderLevelled or BuffSkipReason.Disabled)
                 continue;
 
@@ -198,18 +149,11 @@ public static class PhantomBuffPolicy
         return lowest;
     }
 
-    /// <summary>
-    /// Should an automatic refresh run? Only when something is collectable and the weakest buff
-    /// has dropped below the threshold. A missing buff reads as 0 and therefore qualifies.
-    /// </summary>
     public static bool ShouldRefresh(float? lowestRemaining, float thresholdSeconds)
         => lowestRemaining is { } lowest && lowest < thresholdSeconds;
 
     /// <summary>
-    /// The completion line, e.g.
-    /// <c>"Buffed 2 of 4 · Monk Lv1 (needs 3) · Dancer not unlocked"</c>.
-    /// Silent skips (user toggles) are omitted — reporting what someone deliberately turned off
-    /// is noise.
+    /// E.g. "Buffed 2 of 4 · Monk Lv1 (needs 3) · Dancer not unlocked"; disabled buffs are left out.
     /// </summary>
     public static string DescribeOutcome(IReadOnlyList<BuffPlanEntry> plan, int castCount)
     {

@@ -16,34 +16,15 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.HephaestusCore;
 
-/// <summary>
-/// Regression suite for GNB bugs fixed in v4.13 to v4.15.
-/// Each test documents a previously shipped bug and asserts the correct
-/// scheduler-path behavior that fixes it. A regression shows up as a
-/// failing test before any other symptom appears.
-/// </summary>
 public class GnbSchedulerRegressionTests
 {
     private readonly DamageModule _module = new();
 
-    // -----------------------------------------------------------------------
-    // Regression 1 (v4.15): Gnashing Fang combo persistence after Continuation weave
-    //
-    // Bug: AmmoComboStep advanced to 1 after Gnashing Fang, but the Continuation
-    // oGCD (JugularRip) consumed the ReadyToRip buff before the next GCD frame.
-    // The old code polled the buff instead of AmmoComboStep, so it saw the combo
-    // as dropped and reverted to Keen Edge.
-    //
-    // Fix: scheduler gates SavageClaw/WickedTalon via AmmoComboStep, not buff poll.
-    // Both are pushed unconditionally; the scheduler ComboStep predicate selects
-    // the right one at dispatch time regardless of whether the buff still exists.
-    // -----------------------------------------------------------------------
+    // The Continuation weave consumes ReadyToRip before the next GCD, so the combo steps
+    // must be gated on AmmoComboStep, not on the buff.
     [Fact]
     public void Regression_GnashingFangCombo_BothStepsPushed_Regardless_Of_Continuation_Weave()
     {
-        // Simulate: JugularRip was just weaved (buff gone), AmmoComboStep = 1
-        // Old code would see no ReadyToRip and treat combo as dropped.
-        // Correct code: SavageClaw is still in queue because it relies on AmmoComboStep gate.
         var enemy = CreateMockEnemy(11111UL);
         var targeting = BuildTargetingWithMeleeEnemy(enemy);
 
@@ -51,7 +32,6 @@ public class GnbSchedulerRegressionTests
         actionService.Setup(x => x.IsActionReady(It.IsAny<uint>())).Returns(true);
 
         var scheduler = SchedulerFactory.CreateForTest(actionService: actionService);
-        // No procs active (as if Continuation was already weaved), combo step 1 in gauge
         var context = CreateContext(targeting: targeting, actionService: actionService,
             cartridges: 1, level: 60,
             isReadyToRip: false, isReadyToTear: false, isReadyToGouge: false);
@@ -59,27 +39,15 @@ public class GnbSchedulerRegressionTests
         _module.CollectCandidates(context, scheduler, isMoving: false);
 
         var gcd = scheduler.InspectGcdQueue();
-        // Regression check: both combo-continuation steps must be queued
-        // regardless of whether their corresponding buffs are still present.
         Assert.Contains(gcd, c => c.Behavior == GnbAbilities.SavageClaw && c.Priority == 1);
         Assert.Contains(gcd, c => c.Behavior == GnbAbilities.WickedTalon && c.Priority == 1);
 
-        // The ability definitions must use AmmoComboStep predicates, not buff polls
         Assert.NotNull(GnbAbilities.SavageClaw.ComboStep);
         Assert.NotNull(GnbAbilities.WickedTalon.ComboStep);
     }
 
-    // -----------------------------------------------------------------------
-    // Regression 2 (v4.14): Reign chain persistence
-    //
-    // Bug: After Reign of Beasts fired, Noble Blood and Lion Heart did not queue
-    // because the old code called GetAdjustedActionId(ReignOfBeasts) which silently
-    // returns ReignOfBeasts (not Noble Blood) once the action-replacement chain
-    // advances -- the game does not expose the replacement via that API.
-    //
-    // Fix: Noble Blood and Lion Heart are tracked via AmmoComboStep 3 and 4.
-    // All three are pushed unconditionally; scheduler picks via ComboStep/ProcBuff.
-    // -----------------------------------------------------------------------
+    // GetAdjustedActionId(ReignOfBeasts) keeps returning ReignOfBeasts mid-chain, so Noble Blood
+    // and Lion Heart are tracked through AmmoComboStep 3 and 4.
     [Fact]
     public void Regression_ReignChain_AllThreeStepsPushed_AtPriority2()
     {
@@ -90,8 +58,7 @@ public class GnbSchedulerRegressionTests
         actionService.Setup(x => x.IsActionReady(It.IsAny<uint>())).Returns(true);
 
         var scheduler = SchedulerFactory.CreateForTest(actionService: actionService);
-        // Level 100 required for ReignOfBeasts; isReadyToReign=false simulates mid-chain
-        // (ReignOfBeasts gate is ProcBuff, Noble/Lion use ComboStep -- they must still be pushed)
+        // isReadyToReign=false simulates mid-chain.
         var context = CreateContext(targeting: targeting, actionService: actionService,
             cartridges: 0, level: 100, isReadyToReign: false);
 
@@ -102,22 +69,11 @@ public class GnbSchedulerRegressionTests
         Assert.Contains(gcd, c => c.Behavior == GnbAbilities.NobleBlood    && c.Priority == 2);
         Assert.Contains(gcd, c => c.Behavior == GnbAbilities.LionHeart     && c.Priority == 2);
 
-        // Regression: the step predicates must exist (they were missing in the bug)
         Assert.NotNull(GnbAbilities.NobleBlood.ComboStep);
         Assert.NotNull(GnbAbilities.LionHeart.ComboStep);
     }
 
-    // -----------------------------------------------------------------------
-    // Regression 3 (v4.13): Gnashing Fang held indefinitely when No Mercy
-    // cooldown is very long (> 30s)
-    //
-    // Bug: Original hold logic checked "is No Mercy on cooldown?" without a
-    // time cap. GnashingFang would never fire between No Mercy windows because
-    // the CD was always non-zero.
-    //
-    // Fix: hold only when nmCd > 0 && nmCd < 8f (imminent window).
-    // When CD > 30s the hold is skipped and GnashingFang fires freely.
-    // -----------------------------------------------------------------------
+    // Gnashing Fang is held only when No Mercy is under 8s away.
     [Fact]
     public void Regression_GnashingFang_NotHeld_When_NoMercyCooldown_Exceeds_30s()
     {
@@ -126,7 +82,6 @@ public class GnbSchedulerRegressionTests
 
         var actionService = MockBuilders.CreateMockActionService();
         actionService.Setup(x => x.IsActionReady(It.IsAny<uint>())).Returns(true);
-        // NoMercy is a long way off -- must NOT suppress GnashingFang
         actionService.Setup(x => x.GetCooldownRemaining(GNBActions.NoMercy.ActionId)).Returns(35f);
 
         var scheduler = SchedulerFactory.CreateForTest(actionService: actionService);
@@ -137,19 +92,9 @@ public class GnbSchedulerRegressionTests
         _module.CollectCandidates(context, scheduler, isMoving: false);
 
         var gcd = scheduler.InspectGcdQueue();
-        // Regression: GnashingFang must be in the queue even when No Mercy CD > 30s
         Assert.Contains(gcd, c => c.Behavior == GnbAbilities.GnashingFang && c.Priority == 5);
     }
 
-    // -----------------------------------------------------------------------
-    // Regression 4 (v4.15): Fated Brand (Continuation for Fated Circle) missing
-    //
-    // Bug: The Continuation push block did not include FatedBrand (added in v4.15).
-    // Fated Circle would fire but the ReadyToBrand proc was never consumed.
-    //
-    // Fix: FatedBrand pushed at priority 1 alongside the other four Continuations
-    // when player level >= FatedBrand.MinLevel (96).
-    // -----------------------------------------------------------------------
     [Fact]
     public void Regression_FatedBrand_PushedAsContinuation_AtLevel96Plus()
     {
@@ -169,23 +114,11 @@ public class GnbSchedulerRegressionTests
         _module.CollectCandidates(context, scheduler, isMoving: false);
 
         var ogcd = scheduler.InspectOgcdQueue();
-        // Regression: FatedBrand must be present at priority 1 (was missing pre-v4.15)
         Assert.Contains(ogcd, c => c.Behavior == GnbAbilities.FatedBrand && c.Priority == 1);
 
-        // Verify the gate is a ProcBuff (ReadyToBrand), not absent
         Assert.Equal(GNBActions.StatusIds.ReadyToBrand, GnbAbilities.FatedBrand.ProcBuff);
     }
 
-    // -----------------------------------------------------------------------
-    // Regression 5 (v4.13): Cartridge overcap: BurstStrike not queued at
-    // higher priority than SolidBarrel when at 2 cartridges on combo step 2
-    //
-    // Bug: SolidBarrel would fire and push cartridges to 3 (or wrap), overwriting
-    // the cap check that was meant to spend first.
-    //
-    // Fix: TryPushCartridgeSpender runs before TryPushBasicCombo and pushes
-    // BurstStrike at priority 6; SolidBarrel is priority 7 (loses to BurstStrike).
-    // -----------------------------------------------------------------------
     [Fact]
     public void Regression_CartridgeOvercap_BurstStrike_OutprioritizesSolidBarrel_AtTwoCartridges()
     {
@@ -196,14 +129,13 @@ public class GnbSchedulerRegressionTests
         actionService.Setup(x => x.IsActionReady(It.IsAny<uint>())).Returns(true);
 
         var scheduler = SchedulerFactory.CreateForTest(actionService: actionService);
-        // 2 cartridges + comboStep 2 = aboutToOvercap (SolidBarrel would yield 3)
+        // 2 cartridges on combo step 2: Solid Barrel would overcap.
         var context = CreateContext(targeting: targeting, actionService: actionService,
             cartridges: 2, comboStep: 2, level: 80);
 
         _module.CollectCandidates(context, scheduler, isMoving: false);
 
         var gcd = scheduler.InspectGcdQueue();
-        // Regression: BurstStrike must be present to absorb the cartridge before SolidBarrel fires
         Assert.Contains(gcd, c => c.Behavior == GnbAbilities.BurstStrike && c.Priority == 6);
         Assert.Contains(gcd, c => c.Behavior == GnbAbilities.SolidBarrel  && c.Priority == 7);
 
@@ -213,14 +145,6 @@ public class GnbSchedulerRegressionTests
             "BurstStrike (overcap prevention) must outrank SolidBarrel so cartridges are spent before the finisher generates another");
     }
 
-    // -----------------------------------------------------------------------
-    // Regression 6 (v4.13): EnableDamage=false must suppress all damage GCDs
-    //
-    // Bug: Some GCD paths (e.g. TryPushGnashingFangCombo) did not respect the
-    // EnableDamage toggle and would push actions into the queue.
-    //
-    // Fix: DamageModule.CollectCandidates returns immediately when EnableDamage=false.
-    // -----------------------------------------------------------------------
     [Fact]
     public void Regression_EnableDamageFalse_NoDamageGcdsPushed()
     {
@@ -236,7 +160,6 @@ public class GnbSchedulerRegressionTests
         var gcd = scheduler.InspectGcdQueue();
         var ogcd = scheduler.InspectOgcdQueue();
 
-        // Regression: no damage GCDs or oGCDs when toggle is off
         Assert.DoesNotContain(gcd, c => c.Behavior == GnbAbilities.GnashingFang);
         Assert.DoesNotContain(gcd, c => c.Behavior == GnbAbilities.SavageClaw);
         Assert.DoesNotContain(gcd, c => c.Behavior == GnbAbilities.WickedTalon);
@@ -246,16 +169,6 @@ public class GnbSchedulerRegressionTests
         Assert.Equal("Disabled", context.Debug.DamageState);
     }
 
-    // -----------------------------------------------------------------------
-    // Regression 7 (v4.14): EnableContinuation=false must suppress all
-    // Continuation oGCDs (JugularRip, AbdomenTear, EyeGouge, Hypervelocity,
-    // FatedBrand)
-    //
-    // Bug: The EnableContinuation guard was applied only to JugularRip; the other
-    // four procs were pushed unconditionally.
-    //
-    // Fix: Single guard at the top of TryPushContinuations covers all five.
-    // -----------------------------------------------------------------------
     [Fact]
     public void Regression_EnableContinuationFalse_NoContinuationOgcdsPushed()
     {
@@ -275,7 +188,6 @@ public class GnbSchedulerRegressionTests
         _module.CollectCandidates(context, scheduler, isMoving: false);
 
         var ogcd = scheduler.InspectOgcdQueue();
-        // Regression: every Continuation ability must be absent
         Assert.DoesNotContain(ogcd, c => c.Behavior == GnbAbilities.JugularRip);
         Assert.DoesNotContain(ogcd, c => c.Behavior == GnbAbilities.AbdomenTear);
         Assert.DoesNotContain(ogcd, c => c.Behavior == GnbAbilities.EyeGouge);
@@ -283,33 +195,16 @@ public class GnbSchedulerRegressionTests
         Assert.DoesNotContain(ogcd, c => c.Behavior == GnbAbilities.FatedBrand);
     }
 
-    // -----------------------------------------------------------------------
-    // Regression 8 (v4.14): Reign chain steps 2-3 must dispatch via the base
-    // ReignOfBeasts action ID (ReplacementBaseId), not the displayed ability ID
-    //
-    // Bug: UseAction was called with NobleBlood.ActionId / LionHeart.ActionId
-    // directly. The game's ActionManager rejects replacement action IDs in UseAction
-    // and silently fails (returns false), so those hits never fired.
-    //
-    // Fix: AbilityBehavior.ReplacementBaseId is set to GNBActions.ReignOfBeasts.ActionId
-    // on both NobleBlood and LionHeart; the scheduler dispatches via that base ID.
-    // -----------------------------------------------------------------------
+    // UseAction rejects replacement action ids and returns false, so Noble Blood and Lion Heart
+    // must dispatch through the Reign of Beasts base id.
     [Fact]
     public void Regression_ReignChainSteps_UseReplacementBaseId_EqualToReignOfBeasts()
     {
-        // This is a declaration-level regression guard. If a future refactor
-        // accidentally clears ReplacementBaseId, UseAction will receive the
-        // wrong ID and the abilities will silently fail in-game with no compile error.
         Assert.Equal(GNBActions.ReignOfBeasts.ActionId, GnbAbilities.NobleBlood.ReplacementBaseId);
         Assert.Equal(GNBActions.ReignOfBeasts.ActionId, GnbAbilities.LionHeart.ReplacementBaseId);
 
-        // ReignOfBeasts itself must NOT have a ReplacementBaseId (it is the base)
         Assert.Null(GnbAbilities.ReignOfBeasts.ReplacementBaseId);
     }
-
-    // -----------------------------------------------------------------------
-    // Helpers (same shape as DamageModuleCollectCandidatesTests)
-    // -----------------------------------------------------------------------
 
     private static Mock<IBattleNpc> CreateMockEnemy(ulong objectId = 99999UL)
     {

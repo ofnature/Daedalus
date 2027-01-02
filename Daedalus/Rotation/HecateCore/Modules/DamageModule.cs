@@ -12,10 +12,6 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.HecateCore.Modules;
 
-/// <summary>
-/// Handles the Black Mage damage rotation (scheduler-driven).
-/// Manages Fire/Ice phase transitions, Polyglot spending, proc usage, Flare Star.
-/// </summary>
 public sealed class DamageModule : IHecateModule
 {
     public int Priority => 30;
@@ -34,8 +30,7 @@ public sealed class DamageModule : IHecateModule
         BurstHoldHelper.ShouldHoldForBurst(_burstWindowService, thresholdSeconds);
 
     private const int DespairMpCost = 800;
-    // RSR-aligned fire-transition gate (9600, not a full bar). The old MpPercent >= 0.99f
-    // demanded 9900+ MP, which natural regen alone can never reliably cross mid-stall.
+    // Below a full bar because regen alone does not reliably reach 9900+ (value from RSR).
     private const int FireTransitionMpThreshold = 9600;
 
     public bool TryExecute(IHecateContext context, bool isMoving) => false;
@@ -79,26 +74,20 @@ public sealed class DamageModule : IHecateModule
         var enemyCount = aoeEnabled ? pack.AoeRange : 0;
         var useAoe = aoeEnabled && pack.AoeRange >= aoeThreshold;
 
-        // Addle (oGCD utility, fires regardless of phase or movement)
         TryPushAddle(context, scheduler, target);
 
-        // Movement handling first
         if (isMoving && !context.HasInstantCast && !context.CanSlidecast)
         {
             TryPushMovementAction(context, scheduler, target, useAoe);
-            return; // Movement preempts all other GCDs
+            return;
         }
 
-        // Flare Star (Lv.100 finisher) — push, but only fires when 6 stacks
         TryPushFlareStar(context, scheduler, target);
 
-        // Procs (Firestarter expiring, Thunderhead expiring or DoT refresh)
         TryPushExpiringProcs(context, scheduler, target, useAoe);
 
-        // Polyglot spending (cap avoidance + movement fallback)
         TryPushPolyglot(context, scheduler, target, useAoe, isMoving);
 
-        // Phase rotation
         if (context.InAstralFire)
             TryPushFirePhase(context, scheduler, target, useAoe);
         else if (context.InUmbralIce)
@@ -139,8 +128,7 @@ public sealed class DamageModule : IHecateModule
             return;
         }
 
-        // Before Xenoglossy (Lv80) Foul is the only Polyglot spender, single target included
-        // (RSR BLM_Default UsePolyglot: FoulPvE.CanUse(skipAoeCheck: !XenoglossyPvE.EnoughLevel)).
+        // Without Xenoglossy (Lv80) Foul is the only Polyglot spender, single target included (as RSR).
         if (context.Configuration.BlackMage.EnableFoul && context.PolyglotStacks > 0
             && ActionAvailability.MeetsLevelAndLearned(level, context.ActionService, BLMActions.Foul)
             && (useAoe || !xenoglossyAvailable))
@@ -318,8 +306,6 @@ public sealed class DamageModule : IHecateModule
                 });
         }
 
-        // An expiring Thunderhead is spent regardless; the DoT-refresh trigger honours the same
-        // MaintainThunder / ThunderMinTargetHp gates as the ice-phase Thunder branch.
         var thunderRefresh = context.Configuration.BlackMage.ThunderRefreshThreshold;
         var targetHpPercent = target.MaxHp > 0 ? (float)target.CurrentHp / target.MaxHp : 1f;
         var dotRefreshWanted = context.Configuration.BlackMage.MaintainThunder
@@ -354,8 +340,7 @@ public sealed class DamageModule : IHecateModule
     {
         var level = context.Player.Level;
         if (context.PolyglotStacks == 0) return;
-        // Trait sheet: Enhanced Polyglot (Lv80) allows a second stack, Enhanced Polyglot II (Lv98) a third;
-        // below 80 the cap is 1 (RSR BlackMageRotation.IsPolyglotStacksMaxed).
+        // Polyglot cap: 1, 2 from Lv80 (Enhanced Polyglot), 3 from Lv98 (Enhanced Polyglot II).
         var maxPolyglot = level >= 98 ? 3 : level >= 80 ? 2 : 1;
         var cfg = context.Configuration.BlackMage;
 
@@ -385,14 +370,12 @@ public sealed class DamageModule : IHecateModule
             return;
         }
 
-        // Respect minimum stack threshold before spending non-cap stacks
         if (context.PolyglotStacks < cfg.PolyglotMinStacks) return;
 
         if (cfg.EnableBurstPooling && ShouldHoldForBurst(8f) && context.PolyglotStacks < 2) return;
 
         if (isMoving && !context.HasInstantCast)
         {
-            // Player wants to reserve stacks specifically for movement
             if (!cfg.SavePolyglotForMovement) return;
             if (context.PolyglotStacks <= cfg.PolyglotMovementReserve) return;
 
@@ -435,11 +418,8 @@ public sealed class DamageModule : IHecateModule
         var level = context.Player.Level;
         context.Debug.Phase = "Fire";
 
-        // No element-timer exit: since Dawntrail Astral Fire has no duration (Fire III / Despair / Manafont
-        // just "Grant Astral Fire III"), and the gauge's EnochianTimer (ElementTimer) is the 30s Polyglot
-        // cycle (Trait "Enhanced Enochian": Polyglot "upon maintaining Enochian for 30 seconds"). Gating on
-        // it cast Blizzard III mid-Fire every ~30s. Paradox is spent whenever it's up (RSR ModifyParadoxPvE:
-        // IsParadoxActive); it costs MP in Astral Fire (free only in Umbral Ice), so it needs the MP.
+        // Astral Fire has no duration and ElementTimer is the 30s Polyglot cycle, so it must not end the phase.
+        // Paradox is spent whenever it is up; it costs MP in Astral Fire.
         if (context.Configuration.BlackMage.EnableParadox && context.HasParadox
             && context.CurrentMp >= BLMActions.Paradox.MpCost && level >= BLMActions.Paradox.MinLevel)
         {
@@ -476,12 +456,9 @@ public sealed class DamageModule : IHecateModule
     {
         var level = context.Player.Level;
 
-        // Despair finisher window
         var fire4MinMp = context.Configuration.BlackMage.FireIVMinMp;
-        // Prefer Despair when configured Fire IV count has been reached (tracked via Astral Soul stacks) —
-        // but only as the pre-Manafont line (Despair empties MP, Manafont refills it). Despair doesn't
-        // spend Astral Soul, so once Manafont is used this branch would Despair again on every refill and
-        // Astral Soul would never reach 6 for Flare Star (RSR: Fire IV until 6 stacks, then Flare Star).
+        // Early Despair only while Manafont is up: Despair spends no Astral Soul, so after Manafont
+        // Fire IV has to build to 6 stacks for Flare Star.
         var manafontUp = context.Configuration.BlackMage.EnableManafont && context.ManafontReady
             && ActionAvailability.MeetsLevelAndLearned(level, context.ActionService, BLMActions.Manafont);
         var fireIVsReached = context.AstralSoulStacks >= context.Configuration.BlackMage.FireIVsBeforeDespair
@@ -553,9 +530,7 @@ public sealed class DamageModule : IHecateModule
             return;
         }
 
-        // Astral Fire increases fire-spell MP cost (Fire IV 800 → 1600); an Umbral Heart nullifies that
-        // increase (Blizzard IV / Manafont tooltip). Without hearts, gating Fire IV on 800 pushed a cast the
-        // game refuses at 800-1599 MP while the transition below waited for < 800 — a stall below Despair.
+        // Astral Fire doubles Fire IV's MP cost unless an Umbral Heart is up.
         var fire4Available = ActionAvailability.MeetsLevelAndLearned(level, context.ActionService, BLMActions.Fire4);
         var fire4Cost = context.UmbralHearts > 0 ? BLMActions.Fire4.MpCost : BLMActions.Fire4.MpCost * 2;
         var fire4Gate = System.Math.Max(fire4MinMp, fire4Cost);
@@ -591,11 +566,7 @@ public sealed class DamageModule : IHecateModule
             return;
         }
 
-        // Low level: Fire I — but ONLY while MP lasts. RSR parity: keep firing while
-        // CurrentMp >= live fire cost + 800; Astral Fire doubles fire costs, so the static
-        // floor is MpCost×2+800 (=2400). The old branch pushed Fire UNCONDITIONALLY and
-        // returned, making the ice transition below unreachable under Lv60 — a sub-30 BLM
-        // burned MP dry on Fire and never cast Blizzard at all (field report 2026-07-17).
+        // Without Fire IV: Fire while MP covers its doubled Astral Fire cost plus 800 (as RSR), else go to ice.
         if (!fire4Available)
         {
             if (context.CurrentMp >= BLMActions.Fire.MpCost * 2 + 800)
@@ -615,8 +586,7 @@ public sealed class DamageModule : IHecateModule
                 return;
             }
 
-            // MP exhausted — Blizzard into Umbral Ice (free: opposing-element casts cost no
-            // MP in Astral Fire), then the ice phase refills and swings back.
+            // Ice spells cost no MP in Astral Fire.
             TryPushIceTransition(context, scheduler, target);
             return;
         }
@@ -648,8 +618,7 @@ public sealed class DamageModule : IHecateModule
         }
 
         var fireAoe = BLMActions.GetFireAoe(level, context.ActionService);
-        // GetFireAoe falls back to plain Fire below Fire II (Lv18); mapping that to the Fire II behaviour
-        // made the scheduler drop it (below MinLevel) and nothing castable was queued.
+        // GetFireAoe returns plain Fire below Lv18, so it must map to the Fire behaviour.
         var fireAoeAbility = fireAoe == BLMActions.HighFire2 ? HecateAbilities.HighFire2
             : fireAoe == BLMActions.Fire2 ? HecateAbilities.Fire2
             : HecateAbilities.Fire;
@@ -680,11 +649,8 @@ public sealed class DamageModule : IHecateModule
             ? BLMActions.GetIceTransition(level, context.ActionService)
             : BLMActions.Blizzard;
 
-        // GAME RULE (field 2026-07-18): plain Blizzard cast in ASTRAL FIRE only STRIPS the fire
-        // stacks — it does NOT grant Umbral Ice; only Blizzard III hard-swaps. Sub-35 the correct
-        // fire→ice swap is Transpose (AF→UI1, instant — it weaves in the last Fire's cast tail).
-        // Hardcasting Blizzard here caused the fire-ice-fire-ice ping-pong: strip to neutral →
-        // the start rotation opened with Fire again → strip → …, MP never recovering.
+        // Blizzard in Astral Fire only removes the fire stacks and grants no Umbral Ice; only Blizzard III
+        // swaps directly. Without Blizzard III, Transpose (AF to UI1) does the swap.
         if (iceTransition != BLMActions.Blizzard3
             && context.InAstralFire
             && level >= BLMActions.Transpose.MinLevel
@@ -698,9 +664,7 @@ public sealed class DamageModule : IHecateModule
                 });
             return;
         }
-        // Transpose on cooldown: the Blizzard below strips AF to neutral, and the start
-        // rotation's low-MP branch then opens ICE — the loop converges in two GCDs, never
-        // ping-pongs back into Fire.
+        // Transpose on cooldown: Blizzard drops to neutral and the start rotation's low-MP branch opens in ice.
 
         var ability = iceTransition == BLMActions.Blizzard3 ? HecateAbilities.Blizzard3 : HecateAbilities.Blizzard;
         var castTime = context.HasInstantCast ? 0f : iceTransition.CastTime;
@@ -734,11 +698,8 @@ public sealed class DamageModule : IHecateModule
         var level = context.Player.Level;
         context.Debug.Phase = "Ice";
 
-        // EXIT FIRST (field 2026-07-18, round 3): at low level Blizzard I only ever REFRESHES
-        // Umbral Ice I — it never builds to UI3 — so the build-to-UI3 branch below trapped the
-        // phase in a Blizzard chain-cast at full MP, and these exit checks were unreachable.
-        // MP full = the ice phase has done its job; TryPushFireTransition Transposes back
-        // (sub-35) or Fire III's (35+, where B3 delivered UI3 and this order never mattered).
+        // Exit check first: at low level Blizzard only refreshes Umbral Ice I, so the build-to-UI3
+        // branch below would otherwise chain-cast Blizzard at full MP.
         var blizzard4Available = ActionAvailability.MeetsLevelAndLearned(level, context.ActionService, BLMActions.Blizzard4);
         if (context.CurrentMp >= FireTransitionMpThreshold
             && (context.UmbralHearts >= 3 || !blizzard4Available))
@@ -747,7 +708,6 @@ public sealed class DamageModule : IHecateModule
             return;
         }
 
-        // Build to UI3 if at lower stacks
         if (context.UmbralIceStacks < 3)
         {
             var iceUpgrade = context.Configuration.BlackMage.UseBlizzardIIITransition
@@ -769,7 +729,6 @@ public sealed class DamageModule : IHecateModule
             return;
         }
 
-        // Generate Umbral Hearts with Blizzard IV
         if (context.UmbralHearts < 3 && context.UmbralIceStacks == 3 && blizzard4Available)
         {
             var castTime = context.HasInstantCast ? 0f : BLMActions.Blizzard4.CastTime;
@@ -800,17 +759,16 @@ public sealed class DamageModule : IHecateModule
             return;
         }
 
-        // Apply/refresh Thunder
         if (!context.Configuration.BlackMage.MaintainThunder)
         {
-            // Thunder maintenance is disabled; fall through to transition/filler
+            // Thunder maintenance off.
         }
         else if (!context.HasThunderDoT || context.ThunderDoTRemaining < context.Configuration.BlackMage.ThunderRefreshThreshold)
         {
             var thunderTargetHpPercent = target.MaxHp > 0 ? (float)target.CurrentHp / target.MaxHp : 1f;
             if (thunderTargetHpPercent < context.Configuration.BlackMage.ThunderMinTargetHp)
             {
-                // Target too low HP — skip Thunder
+                // Target HP too low for the DoT.
             }
             else if (context.HasThunderhead)
             {
@@ -824,15 +782,9 @@ public sealed class DamageModule : IHecateModule
                     });
                 return;
             }
-            // No Thunderhead → no Thunder, period. The old "hard cast" fallback here was a
-            // pre-Dawntrail relic: every Thunder spell now REQUIRES the Thunderhead proc, so the
-            // push could never execute — the game refused each attempt with "Cannot use yet"
-            // (572) and the stuck candidate held the GCD hostage until a proc arrived (caught
-            // live in Aitiascope, "Stuck — Thunder IV: ActionStatus 572"). The DoT waits for the
-            // next phase swap's Thunderhead; fillers below carry the GCD.
+            // Without Thunderhead no Thunder can be cast (status 572); the fillers below carry the GCD.
         }
 
-        // Paradox in Ice
         if (context.Configuration.BlackMage.EnableParadox && context.HasParadox && level >= BLMActions.Paradox.MinLevel)
         {
             scheduler.PushGcd(HecateAbilities.Paradox, target.GameObjectId, priority: 7,
@@ -854,13 +806,10 @@ public sealed class DamageModule : IHecateModule
             return;
         }
 
-        // (The MP-full exits moved to the TOP of this method — see the round-3 note there.)
-
         if (useAoe && context.UmbralHearts < 3)
         {
             var iceAoe = BLMActions.GetIceAoe(level, context.ActionService);
-            // GetIceAoe falls back to plain Blizzard below Blizzard II (Lv12) — map it to Blizzard, not
-            // the Blizzard II behaviour the scheduler would drop.
+            // GetIceAoe returns plain Blizzard below Lv12, so it must map to the Blizzard behaviour.
             var ability = iceAoe == BLMActions.Freeze ? HecateAbilities.Freeze
                         : iceAoe == BLMActions.HighBlizzard2 ? HecateAbilities.HighBlizzard2
                         : iceAoe == BLMActions.Blizzard2 ? HecateAbilities.Blizzard2
@@ -883,13 +832,8 @@ public sealed class DamageModule : IHecateModule
             }
         }
 
-        // MP below the transition gate with nothing else queued. Umbral Ice does NOT passively
-        // regenerate MP on the current patch — the refill triggers on CASTING an ice spell (full
-        // refill from Blizzard/Blizzard IV at UI3). Idling here deadlocked the rotation whenever
-        // a pull started with 3 carried-over Umbral Hearts (Blizzard IV branch skipped) and
-        // Despair-emptied MP: 60-90s "Waiting for MP" stalls with only natural regen crawling
-        // (Origenics field report 2026-07-05). Reaching this point means UI stacks are 3 (the
-        // build-to-UI3 branch above returns otherwise), so cast an ice GCD to trigger the refill.
+        // Umbral Ice refills MP only when an ice spell is cast, so cast one instead of waiting.
+        // UI stacks are 3 here.
         var refillAction = useAoe && ActionAvailability.MeetsLevelAndLearned(level, context.ActionService, BLMActions.Freeze)
             ? BLMActions.Freeze
             : blizzard4Available ? BLMActions.Blizzard4
@@ -930,12 +874,8 @@ public sealed class DamageModule : IHecateModule
             ? BLMActions.GetFireTransition(level, context.ActionService)
             : BLMActions.Fire;
 
-        // Transpose path (low level): when the transition would be a plain FIRE hardcast
-        // (sub-35 / Fire III unlearned or toggled off), that cast only REMOVES Umbral Ice
-        // without granting Astral Fire — a dead GCD plus MP for nothing. Transpose swaps
-        // UI→AF1 instantly instead; it weaves into the refill Blizzard's cast tail, and the
-        // fire phase Fire-spams from AF1 next frame. Fire III transitions are untouched
-        // (F3 from UI3 grants AF3 directly — strictly better than Transpose there).
+        // Plain Fire from Umbral Ice removes the ice without granting Astral Fire, so without Fire III
+        // Transpose (UI to AF1) does the swap.
         if (fireTransition != BLMActions.Fire3
             && level >= BLMActions.Transpose.MinLevel
             && context.ActionService.IsActionReady(BLMActions.Transpose.ActionId))
@@ -946,7 +886,7 @@ public sealed class DamageModule : IHecateModule
                     context.Debug.PlannedAction = BLMActions.Transpose.Name;
                     context.Debug.DamageState = "Transpose (Ice → Fire, instant)";
                 });
-            return; // no GCD this frame — the swap lands and the fire phase takes over
+            return;
         }
 
         var ability = fireTransition == BLMActions.Fire3 ? HecateAbilities.Fire3 : HecateAbilities.Fire;
@@ -981,9 +921,7 @@ public sealed class DamageModule : IHecateModule
         var level = context.Player.Level;
         context.Debug.Phase = "Starting";
 
-        // RSR AddElementBase parity: from NEUTRAL with low MP, open ICE — Umbral Ice is where
-        // MP comes back. Opening with Fire on an empty tank was the other half of the low-level
-        // ping-pong (Blizzard stripped AF to neutral → this method Fired again on dregs).
+        // From neutral with low MP, start in ice (as RSR).
         if (context.CurrentMp < 7200)
         {
             var iceStarter = context.Configuration.BlackMage.UseBlizzardIIITransition

@@ -2,46 +2,34 @@ using Daedalus.Rotation.Common;
 
 namespace Daedalus.Rotation.NyxCore.Context;
 
-/// <summary>
-/// Debug state for Dark Knight (Nyx) rotation.
-/// Tracks rotation decisions and state for debug display.
-/// </summary>
 public sealed class NyxDebugState : IEnemyPackDebug
 {
-    // Module states
     public string DamageState { get; set; } = "";
     public string MitigationState { get; set; } = "";
     public string BuffState { get; set; } = "";
     public string EnmityState { get; set; } = "";
 
-    // Current action planning
     public string PlannedAction { get; set; } = "";
     public string PlanningState { get; set; } = "";
 
-    /// <summary>Non-empty when the whole rotation is globally paused this frame; explains why it's idle.</summary>
+    /// <summary>Non-empty when the whole rotation is paused this frame, with the reason.</summary>
     public string PauseReason { get; set; } = "";
 
-    // Combo tracking
     public int ComboStep { get; set; }
     public string LastComboAction { get; set; } = "";
     public float ComboTimeRemaining { get; set; }
 
-    // Resources
     public int BloodGauge { get; set; }
     public int CurrentMp { get; set; }
     public int MaxMp { get; set; }
 
-    // Darkside tracking (critical for DRK)
     public bool HasDarkside { get; set; }
     public float DarksideRemaining { get; set; }
 
-    // Dark Arts (TBN proc)
     public bool HasDarkArts { get; set; }
 
-    // Tank stance
     public bool HasGrit { get; set; }
 
-    // Buff tracking
     public bool HasBloodWeapon { get; set; }
     public float BloodWeaponRemaining { get; set; }
     public bool HasDelirium { get; set; }
@@ -49,7 +37,6 @@ public sealed class NyxDebugState : IEnemyPackDebug
     public bool HasScornfulEdge { get; set; }
     public bool HasLivingShadow { get; set; }
 
-    // Defensive tracking
     public bool HasActiveMitigation { get; set; }
     public string ActiveMitigations { get; set; } = "";
     public bool HasLivingDead { get; set; }
@@ -59,18 +46,14 @@ public sealed class NyxDebugState : IEnemyPackDebug
     public bool HasDarkMind { get; set; }
     public bool HasOblation { get; set; }
 
-    // Ground DoT tracking
     public bool HasSaltedEarth { get; set; }
 
-    /// <summary>Live Salted Earth decision: why it did/didn't fire this frame
-    /// (Disabled / Active / Not learned / On cooldown Ns / Queued).</summary>
+    /// <summary>Why Salted Earth did or did not fire this frame.</summary>
     public string SaltedEarthState { get; set; } = "";
 
-    // Enmity tracking
     public bool IsMainTank { get; set; }
     public string CurrentTarget { get; set; } = "";
 
-    // Targeting
     public int EngagedEnemies { get; set; }
     public int AoeRangeEnemies { get; set; }
     public int NearbyEnemies

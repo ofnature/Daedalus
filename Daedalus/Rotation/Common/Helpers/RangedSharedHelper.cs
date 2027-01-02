@@ -13,9 +13,7 @@ public static class RangedSharedHelper
     private const uint PelotonStatusId = 1199;
 
     /// <summary>
-    /// True while any of the physical-ranged party mitigation buffs (Shield Samba 1826,
-    /// Troubadour 1934, Tactician 1951) is on the player — the family does not stack, so a
-    /// second job's press while one is active is wasted (multibox parties hit this constantly).
+    /// True while Shield Samba, Troubadour or Tactician is on the player; they do not stack, so another press is wasted.
     /// </summary>
     public static bool HasRangedPartyMitigation(Dalamud.Game.ClientState.Objects.Types.IBattleChara player)
         => BaseStatusHelper.HasStatus(player, Daedalus.Data.DNCActions.StatusIds.ShieldSamba)
@@ -23,10 +21,8 @@ public static class RangedSharedHelper
            || BaseStatusHelper.HasStatus(player, Daedalus.Data.MCHActions.StatusIds.Tactician);
 
     /// <summary>
-    /// Auto-casts Peloton out of combat while moving so the party travel-speed buff stays up between
-    /// pulls. No-op in combat (the game cancels Peloton on engage), when disabled, when already buffed,
-    /// while stationary, or when the action isn't learned/ready. Cast directly because the scheduler's
-    /// oGCD dispatch and the damage modules are in-combat only.
+    /// Casts Peloton out of combat while moving. Cast directly: the scheduler's oGCD dispatch runs in combat only,
+    /// and the game cancels Peloton on engage.
     /// </summary>
     public static void TryCastPeloton(
         Configuration config,

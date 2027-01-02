@@ -6,9 +6,6 @@ using System.Numerics;
 
 namespace Daedalus.Rotation.Common.Helpers;
 
-/// <summary>
-/// Shared engaged + AoE-range enemy counting for rotation modules and debug UI.
-/// </summary>
 public static class EnemyPackDebugHelper
 {
     public static EnemyPackCounts Count(ITargetingService targeting, float aoeRadiusYalms, IPlayerCharacter player)
@@ -28,7 +25,7 @@ public static class EnemyPackDebugHelper
         common.AoEDpsState = FormatAoEDpsState(job.AoeRangeEnemies, job.EngagedEnemies, aoeMin, aoeRadiusYalms);
     }
 
-    /// <summary>Draws engaged + in-AoE rows inside an existing ImGui table.</summary>
+    /// <summary>Draws inside an existing ImGui table.</summary>
     public static void DrawEnemyPackTableRows(IEnemyPackDebug state, float aoeRadiusYalms)
     {
         DrawCountRow("Engaged:", state.EngagedEnemies, engagedHighlightMin: 2);

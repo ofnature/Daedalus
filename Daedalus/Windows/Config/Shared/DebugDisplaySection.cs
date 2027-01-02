@@ -5,10 +5,7 @@ using Daedalus.Localization;
 
 namespace Daedalus.Windows.Config.Shared;
 
-/// <summary>
-/// Controls which collapsible sections are visible within the Debug window's tabs.
-/// Writes to Configuration.Debug.DebugSectionVisibility.
-/// </summary>
+/// <summary>Which collapsible sections the Debug window's tabs show (Configuration.Debug.DebugSectionVisibility).</summary>
 public sealed class DebugDisplaySection
 {
     private readonly Configuration config;

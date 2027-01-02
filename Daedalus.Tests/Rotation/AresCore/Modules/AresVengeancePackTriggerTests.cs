@@ -9,9 +9,8 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.AresCore.Modules;
 
 /// <summary>
-/// Vengeance / Damnation now has a pull-size trigger (<c>VengeanceMinTargets</c>): on a wall-to-wall pull
-/// of N+ engaged enemies it fires on cooldown for sustained AoE mitigation, in addition to the reactive
-/// HP / damage-rate gate. Full HP + a big pack should still pop it.
+/// Besides the reactive HP and damage-rate gate, Vengeance and Damnation fire on cooldown once
+/// <c>VengeanceMinTargets</c> enemies are engaged, even at full HP.
 /// </summary>
 public sealed class AresVengeancePackTriggerTests
 {
@@ -50,7 +49,7 @@ public sealed class AresVengeancePackTriggerTests
     [Fact]
     public void Fires_OnBigPull_AtFullHp()
     {
-        // 4 engaged enemies, full HP, reactive damage gate off — pull-size trigger alone fires it.
+        // 4 engaged enemies, full HP, reactive gate off.
         Assert.NotNull(CollectVengeance(enemyCount: 4, minTargets: 3));
     }
 
@@ -63,7 +62,7 @@ public sealed class AresVengeancePackTriggerTests
     [Fact]
     public void StillFires_OnHpDamageGate_WithFewEnemies()
     {
-        // Single-target boss: pull-size trigger never fires, but the reactive HP/damage gate still does.
+        // Single target: only the reactive gate fires it.
         Assert.NotNull(CollectVengeance(enemyCount: 1, minTargets: 3, damageGate: true));
     }
 

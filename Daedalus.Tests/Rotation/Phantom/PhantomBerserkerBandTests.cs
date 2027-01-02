@@ -7,23 +7,12 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.Phantom;
 
-/// <summary>
-/// Phantom Berserker's damage band.
-/// <para>
-/// Deadly Blow gains up to 2,000 potency (on a 200 base) from damage taken while Pent-up Rage is
-/// active, and Rage is what grants Pent-up Rage. Both used to be pushed in the same tick, so Deadly
-/// Blow fired straight after Rage and cashed in a window that had soaked almost nothing.
-/// <c>PentupRage = 4236</c> sat in the status catalog the whole time, referenced by nothing.
-/// </para>
-/// </summary>
+// Deadly Blow gains up to 2,000 potency (200 base) from damage taken under Pent-up Rage, which Rage grants.
 public sealed class PhantomBerserkerBandTests
 {
     private const uint Rage = 41592;
     private const uint DeadlyBlow = 41594;
 
-    // ── the timing rule ────────────────────────────────────────────────────────────────
-
-    /// <summary>The whole point: with the window still open, keep soaking.</summary>
     [Theory]
     [InlineData(10f)]
     [InlineData(6f)]
@@ -36,7 +25,6 @@ public sealed class PhantomBerserkerBandTests
         Assert.Contains("soaking", hold);
     }
 
-    /// <summary>As Pent-up Rage is about to drop, spend it — waiting any longer loses the lot.</summary>
     [Theory]
     [InlineData(PhantomBandRules.PentUpRageSpendWindowSeconds)]
     [InlineData(1f)]
@@ -44,10 +32,7 @@ public sealed class PhantomBerserkerBandTests
     public void FiresAsPentUpRageIsAboutToExpire(float remaining)
         => Assert.Null(PhantomBandRules.DeadlyBlowHoldReason(rageSlotted: true, rageCooldownRemaining: 52f, pentUpRageRemaining: remaining));
 
-    /// <summary>
-    /// Rage ready and no window yet: hold, because Rage is about to open one and a Deadly Blow spent
-    /// now would be on its 30s cooldown for the entire 10s window.
-    /// </summary>
+    // A Deadly Blow spent now would be on its 30s cooldown for the whole 10s window Rage is about to open.
     [Fact]
     public void HoldsForRageWhenRageIsReady()
     {
@@ -57,51 +42,30 @@ public sealed class PhantomBerserkerBandTests
         Assert.Contains("Rage is ready", hold);
     }
 
-    /// <summary>
-    /// Off-cycle: Deadly Blow's recast is half of Rage's, so every other one has no window to wait
-    /// for. Holding it would simply lose the use.
-    /// </summary>
+    // Deadly Blow's recast is half of Rage's, so every other one has no window to wait for.
     [Fact]
     public void FiresFreelyOffCycleWhileRageIsOnCooldown()
         => Assert.Null(PhantomBandRules.DeadlyBlowHoldReason(rageSlotted: true, rageCooldownRemaining: 35f, pentUpRageRemaining: 0f));
 
-    /// <summary>
-    /// The starvation guard. An unslotted Rage never goes on cooldown, so "wait for Rage" would
-    /// hold Deadly Blow for the rest of the fight. RSR guards this with RagePvE.IsEnabled; the
-    /// phantom layer's equivalent is the duty bar.
-    /// </summary>
+    // An unslotted Rage never goes on cooldown, so waiting for it would hold Deadly Blow forever.
     [Fact]
     public void NeverWaitsForARageThatIsNotSlotted()
         => Assert.Null(PhantomBandRules.DeadlyBlowHoldReason(rageSlotted: false, rageCooldownRemaining: 0f, pentUpRageRemaining: 0f));
 
-    /// <summary>
-    /// A Pent-up Rage that is already up is spent properly even when Rage has since been unslotted
-    /// — the live status decides, not the bar.
-    /// </summary>
     [Fact]
     public void AnActiveWindowIsSoakedEvenIfRageIsNoLongerSlotted()
         => Assert.NotNull(PhantomBandRules.DeadlyBlowHoldReason(rageSlotted: false, rageCooldownRemaining: 0f, pentUpRageRemaining: 8f));
 
-    // ── Rage roots you ────────────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// Rage's status has LockControl in the game data: ten seconds of the game driving the character.
-    /// Registering it as a 10s root is what puts it behind the stand-still gate — never mid-dodge, never
-    /// on ground that won't stay safe for the whole lock.
-    /// </summary>
+    // Rage's status has LockControl in the game data, so it is a 10s root behind the stand-still gate.
     [Fact]
     public void RageRootsForItsFullTenSeconds()
         => Assert.Equal(10f, PhantomBandRules.RootSeconds(Rage));
 
-    /// <summary>Deadly Blow is an instant weaponskill with no lock; gating it would only cost damage.</summary>
     [Fact]
     public void DeadlyBlowDoesNotRoot()
         => Assert.Equal(0f, PhantomBandRules.RootSeconds(DeadlyBlow));
 
-    /// <summary>
-    /// Rage is an ability, so no GCD wait is added: the stand covers exactly the ten-second lock.
-    /// Occult Jump's two seconds must be unaffected by adding Rage beside it.
-    /// </summary>
+    // Rage is an ability, so no GCD wait is added. 49077 is Occult Jump (2s).
     [Fact]
     public void TheStandForRageIsTheLockAloneAndOccultJumpIsUnchanged()
     {
@@ -109,12 +73,7 @@ public sealed class PhantomBerserkerBandTests
         Assert.Equal(2f, PhantomBandRules.RootSeconds(49077));
     }
 
-    // ── Rage waits for calm (field 2026-09-14: still locked into mechanics) ─────────────
-
-    /// <summary>
-    /// An enemy mid-cast is the lead-in to most mechanics, usually visible before its telegraph is drawn —
-    /// which is exactly what the root gate's ground check cannot see.
-    /// </summary>
+    // An enemy cast usually shows before its telegraph is drawn, which the ground check cannot see.
     [Fact]
     public void RageHoldsWhileAnEnemyIsCasting()
     {
@@ -124,7 +83,6 @@ public sealed class PhantomBerserkerBandTests
         Assert.Contains("casting", hold);
     }
 
-    /// <summary>A dodge a few seconds ago means a mechanic phase; a ten-second lock is the worst thing to start in one.</summary>
     [Theory]
     [InlineData(0.0)]
     [InlineData(3.0)]
@@ -144,18 +102,11 @@ public sealed class PhantomBerserkerBandTests
     public void RageFiresOnceCalmAndNobodyIsCasting(double secondsSinceDodge)
         => Assert.Null(PhantomBandRules.RageHoldReason(enemyCasting: false, secondsSinceDodge));
 
-    /// <summary>A cast bar outranks a long calm: the mechanic that ends the calm is the one being cast.</summary>
     [Fact]
     public void ACastBarOutranksALongCalm()
         => Assert.NotNull(PhantomBandRules.RageHoldReason(enemyCasting: true, secondsSinceEngineSteered: 120));
 
-    // ── wiring, against the source ─────────────────────────────────────────────────────
-
-    /// <summary>
-    /// Rage is pushed once and only behind its calm rule, and Deadly Blow only waits for a Rage that is
-    /// allowed to fire. Without that second part, a Rage held through a busy phase would hold Deadly Blow
-    /// for the whole phase too.
-    /// </summary>
+    // Reads PhantomActionLayer.cs: Deadly Blow may only wait for a Rage that is allowed to fire.
     [Fact]
     public void RageIsGatedForCalmAndDeadlyBlowIsNotStarvedByIt()
     {
@@ -170,7 +121,6 @@ public sealed class PhantomBerserkerBandTests
         Assert.Matches(@"rageSlotted:\s*IsOnDutyBar\(41592\)\s*&&\s*rageHold is null", body);
     }
 
-    /// <summary>Game data: Rage 60s, Deadly Blow 30s, Pent-up Rage status 4236.</summary>
     [Fact]
     public void CatalogMatchesTheGame()
     {
@@ -179,10 +129,6 @@ public sealed class PhantomBerserkerBandTests
         Assert.Equal(4236u, PhantomActions.StatusIds.PentupRage);
     }
 
-    /// <summary>
-    /// Deadly Blow must be pushed only through the hold rule. A second, unconditional push anywhere
-    /// in the Berserker case would silently restore the old behaviour.
-    /// </summary>
     [Fact]
     public void DeadlyBlowIsOnlyPushedBehindTheHoldRule()
     {

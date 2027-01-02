@@ -11,9 +11,8 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.AresCore.Modules;
 
 /// <summary>
-/// 2026-07-20 RSR-parity audit: Inner Release has NO gauge gate — its 3 stacks are free Fell
-/// Cleaves, so the old "build to 50 gauge first" hold just drifted the 60s cooldown (fewer IR
-/// windows per fight). RSR's only condition is Surging Tempest not about to lapse.
+/// Inner Release has no gauge gate (its stacks are free Fell Cleaves). As in RSR, the only condition is Surging Tempest
+/// not about to lapse.
 /// </summary>
 public sealed class AresInnerReleaseGaugeTests
 {

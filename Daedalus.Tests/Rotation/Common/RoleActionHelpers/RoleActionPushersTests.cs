@@ -83,7 +83,7 @@ public class RoleActionPushersLucidTests
     [Fact]
     public void Skips_When_Mp_Above_Threshold()
     {
-        // 85% MP, threshold 70% -- should not push
+        // 85% MP, threshold 70%.
         var (ctx, _) = BuildContext(playerLevel: 90, currentMp: 8_500, maxMp: 10_000);
         var scheduler = SchedulerFactory.CreateForTest();
 
@@ -95,7 +95,7 @@ public class RoleActionPushersLucidTests
     [Fact]
     public void Pushes_When_All_Gates_Pass()
     {
-        // 50% MP, threshold 70% -- should push
+        // 50% MP, threshold 70%.
         var (ctx, _) = BuildContext(playerLevel: 90, currentMp: 5_000, maxMp: 10_000);
         var scheduler = SchedulerFactory.CreateForTest();
 
@@ -119,7 +119,6 @@ public class RoleActionPushersLucidTests
 
         var queue = scheduler.InspectOgcdQueue();
         Assert.Single(queue);
-        // Invoke the callback directly to verify it was wired through correctly
         queue[0].OnDispatched?.Invoke(ctx.Object);
         Assert.True(dispatched);
     }
@@ -183,7 +182,7 @@ public class RoleActionPushersSecondWindTests
     [Fact]
     public void Skips_When_Hp_Above_Threshold()
     {
-        // 85% HP, threshold 50% -- should not push
+        // 85% HP, threshold 50%.
         var (ctx, _) = BuildContext(playerLevel: 90, currentHp: 8_500, maxHp: 10_000);
         var scheduler = SchedulerFactory.CreateForTest();
 
@@ -195,7 +194,7 @@ public class RoleActionPushersSecondWindTests
     [Fact]
     public void Pushes_When_All_Gates_Pass()
     {
-        // 40% HP, threshold 50% -- should push
+        // 40% HP, threshold 50%.
         var (ctx, _) = BuildContext(playerLevel: 90, currentHp: 4_000, maxHp: 10_000);
         var scheduler = SchedulerFactory.CreateForTest();
 
@@ -219,7 +218,6 @@ public class RoleActionPushersSecondWindTests
 
         var queue = scheduler.InspectOgcdQueue();
         Assert.Single(queue);
-        // Invoke the callback directly to verify it was wired through correctly
         queue[0].OnDispatched?.Invoke(ctx.Object);
         Assert.True(dispatched);
     }
@@ -296,7 +294,7 @@ public class RoleActionPushersBloodbathTests
     [Fact]
     public void Skips_When_Hp_Above_Threshold()
     {
-        // 90% HP, threshold 85% -- should not push
+        // 90% HP, threshold 85%.
         var (ctx, _) = BuildContext(playerLevel: 90, currentHp: 9_000, maxHp: 10_000);
         var scheduler = SchedulerFactory.CreateForTest();
 
@@ -308,7 +306,7 @@ public class RoleActionPushersBloodbathTests
     [Fact]
     public void Pushes_When_All_Gates_Pass()
     {
-        // 50% HP, threshold 85% -- should push
+        // 50% HP, threshold 85%.
         var (ctx, _) = BuildContext(playerLevel: 90, currentHp: 5_000, maxHp: 10_000);
         var scheduler = SchedulerFactory.CreateForTest();
 
@@ -332,7 +330,6 @@ public class RoleActionPushersBloodbathTests
 
         var queue = scheduler.InspectOgcdQueue();
         Assert.Single(queue);
-        // Invoke the callback directly to verify it was wired through correctly
         queue[0].OnDispatched?.Invoke(ctx.Object);
         Assert.True(dispatched);
     }
@@ -471,7 +468,6 @@ public class RoleActionPushersRampartTests
     [Fact]
     public void Pushes_When_DefensiveCoordination_Disabled_Even_If_CoTank_Used()
     {
-        // EnableDefensiveCoordination = false should bypass the WasActionUsedByOther skip
         var (ctx, actionService, partyCoord) = BuildContext(playerLevel: 90, enableDefensiveCoord: false);
         actionService.Setup(a => a.IsActionReady(RoleActions.Rampart.ActionId)).Returns(true);
         partyCoord.Setup(p => p.WasActionUsedByOther(RoleActions.Rampart.ActionId, 20f)).Returns(true);

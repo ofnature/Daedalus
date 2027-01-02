@@ -2,16 +2,8 @@
 
 namespace Daedalus.Data;
 
-/// <summary>
-/// Shared role actions available to multiple jobs.
-/// Consolidated from per-job action files to eliminate duplication.
-/// </summary>
 public static class RoleActions
 {
-    // -------------------------------------------------------------------------
-    // Healer Role Actions
-    // -------------------------------------------------------------------------
-
     public static readonly ActionDefinition Swiftcast = new()
     {
         ActionId = 7561,
@@ -85,11 +77,6 @@ public static class RoleActions
         MpCost = 400
     };
 
-    // -------------------------------------------------------------------------
-    // Resurrection spells — each healer/caster has a unique spell with different
-    // ActionId, so these are kept with job-specific names.
-    // -------------------------------------------------------------------------
-
     /// <summary>WHM/CNJ resurrection.</summary>
     public static readonly ActionDefinition Raise = new()
     {
@@ -154,11 +141,6 @@ public static class RoleActions
         MpCost = 2400
     };
 
-    // -------------------------------------------------------------------------
-    // Caster Role Actions (BLM, SMN, RDM, PCT — overlapping with healer role)
-    // -------------------------------------------------------------------------
-
-    /// <summary>Target magic damage reduction debuff (Lv.8) — caster role.</summary>
     public static readonly ActionDefinition Addle = new()
     {
         ActionId = 7560,
@@ -175,9 +157,7 @@ public static class RoleActions
         AppliedStatusDuration = 15f
     };
 
-    // BLM-exclusive — not available to SMN, RDM, or PCT.
-    // Listed here because it was historically in the caster role action group; do not use generically.
-    /// <summary>Sleep — put target to sleep (Lv.10) — BLM-only caster role action.</summary>
+    /// <summary>BLM only, not a shared caster action.</summary>
     public static readonly ActionDefinition Sleep = new()
     {
         ActionId = 25880,
@@ -193,10 +173,6 @@ public static class RoleActions
         AppliedStatusId = 3,
         AppliedStatusDuration = 30f
     };
-
-    // -------------------------------------------------------------------------
-    // Melee DPS Role Actions
-    // -------------------------------------------------------------------------
 
     public static readonly ActionDefinition SecondWind = new()
     {
@@ -287,10 +263,6 @@ public static class RoleActions
         MpCost = 0
     };
 
-    // -------------------------------------------------------------------------
-    // Physical Ranged DPS Role Actions (BRD, MCH, DNC)
-    // -------------------------------------------------------------------------
-
     public static readonly ActionDefinition HeadGraze = new()
     {
         ActionId = 7551,
@@ -320,10 +292,6 @@ public static class RoleActions
         AppliedStatusId = 1199,
         AppliedStatusDuration = 30f
     };
-
-    // -------------------------------------------------------------------------
-    // Tank Role Actions
-    // -------------------------------------------------------------------------
 
     public static readonly ActionDefinition Rampart = new()
     {

@@ -1,10 +1,6 @@
 namespace Daedalus.Services.Action;
 
-/// <summary>
-/// Minimal last-action memory: the most recent successfully dispatched GCD and oGCD ids.
-/// Solves oGCD sequencing cases like NIN Trick Attack after Mug. Intentionally NOT a full
-/// action log or replay buffer — only the single last GCD and last oGCD are retained.
-/// </summary>
+/// <summary>The last successfully dispatched GCD and oGCD ids, for sequencing such as NIN Trick Attack after Mug.</summary>
 internal sealed class ActionHistory
 {
     public uint LastGcdId { get; private set; }

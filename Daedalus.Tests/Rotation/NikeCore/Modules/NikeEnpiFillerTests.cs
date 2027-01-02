@@ -12,16 +12,11 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.NikeCore.Modules;
 
-/// <summary>
-/// Ranged filler (Enpi) parity with NIN Throwing Dagger: when the target is beyond melee reach the
-/// rotation must keep GCD uptime with Enpi instead of idling until the player walks back in. The gate
-/// is position-based and fails open in melee — it must never divert a valid combo to the weak ranged toss.
-/// </summary>
 public class NikeEnpiFillerTests
 {
     private readonly DamageModule _module = new();
 
-    // Hakaze reach (3y) + zero hitboxes in the mocks. Anything past 3y is "out of melee".
+    // Hakaze reach is 3y and the mocks have zero hitboxes.
     private const float OutOfMeleeX = 20f;
     private const float InMeleeX = 2f;
 
@@ -35,8 +30,6 @@ public class NikeEnpiFillerTests
     [Fact]
     public void OutOfMelee_DoesNotQueueMeleeCombo()
     {
-        // The whole point: no melee starter should be queued when out of range, or the toon would
-        // just re-issue a blocked Hakaze/Gyofu every GCD and stand around (the reported bug).
         var gcd = Collect(enemyX: OutOfMeleeX, level: 100);
         Assert.DoesNotContain(gcd, c => c.Behavior == NikeAbilities.Hakaze || c.Behavior == NikeAbilities.Gyofu);
     }
@@ -52,7 +45,7 @@ public class NikeEnpiFillerTests
     [Fact]
     public void OutOfMelee_BelowEnpiLevel_DoesNotQueueEnpi()
     {
-        // Enpi is learned at Lv.15. Below that there is no ranged filler to fall back to.
+        // Enpi is Lv15.
         var gcd = Collect(enemyX: OutOfMeleeX, level: 10);
         Assert.DoesNotContain(gcd, c => c.Behavior == NikeAbilities.Enpi);
     }
@@ -67,15 +60,9 @@ public class NikeEnpiFillerTests
     }
 
 
-    // ── Gyoten before Enpi (field 2026-09-24, Shinryu Paradox) ───────────────────────────
-
     // Inside Gyoten's 20y reach, outside melee.
     private const float GyotenRangeX = 12f;
 
-    /// <summary>
-    /// THE regression. Out of melee with Kenki to spare: dash in with Gyoten instead of throwing Enpi.
-    /// The old gate threw Enpi the instant the target was out of reach — Gyoten was never used at all.
-    /// </summary>
     [Fact]
     public void OutOfMelee_WithKenki_GyotensInsteadOfEnpi()
     {
@@ -85,10 +72,7 @@ public class NikeEnpiFillerTests
         Assert.DoesNotContain(gcd, c => c.Behavior == NikeAbilities.Enpi);
     }
 
-    /// <summary>
-    /// After the dash the next GCD must be a melee hit, so the combo is queued alongside Gyoten. The
-    /// scheduler's range gate holds it quietly until the dash lands.
-    /// </summary>
+    // The scheduler's range gate holds the combo until the dash lands.
     [Fact]
     public void Gyoten_QueuesTheComboToLandStraightAfterTheDash()
     {
@@ -105,10 +89,6 @@ public class NikeEnpiFillerTests
         Assert.Contains(gcd, c => c.Behavior == NikeAbilities.Enpi);
     }
 
-    /// <summary>
-    /// Gyoten is a dash, so it goes through the shared gap-closer safety check like every other melee
-    /// gap closer. SAM was the only melee job that never did — because it never dashed.
-    /// </summary>
     [Fact]
     public void Gyoten_RefusedWhereTheDashIsUnsafe_FallsBackToEnpi()
     {
@@ -136,7 +116,6 @@ public class NikeEnpiFillerTests
         Assert.Contains(gcd, c => c.Behavior == NikeAbilities.Enpi);
     }
 
-    /// <summary>Beyond Gyoten's reach there is nothing to dash to.</summary>
     [Fact]
     public void BeyondGyotenRange_DoesNotDash()
     {
@@ -151,14 +130,7 @@ public class NikeEnpiFillerTests
         Assert.DoesNotContain(ogcd, c => c.Behavior == NikeAbilities.Gyoten);
     }
 
-    // ── the catalog, against the live game data ─────────────────────────────────────────
-
-    /// <summary>
-    /// Verified against live game data (XIVAPI v2) 2026-09-24. Both of these feed the out-of-melee
-    /// decision directly and both were stale: Gyoten's recast read 10s (it is 5s) and Enpi's range read
-    /// 15y (it is 20y). Gyoten's 10 Kenki lived only in a comment; it is a field now so the decision
-    /// reads it rather than a hardcoded number.
-    /// </summary>
+    // Values from the game data (XIVAPI v2).
     [Fact]
     public void Catalog_MatchesTheLiveGameData()
     {

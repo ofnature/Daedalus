@@ -5,9 +5,6 @@ using Daedalus.Localization;
 
 namespace Daedalus.Windows.Config;
 
-/// <summary>
-/// Information about a searchable setting.
-/// </summary>
 public readonly struct SettingInfo
 {
     public readonly string Label;
@@ -20,10 +17,7 @@ public readonly struct SettingInfo
     }
 }
 
-/// <summary>
-/// Registry of all searchable settings for the config window.
-/// Maps search terms to sections that contain matching settings.
-/// </summary>
+/// <summary>Searchable setting labels per config section, for the config window search box.</summary>
 public sealed class SettingRegistry
 {
     private readonly Dictionary<ConfigSection, List<SettingInfo>> sectionSettings = new();
@@ -33,9 +27,6 @@ public sealed class SettingRegistry
         BuildRegistry();
     }
 
-    /// <summary>
-    /// Searches for sections containing settings matching the query.
-    /// </summary>
     public HashSet<ConfigSection> Search(string query)
     {
         if (string.IsNullOrWhiteSpace(query))
@@ -46,7 +37,6 @@ public sealed class SettingRegistry
 
         foreach (var (section, settings) in this.sectionSettings)
         {
-            // Check section name
             var sectionName = GetSectionName(section);
             if (sectionName.Contains(lowerQuery, StringComparison.OrdinalIgnoreCase))
             {
@@ -54,7 +44,6 @@ public sealed class SettingRegistry
                 continue;
             }
 
-            // Check setting labels and descriptions
             foreach (var setting in settings)
             {
                 if (setting.Label.Contains(lowerQuery, StringComparison.OrdinalIgnoreCase) ||
@@ -69,9 +58,6 @@ public sealed class SettingRegistry
         return results;
     }
 
-    /// <summary>
-    /// Gets settings in a section that match the query (for highlighting).
-    /// </summary>
     public List<SettingInfo> GetMatchingSettings(ConfigSection section, string query)
     {
         if (string.IsNullOrWhiteSpace(query) || !this.sectionSettings.TryGetValue(section, out var settings))
@@ -82,9 +68,6 @@ public sealed class SettingRegistry
             s.Description?.Contains(query, StringComparison.OrdinalIgnoreCase) == true).ToList();
     }
 
-    /// <summary>
-    /// Checks if a label or description matches the search query.
-    /// </summary>
     public static bool IsMatch(string? text, string? query)
     {
         if (string.IsNullOrWhiteSpace(query) || string.IsNullOrEmpty(text))
@@ -130,7 +113,6 @@ public sealed class SettingRegistry
 
     private void BuildRegistry()
     {
-        // General section
         this.sectionSettings[ConfigSection.General] = new List<SettingInfo>
         {
             new("Enable Healing", "When enabled, healing spells will be cast automatically"),
@@ -140,7 +122,6 @@ public sealed class SettingRegistry
             new("Language", "Select language")
         };
 
-        // Targeting section
         this.sectionSettings[ConfigSection.Targeting] = new List<SettingInfo>
         {
             new("Targeting Mode", "Lowest HP, Priority, Custom"),
@@ -149,7 +130,6 @@ public sealed class SettingRegistry
             new("Movement Tolerance", "Movement tolerance for targeting")
         };
 
-        // Role Actions section
         this.sectionSettings[ConfigSection.RoleActions] = new List<SettingInfo>
         {
             new("Lucid Dreaming", "MP threshold for Lucid Dreaming"),
@@ -160,10 +140,8 @@ public sealed class SettingRegistry
             new("Raise", "Enable resurrection spells")
         };
 
-        // White Mage section
         this.sectionSettings[ConfigSection.WhiteMage] = new List<SettingInfo>
         {
-            // Healing
             new("Cure", "Single-target heal"),
             new("Cure II", "Single-target heal (higher potency)"),
             new("Cure III", "Targeted AoE heal"),
@@ -178,23 +156,19 @@ public sealed class SettingRegistry
             new("Assize", "oGCD AoE heal and damage"),
             new("Regen", "Single-target HoT"),
             new("Asylum", "Ground AoE HoT"),
-            // Buffs
             new("Presence of Mind", "Speed buff"),
             new("Thin Air", "MP cost reduction"),
             new("Aetherial Shift", "Gap closer dash"),
-            // Thresholds
             new("oGCD Emergency", "Emergency threshold for oGCD heals"),
             new("GCD Emergency", "Emergency threshold for GCD heals"),
             new("Benediction Threshold", "HP threshold for Benediction"),
             new("AoE Min Targets", "Minimum targets for AoE heal"),
-            // Advanced
             new("Damage-Based Triage", "Prioritize healing targets taking damage"),
             new("Triage Preset", "Balanced, Tank Focus, Spread Damage, RaidWide, Custom"),
             new("Assize Healing", "Use Assize as healing oGCD"),
             new("Preemptive Healing", "Heal before damage spikes"),
             new("Timeline Predictions", "Use fight timelines"),
             new("Scored Heal Selection", "Multi-factor scoring"),
-            // Defensive
             new("Divine Benison", "Single-target shield"),
             new("Aquaveil", "Damage reduction shield"),
             new("Plenary Indulgence", "Party mitigation"),
@@ -202,19 +176,16 @@ public sealed class SettingRegistry
             new("Liturgy of the Bell", "Ground AoE reactive heal"),
             new("Divine Caress", "AoE shield after Temperance"),
             new("Defensive Threshold", "Party HP for defensives"),
-            // Damage
             new("DPS Priority", "Heal First, Balanced, DPS First"),
             new("Stone", "Single-target damage"),
             new("Glare", "Single-target damage (higher level)"),
             new("Holy", "AoE damage with stun"),
             new("Afflatus Misery", "Blood Lily damage spell"),
             new("AoE Min Enemies", "Minimum enemies for AoE damage"),
-            // DoT
             new("Aero", "Single-target DoT"),
             new("Dia", "Single-target DoT (higher level)")
         };
 
-        // Scholar section
         this.sectionSettings[ConfigSection.Scholar] = new List<SettingInfo>
         {
             new("Physick", "Single-target GCD heal"),
@@ -242,7 +213,6 @@ public sealed class SettingRegistry
             new("Chain Stratagem", "Crit vulnerability debuff")
         };
 
-        // Astrologian section
         this.sectionSettings[ConfigSection.Astrologian] = new List<SettingInfo>
         {
             new("Benefic", "Single-target heal"),
@@ -269,7 +239,6 @@ public sealed class SettingRegistry
             new("Combust", "Single-target DoT")
         };
 
-        // Sage section
         this.sectionSettings[ConfigSection.Sage] = new List<SettingInfo>
         {
             new("Diagnosis", "Single-target heal"),
@@ -297,7 +266,6 @@ public sealed class SettingRegistry
             new("Eukrasian Dosis", "Single-target DoT")
         };
 
-        // Paladin section
         this.sectionSettings[ConfigSection.Paladin] = new List<SettingInfo>
         {
             new("Hallowed Ground", "Invulnerability"),
@@ -326,7 +294,6 @@ public sealed class SettingRegistry
             new("Goring Blade", "DoT combo")
         };
 
-        // Warrior section
         this.sectionSettings[ConfigSection.Warrior] = new List<SettingInfo>
         {
             new("Holmgang", "Invulnerability"),
@@ -348,7 +315,6 @@ public sealed class SettingRegistry
             new("Equilibrium", "Self-heal")
         };
 
-        // Dark Knight section
         this.sectionSettings[ConfigSection.DarkKnight] = new List<SettingInfo>
         {
             new("Living Dead", "Invulnerability"),
@@ -376,7 +342,6 @@ public sealed class SettingRegistry
             new("Disesteem", "Living Shadow finisher")
         };
 
-        // Gunbreaker section
         this.sectionSettings[ConfigSection.Gunbreaker] = new List<SettingInfo>
         {
             new("Superbolide", "Invulnerability"),
@@ -408,7 +373,6 @@ public sealed class SettingRegistry
             new("Lion Heart", "Blood follow-up")
         };
 
-        // Dragoon section
         this.sectionSettings[ConfigSection.Dragoon] = new List<SettingInfo>
         {
             new("Jump", "Gap closer with damage"),
@@ -431,7 +395,6 @@ public sealed class SettingRegistry
             new("Positionals", "Enforce positional requirements")
         };
 
-        // Ninja section
         this.sectionSettings[ConfigSection.Ninja] = new List<SettingInfo>
         {
             new("Mudra", "Ninjutsu preparation"),
@@ -460,7 +423,6 @@ public sealed class SettingRegistry
             new("Tenri Jindo", "TCJ finisher")
         };
 
-        // Samurai section
         this.sectionSettings[ConfigSection.Samurai] = new List<SettingInfo>
         {
             new("Iaijutsu", "Sen-based attacks"),
@@ -487,7 +449,6 @@ public sealed class SettingRegistry
             new("Zanshin", "Namikiri follow-up")
         };
 
-        // Monk section
         this.sectionSettings[ConfigSection.Monk] = new List<SettingInfo>
         {
             new("Bootshine", "Opo-opo form"),
@@ -515,7 +476,6 @@ public sealed class SettingRegistry
             new("Form Shift", "Change form")
         };
 
-        // Reaper section
         this.sectionSettings[ConfigSection.Reaper] = new List<SettingInfo>
         {
             new("Soul Slice", "Soul gauge generation"),
@@ -543,7 +503,6 @@ public sealed class SettingRegistry
             new("Shadow of Death", "Single DoT")
         };
 
-        // Beastmaster section — a limited job, so no Role Actions entries by design
         this.sectionSettings[ConfigSection.Beastmaster] = new List<SettingInfo>
         {
             new("Smash Axe", "Combo starter"),
@@ -559,7 +518,6 @@ public sealed class SettingRegistry
             new("Intentional Combos", "Sunstrider and Moonstalker on the Inner Compass"),
         };
 
-        // Viper section
         this.sectionSettings[ConfigSection.Viper] = new List<SettingInfo>
         {
             new("Steel Fangs", "Dual wield combo"),
@@ -586,7 +544,6 @@ public sealed class SettingRegistry
             new("Last Lash", "AoE oGCD")
         };
 
-        // Machinist section
         this.sectionSettings[ConfigSection.Machinist] = new List<SettingInfo>
         {
             new("Split Shot", "Basic combo"),
@@ -618,7 +575,6 @@ public sealed class SettingRegistry
             new("Crowned Collider", "Enhanced Pile Bunker")
         };
 
-        // Bard section
         this.sectionSettings[ConfigSection.Bard] = new List<SettingInfo>
         {
             new("Heavy Shot", "Basic GCD"),
@@ -655,7 +611,6 @@ public sealed class SettingRegistry
             new("Shadowbite", "AoE proc GCD")
         };
 
-        // Dancer section
         this.sectionSettings[ConfigSection.Dancer] = new List<SettingInfo>
         {
             new("Cascade", "Basic combo"),
@@ -689,13 +644,11 @@ public sealed class SettingRegistry
             new("Shield Samba", "Party mitigation")
         };
 
-        // Caster shared section
         this.sectionSettings[ConfigSection.CasterShared] = new List<SettingInfo>
         {
             new("Lucid Dreaming", "MP threshold for Lucid Dreaming")
         };
 
-        // Black Mage section
         this.sectionSettings[ConfigSection.BlackMage] = new List<SettingInfo>
         {
             new("Fire", "Astral Fire spell"),
@@ -733,7 +686,6 @@ public sealed class SettingRegistry
             new("Umbral Soul", "Maintain Umbral Ice")
         };
 
-        // Summoner section
         this.sectionSettings[ConfigSection.Summoner] = new List<SettingInfo>
         {
             new("Summon Bahamut", "Demi-summon"),
@@ -775,7 +727,6 @@ public sealed class SettingRegistry
             new("Radiant Aegis", "Shield")
         };
 
-        // Red Mage section
         this.sectionSettings[ConfigSection.RedMage] = new List<SettingInfo>
         {
             new("Jolt", "Basic spell"),
@@ -818,7 +769,6 @@ public sealed class SettingRegistry
             new("Verraise", "Resurrection")
         };
 
-        // Pictomancer section
         this.sectionSettings[ConfigSection.Pictomancer] = new List<SettingInfo>
         {
             new("Fire in Red", "Basic damage spell"),
@@ -864,7 +814,6 @@ public sealed class SettingRegistry
             new("Tempera Grassa", "Party shield")
         };
 
-        // Timeline section
         this.sectionSettings[ConfigSection.Timeline] = new List<SettingInfo>
         {
             new("Enable Timeline Predictions", "Use fight timelines for precise mechanic timing"),

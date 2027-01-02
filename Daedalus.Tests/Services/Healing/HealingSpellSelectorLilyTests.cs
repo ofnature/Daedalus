@@ -4,13 +4,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Healing;
 
-/// <summary>
-/// Tests for Blood Lily strategy functionality in HealingSpellSelector.
-///
-/// NOTE: Full integration testing of ShouldPreferLilyHeal requires IPlayerCharacter
-/// and IBattleChara from Dalamud, which cannot be mocked without the Dalamud runtime.
-/// These tests verify the enum, debug state, and strategy descriptions.
-/// </summary>
+// ShouldPreferLilyHeal needs IPlayerCharacter and IBattleChara, which cannot be mocked without the Dalamud runtime.
 public class HealingSpellSelectorLilyTests
 {
     #region LilyGenerationStrategy Enum Tests
@@ -41,10 +35,8 @@ public class HealingSpellSelectorLilyTests
     [Fact]
     public void HealingConfig_AoEOverhealCheck_DefaultIsFalse()
     {
-        // Regression: EnableAoEOverhealCheck must default to false.
-        // When true with the 85% HP threshold, Medica (~34k heal) gets rejected for
-        // members at 82% HP (missingHp ~18k) because 34k > 18k * 1.15 = 20.7k.
-        // This creates a dead zone where members below threshold still don't get healed.
+        // When on with the 85% HP threshold, Medica (~34k) is rejected for members at 82% HP (~18k missing,
+        // 34k > 18k * 1.15), so members below the threshold go unhealed.
         var config = new HealingConfig();
         Assert.False(config.EnableAoEOverhealCheck);
     }
@@ -166,10 +158,6 @@ public class HealingSpellSelectorLilyTests
 
     #region Strategy Behavior Logic Tests
 
-    /// <summary>
-    /// Documents the expected behavior of each strategy.
-    /// These serve as specification tests for the ShouldPreferLilyHeal logic.
-    /// </summary>
     [Theory]
     [InlineData(LilyGenerationStrategy.Aggressive, 1, 0, 0.50f, true, "Should always prefer lily heals")]
     [InlineData(LilyGenerationStrategy.Aggressive, 1, 3, 0.50f, true, "Should prefer even at max Blood Lilies")]
@@ -189,11 +177,8 @@ public class HealingSpellSelectorLilyTests
         bool expectedResult,
         string reason)
     {
-        // This documents the expected behavior. Actual testing requires Dalamud runtime.
-        // The test data above defines the specification for each strategy.
-
         var description = $"{strategy}: lilies={lilyCount}, blood={bloodLilyCount}, hp={hpPercent:P0} => {expectedResult} ({reason})";
-        Assert.NotNull(description); // Placeholder assertion
+        Assert.NotNull(description);
     }
 
     #endregion
@@ -203,7 +188,6 @@ public class HealingSpellSelectorLilyTests
     [Fact]
     public void SelectionReason_IncludesBloodLilyInfo_WhenStrategyUsed()
     {
-        // Verify the selection reason format includes Blood Lily information
         var expectedFormat = "Tier 1: Lily heal (2 lilies, 1/3 Blood, Balanced)";
 
         Assert.Contains("lilies", expectedFormat);
@@ -214,7 +198,6 @@ public class HealingSpellSelectorLilyTests
     [Fact]
     public void RejectionReason_IncludesStrategyInfo()
     {
-        // Verify rejection reasons include strategy context
         var expectedFormat = "Strategy Balanced: Blood 3/3, HP 85%";
 
         Assert.Contains("Strategy", expectedFormat);

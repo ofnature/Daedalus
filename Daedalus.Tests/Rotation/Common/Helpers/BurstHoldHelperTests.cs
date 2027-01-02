@@ -9,14 +9,8 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.Common.Helpers;
 
 /// <summary>
-/// Verifies the modifier-override layer added on top of BurstHoldHelper.
-/// <para>
-/// These tests pass the modifier service in through the <c>*With</c> overloads and never assign the
-/// static <see cref="BurstHoldHelper.ModifierKeys"/>. They used to set it (resetting it afterwards),
-/// but the static is process-wide and xUnit runs test classes in parallel: while one of these had it
-/// on "conservative", any rotation test reading the helper held its burst. The Red Mage
-/// SoloBurst_Embolden_FollowsActiveManafication test failed about one full run in six (2026-09-25).
-/// </para>
+/// Uses the <c>*With</c> overloads: <see cref="BurstHoldHelper.ModifierKeys"/> is process-wide and
+/// test classes run in parallel.
 /// </summary>
 public class BurstHoldHelperTests
 {
@@ -36,8 +30,6 @@ public class BurstHoldHelperTests
         return m.Object;
     }
 
-    // ---------------- IsInBurst ----------------
-
     [Fact]
     public void IsInBurst_NoModifier_DelegatesToService()
         => Assert.True(BurstHoldHelper.IsInBurstWith(null, BurstService(inBurst: true).Object));
@@ -49,8 +41,6 @@ public class BurstHoldHelperTests
     [Fact]
     public void IsInBurst_ConservativeOverride_ReturnsFalseEvenWhenServiceReportsTrue()
         => Assert.False(BurstHoldHelper.IsInBurstWith(Modifier(conservative: true), BurstService(inBurst: true).Object));
-
-    // ---------------- ShouldHoldForBurst ----------------
 
     [Fact]
     public void ShouldHoldForBurst_BurstImminentNotInBurst_ReturnsTrue()
@@ -82,8 +72,6 @@ public class BurstHoldHelperTests
     public void ShouldHoldForBurst_NullServiceWithConservativeOverride_ReturnsTrue()
         => Assert.True(BurstHoldHelper.ShouldHoldForBurstWith(Modifier(conservative: true), null));
 
-    // ---------------- ShouldHoldForPhaseTransition ----------------
-
     [Fact]
     public void ShouldHoldForPhaseTransition_BurstOverride_ForcesFalse()
         => Assert.False(BurstHoldHelper.ShouldHoldForPhaseTransitionWith(Modifier(burst: true), null));
@@ -96,12 +84,7 @@ public class BurstHoldHelperTests
     public void ShouldHoldForPhaseTransition_NoModifierAndNoTimeline_ReturnsFalse()
         => Assert.False(BurstHoldHelper.ShouldHoldForPhaseTransitionWith(null, null));
 
-    // ---------------- guard ----------------
-
-    /// <summary>
-    /// No test may assign the static again: hundreds of rotation tests read it through the helper, in
-    /// parallel with whatever test set it.
-    /// </summary>
+    // No test may assign the static: rotation tests read it in parallel.
     [Fact]
     public void NoTestAssignsTheStaticModifierKeys()
     {

@@ -9,9 +9,7 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.AthenaCore.Modules;
 
 /// <summary>
-/// Scheduler-push tests for FairyModule. The distinctive behavior is that fairy
-/// summon pushes at priority 0 — beating Resurrection (1-2) — so a despawned
-/// fairy gets resummoned before any other action fires.
+/// Fairy summon pushes at priority 0, ahead of Resurrection (1-2).
 /// </summary>
 public class FairyModuleSchedulerTests
 {
@@ -71,7 +69,6 @@ public class FairyModuleSchedulerTests
     [Fact]
     public void CollectCandidates_FairyDespawnedWhileMoving_DoesNotPushSummon()
     {
-        // SummonEos has a cast time, so it cannot be pushed while moving.
         var config = AthenaTestContext.CreateDefaultScholarConfiguration();
         config.Scholar.AutoSummonFairy = true;
 
@@ -98,7 +95,7 @@ public class FairyModuleSchedulerTests
     [Fact]
     public void CollectCandidates_FairyDespawnedDuringDissipation_DoesNotPushSummon()
     {
-        // Dissipation deliberately sacrifices the fairy for 30s — don't summon during it.
+        // Dissipation dismisses the fairy for 30s.
         var config = AthenaTestContext.CreateDefaultScholarConfiguration();
         config.Scholar.AutoSummonFairy = true;
 

@@ -10,10 +10,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation;
 
-/// <summary>
-/// Integration tests for Terpsichore (Dancer) rotation orchestrator.
-/// Tests module priority ordering, debug state management, and execution flow.
-/// </summary>
 public class TerpsichoreTests
 {
     #region Module Priority Tests

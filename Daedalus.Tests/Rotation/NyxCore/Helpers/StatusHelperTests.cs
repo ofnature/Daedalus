@@ -4,9 +4,6 @@ using Daedalus.Tests.Mocks;
 
 namespace Daedalus.Tests.Rotation.NyxCore.Helpers;
 
-/// <summary>
-/// Tests for NyxStatusHelper utility methods.
-/// </summary>
 public class StatusHelperTests
 {
     private readonly NyxStatusHelper _helper;
@@ -21,8 +18,7 @@ public class StatusHelperTests
     [Fact]
     public void StatusIds_CoreBuffs_AreDistinct()
     {
-        // DarkArts omitted: it's a job-gauge flag (read via SafeGameAccess.GetDrkHasDarkArts), not a
-        // status, so its status constant is 0.
+        // DarkArts is a job-gauge flag, not a status, so its constant is 0.
         var ids = new uint[]
         {
             DRKActions.StatusIds.Grit,
@@ -83,16 +79,14 @@ public class StatusHelperTests
     [Fact]
     public void StatusId_Delirium96_MatchesGameData()
     {
-        // Lv.96+ Delirium (enables the Scarlet Delirium combo) — RSR StatusID.Delirium_3836.
+        // Lv96+ Delirium, which enables the Scarlet Delirium combo.
         Assert.Equal(3836u, DRKActions.StatusIds.Delirium96);
     }
 
     [Fact]
     public void StatusId_DarkArts_IsGaugeFlagNotStatus()
     {
-        // Dark Arts is a job-gauge flag in modern FFXIV (TBN shield-break → free Edge/Flood), not a
-        // status effect, so the status constant stays 0 and HasDarkArts is read from the gauge
-        // (SafeGameAccess.GetDrkHasDarkArts). The earlier "removed in Shadowbringers" note was wrong.
+        // HasDarkArts is read from the gauge (SafeGameAccess.GetDrkHasDarkArts).
         Assert.Equal(0u, DRKActions.StatusIds.DarkArts);
     }
 

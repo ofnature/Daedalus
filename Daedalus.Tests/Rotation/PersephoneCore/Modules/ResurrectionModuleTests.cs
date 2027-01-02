@@ -8,11 +8,8 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.PersephoneCore.Modules;
 
-/// <summary>
-/// SMN battle rez (raid audit 2026-07-18 — Summoner previously had NO raise handling).
-/// The positive raise path needs GameObject-backed party mocks (the documented raise-test
-/// limitation shared with the healers); these pin the wiring, gates, and priority ordering.
-/// </summary>
+// The positive raise path needs GameObject-backed party mocks, so only wiring, gates and priority
+// are tested here.
 public class ResurrectionModuleTests
 {
     [Fact]

@@ -1,8 +1,6 @@
 namespace Daedalus.Services.Content;
 
-/// <summary>
-/// Broad duty classification derived from Lumina ContentType sheet row ids.
-/// </summary>
+/// <summary>Values are Lumina ContentType sheet row ids.</summary>
 public enum DutyContentType : byte
 {
     Unknown = 0,

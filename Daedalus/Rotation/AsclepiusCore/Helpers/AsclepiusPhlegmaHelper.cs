@@ -5,10 +5,7 @@ using Daedalus.Rotation.Common.Scheduling;
 
 namespace Daedalus.Rotation.AsclepiusCore.Helpers;
 
-/// <summary>
-/// Phlegma charge pacing for Sage. RSR parity: spend at cap off-burst, one charge per party
-/// burst window, hold spare charges for the next window (BeirutaSGE / SGE_Reborn usedUp semantics).
-/// </summary>
+/// <summary>Phlegma pacing: spend at cap outside burst, one charge per party burst window, the spare held for the next.</summary>
 internal static class AsclepiusPhlegmaHelper
 {
     /// <summary>Seconds before recharge completes when a single remaining charge should be spent.</summary>
@@ -45,7 +42,7 @@ internal static class AsclepiusPhlegmaHelper
         var nearCap = charges >= maxCharges
             || (charges == maxCharges - 1 && rechargeRemaining < CapDumpRechargeThreshold);
 
-        // SGE_Reborn: moving may spend when about to overcap.
+        // Moving may spend when about to overcap.
         if (isMoving && nearCap)
         {
             debugState = $"Moving cap dump ({charges}/{maxCharges})";

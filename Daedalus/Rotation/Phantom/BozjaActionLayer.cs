@@ -17,15 +17,10 @@ using Daedalus.Timeline;
 namespace Daedalus.Rotation.Phantom;
 
 /// <summary>
-/// Bozja Lost Action executor — sibling of <see cref="VariantActionLayer"/> on the same BaseRotation
-/// pre/post hooks, using the actions RSR's "Bozja Reborn" rotation uses, placed where RSR places them:
-/// raises, heals and barriers ahead of the job; buffs and damage GCDs ahead of the job's filler; combat
-/// self buffs in the weave slots the job leaves; Lost Focus only on a GCD the job leaves free.
-/// Inert unless one of them is set to a duty action slot, which only happens in Bozjan content (BMR's
-/// Bozja module gates the same way), so no territory list is needed.
-/// <para>A second instance runs Eureka's Logos Actions (<see cref="LogosActionData"/>, <c>Configuration.Eureka.Logos</c>):
-/// they sit in the same duty slots and want the same raises, cures and party buffs, plus their own stances,
-/// Feint L and Bloodbath L.</para>
+/// Bozja Lost Actions, placed as RSR's Bozja rotation places them: raises, heals and barriers ahead of the job,
+/// combat self buffs in leftover weave slots, Lost Focus only on a free GCD. Inert unless a Lost Action is in a
+/// duty slot, which only happens in Bozjan content.
+/// <para>A second instance runs Eureka's Logos Actions (<see cref="LogosActionData"/>), which use the same duty slots.</para>
 /// </summary>
 public sealed class BozjaActionLayer
 {
@@ -74,13 +69,10 @@ public sealed class BozjaActionLayer
         _scheduler = new RotationScheduler(actionService, jobGauges, configuration, timelineService, errorMetrics);
     }
 
-    /// <summary>
-    /// Is a leap from here to there safe? Supplied by Plugin from <see cref="TargetedDashGuard"/>, as for
-    /// Phantom Kick. Null means nothing is known, and the leap is allowed.
-    /// </summary>
+    /// <summary>Whether a leap from one point to another is safe; set from <see cref="TargetedDashGuard"/>. Null allows it.</summary>
     public Func<Vector3, Vector3, bool>? DashSafety { get; set; }
 
-    /// <summary>Pre-modules: raises, heals, barriers, buffs and damage GCDs; they may pre-empt the job.</summary>
+    /// <summary>Runs before the job's modules and may take the GCD ahead of the job.</summary>
     public void ExecutePreModules(IRotationContext ctx, bool isMoving, bool inCombat)
     {
         try
@@ -94,7 +86,7 @@ public sealed class BozjaActionLayer
         }
     }
 
-    /// <summary>Post-modules: combat self buffs and oGCD attacks into leftover weaves; free GCDs.</summary>
+    /// <summary>Runs after the job's modules: combat self buffs and attacks into leftover weaves and free GCDs.</summary>
     public void ExecutePostModules(IRotationContext ctx, bool isMoving, bool inCombat)
     {
         try
@@ -121,7 +113,7 @@ public sealed class BozjaActionLayer
                                 Push(ctx, def, coneTarget.GameObjectId);
                             break;
                         case LostRole.FreeGcdSelfBuff:
-                            // Only into a GCD the job left empty: a Boost stack is not worth a job GCD.
+                            // A Boost stack is not worth a job GCD.
                             if (_actionService.CanExecuteGcd && !isMoving
                                 && BozjaActionRules.NeedsBuff(def, id => RemainingOn(ctx.Player, id), inCombat: true))
                                 Push(ctx, def, 0);
@@ -166,7 +158,6 @@ public sealed class BozjaActionLayer
         var weaveHealQueued = false;
         foreach (var def in _slotted)
         {
-            // A hard cast would only be refused by the scheduler.
             if (def.CastTime > 0 && isMoving)
                 continue;
 
@@ -180,7 +171,7 @@ public sealed class BozjaActionLayer
                         weaveHealQueued |= Push(ctx, def, 0);
                     break;
                 case LostRole.AreaHeal:
-                    // A GCD area heal only when no weave heal is on its way this frame.
+                    // A GCD area heal only when no weave heal was queued this frame.
                     if ((def.IsGcd && weaveHealQueued) || RecentlyUsed(def))
                         break;
                     if (PickAreaHealCentre(ctx, def, cfg) is { } centre)
@@ -251,9 +242,7 @@ public sealed class BozjaActionLayer
             _scheduler.DispatchOgcd(ctx);
     }
 
-    // ---- target picking ----
-
-    /// <summary>Ourselves, then every other party member: alive, within <paramref name="range"/> yalms.</summary>
+    /// <summary>Ourselves, then every other living party member within <paramref name="range"/> yalms.</summary>
     private static IEnumerable<(IBattleChara Chara, bool IsSelf)> Party(IRotationContext ctx, float range)
     {
         yield return (ctx.Player, true);
@@ -343,10 +332,7 @@ public sealed class BozjaActionLayer
         return count;
     }
 
-    /// <summary>
-    /// The party member our enemy is casting at — RSR's "defend single" moment (a tankbuster), read the
-    /// only way we can: a cast bar on the enemy aimed at one of us.
-    /// </summary>
+    /// <summary>The party member our enemy is casting at, taken as a tankbuster.</summary>
     private static IBattleChara? BusterTarget(IRotationContext ctx)
     {
         if (EnemyTarget(ctx) is not { IsCasting: true } enemy)
@@ -361,10 +347,7 @@ public sealed class BozjaActionLayer
         return null;
     }
 
-    /// <summary>
-    /// An AoE is coming: the timeline says a raidwide is near, or our enemy is casting at nobody in
-    /// particular (a ground/self-centred cast — how area attacks are cast).
-    /// </summary>
+    /// <summary>The timeline has a raidwide near, or our enemy is casting at none of us (area attacks are cast that way).</summary>
     private bool AoeIncoming(IRotationContext ctx)
     {
         if (ApolloCore.Helpers.TimelineHelper.IsRaidwideImminent(ctx.TimelineService, null, _configuration, out _))
@@ -381,8 +364,6 @@ public sealed class BozjaActionLayer
 
         return true;
     }
-
-    // ---- per-role pushes ----
 
     private bool PushRaise(IRotationContext ctx, LostActionDef def)
     {
@@ -424,7 +405,7 @@ public sealed class BozjaActionLayer
         if (!magicAverse && !physicalAverse)
             return;
 
-        var isSpellforge = def.ActionId == 20706;
+        var isSpellforge = def.ActionId == 20706; // Lost Spellforge
         foreach (var (chara, isSelf) in Party(ctx, def.Range))
         {
             var jobId = isSelf ? ctx.Player.ClassJob.RowId : TrustPartyRoleHelper.ResolveJobId(chara, ctx.PartyList);
@@ -442,7 +423,7 @@ public sealed class BozjaActionLayer
     private void PushAversionAoe(IRotationContext ctx, Config.BozjaConfig cfg, LostActionDef def)
     {
         var target = EnemyTarget(ctx);
-        var aversion = def.ActionId == 23909
+        var aversion = def.ActionId == 23909 // Lost Burst
             ? BozjaActionData.MagicalAversionStatusId
             : BozjaActionData.PhysicalAversionStatusId;
         var inRange = target is not null && InRange(ctx, target, def.Radius);
@@ -466,7 +447,7 @@ public sealed class BozjaActionLayer
             Push(ctx, def, target.GameObjectId);
     }
 
-    /// <summary>Queue one use. Target 0 = self / self-centred. Returns whether it was queued.</summary>
+    /// <summary>Target 0 is self or self-centred. Returns whether it was queued.</summary>
     private bool Push(IRotationContext ctx, LostActionDef def, ulong targetId, Action? onDispatched = null)
     {
         if (!_actionService.IsActionReady(def.ActionId))
@@ -510,7 +491,6 @@ public sealed class BozjaActionLayer
         return _actions.Count;
     }
 
-    /// <summary>The definition for an action id in this layer's list, or null.</summary>
     private LostActionDef? Find(uint actionId)
     {
         foreach (var def in _actions)
@@ -534,8 +514,8 @@ public sealed class BozjaActionLayer
     }
 
     /// <summary>
-    /// Built from the table, not the Action sheet's category: the table's GCD flag follows the recast
-    /// group, which is what the scheduler needs (Lost Focus is an "Ability" on the GCD).
+    /// Built from the table, not the Action sheet's category: the table's GCD flag follows the recast group,
+    /// which is what the scheduler needs (Lost Focus is an Ability on the GCD).
     /// </summary>
     private static Daedalus.Models.Action.ActionDefinition BuildDefinition(LostActionDef def) => new()
     {
@@ -550,8 +530,6 @@ public sealed class BozjaActionLayer
         Range = def.Range,
         Radius = def.Radius,
     };
-
-    // ---- helpers ----
 
     private static IBattleChara? EnemyTarget(IRotationContext ctx)
     {
@@ -581,9 +559,8 @@ public sealed class BozjaActionLayer
     }
 
     /// <summary>
-    /// Another party member (usually another of our toons) is already casting this action at the target.
-    /// Every toon sees the same missing buff or corpse on the same frame, so without this they all start
-    /// on the same person.
+    /// Another party member is already casting this at the target. Every toon sees the same missing buff or body
+    /// on the same frame, so without this they all start on the same person.
     /// </summary>
     private bool SomeoneElseIsCasting(IRotationContext ctx, ulong targetId, LostActionDef def)
     {
@@ -601,7 +578,7 @@ public sealed class BozjaActionLayer
         return false;
     }
 
-    /// <summary>Two actions do the same job on a target: same action, or they cover the same status.</summary>
+    /// <summary>Same action, both raises, or they give a common status.</summary>
     private static bool SharesPurpose(LostActionDef a, LostActionDef b)
     {
         if (a.ActionId == b.ActionId || (a.Role == LostRole.Raise && b.Role == LostRole.Raise))
@@ -616,7 +593,6 @@ public sealed class BozjaActionLayer
         return false;
     }
 
-    /// <summary>We sent this action, or one doing the same job, at this target a moment ago.</summary>
     private bool RecentlyCastAt(ulong targetId, LostActionDef def)
     {
         foreach (var (target, actionId) in _recentCasts.Keys)
@@ -628,7 +604,7 @@ public sealed class BozjaActionLayer
         return false;
     }
 
-    /// <summary>We used this action at anyone a moment ago — its heal or barrier may not have landed yet.</summary>
+    /// <summary>Used at anyone within the guard window; its heal or barrier may not have landed yet.</summary>
     private bool RecentlyUsed(LostActionDef def)
     {
         foreach (var (_, actionId) in _recentCasts.Keys)
@@ -657,10 +633,7 @@ public sealed class BozjaActionLayer
             _recentCasts.Remove(key);
     }
 
-    /// <summary>
-    /// A raisable body is waiting and this job can raise it, so the layer must not take the GCD with
-    /// anything but its own raise. Same check as <see cref="VariantActionLayer"/>.
-    /// </summary>
+    /// <summary>A healer with a raisable body in range: the layer must not take the GCD except for its own raise.</summary>
     private static bool RaisePendingForJob(IRotationContext ctx)
     {
         if (!JobRegistry.IsHealer(ctx.Player.ClassJob.RowId))

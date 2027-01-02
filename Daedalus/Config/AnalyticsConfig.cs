@@ -3,27 +3,14 @@ using System.Collections.Generic;
 
 namespace Daedalus.Config;
 
-/// <summary>
-/// Configuration for performance analytics and tracking.
-/// </summary>
 public sealed class AnalyticsConfig
 {
-    /// <summary>
-    /// Whether analytics tracking is enabled.
-    /// When disabled, no metrics are collected to minimize performance impact.
-    /// </summary>
+    /// <summary>Off: no metrics are collected.</summary>
     public bool EnableTracking { get; set; } = true;
 
-    /// <summary>
-    /// Whether the analytics window is currently open.
-    /// </summary>
     public bool AnalyticsWindowVisible { get; set; } = false;
 
-    /// <summary>
-    /// Maximum number of fight sessions to keep in memory.
-    /// Older sessions are discarded when this limit is reached.
-    /// Valid range: 10-100.
-    /// </summary>
+    /// <summary>Fight sessions kept in memory; the oldest is dropped past this.</summary>
     private int _maxSessionHistory = 50;
     public int MaxSessionHistory
     {
@@ -31,11 +18,7 @@ public sealed class AnalyticsConfig
         set => _maxSessionHistory = Math.Clamp(value, 10, 100);
     }
 
-    /// <summary>
-    /// HP threshold for "near-death" events (percentage).
-    /// When a party member drops below this HP%, it counts as a near-death event.
-    /// Valid range: 5-30%.
-    /// </summary>
+    /// <summary>HP fraction below which a party member counts as a near-death event.</summary>
     private float _nearDeathThreshold = 0.15f;
     public float NearDeathThreshold
     {
@@ -43,11 +26,7 @@ public sealed class AnalyticsConfig
         set => _nearDeathThreshold = Math.Clamp(value, 0.05f, 0.30f);
     }
 
-    /// <summary>
-    /// Minimum combat duration (seconds) to record a session.
-    /// Fights shorter than this are not tracked to avoid clutter from trash pulls.
-    /// Valid range: 5-60 seconds.
-    /// </summary>
+    /// <summary>Seconds of combat needed before a session is recorded.</summary>
     private float _minCombatDuration = 10f;
     public float MinCombatDuration
     {
@@ -55,36 +34,18 @@ public sealed class AnalyticsConfig
         set => _minCombatDuration = Math.Clamp(value, 5f, 60f);
     }
 
-    /// <summary>
-    /// Whether to track cooldown drift (late usage of abilities).
-    /// Disabling reduces memory usage but loses cooldown efficiency metrics.
-    /// </summary>
     public bool TrackCooldownDrift { get; set; } = true;
 
-    /// <summary>
-    /// Whether to track downtime breakdown (movement, death, mechanics, unexplained).
-    /// Provides detailed explanation of why GCD uptime was lost.
-    /// </summary>
+    /// <summary>Downtime split by cause (movement, death, mechanics, unexplained).</summary>
     public bool TrackDowntimeBreakdown { get; set; } = true;
 
-    /// <summary>
-    /// Whether to track detailed cooldown usage (per-use records, missed opportunities).
-    /// Provides enhanced analysis with actionable feedback.
-    /// Slightly higher memory usage when enabled.
-    /// </summary>
+    /// <summary>Per-use cooldown records and missed opportunities.</summary>
     public bool TrackCooldownDetails { get; set; } = true;
 
-    /// <summary>
-    /// Cooldowns to track for efficiency metrics.
-    /// Maps action ID to cooldown duration in seconds.
-    /// Populated automatically based on job when tracking starts.
-    /// </summary>
+    /// <summary>Action id to cooldown seconds, filled per job when tracking starts.</summary>
     public Dictionary<uint, float> TrackedCooldowns { get; set; } = new();
 
-    /// <summary>
-    /// Section visibility for the analytics window.
-    /// Key is section name, value is whether it's visible.
-    /// </summary>
+    /// <summary>Analytics window section name to visible.</summary>
     public Dictionary<string, bool> SectionVisibility { get; set; } = new()
     {
         // Realtime tab
@@ -109,16 +70,9 @@ public sealed class AnalyticsConfig
         ["PullHistoryTrend"] = true,
     };
 
-    /// <summary>
-    /// Whether to automatically show a fight summary popup when combat ends.
-    /// </summary>
     public bool ShowSummaryOnCombatEnd { get; set; } = false;
 
-    /// <summary>
-    /// Minimum fight duration (seconds) required to show a summary popup.
-    /// Fights shorter than this are silently skipped.
-    /// Valid range: 30-300 seconds.
-    /// </summary>
+    /// <summary>Fights shorter than this many seconds get no summary popup.</summary>
     private int _summaryMinimumDurationSeconds = 60;
     public int SummaryMinimumDurationSeconds
     {
@@ -126,11 +80,7 @@ public sealed class AnalyticsConfig
         set => _summaryMinimumDurationSeconds = Math.Clamp(value, 30, 300);
     }
 
-    /// <summary>
-    /// Delay (seconds) after combat ends before showing the summary popup.
-    /// Allows post-combat animations and loot to settle.
-    /// Valid range: 0-10 seconds.
-    /// </summary>
+    /// <summary>Seconds after combat ends before the summary popup shows.</summary>
     private float _summaryPopupDelaySeconds = 3.0f;
     public float SummaryPopupDelaySeconds
     {
@@ -138,11 +88,6 @@ public sealed class AnalyticsConfig
         set => _summaryPopupDelaySeconds = Math.Clamp(value, 0f, 10f);
     }
 
-    /// <summary>
-    /// Maximum number of fight summaries to store in history.
-    /// Oldest summaries are discarded when this limit is reached.
-    /// Valid range: 5-25.
-    /// </summary>
     private int _maxStoredSummaries = 10;
     public int MaxStoredSummaries
     {

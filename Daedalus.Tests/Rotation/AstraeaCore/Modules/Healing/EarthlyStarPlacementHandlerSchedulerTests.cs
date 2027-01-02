@@ -10,9 +10,7 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.AstraeaCore.Modules.Healing;
 
 /// <summary>
-/// Scheduler-push tests for EarthlyStarPlacementHandler — the canonical ground-targeted
-/// push case. The candidate must have GroundPosition set (TargetId = 0) so the scheduler
-/// dispatches via ExecuteGroundTargetedOgcd.
+/// The candidate needs GroundPosition set (TargetId 0) so the scheduler uses ExecuteGroundTargetedOgcd.
 /// </summary>
 public class EarthlyStarPlacementHandlerSchedulerTests
 {
@@ -30,7 +28,7 @@ public class EarthlyStarPlacementHandlerSchedulerTests
         var actionService = MockBuilders.CreateMockActionService(canExecuteOgcd: true);
         actionService.Setup(x => x.IsActionReady(ASTActions.EarthlyStar.ActionId)).Returns(true);
 
-        // Party at 60% HP — well below the 85% threshold so reactive placement triggers.
+        // Party at 60% HP, below the 85% threshold.
         var partyHelper = AstraeaTestContext.CreatePartyWithInjured(healthyCount: 0, injuredCount: 4);
 
         var context = AstraeaTestContext.Create(
@@ -48,7 +46,6 @@ public class EarthlyStarPlacementHandlerSchedulerTests
         var queue = scheduler.InspectOgcdQueue();
         var starCandidate = Assert.Single(queue, c => c.Behavior.Action.ActionId == ASTActions.EarthlyStar.ActionId);
 
-        // Ground-targeted: GroundPosition set, TargetId = 0
         Assert.NotNull(starCandidate.GroundPosition);
         Assert.Equal(0ul, starCandidate.TargetId);
     }
@@ -109,7 +106,6 @@ public class EarthlyStarPlacementHandlerSchedulerTests
     [Fact]
     public void CollectCandidates_PartyHealthy_NoRaidwide_PushesNothing()
     {
-        // Without raidwide/burst proactive trigger and party HP above threshold, don't reactively place.
         var config = AstraeaTestContext.CreateDefaultAstrologianConfiguration();
         config.Astrologian.EnableEarthlyStar = true;
         config.Astrologian.StarPlacement = Daedalus.Config.EarthlyStarPlacementStrategy.OnSelf;
@@ -119,7 +115,6 @@ public class EarthlyStarPlacementHandlerSchedulerTests
         var actionService = MockBuilders.CreateMockActionService(canExecuteOgcd: true);
         actionService.Setup(x => x.IsActionReady(ASTActions.EarthlyStar.ActionId)).Returns(true);
 
-        // Party at 100% HP — no need to place reactively.
         var partyHelper = AstraeaTestContext.CreatePartyWithInjured(healthyCount: 4, injuredCount: 0);
 
         var context = AstraeaTestContext.Create(
@@ -167,10 +162,7 @@ public class EarthlyStarPlacementHandlerSchedulerTests
         return (context, SchedulerFactory.CreateForTest(actionService));
     }
 
-    /// <summary>
-    /// Eureka Pyros, 2026-12-07: the star burst over 20 yalms, reached a mob behind the party, and that mob
-    /// killed both healers. Even with the party hurt, the star is not put where it would do that.
-    /// </summary>
+    // The star bursts over 20 yalms and can pull a mob standing behind the party.
     [Fact]
     public void CollectCandidates_BurstWouldHitAnUnpulledMob_PushesNothing()
     {
@@ -193,10 +185,7 @@ public class EarthlyStarPlacementHandlerSchedulerTests
         Assert.Single(scheduler.InspectOgcdQueue(), c => c.Behavior.Action.ActionId == ASTActions.EarthlyStar.ActionId);
     }
 
-    /// <summary>
-    /// The whole 20-yalm burst plus the detonation tripwire is asked about, centred where the star will
-    /// stand: a star placed with a mob already inside the tripwire would be set off again at once.
-    /// </summary>
+    // The check covers the 20-yalm burst plus the tripwire, centred where the star will stand.
     [Fact]
     public void CollectCandidates_AsksAboutTheWholeBurstAtThePlacementPoint()
     {
@@ -225,7 +214,6 @@ public class EarthlyStarPlacementHandlerSchedulerTests
             It.IsAny<Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter>()), Times.Once);
     }
 
-    /// <summary>A star already on the ground is left alone: only the placement is held.</summary>
     [Fact]
     public void CollectCandidates_StarAlreadyPlaced_NeverAsks()
     {

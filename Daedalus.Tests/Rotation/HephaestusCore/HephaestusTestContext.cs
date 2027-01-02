@@ -14,14 +14,8 @@ using Daedalus.Tests.Mocks;
 
 namespace Daedalus.Tests.Rotation.HephaestusCore;
 
-/// <summary>
-/// Factory for creating HephaestusContext instances with mocked dependencies.
-/// </summary>
 public static class HephaestusTestContext
 {
-    /// <summary>
-    /// Creates a HephaestusContext with fully mocked dependencies.
-    /// </summary>
     public static HephaestusContext Create(
         Configuration? config = null,
         Mock<IActionService>? actionService = null,
@@ -118,9 +112,6 @@ public static class HephaestusTestContext
             comboTimeRemaining);
     }
 
-    /// <summary>
-    /// Creates a default Configuration with all Gunbreaker settings enabled.
-    /// </summary>
     public static Configuration CreateDefaultGunbreakerConfiguration()
     {
         var config = new Configuration

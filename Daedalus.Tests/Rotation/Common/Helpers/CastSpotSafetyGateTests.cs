@@ -12,15 +12,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.Common.Helpers;
 
-/// <summary>
-/// "Is it safe to cast from this spot?" — the question the raise path has always asked and every
-/// ordinary hard cast never did. Fire IV, Glare, Broil and Verthunder checked the fight timeline
-/// and whether the toon was moving, and nothing about the ground under it.
-/// <para>
-/// The answer comes from whichever mechanics engine is selected, so these tests cover the
-/// Minerva path as well as BossMod's — the gate must not care which is driving.
-/// </para>
-/// </summary>
 public sealed class CastSpotSafetyGateTests
 {
     private static readonly Vector3 Here = new(10f, 0f, 20f);
@@ -56,7 +47,6 @@ public sealed class CastSpotSafetyGateTests
         Assert.False(MechanicCastGate.ShouldBlockWith(Context().Object, castTime: 3f, engine));
     }
 
-    /// <summary>An instant has no window to be unsafe over, and must never pay for the query.</summary>
     [Fact]
     public void InstantCast_NeverAsks()
     {
@@ -67,7 +57,7 @@ public sealed class CastSpotSafetyGateTests
         Assert.False(asked);
     }
 
-    /// <summary>The window is the cast plus slack: landing exactly as something hits is not safe.</summary>
+    // The window is the cast time plus slack.
     [Fact]
     public void TheWindowCoversTheWholeCast()
     {
@@ -91,10 +81,7 @@ public sealed class CastSpotSafetyGateTests
         Assert.Equal(Here, asked);
     }
 
-    /// <summary>
-    /// EnableTimelinePredictions governs our own timeline data and its confidence score. The
-    /// engine's answer about this spot is neither, so it must not be switched off by that toggle.
-    /// </summary>
+    // EnableTimelinePredictions covers only our own timeline data, not the engine's spot check.
     [Fact]
     public void TimelinePredictionsOff_StillRespectsTheEngine()
     {
@@ -112,10 +99,6 @@ public sealed class CastSpotSafetyGateTests
         Assert.False(asked);
     }
 
-    /// <summary>
-    /// No engine wired reads as safe. A rotation that stops casting because a movement plugin is
-    /// missing is worse than one that eats an avoidable puddle.
-    /// </summary>
     [Fact]
     public void NoEngine_CastsOn()
     {
@@ -129,15 +112,12 @@ public sealed class CastSpotSafetyGateTests
         Assert.False(MechanicCastGate.ShouldBlockWith(Context().Object, castTime: 3f, engine));
     }
 
-    /// <summary>A hold nobody can explain reads as a broken rotation.</summary>
     [Fact]
     public void TheHoldSaysWhy()
     {
         Func<Vector3, float, bool> engine = (_, _) => false;
         Assert.Contains("spot", MechanicCastGate.FormatBlockedStateWith(Context().Object, castTime: 3f, engine));
     }
-
-    // ── the selected engine, not a hardcoded one ─────────────────────────────────────────
 
     private static Mock<IBossModSafetyService> Engine(PositionSafety verdict)
     {
@@ -147,11 +127,7 @@ public sealed class CastSpotSafetyGateTests
         return m;
     }
 
-    /// <summary>
-    /// With Minerva selected it is MINERVA's verdict that holds the cast, even while BossMod would
-    /// have said the spot was fine. Under Minerva this maps onto MaxCastTime — literally "how long
-    /// may I stand here casting" — which is the exact question, not an approximation of it.
-    /// </summary>
+    // Under Minerva the check maps onto MaxCastTime.
     [Theory]
     [InlineData(PositionSafety.Unsafe)]
     [InlineData(PositionSafety.Imminent)]
@@ -165,7 +141,6 @@ public sealed class CastSpotSafetyGateTests
         Assert.True(MechanicCastGate.ShouldBlockWith(Context().Object, castTime: 3f, engine));
     }
 
-    /// <summary>And the mirror: BossMod selected, BossMod decides.</summary>
     [Fact]
     public void BossModSelected_BossModDecides()
     {
@@ -179,15 +154,8 @@ public sealed class CastSpotSafetyGateTests
 }
 
 /// <summary>
-/// The one test of the process-wide <see cref="MechanicCastGate.CastSpotSafety"/> hook itself — that
-/// the public entry point consults whatever Plugin wired into it.
-/// <para>
-/// Everything about the gate's <em>behaviour</em> is covered in <see cref="CastSpotSafetyGateTests"/>
-/// through the explicit-engine overload, because writing this static is visible to every test running
-/// in parallel: it used to hold hard casts in unrelated suites and made the run flaky (about one full
-/// run in four, traced 2026-09-17 from the BLM low-level Fire tests). So this only ever installs an
-/// engine that answers "safe", which is indistinguishable from no engine for anyone reading it mid-run.
-/// </para>
+/// <see cref="MechanicCastGate.CastSpotSafety"/> is process-wide and seen by tests running in parallel,
+/// so this only installs an engine that answers "safe".
 /// </summary>
 public sealed class CastSpotSafetyStaticHookTests : IDisposable
 {

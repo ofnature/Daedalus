@@ -2,29 +2,15 @@ using System;
 
 namespace Daedalus.Config;
 
-/// <summary>
-/// Sage-specific configuration options.
-/// Controls Kardia, Addersgall, healing, shields, and damage behavior.
-/// Named after Asclepius, the god of medicine.
-/// </summary>
 public sealed class SageConfig
 {
     #region Kardia Settings
 
-    /// <summary>
-    /// Whether to automatically place Kardia on a party member.
-    /// </summary>
     public bool AutoKardia { get; set; } = true;
 
-    /// <summary>
-    /// Whether to allow swapping Kardia target during combat.
-    /// </summary>
     public bool KardiaSwapEnabled { get; set; } = true;
 
-    /// <summary>
-    /// HP threshold below which to consider swapping Kardia target.
-    /// Only swaps if current Kardia target is above this threshold.
-    /// </summary>
+    /// <summary>Swaps only while the current Kardia target is above this HP fraction.</summary>
     private float _kardiaSwapThreshold = 0.60f;
     public float KardiaSwapThreshold
     {
@@ -32,14 +18,9 @@ public sealed class SageConfig
         set => _kardiaSwapThreshold = Math.Clamp(value, 0f, 1f);
     }
 
-    /// <summary>
-    /// Whether to use Soteria automatically.
-    /// </summary>
     public bool EnableSoteria { get; set; } = true;
 
-    /// <summary>
-    /// HP threshold of Kardia target to trigger Soteria.
-    /// </summary>
+    /// <summary>Kardia target HP fraction.</summary>
     private float _soteriaThreshold = 0.65f;
     public float SoteriaThreshold
     {
@@ -51,9 +32,7 @@ public sealed class SageConfig
 
     #region Addersgall Settings
 
-    /// <summary>
-    /// Number of Addersgall stacks to reserve for emergency healing.
-    /// </summary>
+    /// <summary>Stacks kept for emergency healing.</summary>
     private int _addersgallReserve = 1;
     public int AddersgallReserve
     {
@@ -61,16 +40,10 @@ public sealed class SageConfig
         set => _addersgallReserve = Math.Clamp(value, 0, 3);
     }
 
-    /// <summary>
-    /// Whether to prevent Addersgall from capping (timer stops at 3 stacks).
-    /// Will spend stacks proactively when timer is about to grant a new stack.
-    /// </summary>
+    /// <summary>The Addersgall timer stops at 3 stacks, so a stack is spent just before the next one is due.</summary>
     public bool PreventAddersgallCap { get; set; } = true;
 
-    /// <summary>
-    /// Seconds before Addersgall timer grants new stack to start spending.
-    /// Only relevant when at 3 stacks.
-    /// </summary>
+    /// <summary>Seconds before the next stack is due, at 3 stacks.</summary>
     private float _addersgallCapPreventWindow = 3f;
     public float AddersgallCapPreventWindow
     {
@@ -78,20 +51,10 @@ public sealed class SageConfig
         set => _addersgallCapPreventWindow = Math.Clamp(value, 0f, 10f);
     }
 
-    /// <summary>
-    /// Spend SURPLUS Addersgall on Druochole purely to harvest its 7% MP refund when MP runs
-    /// low, even if nobody needs the heal. The refund is the point of the resource, not a side
-    /// effect: raise-heavy content (Occult Crescent field ops) drains a Sage far faster than
-    /// Lucid Dreaming alone refills — roughly 2,400 MP per raise against 3,850 per 60s — while
-    /// stacks regenerate every 20s and are otherwise thrown away. Never touches the reserve.
-    /// </summary>
+    /// <summary>Spends surplus Addersgall on Druochole for its 7% MP refund when MP is low; never touches the reserve.</summary>
     public bool HarvestAddersgallForMp { get; set; } = true;
 
-    /// <summary>
-    /// MP fraction below which surplus Addersgall is spent for its refund. Sits under the
-    /// Lucid Dreaming threshold (0.70) on purpose, so the free cooldown is always tried first
-    /// and gall is only cashed in when MP keeps sliding anyway.
-    /// </summary>
+    /// <summary>MP fraction. Kept below the Lucid Dreaming threshold (0.70) so Lucid is tried first.</summary>
     private float _addersgallMpThreshold = 0.60f;
     public float AddersgallMpThreshold
     {
@@ -99,14 +62,9 @@ public sealed class SageConfig
         set => _addersgallMpThreshold = Math.Clamp(value, 0f, 1f);
     }
 
-    /// <summary>
-    /// Whether to use Rhizomata to generate Addersgall stacks.
-    /// </summary>
     public bool EnableRhizomata { get; set; } = true;
 
-    /// <summary>
-    /// Minimum free Addersgall slots before using Rhizomata.
-    /// </summary>
+    /// <summary>Free Addersgall slots needed before Rhizomata.</summary>
     private int _rhizomataMinFreeSlots = 2;
     public int RhizomataMinFreeSlots
     {
@@ -118,82 +76,37 @@ public sealed class SageConfig
 
     #region Healing Toggles
 
-    /// <summary>
-    /// Whether to use Diagnosis (basic GCD heal).
-    /// Generally avoided in favor of oGCD heals.
-    /// </summary>
     public bool EnableDiagnosis { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Eukrasian Diagnosis (shield).
-    /// </summary>
     public bool EnableEukrasianDiagnosis { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Prognosis (basic AoE heal).
-    /// </summary>
     public bool EnablePrognosis { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Eukrasian Prognosis (AoE shield).
-    /// </summary>
     public bool EnableEukrasianPrognosis { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Druochole (oGCD single-target heal).
-    /// </summary>
     public bool EnableDruochole { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Taurochole (oGCD heal + mitigation).
-    /// </summary>
     public bool EnableTaurochole { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Ixochole (oGCD AoE heal).
-    /// </summary>
     public bool EnableIxochole { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Kerachole (oGCD AoE HoT + mitigation).
-    /// </summary>
     public bool EnableKerachole { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Physis II (free AoE HoT).
-    /// </summary>
     public bool EnablePhysisII { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Holos (free AoE heal + shield + mitigation).
-    /// </summary>
     public bool EnableHolos { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Pepsis to convert shields to healing.
-    /// </summary>
     public bool EnablePepsis { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Pneuma (damage + party heal).
-    /// </summary>
     public bool EnablePneuma { get; set; } = true;
 
-    /// <summary>
-    /// Restrict cast-time GCD heals (Diagnosis / Prognosis) to when there is no co-healer covering the
-    /// party. With a co-healer present, non-critical healing is left to oGCDs (and the co-healer) so the
-    /// Sage keeps DPS uptime, matching RSR's "GCD heal only when sole healer" default. Critical targets
-    /// (below the GCD emergency threshold) still get a GCD heal regardless. Default true.
-    /// </summary>
+    /// <summary>With a co-healer present, Diagnosis and Prognosis are used only on targets below the GCD emergency threshold.</summary>
     public bool RestrictGcdHealsWithCoHealer { get; set; } = true;
 
     #endregion
 
     #region Healing Thresholds
 
-    /// <summary>
-    /// HP threshold to trigger Diagnosis.
-    /// </summary>
     private float _diagnosisThreshold = 0.65f;
     public float DiagnosisThreshold
     {
@@ -201,9 +114,6 @@ public sealed class SageConfig
         set => _diagnosisThreshold = Math.Clamp(value, 0f, 1f);
     }
 
-    /// <summary>
-    /// HP threshold to trigger Eukrasian Diagnosis (shield).
-    /// </summary>
     private float _eukrasianDiagnosisThreshold = 0.75f;
     public float EukrasianDiagnosisThreshold
     {
@@ -211,9 +121,6 @@ public sealed class SageConfig
         set => _eukrasianDiagnosisThreshold = Math.Clamp(value, 0f, 1f);
     }
 
-    /// <summary>
-    /// HP threshold to trigger Druochole.
-    /// </summary>
     private float _druocholeThreshold = 0.55f;
     public float DruocholeThreshold
     {
@@ -221,9 +128,6 @@ public sealed class SageConfig
         set => _druocholeThreshold = Math.Clamp(value, 0f, 1f);
     }
 
-    /// <summary>
-    /// HP threshold to trigger Taurochole.
-    /// </summary>
     private float _taurocholeThreshold = 0.55f;
     public float TaurocholeThreshold
     {
@@ -231,9 +135,7 @@ public sealed class SageConfig
         set => _taurocholeThreshold = Math.Clamp(value, 0f, 1f);
     }
 
-    /// <summary>
-    /// Average party HP threshold to trigger Kerachole.
-    /// </summary>
+    /// <summary>Average party HP fraction.</summary>
     private float _keracholeThreshold = 0.80f;
     public float KeracholeThreshold
     {
@@ -241,9 +143,7 @@ public sealed class SageConfig
         set => _keracholeThreshold = Math.Clamp(value, 0f, 1f);
     }
 
-    /// <summary>
-    /// Average party HP threshold to trigger Ixochole.
-    /// </summary>
+    /// <summary>Average party HP fraction.</summary>
     private float _ixocholeThreshold = 0.65f;
     public float IxocholeThreshold
     {
@@ -251,9 +151,7 @@ public sealed class SageConfig
         set => _ixocholeThreshold = Math.Clamp(value, 0f, 1f);
     }
 
-    /// <summary>
-    /// Average party HP threshold to trigger Physis II.
-    /// </summary>
+    /// <summary>Average party HP fraction.</summary>
     private float _physisIIThreshold = 0.80f;
     public float PhysisIIThreshold
     {
@@ -261,9 +159,7 @@ public sealed class SageConfig
         set => _physisIIThreshold = Math.Clamp(value, 0f, 1f);
     }
 
-    /// <summary>
-    /// Average party HP threshold to trigger Holos.
-    /// </summary>
+    /// <summary>Average party HP fraction.</summary>
     private float _holosThreshold = 0.60f;
     public float HolosThreshold
     {
@@ -271,9 +167,7 @@ public sealed class SageConfig
         set => _holosThreshold = Math.Clamp(value, 0f, 1f);
     }
 
-    /// <summary>
-    /// Average party HP threshold to trigger Pneuma.
-    /// </summary>
+    /// <summary>Average party HP fraction.</summary>
     private float _pneumaThreshold = 0.65f;
     public float PneumaThreshold
     {
@@ -281,9 +175,6 @@ public sealed class SageConfig
         set => _pneumaThreshold = Math.Clamp(value, 0f, 1f);
     }
 
-    /// <summary>
-    /// HP threshold to trigger Pepsis (converts shields to healing).
-    /// </summary>
     private float _pepsisThreshold = 0.50f;
     public float PepsisThreshold
     {
@@ -291,9 +182,7 @@ public sealed class SageConfig
         set => _pepsisThreshold = Math.Clamp(value, 0f, 1f);
     }
 
-    /// <summary>
-    /// Minimum party members below AoE threshold to trigger AoE heals.
-    /// </summary>
+    /// <summary>Party members below <see cref="AoEHealThreshold"/> needed for an AoE heal.</summary>
     private int _aoeHealMinTargets = 3;
     public int AoEHealMinTargets
     {
@@ -301,15 +190,8 @@ public sealed class SageConfig
         set => _aoeHealMinTargets = Math.Clamp(value, 1, 8);
     }
 
-    /// <summary>
-    /// How to count injured allies for AoE heal thresholds.
-    /// TankCentered counts members within Prognosis radius of the tank (dungeon pulls).
-    /// </summary>
     public SageAoEHealCountMode AoEHealCountMode { get; set; } = SageAoEHealCountMode.PartyWide;
 
-    /// <summary>
-    /// HP threshold for AoE healing (Prognosis, Ixochole, etc.).
-    /// </summary>
     private float _aoeHealThreshold = 0.70f;
     public float AoEHealThreshold
     {
@@ -321,19 +203,10 @@ public sealed class SageConfig
 
     #region Shield Settings
 
-    /// <summary>
-    /// Whether to use Haima (multi-hit single target shield).
-    /// </summary>
     public bool EnableHaima { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Panhaima (multi-hit party shield).
-    /// </summary>
     public bool EnablePanhaima { get; set; } = true;
 
-    /// <summary>
-    /// HP threshold to use Haima on tank.
-    /// </summary>
     private float _haimaThreshold = 0.80f;
     public float HaimaThreshold
     {
@@ -341,9 +214,7 @@ public sealed class SageConfig
         set => _haimaThreshold = Math.Clamp(value, 0f, 1f);
     }
 
-    /// <summary>
-    /// Average party HP threshold to use Panhaima.
-    /// </summary>
+    /// <summary>Average party HP fraction.</summary>
     private float _panhaimaThreshold = 0.85f;
     public float PanhaimaThreshold
     {
@@ -351,25 +222,12 @@ public sealed class SageConfig
         set => _panhaimaThreshold = Math.Clamp(value, 0f, 1f);
     }
 
-    /// <summary>
-    /// Whether to avoid overwriting existing shields with Eukrasian heals.
-    /// </summary>
     public bool AvoidOverwritingShields { get; set; } = true;
 
-    /// <summary>
-    /// Treat Eukrasian shields (E.Diagnosis / E.Prognosis) as mitigation rather than reactive heals.
-    /// When true, shields fire proactively for an incoming tankbuster/raidwide (or a low-HP backstop)
-    /// instead of every time someone dips below the shield HP threshold. This mirrors RSR's split of
-    /// "Defense" (mechanic-driven) from "Heal" (HP-driven) and prevents the shield-spam loop that wastes
-    /// GCDs, caps Addersting, and starves Addersgall oGCD heals. Default true.
-    /// </summary>
+    /// <summary>Eukrasian shields fire for an incoming tankbuster or raidwide, or below <see cref="EukrasianShieldHpBackstop"/>, instead of on every HP dip.</summary>
     public bool EukrasianShieldsForMitigation { get; set; } = true;
 
-    /// <summary>
-    /// HP backstop for mitigation-mode shields. When no tankbuster/raidwide is detected, a shield is
-    /// still applied to a target at or below this HP so genuine danger is covered. Kept low so shields
-    /// do not fire on routine chip damage. Only used when <see cref="EukrasianShieldsForMitigation"/> is on.
-    /// </summary>
+    /// <summary>HP fraction at which a shield is applied when no tankbuster or raidwide is coming.</summary>
     private float _eukrasianShieldHpBackstop = 0.50f;
     public float EukrasianShieldHpBackstop
     {
@@ -381,24 +239,12 @@ public sealed class SageConfig
 
     #region Buff Settings
 
-    /// <summary>
-    /// Whether to use Zoe to boost GCD heals.
-    /// </summary>
     public bool EnableZoe { get; set; } = true;
 
-    /// <summary>
-    /// Strategy for Zoe usage.
-    /// </summary>
     public ZoeUsageStrategy ZoeStrategy { get; set; } = ZoeUsageStrategy.WithPneuma;
 
-    /// <summary>
-    /// Whether to use Krasis to boost healing received.
-    /// </summary>
     public bool EnableKrasis { get; set; } = true;
 
-    /// <summary>
-    /// HP threshold to use Krasis on a target.
-    /// </summary>
     private float _krasisThreshold = 0.65f;
     public float KrasisThreshold
     {
@@ -406,14 +252,9 @@ public sealed class SageConfig
         set => _krasisThreshold = Math.Clamp(value, 0f, 1f);
     }
 
-    /// <summary>
-    /// Whether to use Philosophia (party-wide Kardia).
-    /// </summary>
     public bool EnablePhilosophia { get; set; } = true;
 
-    /// <summary>
-    /// Average party HP threshold to trigger Philosophia.
-    /// </summary>
+    /// <summary>Average party HP fraction.</summary>
     private float _philosophiaThreshold = 0.75f;
     public float PhilosophiaThreshold
     {
@@ -425,24 +266,13 @@ public sealed class SageConfig
 
     #region Damage Settings
 
-    /// <summary>
-    /// Whether to use single-target damage spells (Dosis).
-    /// </summary>
     public bool EnableSingleTargetDamage { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use AoE damage (Dyskrasia).
-    /// </summary>
     public bool EnableAoEDamage { get; set; } = true;
 
-    /// <summary>
-    /// Whether to maintain DoT on target (Eukrasian Dosis).
-    /// </summary>
     public bool EnableDot { get; set; } = true;
 
-    /// <summary>
-    /// Seconds remaining on DoT before refreshing.
-    /// </summary>
+    /// <summary>Seconds left on the DoT.</summary>
     private float _dotRefreshThreshold = 3f;
     public float DotRefreshThreshold
     {
@@ -450,24 +280,12 @@ public sealed class SageConfig
         set => _dotRefreshThreshold = Math.Clamp(value, 0f, 10f);
     }
 
-    /// <summary>
-    /// Whether to use Phlegma (instant damage with charges).
-    /// </summary>
     public bool EnablePhlegma { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Toxikon when Addersting is available.
-    /// </summary>
     public bool EnableToxikon { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Psyche (oGCD damage).
-    /// </summary>
     public bool EnablePsyche { get; set; } = true;
 
-    /// <summary>
-    /// Minimum enemies for Dyskrasia AoE damage.
-    /// </summary>
     private int _aoeDamageMinTargets = 3;
     public int AoEDamageMinTargets
     {
@@ -475,64 +293,35 @@ public sealed class SageConfig
         set => _aoeDamageMinTargets = Math.Clamp(value, 1, 10);
     }
 
-    /// <summary>
-    /// Retained for config-file compat; no longer consulted. Dyskrasia is a self-centered AoE, so
-    /// the count is always player-centered — the target-centered mode passed the gate while the
-    /// player was out of range (zero-damage casts).
-    /// </summary>
+    /// <summary>Kept for saved configs and not read: Dyskrasia is self-centred, so the count is always player-centred.</summary>
     public SageAoEDamageCountMode AoEDamageCountMode { get; set; } = SageAoEDamageCountMode.PlayerCentered;
 
     #endregion
-
-    // Lucid Dreaming moved to HealerSharedConfig.
 }
 
-/// <summary>
-/// Anchor for counting injured allies when deciding AoE heals.
-/// </summary>
 public enum SageAoEHealCountMode
 {
-    /// <summary>Count injured members across the whole party.</summary>
     PartyWide,
 
-    /// <summary>Count injured members within heal radius of the tank.</summary>
+    /// <summary>Members within heal radius of the tank.</summary>
     TankCentered,
 }
 
-/// <summary>
-/// Anchor for counting enemies when deciding AoE damage.
-/// </summary>
 public enum SageAoEDamageCountMode
 {
-    /// <summary>Count enemies within radius of the player.</summary>
     PlayerCentered,
 
-    /// <summary>Count enemies within radius of the current target.</summary>
     TargetCentered,
 }
 
-/// <summary>
-/// Strategy for using Zoe (+50% next GCD heal).
-/// </summary>
 public enum ZoeUsageStrategy
 {
-    /// <summary>
-    /// Use Zoe with Pneuma for maximum value.
-    /// </summary>
     WithPneuma,
 
-    /// <summary>
-    /// Use Zoe with E.Prognosis for AoE shield.
-    /// </summary>
     WithEukrasianPrognosis,
 
-    /// <summary>
-    /// Use Zoe immediately when healing needed.
-    /// </summary>
+    /// <summary>Use Zoe as soon as healing is needed.</summary>
     OnDemand,
 
-    /// <summary>
-    /// Manual control only.
-    /// </summary>
     Manual
 }

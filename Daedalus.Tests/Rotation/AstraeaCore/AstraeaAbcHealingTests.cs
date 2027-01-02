@@ -5,14 +5,10 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.AstraeaCore;
 
 /// <summary>
-/// Always be casting: against a boss every GCD spent healing is a damage GCD lost, so the free oGCD heals
-/// go first and a GCD heal only when they are not enough (RSR: ability 70/75%, spell 65%). The old defaults
-/// had it backwards — Aspected Benefic at 75% against Essential Dignity's 60%.
+/// oGCD heals come before GCD heals (RSR thresholds: ability 70/75%, spell 65%).
 /// </summary>
 public class AstraeaAbcHealingTests
 {
-    // ── free heals above GCD heals ───────────────────────────────────────────────────────
-
     [Fact]
     public void SingleTarget_FreeHealFiresBeforeTheGcdHeal()
     {
@@ -31,17 +27,13 @@ public class AstraeaAbcHealingTests
         Assert.True(c.EarthlyStarDetonateThreshold > c.AoEHealThreshold);
     }
 
-    // ── Essential Dignity charges ────────────────────────────────────────────────────────
-
-    /// <summary>Below 78 there is one charge and nothing to bank: the higher threshold, ahead of the GCD heals.</summary>
+    // Below Lv78 there is one charge, so the spare-charge threshold applies.
     [Theory]
     [InlineData(1u, 1u, 0.70f)] // level 71: the only charge
     [InlineData(2u, 2u, 0.70f)] // a spare charge
     [InlineData(1u, 2u, 0.60f)] // the last of two, banked
     public void EssentialDignityThreshold(uint current, uint max, float expected)
         => Assert.Equal(expected, EssentialDignityHandler.ThresholdFor(current, max, spare: 0.70f, last: 0.60f));
-
-    // ── the migration ────────────────────────────────────────────────────────────────────
 
     [Fact]
     public void Migration_MovesTheOldDefaults()
@@ -61,7 +53,6 @@ public class AstraeaAbcHealingTests
         Assert.Equal(0.75f, c.LadyOfCrownsThreshold);
     }
 
-    /// <summary>A threshold the player set is theirs.</summary>
     [Fact]
     public void Migration_KeepsWhatThePlayerChose()
     {
@@ -74,8 +65,6 @@ public class AstraeaAbcHealingTests
     [Fact]
     public void Migration_OfFreshDefaultsChangesNothing() => Assert.False(new AstrologianConfig().MigrateToOgcdFirstHealDefaults());
 
-    // ── Earthly Star on cooldown, gated on time-to-kill ──────────────────────────────────
-
     [Theory]
     [InlineData(true, true, 3, float.MaxValue, true)]  // no estimate yet (pull start, a boss): place
     [InlineData(true, true, 1, 45f, true)]             // a boss with 45 s left
@@ -87,9 +76,7 @@ public class AstraeaAbcHealingTests
     public void EarthlyStarOnCooldown(bool enabled, bool inCombat, int engaged, float ttk, bool place)
         => Assert.Equal(place, EarthlyStarPlacementHandler.PlaceOnCooldown(enabled, inCombat, engaged, ttk));
 
-    // ── one group heal instead of a single heal each ────────────────────────────────────
-
-    /// <summary>Tesleen, 2026-10-06: tank at 85%, three others near 60% — average 68%, so three Aspected Benefics.</summary>
+    // Tank at 85% and three others near 60%: average 68%.
     [Fact]
     public void TwoLowMembersGetAGroupHealEvenWithTheTankFull()
         => Assert.True(AoEHealingHandler.ShouldGroupHeal(avgHp: 0.68f, threshold: 0.65f, injured: 4, lowMembers: 2, minTargets: 2));

@@ -28,7 +28,7 @@ public class CrucibleDegreeTeamsTests
     [Fact]
     public void TheWespeLeadsEveryFightOfTheRoute()
     {
-        // The Bone Knight fight too (user, 2026-11-15): held back to tank him it ended at 30% and missed the rest.
+        // The Bone Knight fight too: held back to tank him, it ended at 30% and missed the rest.
         foreach (var battle in new[] { 1, 2, 4, 5, 6 })
             Assert.Equal(Wespe, CrucibleDegreeTeams.For(3, battle)![0]);
     }
@@ -62,8 +62,6 @@ public class CrucibleDegreeTeamsTests
     public void OnlyTheFirstBoardIsWrittenSoFar()
         => Assert.Empty(CrucibleDegreeTeams.Roster(3, 3, _ => true));
 
-    // --- Horn choice ---
-
     [Fact]
     public void ThePlayersOwnPicksBeatTheDegreeTeam()
         => Assert.Equal([Coeurl, 0, 0], CrucibleLevelPlan.HornChoice(CrucibleTeamGoal.Clear, [Coeurl, 0, 0], [Damselfly],
@@ -92,8 +90,6 @@ public class CrucibleDegreeTeamsTests
         Assert.NotNull(horns);
         Assert.All(horns!, no => Assert.Contains(no, new[] { Damselfly, Mantis, Wespe }));
     }
-
-    // --- The falling line ---
 
     [Fact]
     public void StandardKeepsTheTwentyPercentLine()

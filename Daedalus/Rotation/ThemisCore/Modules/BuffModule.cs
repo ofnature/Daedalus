@@ -11,10 +11,6 @@ using ThemisRotation = Daedalus.Rotation.Themis;
 
 namespace Daedalus.Rotation.ThemisCore.Modules;
 
-/// <summary>
-/// Handles the Paladin buff rotation.
-/// Manages Fight or Flight and Requiescat timing for optimal damage windows.
-/// </summary>
 public sealed class BuffModule : BaseTankBuffModule<IThemisContext>, IThemisModule
 {
     private readonly IBurstWindowService? _burstWindowService;
@@ -45,15 +41,13 @@ public sealed class BuffModule : BaseTankBuffModule<IThemisContext>, IThemisModu
 
     public override void UpdateDebugState(IThemisContext context)
     {
-        // Debug state updated during CollectCandidates
     }
 
     #region CollectCandidates (scheduler path)
 
     public void CollectCandidates(IThemisContext context, RotationScheduler scheduler, bool isMoving)
     {
-        // Iron Will applies OUT of combat too (duty pop / between pulls) — flipping it on 1-3s into
-        // the first pull loses early enmity (W2W validation). Gated to instanced duties out of combat.
+        // Out of combat the stance goes on only in instanced duties, so it is up before the first pull.
         if (context.InCombat || PlayerSafetyHelper.IsInInstancedDuty())
             TryPushTankStance(context, scheduler);
 
@@ -188,8 +182,7 @@ public sealed class BuffModule : BaseTankBuffModule<IThemisContext>, IThemisModu
             return;
         }
 
-        // RSR parity (PLD_Reborn EmergencyAbility ~152): weave Requiescat/Imperator immediately
-        // after Fight or Flight — during the FoF window or on the frame right after FoF fires.
+        // Requiescat/Imperator goes in the FoF window, or on the frame right after FoF fires.
         var inFofBurstWindow = context.HasFightOrFlight
                                || context.ActionService.WasLastOgcd(PLDActions.FightOrFlight.ActionId);
 

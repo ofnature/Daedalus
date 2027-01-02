@@ -15,19 +15,12 @@ using FFXIVClientStructs.FFXIV.Client.Game.Event;
 namespace Daedalus.Rotation.Phantom;
 
 /// <summary>
-/// Occult Crescent phantom duty-action executor (Phase 3 of docs/occult-phantom-plan.md:
-/// survival / mitigation / interrupt / MP / party-buff bands — no damage band yet).
-///
-/// One shared instance runs from BaseRotation.ExecuteInternal AFTER the job's own
-/// modules, so it only ever consumes leftover GCD/weave capacity — the main rotation
-/// always outranks it. Its own scheduler enforces the standard dispatch gates; every
-/// push is additionally gated on phantom level, duty-bar slot presence (fail closed)
-/// and the rotation-lockout status list (never stomp a burst/combo window).
+/// Occult Crescent phantom job actions, run by BaseRotation before and after the job's modules. Each push is also
+/// gated on phantom level, the action being on the duty bar, and the rotation-lockout status list.
 /// </summary>
 public sealed class PhantomActionLayer
 {
-    // Ascending scheduler priorities within the layer's own queues.
-    /// <summary>An Oracle card chosen for play: ahead of every other phantom ability, its offer lasts 3-5 s.</summary>
+    // Lower wins. An Oracle card goes first: its offer lasts 3-5s.
     private const int PrioOracleCard = 5;
     private const int PrioEmergencySustain = 10;
     private const int PrioRaise = 15;
@@ -40,15 +33,14 @@ public sealed class PhantomActionLayer
     private const float InterruptMeleeRangeYalms = 5f;
     private const float RangeBufferYalms = 0.5f;
 
-    // Raise wiring — mirrors VariantActionLayer, which solved the same problem.
     private const ushort RaisePendingStatusId = 148;
-    private const float RaiseRangeSquared = 900f; // 30y cast range
+    private const float RaiseRangeSquared = 900f; // 30y
     private const int RaiseCastMs = 8000;
 
-    /// <summary>Chemist's Revive — a hard cast, phantom Lv3.</summary>
+    /// <summary>Chemist's Revive, a hard cast at phantom Lv3.</summary>
     private const uint ChemistReviveId = 41634;
 
-    /// <summary>Phantom White Mage's Occult Raise — INSTANT, and works under Resurrection Restricted.</summary>
+    /// <summary>Phantom White Mage's Occult Raise: instant, and works under Resurrection Restricted.</summary>
     private const uint OccultRaiseId = 49070;
 
     private readonly ActionService _actionService;
@@ -61,89 +53,68 @@ public sealed class PhantomActionLayer
     private readonly Dictionary<uint, AbilityBehavior> _behaviorCache = [];
     private readonly List<string> _pushRejects = [];
 
-    /// <summary>
-    /// Cancels the cast in progress (UIState Hotbar.CancelCast, as BossMod does). Supplied by Plugin;
-    /// null in tests.
-    /// </summary>
+    /// <summary>Cancels the cast in progress (UIState Hotbar.CancelCast, as BossMod does). Null in tests.</summary>
     public Action? CancelCast { get; set; }
 
-    /// <summary>This frame: we are a healer / a party member in range needs an urgent top-off.</summary>
     private bool _isHealerThisFrame;
     private bool _healCallThisFrame;
     private DateTime _lastHealCallCancel = DateTime.MinValue;
 
-    /// <summary>Enemies that resisted Occult Slowga — never slowed again.</summary>
-    private readonly ResistedDebuffMemory _slowgaResisted = new(41621);
+    private readonly ResistedDebuffMemory _slowgaResisted = new(41621); // Occult Slowga
 
-    /// <summary>Enemies that resisted Occult Mage Masher — never re-debuffed.</summary>
-    private readonly ResistedDebuffMemory _mageMasherResisted = new(41624);
+    private readonly ResistedDebuffMemory _mageMasherResisted = new(41624); // Occult Mage Masher
 
     /// <summary>Occult Mage Masher's debuff on the enemy (-10% magic attack, 60s).</summary>
     private const uint MageMasherStatusId = 4259;
 
-    /// <summary>Enemies Occult Dispel had no effect on — never tried again.</summary>
-    private readonly ResistedDebuffMemory _dispelResisted = new(41622);
+    private readonly ResistedDebuffMemory _dispelResisted = new(41622); // Occult Dispel
 
-    /// <summary>When we last sent Occult Dispel at each enemy (entity id).</summary>
+    /// <summary>Keyed by enemy entity id.</summary>
     private readonly Dictionary<uint, DateTime> _lastDispelAt = [];
 
-    /// <summary>An Oracle card (or Starfall's Invulnerability) is queued this frame: it takes the weave slot before the job's modules run.</summary>
+    /// <summary>An Oracle card or Starfall's Invulnerability is queued: it takes the weave slot before the job's modules.</summary>
     private bool _oracleCardQueuedThisFrame;
 
     /// <summary>The card whose "should be played but was not queued" line has been logged.</summary>
     private uint _oracleCardRefusalLogged;
 
-    /// <summary>Phantom Doom casts per enemy. It only has a chance to land, so a few tries, then no more.</summary>
+    /// <summary>Phantom Doom casts per enemy entity id.</summary>
     private readonly Dictionary<uint, int> _phantomDoomAttempts = [];
 
     private DateTime _lastTreasuresightUtc = DateTime.MinValue;
     private DateTime _lastResistPrune = DateTime.MinValue;
 
     /// <summary>
-    /// Deliberate, healthy reasons an action was not pushed — as opposed to <see cref="_pushRejects"/>,
-    /// which are things standing in the way. Kept apart so a party buff that is simply still up
-    /// never reads as "blocked", and reported only when nothing is actually blocked.
-    ///
-    /// <para>
-    /// Exists because "Bard is not casting Offensive Aria" was undiagnosable: holding a buff that
-    /// is already running returned silently, so the Duty tab said "idle — nothing eligible" and
-    /// gave no way to tell a held buff from an unslotted action or a broken id.
-    /// </para>
+    /// Deliberate reasons an action was not pushed (a buff still up), kept apart from <see cref="_pushRejects"/> so they
+    /// never read as blocked. Reported only when nothing is blocked.
     /// </summary>
     private readonly List<string> _pushHolds = [];
 
-    /// <summary>
-    /// When each corpse was first seen dead, so the phantom raise can stop deferring to a living
-    /// healer that is not actually acting. Cleared as bodies get up or leave.
-    /// </summary>
+    /// <summary>When each body was first seen dead, so the raise can stop deferring to a living healer.</summary>
     private readonly Dictionary<ulong, DateTime> _deadSince = [];
 
-    /// <summary>Last frame the dodge engine was steering the character; MinValue when never.</summary>
+    /// <summary>MinValue when never.</summary>
     private DateTime _lastEngineSteerUtc = DateTime.MinValue;
     private bool _dispatchedThisFrame;
 
-    /// <summary>
-    /// A raise went into the queue this frame, so it may pre-empt a job weave instead of waiting
-    /// for leftovers. Everything else the layer queues still yields to the job.
-    /// </summary>
+    /// <summary>A queued raise may take a job weave; everything else the layer queues yields to the job.</summary>
     private bool _raiseQueuedThisFrame;
 
-    /// <summary>Set per frame: a buff is up whose GCD should not be spent on a phantom action.</summary>
+    /// <summary>A buff is up whose GCD should not be spent on a phantom action.</summary>
     private uint? _gcdHoldStatusThisFrame;
 
     /// <summary>Phantom Red Mage's Dualcast is up: the next phantom spell is instant.</summary>
     private bool _dualcastThisFrame;
 
-    /// <summary>Set per frame — TryPush needs config but is not handed it.</summary>
+    /// <summary>Set per frame, since TryPush is not handed the config.</summary>
     private Config.PhantomConfig? _configThisFrame;
 
-    /// <summary>Who the queued raise is aimed at, so the dispatch can pre-face them.</summary>
+    /// <summary>So the dispatch can face the raise target first.</summary>
     private ulong _raiseTargetIdThisFrame;
 
     /// <summary>
-    /// Consecutive pre-modules checks where a raise sat queued but the GCD was sampled busy.
-    /// A handful is normal (Enpi rolling); an ever-growing streak means the window is NEVER
-    /// sampled open from this layer, which is a finding in itself.
+    /// Consecutive checks where a raise sat queued with the GCD busy. A few is normal; a growing streak means
+    /// the layer never sees the GCD open.
     /// </summary>
     private int _raiseGcdBusySamples;
     private bool _framePrepared;
@@ -168,10 +139,8 @@ public sealed class PhantomActionLayer
     }
 
     /// <summary>
-    /// Runs BEFORE the job's modules: collects every band and pre-empts the GCD window
-    /// for phantom GCDs (damage GCDs and emergency heal GCDs would otherwise starve —
-    /// the job rotation wins every window; RSR checks duty actions first the same way).
-    /// Never throws.
+    /// Runs before the job's modules: collects every band and takes the GCD for phantom GCDs, which would
+    /// otherwise never win a window (RSR also checks duty actions first). Never throws.
     /// </summary>
     public void ExecutePreModules(IRotationContext ctx, bool isMoving, bool inCombat)
     {
@@ -182,18 +151,12 @@ public sealed class PhantomActionLayer
         }
         catch (Exception ex)
         {
-            // Surface the fault. Without this the layer silently does nothing and the Duty tab
-            // keeps its stale "idle — nothing eligible", because a throw here leaves
-            // _framePrepared false and the post-modules pass returns before updating the status.
-            // An exception reading as "nothing to do" has already cost real debugging time.
+            // A throw leaves _framePrepared false, so the post pass would not update the status either.
             ReportFault("pre-modules", ex);
         }
     }
 
-    /// <summary>
-    /// Runs AFTER the job's modules: dispatches queued phantom oGCDs into leftover
-    /// weave slots (job weaves outrank phantom weaves). Never throws.
-    /// </summary>
+    /// <summary>Runs after the job's modules: queued phantom oGCDs go into leftover weave slots. Never throws.</summary>
     public void ExecutePostModules(IRotationContext ctx, bool isMoving, bool inCombat)
     {
         try
@@ -201,16 +164,12 @@ public sealed class PhantomActionLayer
             if (!_framePrepared)
                 return;
 
-            // Live ActionService state — the context's CanExecute flags are frozen at
-            // context creation, before the job's modules consumed their slots.
+            // Live ActionService state: the context's CanExecute flags are from before the job's modules ran.
             if (_actionService.CanExecuteOgcd)
                 _scheduler.DispatchOgcd(ctx);
             if (_actionService.CanExecuteGcd)
                 _scheduler.DispatchGcd(ctx);
 
-            // Name the queued action and WHICH capability refused it. "no free slot" was true
-            // but useless: a raise sat queued for minutes and the line could not distinguish a
-            // busy GCD from a full weave window from a scheduler-level rejection.
             var gcdQueue = _scheduler.InspectGcdQueue();
             var ogcdQueue = _scheduler.InspectOgcdQueue();
             var queued = gcdQueue.Count + ogcdQueue.Count;
@@ -225,9 +184,7 @@ public sealed class PhantomActionLayer
                             ? $"holding — {_pushHolds[0]}"
                             : "idle — nothing eligible";
 
-            // The one-line summary only ever names the FIRST reason, which is useless when the
-            // question is "why has nothing fired for four minutes" — the answer is usually the
-            // combination, not the first entry. Publish the whole set for the Duty tab.
+            // The summary names only the first reason; the Duty tab shows all of them.
             _phantomJobs.LayerBlockedReasons = [.. _pushRejects];
             _phantomJobs.LayerHoldReasons = [.. _pushHolds];
             _phantomJobs.LayerIsMoving = _isMovingThisFrame;
@@ -239,10 +196,6 @@ public sealed class PhantomActionLayer
         }
     }
 
-    /// <summary>
-    /// Why a queued phantom action is not going out. Distinguishes "the GCD is rolling" from
-    /// "no weave slot" from "the scheduler refused it", which the old single message conflated.
-    /// </summary>
     private string DescribeQueueStall(int gcdQueued, int ogcdQueued)
     {
         if (gcdQueued > 0 && !_actionService.CanExecuteGcd)
@@ -250,24 +203,17 @@ public sealed class PhantomActionLayer
         if (ogcdQueued > 0 && !_actionService.CanExecuteOgcd)
             return $"waiting — {ogcdQueued} oGCD queued, no weave slot";
 
-        // Capability said yes and the dispatch still did not happen, so the scheduler itself
-        // rejected it — range, line of sight, facing, or an action-level gate.
+        // A slot was free and nothing went out, so the scheduler refused it.
         return $"waiting — {gcdQueued + ogcdQueued} queued, scheduler refused (range/LoS/facing?)";
     }
 
-    /// <summary>
-    /// Put a fault where it can be seen. The Debug Log gets the stack trace; the Duty tab gets
-    /// enough to know the layer is broken rather than idle.
-    /// </summary>
     private void ReportFault(string stage, Exception ex)
     {
         _log.Warning(ex, $"PhantomActionLayer: {stage} failed");
         _phantomJobs.LayerLastEvent = $"FAULTED in {stage} — {ex.GetType().Name}: {ex.Message}";
     }
 
-    /// <summary>
-    /// Feed from CombatEventService.OnLocalActionOnTarget: the game's verdict on each of our casts.
-    /// </summary>
+    /// <summary>Fed from CombatEventService.OnLocalActionOnTarget.</summary>
     public void NotifyLocalActionOutcome(uint actionId, uint targetEntityId, Daedalus.Services.LocalActionOutcome outcome)
     {
         var before = _slowgaResisted.Count;
@@ -311,10 +257,7 @@ public sealed class PhantomActionLayer
                 _phantomDoomAttempts.Remove(id);
         }
 
-        // Say which. These two used to return silently, leaving _framePrepared false so the
-        // post pass never updated the status either — the Duty tab kept whatever it last said,
-        // or "—" if the layer had never run. An inert layer read exactly like a working one,
-        // which is the same trap the fault handler above was added for.
+        // The post pass will not run, so the status is set here.
         if (!cfg.EnablePhantomActions)
         {
             _phantomJobs.LayerLastEvent = "off — phantom actions disabled in settings";
@@ -340,19 +283,11 @@ public sealed class PhantomActionLayer
             return;
         }
 
-        // Buff-preservation statuses are NOT locks: they only mean "don't spend a GCD elsewhere".
-        // oGCDs (Occult Libra above all) must still fire, or a Warrior's Inner Release silently
-        // stops the weakness table improving for 15s of every minute.
+        // Buff-preservation statuses only hold GCDs; oGCDs such as Occult Libra still fire.
         _gcdHoldStatusThisFrame = inCombat ? FindGcdHoldStatus() : null;
 
-        // Phantom Red Mage Lv.5 trait: any cast-time spell makes the NEXT spell instant for 15s.
-        // The catch is the cancel clause — "canceled upon execution of any action other than an
-        // ability" — so on a main job whose GCDs are weaponskills, the very next auto-rotation
-        // GCD destroys it about 2.5s later. Unless something spends it deliberately it is simply
-        // lost, which is exactly what the field report was: cast a heal, get the buff, watch it go.
-        //
-        // NOT applied on an actual Red Mage main job: that job's Dualcast belongs to its own
-        // rotation, and telling the status rows apart is less reliable than just standing back.
+        // Phantom Dualcast makes the next spell instant for 15s but is cancelled by any non-ability action,
+        // so the job's next weaponskill would waste it. Not on a Red Mage main job, whose Dualcast is its own.
         _dualcastThisFrame = job == PhantomJob.PhantomRedMage
             && ctx.Player.ClassJob.RowId != Daedalus.Data.JobRegistry.RedMage
             && HasAnyStatus(ctx.Player, PhantomActions.DualcastStatusIds);
@@ -367,8 +302,7 @@ public sealed class PhantomActionLayer
         _isMovingThisFrame = isMoving;
         _configThisFrame = cfg;
 
-        // When the dodge engine (Minerva or BossMod) last had the character. Rage's calm gate reads it: a
-        // ten-second control lock is the worst thing to start in the middle of a dodge phase.
+        // Rage's calm gate reads this.
         if (Daedalus.Rotation.Base.RotationServices.MovementArbiter?.IsExternalMovementActive == true)
             _lastEngineSteerUtc = DateTime.UtcNow;
         _pushRejects.Clear();
@@ -387,11 +321,7 @@ public sealed class PhantomActionLayer
         PushDamage(ctx, cfg, job, level, inCombat);
         PushStateMachines(ctx, cfg, job, level, selfHpPct, inCombat);
 
-        // Weave pre-empt for a RAISE only. Phantom oGCDs normally wait for whatever weave slots
-        // the job leaves over, which is right for mitigation and buffs and wrong for a raise:
-        // field 2026-08-02 showed "raising Rosa Discord (instant)" sat at "1 queued, no free
-        // slot" because the job's own weaves took every slot first. A body on the floor beats
-        // any single job weave, and the Occult death timer does not wait for one to come free.
+        // A raise takes a weave slot before the job's weaves, which would otherwise use every slot.
         if (_raiseQueuedThisFrame && _actionService.CanExecuteOgcd)
         {
             var prevOgcd = ctx.TargetingService.SwapHardTargetForSubmit(_raiseTargetIdThisFrame);
@@ -400,43 +330,21 @@ public sealed class PhantomActionLayer
             ctx.TargetingService.RestoreHardTargetAfterSubmit(prevOgcd, _raiseTargetIdThisFrame);
         }
 
-        // The same pre-empt for an Oracle card chosen for play: its offer lasts 3-5 s, and a job in its burst
-        // leaves no weave slot over for that long (OracleCardPolicy.PreemptsJobWeaves).
+        // An Oracle card's offer lasts 3-5s, longer than a job in burst leaves a weave slot free.
         if (_oracleCardQueuedThisFrame && !_raiseQueuedThisFrame && _actionService.CanExecuteOgcd)
             _scheduler.DispatchOgcd(ctx);
 
-        // GCD pre-empt: phantom GCDs (emergency heals first, then damage) claim the GCD
-        // window before the job's filler. Big phantom cooldowns pace this to ~1 GCD per
-        // 30-60s. The oGCD queue waits for post-modules leftover weave slots.
-        //
-        // ...but NOT while a body is waiting on a raise. Raise is a GCD, and this pre-empt runs
-        // before the job's modules, so a phantom heal or nuke taking the window stops a healer
-        // ever casting it. Field 2026-08-02: Sage raises worked everywhere EXCEPT the Horns —
-        // which is exactly where this layer runs. A phantom cast is worth a fraction of getting
-        // a player back on their feet, so the window goes to the job.
-        // ...unless the thing WE queued is itself the raise. Occult Raise is ActionCategory 2
-        // (Spell), so despite being instant-cast it goes in the GCD queue — meaning the yield
-        // above, added to stop phantom casts starving a healer's Raise, was starving the
-        // phantom's OWN raise instead. Field 2026-08-02: "raising Rosa Discord (instant)" stuck
-        // at "1 queued, no free slot" while a body lay in front of it.
+        // Phantom GCDs take the GCD before the job's filler, except while the job has a raise or an urgent heal
+        // to cast. Our own raise still goes: Occult Raise is a Spell (ActionCategory 2) and sits in the GCD queue
+        // although it is instant.
         if (!_raiseQueuedThisFrame)
             _raiseGcdBusySamples = 0;
 
-        // Same yield for an urgent top-off on a healer (Necromancer Deep Freeze / Doom / False
-        // Prediction): the job's heal takes the window, not a phantom spell that happens to be up.
         if (_actionService.CanExecuteGcd && (_raiseQueuedThisFrame || (!RaisePendingForJob(ctx) && !_healCallThisFrame)))
         {
-            // Face the corpse in the instant before our own submit — the only slot where it can
-            // stick. Client auto-face turns you toward your HARD target (the enemy), so an
-            // ally-targeted raise pre-fails facing, and post-failure recovery loses the race:
-            // the job's next GCD auto-faces you straight back within the same frame. Field
-            // 2026-08-02 — the raise failed the facing/LoS gate on every attempt while the
-            // recovery and Enpi fought over the character's rotation.
-            // Swap-fire-restore, all inside this frame before the job's modules run. Rotation
-            // write alone did NOT beat the facing gate in the field, and the recovery hook
-            // cannot help: EnsureHardTarget resolves through the enemy filters, which silently
-            // drop a corpse — so the game's auto-face never had the right target to work with.
-            // The swap gives it one for exactly the duration of the submit.
+            // Auto-face turns toward the hard target (the enemy) and the job's next GCD turns back the same frame,
+            // so the raise target is swapped in as the hard target for just this submit. EnsureHardTarget's
+            // enemy filters drop a body, so recovery cannot do it.
             var prevTarget = 0ul;
             if (_raiseQueuedThisFrame)
             {
@@ -449,10 +357,7 @@ public sealed class PhantomActionLayer
             if (_raiseQueuedThisFrame)
                 ctx.TargetingService.RestoreHardTargetAfterSubmit(prevTarget, _raiseTargetIdThisFrame);
 
-            // The post-modules stall line reads "GCD not ready" almost tautologically — by then
-            // the job has just consumed the window. THIS is the attempt that matters: the raise
-            // gets first crack here, and if the scheduler rejects it, it said why. Stop
-            // discarding the answer.
+            // This is the raise's real attempt; by the post pass the job has used the window.
             if (_raiseQueuedThisFrame)
                 ReportRaiseDispatchOutcome(gcdResult);
         }
@@ -469,9 +374,7 @@ public sealed class PhantomActionLayer
 
         if (job == PhantomJob.Chemist)
         {
-            // Self-only was a setting nothing read until 2026-09-14 — the potion always went to the
-            // player whatever the toggle said. The self path keeps the original rule and push exactly.
-            // No reserve check on either path: the reserve is kept back FOR this action.
+            // No reserve check: the reserve is kept back for this action.
             var potionTarget = cfg.ChemistPotionSelfOnly
                 ? (PhantomBandRules.ShouldUsePotion(cfg, selfHpPct, potionCount, inCombat) ? ctx.Player : null)
                 : (inCombat && potionCount > 0 ? FindPotionTarget(ctx, cfg.ChemistPotionHpPct) : null);
@@ -495,25 +398,18 @@ public sealed class PhantomActionLayer
         if (job == PhantomJob.Freelancer && PhantomBandRules.ShouldResuscitate(cfg, selfHpPct))
             TryPush(ctx, 41650, job, level, PrioEmergencySustain);
 
-        // Pledge (Knight): a genuine invulnerability, so it leads everything else in the band —
-        // an invuln that fires after the heal has already failed to save you is worthless.
+        // Pledge (Knight) is an invulnerability, so it goes ahead of the heals.
         if (job == PhantomJob.Knight && PhantomBandRules.ShouldPledge(cfg, selfHpPct, inCombat))
             TryPush(ctx, 41591, job, level, PrioEmergencySustain - 1, ctx.Player.GameObjectId);
 
-        // Occult Heal (Knight): the job's actual heal, and it was wired to no band at all —
-        // field 2026-08-11, a Lv.4 Knight with it slotted never healed once. Instant oGCD, 5s
-        // recast, self-targeted here. Leads Pray because Pray is a WEAPONSKILL: this one costs a
-        // weave slot, Pray costs a GCD, which is why Pray stays opt-in behind its own toggle.
+        // Occult Heal (Knight) is an oGCD, so it goes ahead of Pray, a weaponskill.
         if (job == PhantomJob.Knight && PhantomBandRules.ShouldOccultHeal(cfg, selfHpPct, inCombat))
             TryPush(ctx, 41590, job, level, PrioEmergencySustain + 2, ctx.Player.GameObjectId);
 
         if (job == PhantomJob.Knight && PhantomBandRules.ShouldPray(cfg, selfHpPct))
             TryPush(ctx, 41589, job, level, PrioEmergencySustain + 3);
 
-        // Occult Cure II: 40,000 cure potency for 1,500 MP on a 2.5s recast — by far the
-        // strongest self-heal in the phantom kits, so it is worth the GCD it costs. Red Mage
-        // and White Mage each have their own copy (49093 / 49067 — the sheet really does
-        // carry the name twice).
+        // Occult Cure II: Red Mage 49093, White Mage 49067 (the sheet has the name twice).
         if (PhantomBandRules.ShouldOccultCure(cfg, selfHpPct, inCombat))
         {
             if (job == PhantomJob.PhantomRedMage)
@@ -522,9 +418,6 @@ public sealed class PhantomActionLayer
                 TryPush(ctx, 49067, job, level, PrioEmergencySustain + 1, ctx.Player.GameObjectId);
         }
 
-        // Occult Cure III (White Mage): 30,000 cure in a 15y AoE around the caster. One hurt
-        // body is Cure II's job — this waits for two injured AND a real dent in the party
-        // average, so the 3,000 MP buys more than a single-target heal would have.
         if (job == PhantomJob.PhantomWhiteMage
             && PhantomBandRules.ShouldOccultCureIII(
                 ctx.PartyHealthMetrics.avgHpPercent, ctx.PartyHealthMetrics.injuredCount, inCombat))
@@ -532,9 +425,8 @@ public sealed class PhantomActionLayer
             TryPush(ctx, 49068, job, level, PrioEmergencySustain + 2, ctx.Player.GameObjectId);
         }
 
-        // Occult Blink (White Mage): the next magic attack on the target does nothing, 30s, on a 90s recast.
-        // Nothing here knows what the next hit will be, so it goes where a hit would hurt most: whoever is
-        // lowest in the self-mit band and not already carrying it.
+        // Occult Blink (White Mage) voids the next magic hit, so it goes to the lowest member in the self-mit band
+        // without it.
         if (job == PhantomJob.PhantomWhiteMage && inCombat)
         {
             var unblinked = RestoreCandidates(ctx)
@@ -551,7 +443,6 @@ public sealed class PhantomActionLayer
             }
         }
 
-        // Occult Unicorn (Ranger): the same 40,000 party barrier as Earthen Wall below, 15y around the Ranger.
         if (job == PhantomJob.Ranger
             && PhantomBandRules.ShouldUnicorn(inCombat,
                 _actionService.PlayerHasStatus(PhantomActions.StatusIds.OccultUnicorn),
@@ -560,14 +451,11 @@ public sealed class PhantomActionLayer
             TryPush(ctx, 41602, job, level, PrioSelfMit);
         }
 
-        // Earthen Wall (Summoner): a 40,000-potency barrier over the whole party on a 120s
-        // timer. Party-wide, so it uses the self-mit threshold rather than a heal threshold.
+        // Earthen Wall (Summoner), a party barrier.
         if (job == PhantomJob.PhantomSummoner && PhantomBandRules.ShouldSelfMit(selfHpPct, inCombat))
             TryPush(ctx, 49082, job, level, PrioSelfMit);
 
-        // Phantom Ninja defensives (both Abilities). Image nullifies most PHYSICAL attacks for
-        // 30s on a 120s timer — save it for real trouble. Smoke is +20% evasion for 90s on a
-        // 5s recast, so it is simply kept up whenever it has lapsed.
+        // Phantom Ninja: Image (49066, 120s) is kept for trouble; Smoke (49063, 90s on a 5s recast) is kept up.
         if (job == PhantomJob.PhantomNinja && inCombat)
         {
             if (PhantomBandRules.ShouldSelfMit(selfHpPct, inCombat))
@@ -576,10 +464,7 @@ public sealed class PhantomActionLayer
                 TryPush(ctx, 49063, job, level, PrioSelfMit + 1);
         }
 
-        // Occult White Wind (Blue Mage): heals self and nearby party for the caster's CURRENT
-        // HP. So it is worth MORE the healthier the caster is — the trigger is the PARTY being
-        // hurt, with only a self floor so the copied amount is worth the 150s recast. Gating on
-        // the caster's own band left a full-HP Blue Mage watching a dying party.
+        // Occult White Wind (Blue Mage).
         if (job == PhantomJob.PhantomBlueMage
             && PhantomBandRules.ShouldWhiteWind(ctx.PartyHealthMetrics.avgHpPercent, selfHpPct, inCombat))
         {
@@ -597,15 +482,11 @@ public sealed class PhantomActionLayer
         if (job == PhantomJob.Gladiator)
             TryPush(ctx, 46595, job, level, PrioSelfMit); // Defend
 
-        // Steadfast Stance (Dancer): a barrier for 10% of max HP, 30s, on a 60s recast. On SELF, explicitly:
-        // cast on a party member it rushes the dancer to their side, and a dash nobody asked for is how a
-        // character ends up in an AoE.
+        // Steadfast Stance (Dancer) on self: cast on a party member it dashes to them.
         if (job == PhantomJob.Dancer && !_actionService.PlayerHasStatus(PhantomActions.StatusIds.SteadfastStance))
             TryPush(ctx, 46604, job, level, PrioSelfMit, ctx.Player.GameObjectId);
 
-        // Occult Mighty Guard (Blue Mage): 20% off self AND nearby party for 15s on a 120s
-        // recast. Cheap enough to treat as a self-mit rather than hoarding it for a raidwide
-        // we cannot see coming — the layer has no timeline awareness here.
+        // Occult Mighty Guard (Blue Mage).
         if (job == PhantomJob.PhantomBlueMage && inCombat && selfHpPct < PhantomBandRules.SelfMitHpPct)
             TryPush(ctx, 49088, job, level, PrioSelfMit);
     }
@@ -643,22 +524,19 @@ public sealed class PhantomActionLayer
             if (potionCount == 0)
                 return;
 
-            // Who needs it. Self-only was a setting nothing read until 2026-09-14 — Ether always went
-            // to the player whatever the toggle said.
             var etherTarget = cfg.ChemistEtherSelfOnly
                 ? (PhantomBandRules.NeedsEther(player.CurrentMp, player.MaxMp, cfg.ChemistEtherMpThreshold) ? player : null)
                 : FindEtherTarget(ctx, cfg.ChemistEtherMpThreshold);
             if (etherTarget is null)
                 return;
 
-            // Ether and Occult Potion burn the same item; leave the HP reserve alone.
+            // Ether and Occult Potion use the same item; the HP reserve stays.
             if (!PhantomBandRules.HasPotionToSpareForEther(cfg, potionCount))
             {
                 _pushHolds.Add($"Occult Ether held — {potionCount} Occult Potion(s) left, keeping {cfg.ChemistPotionReserve} for HP");
                 return;
             }
 
-            // Self keeps the original targetless push, so the default path behaves exactly as before.
             if (etherTarget.GameObjectId == player.GameObjectId)
                 TryPush(ctx, 41633, job, level, PrioMpRestore + 1);
             else
@@ -666,11 +544,6 @@ public sealed class PhantomActionLayer
         }
     }
 
-    /// <summary>
-    /// The party member — the player included, listed first so an equal self wins ties — lowest on
-    /// MP below the threshold and within Occult Ether's range. Solo, the party list is empty and this
-    /// collapses to the player alone, i.e. exactly the self-only behaviour.
-    /// </summary>
     private static IBattleChara? FindEtherTarget(IRotationContext ctx, int mpThreshold)
     {
         var members = RestoreCandidates(ctx);
@@ -681,10 +554,6 @@ public sealed class PhantomActionLayer
         return id is { } found ? members.First(m => m.Chara.GameObjectId == found).Chara : null;
     }
 
-    /// <summary>
-    /// The party member lowest on HP (as a fraction) below the threshold, within Occult Potion's range.
-    /// Same candidate set and tie-break as <see cref="FindEtherTarget"/>.
-    /// </summary>
     private static IBattleChara? FindPotionTarget(IRotationContext ctx, float hpFraction)
     {
         var members = RestoreCandidates(ctx);
@@ -695,11 +564,7 @@ public sealed class PhantomActionLayer
         return id is { } found ? members.First(m => m.Chara.GameObjectId == found).Chara : null;
     }
 
-    /// <summary>
-    /// Everyone a Chemist restore could go to: the player first (so an equal self wins ties), then each
-    /// readable party member once. Solo, the party list is empty and this is just the player — which is
-    /// exactly why turning "self only" off changes nothing when playing alone.
-    /// </summary>
+    /// <summary>The player first, so an equal self wins ties, then each readable party member once.</summary>
     private static List<(IBattleChara Chara, float Distance)> RestoreCandidates(IRotationContext ctx)
     {
         var player = ctx.Player;
@@ -717,11 +582,6 @@ public sealed class PhantomActionLayer
         return result;
     }
 
-    /// <summary>
-    /// Raise with the phantom job's own spell. Independent of Swiftcast, which is what makes it
-    /// worth having alongside a real healer: a healer with Swiftcast down may not reach a corpse
-    /// before the Occult death timer returns it to base.
-    /// </summary>
     private void PushPhantomRaise(IRotationContext ctx, Config.PhantomConfig cfg, PhantomJob job, byte level)
     {
         var raiseId = job switch
@@ -744,11 +604,8 @@ public sealed class PhantomActionLayer
 
         var (deadHealer, deadOther, livingHealer) = ScanPartyForRaise(ctx);
 
-        // Occult Raise is INSTANT (Cast100ms 0) though it is ActionCategory 2 and so occupies
-        // the GCD — an earlier note here claimed it was an oGCD costing only a weave, which was
-        // wrong. It still should not wait: the cast is instantaneous, the recast is 5s, and the
-        // Occult death timer can return a body to base inside any grace period. Chemist's Revive
-        // is a genuine hardcast and does compete, so that one still waits its turn.
+        // Occult Raise is instant (Cast100ms 0) with a 5s recast, so it never waits on a living healer.
+        // Chemist's Revive is a hardcast and does.
         var instantRaise = raiseId == OccultRaiseId;
         if (instantRaise)
         {
@@ -773,7 +630,6 @@ public sealed class PhantomActionLayer
         var target = decision == PhantomRaiseDecision.RaiseHealer ? deadHealer! : deadOther!;
         var targetId = (uint)target.GameObjectId;
 
-        // Shared raise buffer: never double-cast a corpse another toon is already raising.
         if (PartyCoordination?.IsRaiseTargetReservedByOther(targetId) == true)
         {
             _pushRejects.Add("raise target reserved by another toon");
@@ -781,16 +637,10 @@ public sealed class PhantomActionLayer
             return;
         }
 
-        // Occult Raise is instant, so it reserves for a moment rather than a full cast.
         var castMs = raiseId == OccultRaiseId ? 0 : RaiseCastMs;
 
         _raiseTargetIdThisFrame = targetId;
 
-        // Take the flag from what the push actually DID. Setting it true beforehand and never
-        // correcting it meant a raise refused on cooldown still counted as pending, so the
-        // GCD-busy streak climbed for the whole cooldown and read as a stalled raise — while the
-        // cast had in fact just gone out. Field 2026-08-09: "Occult Raise on cooldown" and
-        // "GCD busy at check (14 in a row)" on screen at the same time, which cannot both be true.
         _raiseQueuedThisFrame = TryPush(ctx, raiseId, job, level, PrioRaise, target.GameObjectId, target,
             onExtraDispatched: () =>
                 PartyCoordination?.ReserveRaiseTarget(targetId, raiseId, castMs, usingSwiftcast: false));
@@ -798,14 +648,10 @@ public sealed class PhantomActionLayer
         var who = target.Name?.TextValue ?? "ally";
         PhantomRaiseState = _raiseQueuedThisFrame
             ? $"raising {who}{(instantRaise ? " (instant)" : string.Empty)}"
-            // TryPush already recorded exactly why; repeat it here rather than inventing a reason.
             : $"cannot raise {who} — {(_pushRejects.Count > 0 ? _pushRejects[^1] : "push refused")}";
     }
 
-    /// <summary>
-    /// Dead party members in raise range, split by role. Mirrors the Variant layer's scan —
-    /// corpses with Raise already pending are skipped so two toons don't stack casts.
-    /// </summary>
+    /// <summary>Dead party members in raise range without a raise pending, split by role.</summary>
     private (IBattleChara? DeadHealer, IBattleChara? DeadOther, bool LivingHealerPresent) ScanPartyForRaise(
         IRotationContext ctx)
     {
@@ -843,18 +689,12 @@ public sealed class PhantomActionLayer
 
         PruneDeadSince(ctx);
 
-        // Nobody in the party needs it — look for a stranger. A CE floor is mostly other
-        // people's bodies, and an instant raise costs us nothing but the recast.
         if (deadHealer is null && deadOther is null && _configuration.Occult.RaiseNonPartyPlayers)
             deadOther = FindDeadBystander(ctx);
 
         return (deadHealer, deadOther, livingHealer);
     }
 
-    /// <summary>
-    /// What actually happened when the queued raise met the scheduler. Either it fired, or the
-    /// scheduler names the gate that refused it, or something else outbid it for the window.
-    /// </summary>
     private void ReportRaiseDispatchOutcome(SchedulerDispatchResult result)
     {
         _raiseGcdBusySamples = 0;
@@ -881,12 +721,7 @@ public sealed class PhantomActionLayer
             _phantomJobs.RaiseState += $" — lost the window to {result.Winner?.Action.Name}";
     }
 
-    /// <summary>
-    /// A raisable body is waiting and this job can do something about it, so the phantom layer
-    /// must not take the GCD. Deliberately broad: any dead ally in raise range without a raise
-    /// already pending, on a job that can raise at all.
-    /// </summary>
-    /// <summary>Mirrors the phantom raise verdict into the Revive tab as well as the Occult tab.</summary>
+    /// <summary>Writes the raise verdict to both the Occult and the Revive tab.</summary>
     private string PhantomRaiseState
     {
         set
@@ -897,6 +732,7 @@ public sealed class PhantomActionLayer
         }
     }
 
+    /// <summary>A healer main job has a raisable ally in range, so the layer must not take the GCD.</summary>
     private bool RaisePendingForJob(IRotationContext ctx)
     {
         var jobCanRaise = JobRegistry.IsHealer(ctx.Player.ClassJob.RowId);
@@ -920,10 +756,7 @@ public sealed class PhantomActionLayer
         return false;
     }
 
-    /// <summary>
-    /// A dead player outside the party, within raise range. Only players — never a downed NPC —
-    /// and never one who already has a raise pending, so two raisers do not stack on one body.
-    /// </summary>
+    /// <summary>The nearest dead player outside the party in raise range without a raise pending; never an NPC.</summary>
     private IBattleChara? FindDeadBystander(IRotationContext ctx)
     {
         if (ctx.ObjectTable is null)
@@ -952,12 +785,7 @@ public sealed class PhantomActionLayer
         return nearest;
     }
 
-    /// <summary>
-    /// Why the scan found nothing. "Nobody down in range" hid three different situations — an
-    /// actually-empty party, a body beyond the 30y cast range, and a body whose object we cannot
-    /// read at all — and nothing moves a phantom job toward a corpse, so the middle case can
-    /// persist indefinitely while reading as though there were nothing to do.
-    /// </summary>
+    /// <summary>Tells apart an empty party, a body beyond 30y, and a member that cannot be read.</summary>
     private string DescribeNoRaiseTarget(IRotationContext ctx)
     {
         var nearest = float.MaxValue;
@@ -997,13 +825,11 @@ public sealed class PhantomActionLayer
             : "nobody down in party (bystander raising is off)";
     }
 
-    /// <summary>How long this corpse has been down, or 0 when it has only just been seen.</summary>
     private double SecondsDown(ulong gameObjectId)
         => _deadSince.TryGetValue(gameObjectId, out var since)
             ? (DateTime.UtcNow - since).TotalSeconds
             : 0d;
 
-    /// <summary>Forget anyone who got up, so a later death starts its clock fresh.</summary>
     private void PruneDeadSince(IRotationContext ctx)
     {
         if (_deadSince.Count == 0)
@@ -1035,8 +861,7 @@ public sealed class PhantomActionLayer
         if (!inCombat)
             return;
 
-        // Paced by the BUFF, not the recast — see TryPushBuff. Status ids are the same-named
-        // statuses in the phantom block (XIVAPI-verified 2026-07-31).
+        // Paced by the buff, not the recast (see TryPushBuff).
         switch (job)
         {
             case PhantomJob.Bard:
@@ -1049,7 +874,6 @@ public sealed class PhantomActionLayer
                 TryPushBuff(ctx, 41619, job, level, PrioPartyBuff + 1); // Ringing Respite
                 break;
             case PhantomJob.Ranger:
-                // Phantom Aim: held for the job's own burst cooldown when that is about to come round.
                 var burst = PhantomBandRules.AimBurstAction(ctx.Player.ClassJob.RowId, ctx.Player.Level);
                 var burstIn = burst != 0 ? _actionService.GetCooldownRemaining(burst) : 0f;
                 if (PhantomBandRules.HoldsAimForBurst(burstIn))
@@ -1063,19 +887,16 @@ public sealed class PhantomActionLayer
         }
     }
 
-    /// <summary>The two actions that only make sense with no fight going on.</summary>
     private void PushOutOfCombat(IRotationContext ctx, Config.PhantomConfig cfg, PhantomJob job, byte level, bool inCombat)
     {
         if (inCombat)
             return;
 
-        // Any action pressed in the saddle dismounts the character, and both of these would do it on a ride
-        // across the zone — which is exactly when nobody is watching for it.
+        // Any action pressed while mounted dismounts the character.
         if (Daedalus.Rotation.Base.RotationServices.Condition?[
                 Dalamud.Game.ClientState.Conditions.ConditionFlag.Mounted] == true)
             return;
 
-        // Vigilance (Thief): becomes +60% critical hit rate for 20s the moment the pull starts.
         if (job == PhantomJob.Thief)
         {
             var enemy = ctx.TargetingService.GetUserEnemyTarget();
@@ -1092,7 +913,6 @@ public sealed class PhantomActionLayer
             }
         }
 
-        // Occult Treasuresight (Freelancer): the coffer count, in the chat log, once a minute.
         if (job == PhantomJob.Freelancer
             && PhantomBandRules.ShouldTreasuresight(cfg.UseTreasuresight, inCombat,
                 (DateTime.UtcNow - _lastTreasuresightUtc).TotalSeconds))
@@ -1102,23 +922,15 @@ public sealed class PhantomActionLayer
         }
     }
 
-    /// <summary>Jobs with entries in the damage band below — the burst hold only concerns these.</summary>
+    /// <summary>Jobs with cases in PushDamage's switch; keep in step. The burst hold is reported only for these.</summary>
     private static readonly HashSet<PhantomJob> DamageBandJobs =
     [
         PhantomJob.Berserker, PhantomJob.Samurai, PhantomJob.Cannoneer, PhantomJob.MysticKnight,
         PhantomJob.Gladiator, PhantomJob.Monk, PhantomJob.TimeMage, PhantomJob.Thief,
-        // North Horn jobs — MISSING until 2026-08-01, which made the hold invisible for every
-        // one of them: PushDamage returned silently and the Duty tab read "idle — nothing
-        // eligible" instead of "damage held for burst window". Field report: a Lv4 Phantom Red
-        // Mage on an ice-weak mob, Blizzard slotted, firing nothing but Cure II all fight (Cure
-        // is survival, and survival ignores the hold — which is exactly why it looked like the
-        // damage band was broken rather than held).
-        // Keep this in step with the case labels in PushDamage below.
         PhantomJob.PhantomDragoon, PhantomJob.PhantomSummoner, PhantomJob.PhantomWhiteMage,
         PhantomJob.PhantomBlackMage, PhantomJob.PhantomRedMage, PhantomJob.PhantomNinja,
         PhantomJob.PhantomBlueMage,
-        // NOT Necromancer: its only cataloged action (Drain Touch) fires pre-hold like Steal,
-        // so the "damage held" line would be a lie for it.
+        // Not Necromancer: Drain Touch fires before the hold.
     ];
 
     private void PushDamage(IRotationContext ctx, Config.PhantomConfig cfg, PhantomJob job, byte level, bool inCombat)
@@ -1133,10 +945,7 @@ public sealed class PhantomActionLayer
         var targetHpPct = target.MaxHp > 0 ? (float)target.CurrentHp / target.MaxHp : 1f;
         var distance = System.Numerics.Vector3.Distance(ctx.Player.Position, target.Position) - target.HitboxRadius;
 
-        // Occult Libra (Red Mage): utility, not damage — it must fire regardless of the burst
-        // hold, or "save damage for burst" would also stop us identifying anything. 5s recast
-        // Ability, reveals the affinity for 120s, and every reveal boosts the whole party's
-        // elemental damage AND fills the weakness table. Only at enemies we can't name yet.
+        // Occult Libra (Red Mage) ignores the burst hold; only at enemies whose weakness is unknown.
         if (job == PhantomJob.PhantomRedMage
             && target is IBattleNpc libraTarget
             && TargetWeakness?.Invoke(libraTarget.NameId, libraTarget.Name?.TextValue) is null)
@@ -1144,16 +953,10 @@ public sealed class PhantomActionLayer
             TryPush(ctx, 49094, job, level, PrioPartyBuff, target.GameObjectId, target);
         }
 
-        // Occult Slowga (Time Mage): also pre-hold, for the same reason as Libra — it deals no
-        // damage at all, so "save damage for burst" has nothing to save. It is the only action a
-        // Lv.1 Time Mage owns (Comet needs Lv.2), and the 30s Slow it hangs is worth a GCD every
-        // half-minute. Ranked behind Comet, which wins the queue on the turns it is up.
+        // Time Mage utility ignores the burst hold: none of it deals damage.
         if (job == PhantomJob.TimeMage)
         {
-            // The CE exclusion is not a nicety. Slowga is paced on the target NOT already being
-            // slowed, and something that cannot be slowed never acquires the status — so without
-            // this the gate passes every frame and a zero-damage 2.5s GCD spell is re-cast for
-            // the whole encounter. RSR excludes critical-encounter mobs for the same reason.
+            // Critical-encounter enemies cannot be slowed, so Slowga would be recast every GCD.
             var slowgaCe = IsCriticalEncounterMob(target);
             var slowgaResisted = _slowgaResisted.HasResisted(target.EntityId);
             if (PhantomBandRules.ShouldSlowga(
@@ -1170,7 +973,6 @@ public sealed class PhantomActionLayer
                 _pushRejects.Add("Occult Slowga — this enemy resisted it, not recasting");
             }
 
-            // Occult Mage Masher: a weave, so it never costs a GCD; kept up on the target.
             var masherResisted = _mageMasherResisted.HasResisted(target.EntityId);
             if (PhantomBandRules.ShouldMageMasher(cfg, inCombat,
                     HasAnyStatus(target, [MageMasherStatusId]), masherResisted,
@@ -1183,7 +985,6 @@ public sealed class PhantomActionLayer
                 _pushRejects.Add("Occult Mage Masher — this enemy resisted it, not recasting");
             }
 
-            // Occult Dispel: strip a damage/evasion buff off the target (RSR's dispellable list).
             var dispelTargetId = target.EntityId;
             var dispelledRecently = _lastDispelAt.TryGetValue(dispelTargetId, out var lastDispel)
                 && (DateTime.UtcNow - lastDispel).TotalSeconds < PhantomBandRules.DispelRetrySeconds;
@@ -1195,7 +996,6 @@ public sealed class PhantomActionLayer
                     onExtraDispatched: () => _lastDispelAt[dispelTargetId] = DateTime.UtcNow);
             }
 
-            // Occult Quick on ourselves: faster casts/GCDs for 20s, on a 2-minute recast.
             if (PhantomBandRules.ShouldQuick(cfg, inCombat,
                     HasAnyStatus(ctx.Player, PhantomActions.InstantCastStatusIds),
                     HasAnyStatus(ctx.Player, PhantomActions.RedMageBurstStatusIds)))
@@ -1204,32 +1004,25 @@ public sealed class PhantomActionLayer
             }
         }
 
-        // Executes / non-scaling utility fire regardless of the burst hold (RSR parity).
+        // Executes and sustain ignore the burst hold, as in RSR.
         if (job == PhantomJob.Thief && PhantomBandRules.ShouldSteal(targetHpPct))
             TryPush(ctx, 41645, job, level, PrioDamage, target.GameObjectId, target); // Steal
 
-        // Drain Touch is a 40s sustain drain, not a burst nuke — holding it for a burst
-        // window left a Lv1 Necromancer firing NOTHING (field 2026-07-30, Duty tab:
-        // "damage held", Last fired: none). Fires on cooldown like the Steal exemption.
-        // It also grants the HP-floor buff Deep Freeze leans on, so it always leads.
+        // Drain Touch also grants the HP-floor buff the Doom nukes need, so it leads.
         if (job == PhantomJob.Necromancer)
         {
             TryPush(ctx, 49097, job, level, PrioDamage, target.GameObjectId, target); // Drain Touch
             PushNecromancerDoomNukes(ctx, cfg, job, level, target);
         }
 
-        // Dualcast is on a 15s clock that the main job's very next weaponskill cuts short, so a
-        // burst hold can outlast it and the buff is simply thrown away. Spend it now.
+        // A burst hold would outlast Dualcast, which the job's next weaponskill ends.
         var hold = !_dualcastThisFrame && PhantomBandRules.ShouldHoldDamage(
             cfg.SaveDamageForBurst,
             _burstWindows?.IsInBurstWindow ?? false,
             _burstWindows?.SecondsSinceLastBurstStart ?? -1f);
         if (hold)
         {
-            // Only report the hold for jobs that HAVE damage-band actions. The state-machine
-            // jobs (Dancer/Oracle/Geomancer) run in a separate pass the hold never touches —
-            // showing "damage held" on a Dancer read as the whole layer being stalled while
-            // Jitterbug kept firing fine (field 2026-07-30 Duty-tab screenshot).
+            // The state-machine jobs (Dancer, Oracle, Geomancer) run in a pass the hold does not touch.
             if (DamageBandJobs.Contains(job))
                 _pushRejects.Add("damage held for burst window");
             return;
@@ -1239,9 +1032,6 @@ public sealed class PhantomActionLayer
         {
             case PhantomJob.Berserker:
             {
-                // Rage locks control for 10s. The root gate keeps it off ground that is already drawn to
-                // fire; this keeps it out of mechanics that are about to be drawn — an enemy mid-cast, or a
-                // dodge within the last few seconds. See PhantomBandRules.RageHoldReason.
                 var rageHold = PhantomBandRules.RageHoldReason(
                     enemyCasting: AnyEnemyCastingNear(ctx, PhantomBandRules.RageCastWatchYalms),
                     secondsSinceEngineSteered: (DateTime.UtcNow - _lastEngineSteerUtc).TotalSeconds);
@@ -1250,10 +1040,6 @@ public sealed class PhantomActionLayer
                 else
                     _pushHolds.Add(rageHold);
 
-                // Deadly Blow's bonus accumulates from damage taken under Pent-up Rage, so it waits
-                // for the window to nearly close instead of firing the tick after Rage opens it.
-                // It only waits for a Rage that is allowed to fire — a Rage held for calm through a busy
-                // phase would otherwise starve Deadly Blow for the entire phase.
                 var deadlyBlowHold = PhantomBandRules.DeadlyBlowHoldReason(
                     rageSlotted: IsOnDutyBar(41592) && rageHold is null,
                     rageCooldownRemaining: _actionService.GetCooldownRemaining(41592),
@@ -1300,11 +1086,8 @@ public sealed class PhantomActionLayer
                 break;
 
             case PhantomJob.Monk:
-                // Occult Counter leads: "can only be executed immediately after parrying an
-                // attack", so its window is a single parry, while the Kick is a 30s cooldown that
-                // loses nothing by waiting a weave. Both are oGCD Abilities, so neither costs the
-                // other a GCD. The game owns the parry gate — GetActionStatus reads 0 only inside
-                // that window, which is how RSR checks it too (checkActionManager: true).
+                // Occult Counter is usable only right after a parry: its action status reads 0 only then
+                // (RSR checks it the same way). It leads, since the Kick loses nothing by waiting.
                 if (_actionService.GetActionStatusCode(41596, target.GameObjectId) == 0)
                     TryPush(ctx, 41596, job, level, PrioDamage, target.GameObjectId, target);     // Occult Counter
                 else
@@ -1312,8 +1095,7 @@ public sealed class PhantomActionLayer
 
                 if (PhantomBandRules.ShouldPhantomKick(distance, cfg.MonkKickMaxRangeYalms))
                 {
-                    // It is a leap, not a step: no floor under the target means a pit, and the
-                    // flight path is not covered by the stand-still safety the casts use.
+                    // A leap: the stand-still safety does not cover its landing.
                     if (IsDashSafe(ctx, target))
                         TryPush(ctx, 41595, job, level, PrioDamage + 1, target.GameObjectId, target); // Phantom Kick
                     else
@@ -1330,21 +1112,15 @@ public sealed class PhantomActionLayer
                 break;
 
             case PhantomJob.PhantomDragoon:
-                // Lance first — 300 plus a drain that overheals into a 60s barrier, so it is
-                // damage AND sustain. Occult Jump is the bigger hit (500 with the Lv.4 trait)
-                // and carries a 90% damage cut for its 2s, but it is a Weaponskill and takes
-                // the GCD, so it follows.
+                // Lance (49079) is damage and a barrier; Occult Jump (49077) is a weaponskill, so it follows.
                 TryPush(ctx, 49079, job, level, PrioDamage, target.GameObjectId, target);
                 TryPush(ctx, 49077, job, level, PrioDamage + 1, target.GameObjectId, target);
                 break;
 
             case PhantomJob.PhantomSummoner:
-                // Megaflare leads: unaspected 1,000 on its own 90s timer, no weakness applies.
+                // Megaflare: unaspected 1,000 on its own 90s timer.
                 TryPush(ctx, 49084, job, level, PrioDamage, target.GameObjectId, target);
 
-                // All three of the shared-recast trio, best match first. Pushing only the best
-                // pick left a Lv.3 Summoner firing nothing at a wind-weak target, because its
-                // only wind nuke (Thunderstorm) is Lv.4.
                 var smnOrder = PhantomBandRules.SummonerNukeOrder(
                     target is IBattleNpc smnTarget ? TargetWeakness?.Invoke(smnTarget.NameId, smnTarget.Name?.TextValue) : null);
                 for (var i = 0; i < smnOrder.Length; i++)
@@ -1352,12 +1128,12 @@ public sealed class PhantomActionLayer
                 break;
 
             case PhantomJob.PhantomWhiteMage:
-                // Occult Holy: unaspected 500 (750 vs undead), 8y, own 60s timer.
+                // Occult Holy
                 TryPush(ctx, 49071, job, level, PrioDamage, target.GameObjectId, target);
                 break;
 
             case PhantomJob.PhantomBlackMage:
-                // Flare leads: unaspected 500 on its own 60s timer, so no weakness applies.
+                // Flare: unaspected, on its own 60s timer.
                 TryPush(ctx, 49076, job, level, PrioDamage, target.GameObjectId, target);
                 var blmOrder = PhantomBandRules.BlackMageNukeOrder(
                     target is IBattleNpc blmTarget ? TargetWeakness?.Invoke(blmTarget.NameId, blmTarget.Name?.TextValue) : null);
@@ -1366,13 +1142,9 @@ public sealed class PhantomActionLayer
                 break;
 
             case PhantomJob.PhantomBlueMage:
-                // Aqua Breath first: 300 unaspected in a 5y splash beats Aero's single-target
-                // 150 whenever more than one thing is standing there, and it ignores weakness.
+                // Aqua Breath: 300 in a 5y splash, over Aero's single-target 150.
                 TryPush(ctx, 49087, job, level, PrioDamage, target.GameObjectId, target);
-                // Missile is a coin flip for 75% of CURRENT hp — worthless on a nearly-dead
-                // target and enormous on a fresh one, so it leads only while the pack is healthy.
-                // The tooltip's "with some exceptions" means critical-encounter and FATE enemies:
-                // they shrug it off, so spending the GCD there is pure loss.
+                // Missile takes 75% of current HP, so only on a healthy target.
                 if (targetHpPct > 0.5f)
                 {
                     if (!PhantomBandRules.ShouldMissile(IsCriticalEncounterMob(target), IsFateMob(target)))
@@ -1381,12 +1153,8 @@ public sealed class PhantomActionLayer
                     }
                     else if (PartyCoordination?.IsPhantomActionReservedByOther(target.EntityId, 49086) == true)
                     {
-                        // A fleet of Phantom Blue Mages shares one target and one frame, so
-                        // without this all four spend a 30s recast on the same mob at once. The
-                        // hold is brief by design: Missile misses about two thirds of the time,
-                        // and once it lapses the health gate above tells the two cases apart —
-                        // a hit leaves the target at a quarter health and out of scope, a miss
-                        // leaves it fair game for the next toon.
+                        // The reservation is brief: after it lapses, a hit has left the target under
+                        // the health gate, and a miss leaves it to the next toon.
                         _pushHolds.Add("Occult Missile — another toon just fired one at this enemy");
                     }
                     else
@@ -1397,9 +1165,6 @@ public sealed class PhantomActionLayer
                                 PartyCoordination?.ReservePhantomAction(missileTargetEntityId, 49086));
                     }
                 }
-                // Aero grades are one button, but which grade is LEARNED depends on enemies,
-                // not phantom level — push best-first and let the duty-bar gate pick the one
-                // actually known, so an unlearned top grade cannot silence the lower ones.
                 for (var i = 0; i < PhantomBandRules.AeroGradesDescending.Length; i++)
                     TryPush(ctx, PhantomBandRules.AeroGradesDescending[i], job, level, PrioDamage + 2 + i,
                         target.GameObjectId, target);
@@ -1410,8 +1175,7 @@ public sealed class PhantomActionLayer
                 break;
 
             case PhantomJob.PhantomNinja:
-                // All weaves (Abilities), so none of this competes for the GCD. Scrolls have
-                // independent 60s recasts — lead with the target's weak element, fire both.
+                // All abilities; both scrolls fire, the matched element first.
                 TryPush(ctx, 49062, job, level, PrioDamage, target.GameObjectId, target); // Fuma Shuriken
                 var scroll = PhantomBandRules.PreferredScroll(
                     target is IBattleNpc scrollTarget ? TargetWeakness?.Invoke(scrollTarget.NameId, scrollTarget.Name?.TextValue) : null);
@@ -1424,21 +1188,13 @@ public sealed class PhantomActionLayer
         }
     }
 
-    /// <summary>
-    /// Deep Freeze (Necromancer Lv.2): 30y line nuke that costs 10% max HP and DOOMS the
-    /// caster for 10s — cleared only by a heal to FULL. Gated by <see cref="PhantomBandRules
-    /// .ShouldDeepFreeze"/>; every refusal names itself in the Duty tab so an unfired Deep
-    /// Freeze is never a mystery.
-    /// </summary>
+    /// <summary>The Necromancer nukes that Doom the caster; gated by <see cref="PhantomBandRules.ShouldFireDoomNuke"/>.</summary>
     private void PushNecromancerDoomNukes(
         IRotationContext ctx, Config.PhantomConfig cfg, PhantomJob job, byte level, IBattleChara target)
     {
         if (!cfg.NecromancerUseDeepFreeze)
         {
-            // Reported rather than silent, unlike the other opt-ins. This one toggle gates FOUR
-            // actions and is named after one of them, so a Necromancer wondering why Hell Wind
-            // never fires has nothing to find — the setting they need does not mention it
-            // (field 2026-09-03, reported exactly that way).
+            // Reported because this one toggle gates four actions and names only one.
             _pushHolds.Add(
                 "Doom nukes off — Deep Freeze, Hell Wind, Chaos Drive and Doomsday all sit behind "
                 + "the \"Use Deep Freeze\" toggle");
@@ -1450,9 +1206,7 @@ public sealed class PhantomActionLayer
         var hasDoom = _actionService.PlayerHasStatus(PhantomActions.StatusIds.DoomDispelledByFullHeal);
         var hasDrainTouch = _actionService.PlayerHasStatus(PhantomActions.StatusIds.DrainTouch);
 
-        // A healer must be present and listening: Deep Freeze's Doom is only survivable
-        // because someone tops us to 100% inside 10s. Solo, this action is suicide, so the
-        // gate is hard regardless of the other settings (user call, 2026-07-31).
+        // The Doom is survivable only if a healer tops us to full within 10s, so this gate is hard.
         if (HealerAvailable?.Invoke() != true)
         {
             _pushRejects.Add("Doom nukes held (Deep Freeze / Hell Wind / Chaos Drive) — no healer in party, the Doom would be lethal");
@@ -1469,32 +1223,25 @@ public sealed class PhantomActionLayer
             return;
         }
 
-        // Element choice: the trio share one recast, so fire the one the target is weak to.
         var weakness = cfg.NecromancerMatchElementalWeakness && target is IBattleNpc npcTarget
             ? TargetWeakness?.Invoke(npcTarget.NameId, npcTarget.Name?.TextValue)
             : null;
         var nukeOrder = PhantomBandRules.NecromancerNukeOrder(weakness);
         var selfName = ctx.Player.Name?.TextValue ?? string.Empty;
 
-        // The three share ONE 40s recast, so whichever dispatches first spends it and the other
-        // two are refused "on cooldown". That makes the pick the whole story, and an unrecorded
-        // weakness is indistinguishable from a wrong one unless it says so: the table only knows
-        // what something has revealed (Occult Libra), not what the player can see in game.
+        // They share one recast, so the lead is the whole choice; say what it was based on.
         if (cfg.NecromancerMatchElementalWeakness && weakness is null)
             _pushHolds.Add($"{NukeName(nukeOrder[0])} leads — no elemental weakness recorded for this enemy yet");
         else if (weakness is { } matched)
             _pushHolds.Add($"{NukeName(nukeOrder[0])} leads — this enemy is recorded weak to {matched}");
 
-        // Doomsday when enabled: own 120s timer, biggest hit (500 under Drain Touch) and it
-        // strips a buff. Only one can land — the Doom gate stops whichever loses the race.
+        // Doomsday (49101): own 120s timer. Only one Doom nuke lands; the Doom gate stops the rest.
         if (cfg.NecromancerUseDoomsday)
         {
             TryPush(ctx, 49101, job, level, PrioDamage + 1, target.GameObjectId, target,
                 onExtraDispatched: () => AnnounceDoom(selfName, "Doomsday"));
         }
 
-        // All three, best match first — they share one recast, so the extras cost nothing and one
-        // refusal can no longer mean zero damage. The Doom announcement names whichever fires.
         for (var i = 0; i < nukeOrder.Length; i++)
         {
             var nukeId = nukeOrder[i];
@@ -1510,7 +1257,7 @@ public sealed class PhantomActionLayer
         _ => "Deep Freeze",
     };
 
-    /// <summary>Announce BEFORE the Doom lands so healers are already prioritising us.</summary>
+    /// <summary>Sent before the Doom lands, so healers are already on it.</summary>
     private void AnnounceDoom(string selfName, string actionName)
     {
         Daedalus.Services.Occult.DoomTopOffWatch.RequestTopOff(selfName);
@@ -1519,28 +1266,17 @@ public sealed class PhantomActionLayer
             $"{actionName} cast — DOOM on self, top-off requested for {selfName}");
     }
 
-    /// <summary>
-    /// "Is a healer present who can top this toon to full?" — wired by Plugin from the live
-    /// party plus the LAN roster. Deep Freeze refuses to fire without one.
-    /// </summary>
+    /// <summary>Whether a healer in the party or LAN roster can top this toon to full; the Doom nukes need one.</summary>
     public Func<bool>? HealerAvailable { get; set; }
 
-    /// <summary>Debug-log sink (wired by Plugin) for the Deep Freeze / Doom announcements.</summary>
     public Daedalus.Services.Debug.DebugLogService? DebugLog { get; set; }
 
-    /// <summary>
-    /// Learned elemental weaknesses for an enemy NameId (wired by Plugin from the weakness
-    /// log). Null = never revealed, which is not evidence of absence — the nuke picker just
-    /// falls back to its default element.
-    /// </summary>
+    /// <summary>Recorded elemental weakness for an enemy NameId and name; null when never revealed.</summary>
     public Func<uint, string?, Daedalus.Services.Occult.OccultElement?>? TargetWeakness { get; set; }
 
     private readonly OracleDeckTracker _oracleDeck = new();
 
-    /// <summary>
-    /// Shared raise reservation so a fleet never stacks raises on one corpse. Optional — set by
-    /// the plugin alongside the other injected hooks; null in tests.
-    /// </summary>
+    /// <summary>Shared raise and action reservations across the fleet. Null in tests.</summary>
     public Daedalus.Services.Party.IPartyCoordinationService? PartyCoordination { get; set; }
 
     private static bool HasStatus(IBattleChara chara, uint statusId)
@@ -1557,10 +1293,7 @@ public sealed class PhantomActionLayer
         return false;
     }
 
-    /// <summary>
-    /// Whether a hostile enemy within range has a cast bar up — the lead-in to most mechanics, and visible
-    /// before the telegraph it produces. Hostility is read the way TargetingService reads it.
-    /// </summary>
+    /// <summary>A hostile enemy within range has a cast bar up. Hostility is read as TargetingService reads it.</summary>
     private static bool AnyEnemyCastingNear(IRotationContext ctx, float rangeYalms)
     {
         var playerPosition = ctx.Player.Position;
@@ -1581,7 +1314,7 @@ public sealed class PhantomActionLayer
         return false;
     }
 
-    /// <summary>Seconds left on a status, or 0 when it is not active.</summary>
+    /// <summary>Seconds; 0 when not active.</summary>
     private static float StatusRemaining(IBattleChara chara, uint statusId)
     {
         if (chara.StatusList == null)
@@ -1596,14 +1329,9 @@ public sealed class PhantomActionLayer
         return 0f;
     }
 
-    /// <summary>Occult Cure II — the Dualcast primer as well as the heal.</summary>
+    /// <summary>Occult Cure II (Red Mage), which also primes Dualcast.</summary>
     private const uint OccultCureIIId = 49093;
 
-    /// <summary>
-    /// Phantom Red Mage's GCD line. The three nukes share one 30s recast, so they are all pushed
-    /// at descending priority — the first the gates accept fires and the rest cost nothing.
-    /// Pushing only the best match meant one refusal produced no damage at all.
-    /// </summary>
     private void PushRedMage(IRotationContext ctx, Config.PhantomConfig cfg, PhantomJob job, byte level, IBattleChara target)
     {
         var weakness = target is IBattleNpc rdmTarget ? TargetWeakness?.Invoke(rdmTarget.NameId, rdmTarget.Name?.TextValue) : null;
@@ -1619,9 +1347,6 @@ public sealed class PhantomActionLayer
             primeEnabled: cfg.RedMagePrimeDualcastWithCure,
             mpFloor: cfg.RedMagePrimeMpFloor);
 
-        // Say why it stopped priming. Field 2026-08-11: "worked like a charm, just sometimes
-        // during the same fight it would straight cast damage instead" — which is exactly what a
-        // silently-enforced budget looks like from the outside.
         if (plan == PhantomBandRules.RedMagePlan.HardcastNuke && cfg.RedMagePrimeDualcastWithCure
             && PhantomBandRules.DescribePrimeBlock(
                 level, weakness is not null, (int)ctx.Player.CurrentMp, cfg.RedMagePrimeMpFloor) is { } why)
@@ -1631,9 +1356,7 @@ public sealed class PhantomActionLayer
 
         if (plan == PhantomBandRules.RedMagePlan.PrimeWithCure)
         {
-            // Cure II leads: it earns Dualcast, and next window the matched nuke lands instantly.
-            // The nukes still queue behind it, so if the Cure is refused for any reason the
-            // ordinary hard-cast line is still there and we never end up doing nothing.
+            // The nukes still queue behind it in case the Cure is refused.
             TryPush(ctx, OccultCureIIId, job, level, PrioDamage, ctx.Player.GameObjectId);
             _pushHolds.Add("Occult Cure II — priming Dualcast for the matched nuke");
         }
@@ -1644,14 +1367,8 @@ public sealed class PhantomActionLayer
     }
 
     /// <summary>
-    /// Which director owns this enemy, read live off the object rather than inferred.
-    /// <para>
-    /// <c>PublicContentDirector</c> means it belongs to a critical encounter, <c>FateDirector</c>
-    /// to a FATE. RSR reads exactly this for its Occult target gates, and it is strictly better
-    /// than the weakness table's encounter stamp, which records whatever happened to be running
-    /// when the enemy was last seen — that is how the escort pot picked up a CE it had nothing to
-    /// do with. This asks the enemy itself.
-    /// </para>
+    /// Which director owns this enemy, read off the object: PublicContentDirector for a critical encounter,
+    /// FateDirector for a FATE (as RSR reads it).
     /// </summary>
     private static unsafe bool HasEventType(IGameObject? obj, EventHandlerContent want)
     {
@@ -1665,8 +1382,7 @@ public sealed class PhantomActionLayer
         }
         catch
         {
-            // A bad read must not take the layer down, and it must fail OPEN: "no director known"
-            // means no exclusion, which is the behaviour we had before these gates existed.
+            // Fails open: no director known means no exclusion.
             return false;
         }
     }
@@ -1716,19 +1432,18 @@ public sealed class PhantomActionLayer
     private DateTime? _oracleWindowStart;
     private DateTime _falsePredictionAnnouncedUtc = DateTime.MinValue;
 
-    /// <summary>False Prediction: the Oracle's own 50,000-potency DoT when every prophecy expires unplayed.</summary>
+    /// <summary>False Prediction: a 50,000-potency DoT on the Oracle when every prophecy expires unplayed.</summary>
     private const uint FalsePredictionStatusId = 4269;
 
-    /// <summary>Re-announce this often while it lasts; the board holds a request for 12s.</summary>
+    /// <summary>The board holds a request for 12s.</summary>
     private const double FalsePredictionAnnounceSeconds = 8.0;
 
-    /// <summary>Time-to-kill estimates, for the Predict gate. Null (tests) = unknown.</summary>
+    /// <summary>Null in tests, which reads as unknown.</summary>
     public Daedalus.Services.Combat.ITimeToKillService? TimeToKill { get; set; }
 
     /// <summary>
-    /// A healer's answer to an urgent top-off call (Necromancer Deep Freeze / Doom / False Prediction):
-    /// note it for the long-cast hold, and cancel a long phantom cast already under way so the job's
-    /// healing gets the next GCD.
+    /// On a healer with an urgent top-off call pending, cancels a long phantom cast so the job's healing gets
+    /// the next GCD.
     /// </summary>
     private void AnswerHealCall(IRotationContext ctx)
     {
@@ -1754,7 +1469,6 @@ public sealed class PhantomActionLayer
             $"Cancelled {_phantomJobs.ResolveActionName(castId)} ({remaining:0.0}s left) — a party member needs healing to full");
     }
 
-    /// <summary>Someone in heal range needs an urgent top-off and isn't full yet.</summary>
     private static bool HealCallPending(IRotationContext ctx)
     {
         if (NeedsTopOff(ctx.Player))
@@ -1776,10 +1490,7 @@ public sealed class PhantomActionLayer
         => !chara.IsDead && chara.CurrentHp < chara.MaxHp
            && Daedalus.Rotation.Common.Helpers.HealerPartyHelper.NeedsPriorityHealing(chara);
 
-    /// <summary>
-    /// Who needs Invulnerability against False Prediction: ourselves, else the first other party member
-    /// with it. Skips anyone Invulnerability already covers.
-    /// </summary>
+    /// <summary>Ourselves, else the first other party member with False Prediction and no Invulnerability.</summary>
     private static IBattleChara? FindFalsePredictionVictim(IRotationContext ctx)
     {
         if (OracleCardPolicy.NeedsInvulnerabilityForFalsePrediction(
@@ -1803,8 +1514,7 @@ public sealed class PhantomActionLayer
 
     private void PushOracle(IRotationContext ctx, Config.PhantomConfig cfg, PhantomJob job, byte level, float selfHpPct, bool inCombat)
     {
-        // False Prediction landed anyway: tell every healer, on every box, to keep us topped up first.
-        // Local healers also read the status straight off us; the board reaches the rest.
+        // Local healers read the status off us; the board reaches the rest.
         if (_actionService.PlayerHasStatus(FalsePredictionStatusId)
             && (DateTime.UtcNow - _falsePredictionAnnouncedUtc).TotalSeconds >= FalsePredictionAnnounceSeconds)
         {
@@ -1816,8 +1526,7 @@ public sealed class PhantomActionLayer
                 $"False Prediction on self — priority healing requested for {selfName}");
         }
 
-        // Invulnerability (HP can't drop below 1 for 8s) is the one thing that outlasts a False
-        // Prediction tick. Ourselves first, then any other party member carrying it (another Oracle).
+        // Invulnerability (HP cannot drop below 1 for 8s) outlasts a False Prediction tick.
         if (FindFalsePredictionVictim(ctx) is { } victim)
         {
             var onSelf = victim.GameObjectId == ctx.Player.GameObjectId;
@@ -1836,7 +1545,7 @@ public sealed class PhantomActionLayer
         PushOracleUtilities(ctx, job, level, selfHpPct, inCombat, hasTarget ? enemy : null, targetTtk,
             starfallInPlay: cfg.OracleUseStarfall);
 
-        // Which card is the game currently offering? (Predict morphs the slot per card.)
+        // Predict changes into the offered card.
         var activeCard =
             _actionService.PlayerHasStatus(PhantomActions.StatusIds.PredictionOfJudgment) ? OracleCardPolicy.JudgmentCard
             : _actionService.PlayerHasStatus(PhantomActions.StatusIds.PredictionOfCleansing) ? OracleCardPolicy.CleansingCard
@@ -1858,9 +1567,8 @@ public sealed class PhantomActionLayer
             return;
         }
 
-        // Window timer — the safety net even if the deck tracker desynced (manual Predict,
-        // plugin reload mid-window): past ForceCommitSeconds a card is ALWAYS played, or
-        // False Prediction kills the player (50,000 potency; field death 2026-07-25).
+        // Past ForceCommitSeconds a card is always played, even if the deck tracker is out of step,
+        // or False Prediction can kill the player.
         _oracleWindowStart ??= DateTime.UtcNow;
         var elapsed = (float)(DateTime.UtcNow - _oracleWindowStart.Value).TotalSeconds;
 
@@ -1889,12 +1597,12 @@ public sealed class PhantomActionLayer
                         $"Oracle: {cardName} played {elapsed:0.0}s into the prophecy"));
                 break;
             case OracleDecision.CastInvulnerability:
-                // Make Starfall safe first: Invulnerability on self, Starfall next window.
+                // Invulnerability first, Starfall next window.
                 _oracleCardQueuedThisFrame = TryPush(ctx, 41644, job, level, PrioOracleCard);
                 break;
         }
 
-        // A card that should be played and has gone a second unpressed: say so once, with what refused it.
+        // Logged once per card, with what refused it.
         if (OracleCardPolicy.PreemptsJobWeaves(decision) && !_oracleCardQueuedThisFrame
             && _oracleCardRefusalLogged != activeCard && _pushRejects.Count > 0)
         {
@@ -1909,21 +1617,17 @@ public sealed class PhantomActionLayer
     }
 
     /// <summary>
-    /// Remaining seconds of a party member's cleansable debuff, null when they have none. Wired by the plugin
-    /// to the same detection the healers' Esuna uses; unset, Recuperation simply never fires.
+    /// Seconds left on a member's cleansable debuff, null when none; uses the healers' Esuna detection. Unset,
+    /// Recuperation never fires.
     /// </summary>
     public Func<IBattleChara, float?>? CleansableDebuffSeconds { get; set; }
 
-    /// <summary>
-    /// Oracle's three Abilities outside the card game. None of them touches the GCD, so they run every frame
-    /// whatever the prophecy window is doing.
-    /// </summary>
+    /// <summary>Oracle's abilities outside the card game; none touches the GCD.</summary>
     private void PushOracleUtilities(
         IRotationContext ctx, PhantomJob job, byte level, float selfHpPct, bool inCombat,
         IBattleChara? enemy, float enemyTtk, bool starfallInPlay = false)
     {
-        // Phantom Rejuvenation: on self, so the 30y heal is centred wherever the Oracle stands. With Starfall in
-        // play it goes out ahead of the next Predict, so the heal lands right after a Starfall.
+        // Phantom Rejuvenation on self, so the 30y heal is centred on the Oracle.
         if (PhantomBandRules.ShouldRejuvenate(inCombat,
                 _actionService.PlayerHasStatus(PhantomActions.StatusIds.PhantomRejuvenation),
                 selfHpPct, ctx.PartyHealthMetrics.lowestHpPercent,
@@ -1932,8 +1636,7 @@ public sealed class PhantomActionLayer
             TryPush(ctx, 41643, job, level, PrioEmergencySustain + 3, ctx.Player.GameObjectId);
         }
 
-        // Recuperation and Phantom Doom share one 30s recast. A debuff on the party outranks a
-        // maybe-kill on an enemy, so Doom is only offered when there is nothing to cleanse.
+        // Recuperation and Phantom Doom share one 30s recast; Doom only when there is nothing to cleanse.
         if (FindRecuperationTarget(ctx) is { } afflicted)
         {
             TryPush(ctx, 41641, job, level, PrioSelfMit + 2, afflicted.GameObjectId, afflicted);
@@ -1965,8 +1668,8 @@ public sealed class PhantomActionLayer
     }
 
     /// <summary>
-    /// The first party member (the player first) within Recuperation's 30y carrying a cleansable debuff that
-    /// will still be there when the cleanse arrives, and not already under Recuperation.
+    /// The first member within 30y, the player first, whose cleansable debuff outlasts the delay and who is not
+    /// already under Recuperation.
     /// </summary>
     private IBattleChara? FindRecuperationTarget(IRotationContext ctx)
     {
@@ -1995,10 +1698,7 @@ public sealed class PhantomActionLayer
         var enemy = ctx.TargetingService.GetUserEnemyTarget() ?? ctx.Player.TargetObject as IBattleChara;
         var enemyAlive = enemy is { IsDead: false };
 
-        // Steps morph off Dance; each is proc-gated by its status (scheduler enforces). Every step is a
-        // weaponskill ON AN ENEMY (30y). They were pushed with no target, which is "yourself": the game
-        // answered "Invalid target" and the refused step sat on the GCD ahead of the job's own attacks
-        // until the proc ran out (Korha, Warrior, Arbatel, 2026-11-19: 13-25s of nothing after every Dance).
+        // Each step is a weaponskill on an enemy; without a target the game refuses it and it blocks the GCD.
         for (var i = 0; i < PhantomBandRules.DanceSteps.Length; i++)
         {
             var (stepId, procId) = PhantomBandRules.DanceSteps[i];
@@ -2006,7 +1706,6 @@ public sealed class PhantomActionLayer
                 TryPush(ctx, stepId, job, level, PrioDamage + i, enemy!.GameObjectId, enemy);
         }
 
-        // No proc up → open the chain (Dance is the party buff/opener in the buff band).
         var anyProc = _actionService.PlayerHasStatus(PhantomActions.StatusIds.PoisedToSwordDance)
             || _actionService.PlayerHasStatus(PhantomActions.StatusIds.TemptedToTango)
             || _actionService.PlayerHasStatus(PhantomActions.StatusIds.Jitterbugged)
@@ -2014,7 +1713,7 @@ public sealed class PhantomActionLayer
         if (PhantomBandRules.ShouldOpenDance(anyProc, enemyAlive))
             TryPush(ctx, 46598, job, level, PrioPartyBuff);
 
-        // Mesmerize: +5% damage taken on the target for 100s (and 40% off its damage for the first 4s).
+        // Mesmerize
         if (enemy is { IsDead: false }
             && PhantomBandRules.ShouldMesmerize(
                 inCombat,
@@ -2030,8 +1729,7 @@ public sealed class PhantomActionLayer
     {
         if (inCombat)
         {
-            // The six Lv.2 buffs are weather-gated — only the matching one is executable,
-            // so each push carries an executability gate on top of the recast check.
+            // Weather-gated: only the one matching the weather is executable.
             TryPushWeather(ctx, 41613, job, level); // Sunbath
             TryPushWeather(ctx, 41614, job, level); // Cloudy Caress
             TryPushWeather(ctx, 41615, job, level); // Blessed Rain
@@ -2046,20 +1744,15 @@ public sealed class PhantomActionLayer
     }
 
     /// <summary>
-    /// Party buffs: push only while the buff is DOWN. Their recasts are far shorter than their
-    /// durations (Offensive Aria: 5s recast, 70s buff), so pacing on the recast alone re-fires
-    /// them every few seconds — the cooldown gate in <see cref="TryPush"/> cannot prevent that.
-    /// Re-application lands within one recast of expiry, which is a negligible gap on a 70s buff.
+    /// Pushes a party buff only while it is down: recasts are far shorter than durations (Offensive Aria: 5s
+    /// recast, 70s buff), so recast pacing alone would refire it every few seconds.
     /// </summary>
     private void TryPushBuff(IRotationContext ctx, uint actionId, PhantomJob job, byte level, int priority)
     {
-        // Fail-open: an action with no mapped status falls back to recast pacing.
+        // An action with no mapped status falls back to recast pacing.
         if (PhantomActions.PartyBuffStatusByAction.TryGetValue(actionId, out var buffStatusId)
             && _actionService.PlayerHasStatus(buffStatusId))
         {
-            // Note it. This is the intended steady state, but it is indistinguishable from a
-            // broken action unless it says so — including when the buff came from someone
-            // else's Bard, which is a perfectly good reason for yours to stay quiet.
             _pushHolds.Add($"{NameOf(actionId)} held — buff already up");
             return;
         }
@@ -2074,15 +1767,10 @@ public sealed class PhantomActionLayer
     }
 
     /// <summary>
-    /// Common per-action gates (catalog membership, phantom level, duty-bar slot,
-    /// cooldown, range, cast-while-moving) and the actual scheduler push. Target 0 = self.
+    /// The per-action gates (catalog, phantom level, duty bar, cooldown, range, casting while moving), then the
+    /// scheduler push. Target 0 is self.
     /// </summary>
-    /// <returns>
-    /// Whether the action actually reached the scheduler. Callers that track a pending action
-    /// across frames MUST use this: latching "queued" before calling and never correcting it
-    /// made a raise rejected on cooldown keep counting GCD-busy samples, which read as a stalled
-    /// raise when the cast had in fact just succeeded.
-    /// </returns>
+    /// <returns>Whether the action reached the scheduler.</returns>
     private bool TryPush(IRotationContext ctx, uint actionId, PhantomJob job, byte level, int priority,
         ulong targetId = 0, IBattleChara? rangeTarget = null, Action? onExtraDispatched = null)
     {
@@ -2098,10 +1786,7 @@ public sealed class PhantomActionLayer
 
         if (found is not { } action || action.Job != job)
             return false;
-        // Below the phantom-level unlock. Reported as a HOLD rather than staying silent: a
-        // wrong RequiredLevel in the catalog is indistinguishable from "nothing to do" otherwise,
-        // and that is exactly how Occult Thunder II sat unusable for 13 minutes behind an
-        // "idle — nothing eligible" readout (field 2026-08-11, catalog said 6, real answer 5).
+        // Reported, so a wrong RequiredLevel in the catalog shows.
         if (level < action.RequiredLevel)
         {
             _pushHolds.Add($"{action.Name} needs phantom Lv.{action.RequiredLevel} (you are {level})");
@@ -2124,12 +1809,9 @@ public sealed class PhantomActionLayer
             _behaviorCache[actionId] = behavior;
         }
 
-        // Under Dualcast the spell has no cast time at all, so none of the standing-still
-        // machinery below applies — the catalog's CastTime is the hardcast value and is simply
-        // wrong for this one cast. Without this the gate refuses a FREE INSTANT nuke for "moving".
+        // Under Dualcast the catalog's CastTime does not apply.
         var instantFromDualcast = _dualcastThisFrame && behavior.Action.IsGCD;
 
-        // A healer does not start an 8-second Comet while someone is Doomed and waiting on a heal.
         if (!instantFromDualcast && PhantomHealCallPolicy.ShouldHoldLongCast(
                 _isHealerThisFrame, _healCallThisFrame,
                 PhantomHealCallPolicy.IsLongNonHealPhantomCast(actionId, behavior.Action.CastTime)))
@@ -2138,15 +1820,13 @@ public sealed class PhantomActionLayer
             return false;
         }
 
-        // A cast bar roots the character; so do Occult Jump and Rage, without one. All go through the same
-        // rule: never while the character is being walked somewhere (that walk is a dodge more often
-        // than not), and never on ground the boss engine says will not stay safe for the whole stand.
+        // Casts and rooting instants (Occult Jump, Rage) never start while moving, which is usually a dodge,
+        // nor on ground that will not stay safe for the whole stand.
         var rootSeconds = behavior.Action.CastTime > 0 && !instantFromDualcast
             ? behavior.Action.CastTime
             : PhantomBandRules.RootSeconds(actionId);
         if (rootSeconds > 0 && _isMovingThisFrame)
         {
-            // Don't stop for a window we can't use yet — keep moving until the GCD is nearly up.
             var gcdRemaining = _actionService.GcdRemaining;
             if (PhantomBandRules.ShouldKeepMovingUntilGcd(gcdRemaining, behavior.Action.IsGCD))
             {
@@ -2154,11 +1834,8 @@ public sealed class PhantomActionLayer
                 return false;
             }
 
-            // Ask to stand still for it, the way a hardcast raise does — but only when BossMod
-            // says the spot is safe for the WHOLE stand, which is the wait for the GCD plus the
-            // cast, not the cast alone. The hold is expiry-driven and the Plugin-side watcher
-            // releases it the instant the ground turns dangerous, so a mechanic always beats a
-            // nuke. The cast lands on a later frame, once actually still.
+            // Stand still only if the spot stays safe for the GCD wait plus the cast; the Plugin releases the hold
+            // when the ground turns unsafe. The cast goes out on a later frame, once still.
             var still = PhantomBandRules.StillSecondsForCast(gcdRemaining, behavior.Action.IsGCD, rootSeconds);
             if (RequestCastHoldIfSafe(ctx, still))
                 _pushHolds.Add($"{action.Name} — pausing movement to cast ({still:0.0}s)");
@@ -2171,12 +1848,11 @@ public sealed class PhantomActionLayer
         if (rootSeconds > 0 && CastSafety is not null
             && !CastSafety(ctx.Player.Position, rootSeconds + PhantomCastSafetyMarginSeconds))
         {
-            // Standing still, but not on ground that stays safe: a two-second root here is a hit taken.
             _pushRejects.Add($"{action.Name} would root you for {rootSeconds:0.0}s on unsafe ground");
             return false;
         }
 
-        // GCD-only hold: the job is sitting on a buff worth a weaponskill. oGCDs cost it nothing.
+        // The job holds a buff for its own weaponskills; oGCDs still go.
         if (_gcdHoldStatusThisFrame is { } gcdHoldId && behavior.Action.IsGCD)
         {
             _pushHolds.Add($"{action.Name} — GCD reserved (status {gcdHoldId})");
@@ -2210,7 +1886,7 @@ public sealed class PhantomActionLayer
         return true;
     }
 
-    /// <summary>Catalog name for an action id, falling back to the id so a note is never blank.</summary>
+    /// <summary>Catalog name, or the id when the action is not in the catalog.</summary>
     private static string NameOf(uint actionId)
     {
         foreach (var def in PhantomActions.All)
@@ -2223,9 +1899,8 @@ public sealed class PhantomActionLayer
     }
 
     /// <summary>
-    /// Duty-bar membership, morph-aware: Oracle cards, Dancer steps and Geomancer
-    /// weather variants replace their base action on the slot, so the slot's adjusted
-    /// ID must match too. Fail closed on empty slot reads.
+    /// Also matches the slot's adjusted id, since Oracle cards, Dancer steps and Geomancer weather variants replace
+    /// their base action. Fails closed on empty slot reads.
     /// </summary>
     private bool IsOnDutyBar(uint actionId)
     {
@@ -2252,14 +1927,8 @@ public sealed class PhantomActionLayer
     }
 
     /// <summary>
-    /// Requests the shared movement hold so a hard cast can land, if it is safe to stand still
-    /// for the whole cast. Returns whether the hold was taken.
-    /// <para>
-    /// Reuses <see cref="Daedalus.Services.Positional.RaiseCastHold"/> deliberately rather than
-    /// adding a second mechanism: the Plugin already pauses BMR steering while it is active AND
-    /// releases it the moment the caster's ground turns unsafe, so phantom casts inherit that
-    /// mid-cast bail for free.
-    /// </para>
+    /// Takes the shared <see cref="Daedalus.Services.Positional.RaiseCastHold"/> if standing still is safe for the
+    /// whole time; the Plugin pauses BMR steering under it and releases it when the ground turns unsafe.
     /// </summary>
     private bool RequestCastHoldIfSafe(IRotationContext ctx, float stillSeconds)
     {
@@ -2268,8 +1937,7 @@ public sealed class PhantomActionLayer
         if (CastSafety is null)
             return false;
 
-        // A slip margin on top of the stand: finishing the cast exactly as something lands is
-        // not "safe", and the animation lock outlasts the cast bar.
+        // The margin covers the animation lock, which outlasts the cast bar.
         var window = stillSeconds + PhantomCastSafetyMarginSeconds;
         if (!CastSafety(ctx.Player.Position, window))
             return false;
@@ -2278,29 +1946,24 @@ public sealed class PhantomActionLayer
         return true;
     }
 
-    /// <summary>Nothing may land within the cast plus this, or standing still is not safe.</summary>
+    /// <summary>Seconds past the stand in which nothing may land.</summary>
     private const float PhantomCastSafetyMarginSeconds = 1.0f;
 
-    /// <summary>Hold a little past the cast so the tail of the animation lock is covered.</summary>
+    /// <summary>Seconds the hold runs past the stand, for the tail of the animation lock.</summary>
     private const float PhantomCastHoldSlackSeconds = 0.6f;
 
-    /// <summary>
-    /// Is it safe to stand at this position for the given window? Supplied by Plugin from
-    /// BossModSafetyService; null (or BMR absent) means no pause is attempted.
-    /// </summary>
+    /// <summary>Whether standing at a position is safe for a window in seconds (BossModSafetyService). Null: no pause.</summary>
     public Func<System.Numerics.Vector3, float, bool>? CastSafety { get; set; }
 
     /// <summary>
-    /// Is a leap from here to there safe — floor at the landing, no telegraph on the way?
-    /// Supplied by Plugin from <see cref="Rotation.Common.Helpers.TargetedDashGuard"/>; null means
-    /// nothing is known, and a leap with no information behind it is allowed rather than blocked.
+    /// Whether a leap from one point to another is safe (<see cref="Rotation.Common.Helpers.TargetedDashGuard"/>).
+    /// Null allows the leap.
     /// </summary>
     public Func<System.Numerics.Vector3, System.Numerics.Vector3, bool>? DashSafety { get; set; }
 
     private bool IsDashSafe(IRotationContext ctx, IBattleChara target)
         => DashSafety is null || DashSafety(ctx.Player.Position, target.Position);
 
-    /// <summary>A buff whose GCD should not be spent on a phantom action. oGCDs are unaffected.</summary>
     private uint? FindGcdHoldStatus()
     {
         foreach (var statusId in PhantomActions.GcdHoldStatusIds)

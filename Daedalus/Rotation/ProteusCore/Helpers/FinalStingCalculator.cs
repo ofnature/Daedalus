@@ -3,32 +3,21 @@ using System;
 namespace Daedalus.Rotation.ProteusCore.Helpers;
 
 /// <summary>
-/// Final Sting damage estimator (pure). Calibrated from ONE observed damage number (an unbuffed,
-/// NON-CRIT hit of a known-potency spell — Sonic Boom 210p, or a real Final Sting 2000p test),
-/// then scaled by potency ratio and the selected buff multipliers.
-///
-/// Deliberately estimates the NON-CRIT FLOOR: sting planning wants a guaranteed kill, and crits
-/// only help. Final Sting is PHYSICAL (piercing) — Whistle's Harmonized (+80% physical) applies,
-/// Bristle's Boost (+50% MAGIC) does NOT. This baseline/estimate is also the seed for the v3
-/// fleet-sting math (stingersNeeded = ceil(bossHp / (estimate × safetyFactor))).
+/// Non-crit Final Sting damage estimate, scaled from one unbuffed non-crit hit of a known-potency spell.
+/// Final Sting is physical: Whistle's Harmonized applies, Bristle's Boost (magic only) does not.
 /// </summary>
 public static class FinalStingCalculator
 {
-    /// <summary>Final Sting's potency (~2000, sheet-sourced via BLUActions).</summary>
     public const float FinalStingPotency = 2000f;
 
-    // Multipliers (mage.blue / game descriptions; all multiplicative):
+    // Multipliers from mage.blue and the game descriptions, all multiplicative.
     public const float WaxingNocturneMult = 1.5f;   // Moon Flute: +50% damage dealt
-    public const float HarmonizedMult = 1.8f;       // Whistle: next PHYSICAL spell +80%
+    public const float HarmonizedMult = 1.8f;       // Whistle: next physical spell +80%
     public const float OffGuardMult = 1.05f;        // target takes +5% (all damage)
     public const float BasicInstinctMult = 2.0f;    // solo duty: +100% damage dealt
-    public const float MightyGuardMult = 0.6f;      // stance: -40% damage dealt (BI does NOT
-                                                    // remove it — the +100% just outweighs it)
+    public const float MightyGuardMult = 0.6f;      // stance: -40% damage dealt, still applies under Basic Instinct
 
-    /// <summary>
-    /// Estimated non-crit Final Sting damage from a calibration observation.
-    /// </summary>
-    /// <param name="baselineDamage">Observed NON-CRIT damage of the calibration hit (unbuffed).</param>
+    /// <param name="baselineDamage">Non-crit damage of the unbuffed calibration hit.</param>
     /// <param name="baselinePotency">The calibration spell's potency (Sonic Boom 210, Final Sting 2000).</param>
     public static float Estimate(
         float baselineDamage,
@@ -51,11 +40,7 @@ public static class FinalStingCalculator
         return damage;
     }
 
-    /// <summary>
-    /// How many simultaneous stingers a target needs: ceil(hp / (perSting × safety)). The safety
-    /// factor under-credits each sting (default 0.75 in the v3 design) so variance can't leave
-    /// the boss alive with the party dead.
-    /// </summary>
+    /// <summary>Simultaneous stingers needed: ceil(hp / (perSting × safety)), safety clamped to 0.1-1.</summary>
     public static int StingersNeeded(long targetHp, float perStingDamage, float safetyFactor)
     {
         if (targetHp <= 0)

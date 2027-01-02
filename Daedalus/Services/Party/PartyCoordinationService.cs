@@ -9,91 +9,68 @@ using Daedalus.Ipc;
 
 namespace Daedalus.Services.Party;
 
-/// <summary>
-/// Core coordination service for multi-Daedalus party coordination.
-/// Manages local and remote state for heal overlap prevention.
-/// </summary>
 public sealed class PartyCoordinationService : IPartyCoordinationService
 {
     private readonly PartyCoordinationConfig _config;
     private readonly IPluginLog _log;
 
-    // Stable instance identifier
     private readonly Guid _instanceId = Guid.NewGuid();
 
-    // Remote instance tracking
     private readonly Dictionary<Guid, RemoteDaedalusInstance> _remoteInstances = new();
 
-    // Heal reservations (local + remote)
     private readonly Dictionary<uint, HealReservation> _localReservations = new();
     private readonly Dictionary<uint, HealReservation> _remoteReservations = new();
 
-    // Remote cooldown tracking (key = actionId, value = list of active cooldowns from remote instances)
+    // Keyed by action id.
     private readonly Dictionary<uint, List<RemoteCooldownInfo>> _remoteCooldowns = new();
 
-    // Remote AoE heal reservation
     private AoEHealReservation? _remoteAoEReservation;
 
-    // Remote raid buff state tracking (key = actionId, value = list of states from remote instances)
+    // Keyed by action id.
     private readonly Dictionary<uint, List<RemoteRaidBuffState>> _remoteRaidBuffStates = new();
 
-    // Active burst window tracking
     private DateTime? _burstWindowStart;
     private float _burstWindowDuration;
     private uint _burstWindowTriggerAction;
 
-    // Healer gauge state tracking
     private readonly Dictionary<Guid, RemoteHealerGaugeState> _remoteHealerGauges = new();
 
-    // Healer role tracking
     private readonly Dictionary<Guid, RemoteHealerRole> _remoteHealerRoles = new();
     private uint _localJobId;
     private HealerRole _localDeclaredRole = HealerRole.Auto;
 
-    // Ground effect tracking
     private readonly List<RemoteGroundEffect> _remoteGroundEffects = new();
 
-    // Raise reservation tracking
     private readonly Dictionary<uint, RaiseReservation> _localRaiseReservations = new();
     private readonly Dictionary<uint, RaiseReservation> _remoteRaiseReservations = new();
 
-    // Cleanse reservation tracking
     private readonly Dictionary<uint, CleanseReservation> _localCleanseReservations = new();
     private readonly Dictionary<uint, CleanseReservation> _remoteCleanseReservations = new();
 
-    // Interrupt reservation tracking
     private readonly Dictionary<uint, InterruptReservation> _localInterruptReservations = new();
     private readonly Dictionary<uint, InterruptReservation> _remoteInterruptReservations = new();
     private readonly Dictionary<(uint EntityId, uint ActionId), PhantomActionReservation> _localPhantomActionReservations = new();
     private readonly Dictionary<(uint EntityId, uint ActionId), PhantomActionReservation> _remotePhantomActionReservations = new();
 
-    // Tank swap reservation tracking
     private readonly Dictionary<uint, TankSwapReservation> _localTankSwapReservations = new();
     private readonly Dictionary<uint, TankSwapReservation> _remoteTankSwapReservations = new();
-    // Confirmations stored SEPARATELY from requests: a confirmation used to overwrite the request in
-    // the reservation dict (GetPendingTankSwapRequest returns null on IsConfirmation), so the
-    // requester had no way to see "my request was confirmed". This dict backs HasSwapConfirmation.
+    // Kept apart from requests so the requester can see its request was confirmed.
     private readonly Dictionary<uint, TankSwapReservation> _remoteTankSwapConfirmations = new();
-    // Post-swap memory (anti-ping-pong): target entity id -> until when THIS toon, having just given
-    // aggro away, must not reactively Provoke it back.
+    // Target entity id to the time until which this toon, having given aggro away, must not Provoke it back.
     private readonly Dictionary<uint, DateTime> _recentSwapGiverUntil = new();
     private const double RecentSwapGiverSeconds = 10.0;
-    // Manual "swap now" arm window (LAN window button). Both tanks observe; the non-holder initiates.
     private DateTime _manualSwapArmedUntil = DateTime.MinValue;
     private const double ManualSwapArmSeconds = 5.0;
 
-    // Heartbeat timing
     private DateTime _lastHeartbeatSent = DateTime.MinValue;
     private DateTime _lastGaugeBroadcast = DateTime.MinValue;
 
-    // Cached booleans for HasRemoteHealers/HasRemoteDps to avoid LINQ allocation per frame
     private bool _cachedHasRemoteHealers;
     private bool _cachedHasRemoteDps;
 
-    // Lock protecting all remote state against concurrent IPC callbacks
+    // Guards all remote state against concurrent IPC callbacks.
     private readonly object _stateLock = new();
 
-    // Event callbacks for IPC layer
     public event Action<HeartbeatMessage>? OnHeartbeatReady;
     public event Action<HealIntentMessage>? OnHealIntentReady;
     public event Action<HealLandedMessage>? OnHealLandedReady;
@@ -108,7 +85,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
     public event Action<CleanseIntentMessage>? OnCleanseIntentReady;
     public event Action<InterruptIntentMessage>? OnInterruptIntentReady;
 
-    /// <summary>Raised when a phantom action is spent on an enemy and the fleet should hear about it.</summary>
     public event Action<PhantomActionIntentMessage>? OnPhantomActionIntentReady;
     public event Action<TankSwapIntentMessage>? OnTankSwapIntentReady;
 
@@ -145,15 +121,12 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
 
         lock (_stateLock)
         {
-            // Check remote reservations
             if (_remoteReservations.TryGetValue(entityId, out var reservation))
             {
-                // Check if reservation is still valid
                 var elapsed = (_clock() - reservation.ReservedAt).TotalMilliseconds;
                 if (elapsed < _config.HealReservationExpiryMs)
                     return true;
 
-                // Expired, clean up
                 _remoteReservations.Remove(entityId);
             }
 
@@ -170,7 +143,7 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
 
         lock (_stateLock)
         {
-            // Check remote reservations atomically with the local write
+            // Checked under the same lock as the local write.
             if (_remoteReservations.TryGetValue(entityId, out var existing))
             {
                 var elapsed = (_clock() - existing.ReservedAt).TotalMilliseconds;
@@ -180,7 +153,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
                 _remoteReservations.Remove(entityId);
             }
 
-            // Create local reservation
             var reservation = new HealReservation
             {
                 InstanceId = _instanceId,
@@ -194,7 +166,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
             _localReservations[entityId] = reservation;
         }
 
-        // Only broadcast if heal amount meets threshold
         if (healAmount >= _config.MinHealAmountToBroadcast)
         {
             var message = new HealIntentMessage(_instanceId, entityId, healAmount, actionId, castTimeMs);
@@ -212,11 +183,9 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
         if (!_config.EnablePartyCoordination)
             return;
 
-        // Clear local reservation
         lock (_stateLock)
             _localReservations.Remove(entityId);
 
-        // Broadcast heal landed
         if (amount >= _config.MinHealAmountToBroadcast)
         {
             var message = new HealLandedMessage(_instanceId, entityId, amount, actionId);
@@ -278,11 +247,9 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
 
         lock (_stateLock)
         {
-            // Check if remote reservation exists and is not expired
             if (_remoteAoEReservation != null && !_remoteAoEReservation.IsExpired)
                 return true;
 
-            // Expired, clean up
             _remoteAoEReservation = null;
             return false;
         }
@@ -373,7 +340,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
         {
             foreach (var kvp in _remoteCooldowns)
             {
-                // Only check coordinated cooldowns (should already be filtered, but double-check)
                 if (!CoordinatedCooldowns.IsCoordinatedCooldown(kvp.Key))
                     continue;
 
@@ -397,7 +363,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
         {
             foreach (var kvp in _remoteCooldowns)
             {
-                // Only check personal defensives
                 if (!CoordinatedCooldowns.IsPersonalDefensive(kvp.Key))
                     continue;
 
@@ -421,7 +386,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
         {
             foreach (var kvp in _remoteCooldowns)
             {
-                // Only check invulnerabilities
                 if (!CoordinatedCooldowns.IsInvulnerability(kvp.Key))
                     continue;
 
@@ -446,7 +410,7 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
             if (!_remoteCooldowns.TryGetValue(actionId, out var list))
                 return Array.Empty<RemoteCooldownInfo>();
 
-            // Return only active cooldowns — snapshot to avoid holding lock while caller iterates
+            // A snapshot, so the caller iterates outside the lock.
             var active = new List<RemoteCooldownInfo>();
             foreach (var cd in list)
             {
@@ -504,7 +468,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
                 {
                     if (state.IsIntentOnly && !state.IsIntentExpired)
                     {
-                        // Check if activation is expected within the window
                         var expectedActivation = state.IntentAnnouncedAt.AddSeconds(state.PlannedDelaySeconds);
                         var timeUntilActivation = (expectedActivation - now).TotalSeconds;
                         if (timeUntilActivation <= withinSeconds && timeUntilActivation >= -1)
@@ -546,7 +509,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
 
         lock (_stateLock)
         {
-            // Check local burst window tracking
             if (_burstWindowStart.HasValue)
             {
                 var elapsed = (DateTime.UtcNow - _burstWindowStart.Value).TotalSeconds;
@@ -554,7 +516,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
                     return true;
             }
 
-            // Check if any remote instances have active buffs
             foreach (var kvp in _remoteRaidBuffStates)
             {
                 foreach (var state in kvp.Value)
@@ -577,7 +538,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
         {
             float maxRemaining = 0;
 
-            // Check local burst window
             if (_burstWindowStart.HasValue)
             {
                 var elapsed = (float)(DateTime.UtcNow - _burstWindowStart.Value).TotalSeconds;
@@ -586,7 +546,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
                     maxRemaining = remaining;
             }
 
-            // Check remote buff durations
             foreach (var kvp in _remoteRaidBuffStates)
             {
                 foreach (var state in kvp.Value)
@@ -625,11 +584,10 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
             return;
 
         var duration = CoordinatedRaidBuffs.GetBuffDuration(actionId);
-        var isMajorBurst = recastTimeMs >= 100_000; // 100+ second CD = major burst
+        var isMajorBurst = recastTimeMs >= 100_000;
 
         lock (_stateLock)
         {
-            // Update local burst window tracking
             _burstWindowStart = DateTime.UtcNow;
             _burstWindowDuration = duration;
             _burstWindowTriggerAction = actionId;
@@ -645,26 +603,21 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
     public bool IsRaidBuffAligned(uint actionId, float toleranceSeconds = 0f)
     {
         if (!_config.EnablePartyCoordination || !_config.EnableRaidBuffCoordination)
-            return true; // No coordination = always "aligned"
+            return true;
 
-        // Use config value if tolerance not specified
         if (toleranceSeconds <= 0)
             toleranceSeconds = _config.MaxBuffDesyncSeconds;
 
         lock (_stateLock)
         {
-            // If no remote data for this action, consider aligned
             if (!_remoteRaidBuffStates.TryGetValue(actionId, out var states) || states.Count == 0)
                 return true;
 
-            // Check if any remote instance has significantly different cooldown timing
             foreach (var state in states)
             {
-                // If they recently used the buff, check how desynced we would be
                 var remoteCdRemaining = state.CooldownRemainingSeconds;
 
-                // If remote CD is much higher (they used it recently but we haven't)
-                // or much lower (we used it recently but they haven't), we're desynced
+                // A remote that used it more than the tolerance ago is out of step with a use now.
                 if (remoteCdRemaining > toleranceSeconds)
                 {
                     if (_config.LogRaidBuffCoordination)
@@ -690,12 +643,10 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
 
         lock (_stateLock)
         {
-            // Check if we have any remote DPS instances
             hasRemoteDps = _cachedHasRemoteDps;
             if (!hasRemoteDps)
                 return BurstWindowState.NoInfo;
 
-            // Determine if we are in an active burst window
             var now = DateTime.UtcNow;
             isActive = false;
             if (_burstWindowStart.HasValue)
@@ -720,7 +671,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
                 }
             }
 
-            // Calculate burst window remaining
             float maxRemaining = 0;
             if (_burstWindowStart.HasValue)
             {
@@ -739,7 +689,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
             }
             remainingSeconds = Math.Max(0, maxRemaining);
 
-            // Gather pending intents
             pendingIntents = new List<RemoteRaidBuffState>();
             foreach (var kvp in _remoteRaidBuffStates)
             {
@@ -753,7 +702,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
 
         var pendingCount = pendingIntents.Count;
 
-        // Calculate seconds until next burst from pending intents
         float secondsUntilBurst = -1f;
         if (isActive)
         {
@@ -761,7 +709,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
         }
         else if (pendingCount > 0)
         {
-            // Find the soonest pending intent
             var now = DateTime.UtcNow;
             foreach (var intent in pendingIntents)
             {
@@ -788,11 +735,9 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
         if (!_config.EnablePartyCoordination || !_config.EnableRaidBuffCoordination)
             return false;
 
-        // Check if currently in burst
         if (IsInBurstWindow())
             return true;
 
-        // Check if burst is imminent
         return HasPendingRaidBuffIntent(imminentSeconds);
     }
 
@@ -801,12 +746,9 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
         if (!_config.EnablePartyCoordination || !_config.EnableRaidBuffCoordination)
             return -1f;
 
-        // If already in burst, return 0
         if (IsInBurstWindow())
             return 0f;
 
-        // Find the soonest pending intent by iterating directly under the lock
-        // instead of allocating a list via GetPendingRaidBuffIntents()
         var now = DateTime.UtcNow;
         float soonest = float.MaxValue;
 
@@ -906,26 +848,23 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
         get
         {
             if (!_config.EnablePartyCoordination || !_config.EnableHealerRoleCoordination)
-                return true; // Default to primary if coordination disabled
+                return true;
 
-            // If explicitly set, use that
             if (_localDeclaredRole == HealerRole.Primary)
                 return true;
             if (_localDeclaredRole == HealerRole.Secondary)
                 return false;
 
-            // Auto-determine based on job priority
             var localPriority = GetHealerJobPriority(_localJobId);
 
             lock (_stateLock)
             {
                 foreach (var remoteRole in _remoteHealerRoles.Values)
                 {
-                    // If any remote healer has higher priority (lower number), we're secondary
                     if (remoteRole.JobPriority < localPriority)
                         return false;
 
-                    // If same priority, use instance ID as tiebreaker (lower ID = primary)
+                    // Same priority: the lower instance id is primary.
                     if (remoteRole.JobPriority == localPriority &&
                         remoteRole.InstanceId.CompareTo(_instanceId) < 0)
                         return false;
@@ -956,15 +895,13 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
 
     public int GetHealerJobPriority(uint jobId)
     {
-        // WHM has highest priority, SGE lowest
-        // This matches typical healer pairing conventions
         return jobId switch
         {
             JobRegistry.WhiteMage or JobRegistry.Conjurer => 1,
             JobRegistry.Astrologian => 2,
             JobRegistry.Scholar or JobRegistry.Arcanist => 3,
             JobRegistry.Sage => 4,
-            _ => 99, // Non-healers get lowest priority
+            _ => 99,
         };
     }
 
@@ -985,21 +922,17 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
 
         lock (_stateLock)
         {
-            // Check all active remote ground effects
             foreach (var remote in _remoteGroundEffects)
             {
                 if (remote.IsExpired)
                     continue;
 
-                // Calculate distance between centers
                 var distance = Vector3.Distance(position, remote.Position);
 
-                // Calculate overlap ratio
-                // If distance < sum of radii, they overlap
                 var sumOfRadii = localRadius + remote.Radius;
                 if (distance < sumOfRadii)
                 {
-                    // Calculate how much they overlap (0 = just touching, 1 = same position)
+                    // 0 is just touching, 1 is the same center.
                     var overlap = 1f - (distance / sumOfRadii);
                     if (overlap >= overlapThreshold)
                     {
@@ -1046,7 +979,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
             return Array.Empty<RemoteGroundEffect>();
 
         lock (_stateLock)
-            // Return only non-expired effects — snapshot to avoid caller iterating under lock
             return _remoteGroundEffects.Where(e => !e.IsExpired).ToList();
     }
 
@@ -1082,14 +1014,11 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
 
         lock (_stateLock)
         {
-            // Check remote reservations
             if (_remoteRaiseReservations.TryGetValue(entityId, out var reservation))
             {
-                // Check if reservation is still valid
                 if (!reservation.IsExpired)
                     return true;
 
-                // Expired, clean up
                 _remoteRaiseReservations.Remove(entityId);
             }
 
@@ -1105,23 +1034,20 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
         bool shouldSkip;
         lock (_stateLock)
         {
-            // Check if already reserved by remote with higher priority
             shouldSkip = false;
             if (_remoteRaiseReservations.TryGetValue(entityId, out var remoteReservation))
             {
                 if (!remoteReservation.IsExpired)
                 {
-                    // Swiftcast raises take priority over hardcast raises
+                    // A Swiftcast raise beats a hardcast; between equals the first reservation wins.
                     if (remoteReservation.UsingSwiftcast && !usingSwiftcast)
                     {
                         shouldSkip = true;
                     }
                     else if (remoteReservation.UsingSwiftcast == usingSwiftcast)
                     {
-                        // First reservation wins when both are same type
                         shouldSkip = true;
                     }
-                    // else: our Swiftcast takes priority over their hardcast - proceed
                 }
             }
         }
@@ -1135,7 +1061,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
 
         var now = DateTime.UtcNow;
 
-        // Create local reservation
         var reservation = new RaiseReservation
         {
             InstanceId = _instanceId,
@@ -1149,7 +1074,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
         lock (_stateLock)
             _localRaiseReservations[entityId] = reservation;
 
-        // Broadcast the intent
         var message = new RaiseIntentMessage(_instanceId, entityId, actionId, castTimeMs, usingSwiftcast);
         OnRaiseIntentReady?.Invoke(message);
 
@@ -1189,14 +1113,11 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
 
         lock (_stateLock)
         {
-            // Check remote reservations
             if (_remoteCleanseReservations.TryGetValue(entityId, out var reservation))
             {
-                // Check if reservation is still valid
                 if (!reservation.IsExpired)
                     return true;
 
-                // Expired, clean up
                 _remoteCleanseReservations.Remove(entityId);
             }
 
@@ -1209,13 +1130,11 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
         if (!_config.EnablePartyCoordination || !_config.EnableCleanseCoordination)
             return true;
 
-        // Check if already reserved by remote
         if (IsCleanseTargetReservedByOther(entityId))
             return false;
 
         var now = DateTime.UtcNow;
 
-        // Create local reservation
         var reservation = new CleanseReservation
         {
             InstanceId = _instanceId,
@@ -1227,7 +1146,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
 
         _localCleanseReservations[entityId] = reservation;
 
-        // Broadcast the intent
         var message = new CleanseIntentMessage(_instanceId, entityId, statusId, actionId, debuffPriority);
         OnCleanseIntentReady?.Invoke(message);
 
@@ -1266,14 +1184,11 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
 
         lock (_stateLock)
         {
-            // Check remote reservations
             if (_remoteInterruptReservations.TryGetValue(entityId, out var reservation))
             {
-                // Check if reservation is still valid
                 if (!reservation.IsExpired)
                     return true;
 
-                // Expired, clean up
                 _remoteInterruptReservations.Remove(entityId);
             }
 
@@ -1286,13 +1201,11 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
         if (!_config.EnablePartyCoordination || !_config.EnableInterruptCoordination)
             return true;
 
-        // Check if already reserved by remote
         if (IsInterruptTargetReservedByOther(entityId))
             return false;
 
         var now = DateTime.UtcNow;
 
-        // Create local reservation - expires after enemy's remaining cast time + buffer
         var reservation = new InterruptReservation
         {
             InstanceId = _instanceId,
@@ -1304,7 +1217,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
 
         _localInterruptReservations[entityId] = reservation;
 
-        // Broadcast the intent
         var message = new InterruptIntentMessage(_instanceId, entityId, actionId, castTimeMs);
         OnInterruptIntentReady?.Invoke(message);
 
@@ -1410,13 +1322,11 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
 
         lock (_stateLock)
         {
-            // Check remote reservations for a pending swap request
             if (_remoteTankSwapReservations.TryGetValue(targetEntityId, out var reservation))
             {
                 if (!reservation.IsExpired && !reservation.IsConfirmation)
                     return reservation;
 
-                // Expired or already confirmed, clean up
                 if (reservation.IsExpired)
                     _remoteTankSwapReservations.Remove(targetEntityId);
             }
@@ -1430,7 +1340,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
         if (!_config.EnablePartyCoordination || !_config.EnableTankSwapCoordination)
             return false;
 
-        // Check if we have a local reservation awaiting confirmation
         if (_localTankSwapReservations.TryGetValue(targetEntityId, out var localRes))
         {
             if (!localRes.IsExpired)
@@ -1439,7 +1348,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
 
         lock (_stateLock)
         {
-            // Check if there's a remote swap request
             if (_remoteTankSwapReservations.TryGetValue(targetEntityId, out var remoteRes))
             {
                 if (!remoteRes.IsExpired)
@@ -1455,23 +1363,19 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
         if (!_config.EnablePartyCoordination || !_config.EnableTankSwapCoordination)
             return false;
 
-        // Check if there's no remote tank to coordinate with
         if (!HasRemoteTank)
             return false;
 
-        // Check if there's already a pending swap from the remote tank
         var pendingRemote = GetPendingTankSwapRequest(targetEntityId);
         if (pendingRemote != null)
         {
-            // Remote tank already requested - check if they want the opposite
+            // The co-tank already asked for the opposite: confirm theirs instead.
             if (pendingRemote.IntendToTakeAggro != wantToTakeAggro)
             {
-                // They want to take and we want to give (or vice versa) - this is a match
-                // Confirm their request instead of creating a new one
                 return ConfirmTankSwap(targetEntityId);
             }
 
-            // Both want the same thing - resolve by priority
+            // Both want the same thing: the higher priority wins.
             if (pendingRemote.SwapPriority >= priority)
             {
                 if (_config.LogCooldownCoordination)
@@ -1482,7 +1386,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
 
         var now = DateTime.UtcNow;
 
-        // Create local reservation
         var reservation = new TankSwapReservation
         {
             InstanceId = _instanceId,
@@ -1497,7 +1400,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
         lock (_stateLock)
             _localTankSwapReservations[targetEntityId] = reservation;
 
-        // Broadcast the intent
         var message = new TankSwapIntentMessage(_instanceId, targetEntityId, wantToTakeAggro, false, priority);
         OnTankSwapIntentReady?.Invoke(message);
 
@@ -1513,7 +1415,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
         if (!_config.EnablePartyCoordination || !_config.EnableTankSwapCoordination)
             return false;
 
-        // Get the pending remote request to confirm
         var pendingRemote = GetPendingTankSwapRequest(targetEntityId);
         if (pendingRemote == null)
         {
@@ -1522,10 +1423,8 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
             return false;
         }
 
-        // Determine our intent (opposite of what they want)
         var ourIntent = !pendingRemote.IntendToTakeAggro;
 
-        // Broadcast the confirmation
         var message = new TankSwapIntentMessage(_instanceId, targetEntityId, ourIntent, true, pendingRemote.SwapPriority);
         OnTankSwapIntentReady?.Invoke(message);
 
@@ -1553,9 +1452,7 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
     }
 
     /// <summary>
-    /// True when the co-tank has confirmed a swap on this target — the deliberate-swap Provoke gate.
-    /// A confirmation is the MT saying "go ahead, take it"; without one the OT holds (until the
-    /// request-timeout fallback fires) so both tanks don't Provoke at once.
+    /// Without a confirmation the off-tank holds until the request times out, so both tanks never Provoke at once.
     /// </summary>
     public bool HasSwapConfirmation(uint targetEntityId)
     {
@@ -1575,11 +1472,7 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
         return false;
     }
 
-    /// <summary>
-    /// Records that a swap just completed on this target. When this toon GAVE aggro away
-    /// (<paramref name="tookAggro"/> false) it is barred from reactively Provoking the boss back for
-    /// a short window — the time-based half of the anti-ping-pong guard.
-    /// </summary>
+    /// <inheritdoc />
     public void RecordSwapCompleted(uint targetEntityId, bool tookAggro)
     {
         lock (_stateLock)
@@ -1589,13 +1482,10 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
             _remoteTankSwapConfirmations.Remove(targetEntityId);
         }
 
-        // Consume the manual arm: the press that requested this swap is satisfied. Without this,
-        // manual's recent-giver bypass would let the still-armed window bounce the boss straight
-        // back (the new giver becomes an armed taker the moment aggro flips).
+        // Consume the manual arm, or the still-armed window would bounce the boss straight back.
         _manualSwapArmedUntil = DateTime.MinValue;
     }
 
-    /// <summary>True while this toon recently gave aggro away on the target (suppresses take-back).</summary>
     public bool WasRecentSwapGiver(uint targetEntityId)
     {
         lock (_stateLock)
@@ -1636,7 +1526,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
         _localJobId = jobId;
         var now = DateTime.UtcNow;
 
-        // Send heartbeat if interval elapsed
         var heartbeatElapsed = (now - _lastHeartbeatSent).TotalMilliseconds;
         if (heartbeatElapsed >= _config.HeartbeatIntervalMs)
         {
@@ -1645,28 +1534,20 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
             _lastHeartbeatSent = now;
         }
 
-        // Clean up expired remote instances
         CleanupExpiredInstances(now);
 
-        // Clean up expired local reservations
         CleanupExpiredReservations(now);
 
-        // Clean up expired ground effects
         CleanupExpiredGroundEffects();
 
-        // Clean up expired raise reservations
         CleanupExpiredRaiseReservations();
 
-        // Clean up expired cleanse reservations
         CleanupExpiredCleanseReservations();
 
-        // Clean up expired interrupt reservations
         CleanupExpiredInterruptReservations();
 
-        // Clean up expired phantom action reservations
         CleanupExpiredPhantomActionReservations();
 
-        // Clean up expired tank swap reservations
         CleanupExpiredTankSwapReservations();
     }
 
@@ -1694,10 +1575,7 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
             _remoteTankSwapReservations.Clear();
         }
 
-        // Local reservation collections — most are framework-thread only, but
-        // _localRaiseReservations is also read by HandleRemoteRaiseIntent on IPC thread
-        // (under _stateLock), so protect it with _stateLock here as well.
-        // Clear cleanse and interrupt reservations under the same lock for consistency.
+        // HandleRemoteRaiseIntent reads _localRaiseReservations on the IPC thread under the lock.
         _localReservations.Clear();
         lock (_stateLock)
         {
@@ -1717,20 +1595,16 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
 
     #region Message Handlers (called by IPC layer)
 
-    /// <summary>
-    /// Handles incoming heartbeat from a remote instance.
-    /// </summary>
     public void HandleRemoteHeartbeat(HeartbeatMessage message)
     {
         if (message.InstanceId == _instanceId)
-            return; // Ignore our own messages
+            return;
 
         bool isNew;
         lock (_stateLock)
         {
             if (_remoteInstances.TryGetValue(message.InstanceId, out var existing))
             {
-                // Update existing instance
                 existing.JobId = message.JobId;
                 existing.PlayerEntityId = message.PlayerEntityId;
                 existing.IsEnabled = message.IsEnabled;
@@ -1739,7 +1613,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
             }
             else
             {
-                // New instance discovered
                 _remoteInstances[message.InstanceId] = new RemoteDaedalusInstance
                 {
                     InstanceId = message.InstanceId,
@@ -1758,9 +1631,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
             _log.Info("[PartyCoord] Discovered remote Daedalus instance: {0} (Job {1})", message.InstanceId, message.JobId);
     }
 
-    /// <summary>
-    /// Handles incoming heal intent from a remote instance.
-    /// </summary>
     public void HandleRemoteHealIntent(HealIntentMessage message)
     {
         if (message.InstanceId == _instanceId)
@@ -1785,16 +1655,12 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
                 message.TargetEntityId, message.EstimatedHealAmount, message.InstanceId);
     }
 
-    /// <summary>
-    /// Handles incoming heal landed from a remote instance.
-    /// </summary>
     public void HandleRemoteHealLanded(HealLandedMessage message)
     {
         if (message.InstanceId == _instanceId)
             return;
 
         lock (_stateLock)
-            // Clear the reservation for this target
             _remoteReservations.Remove(message.TargetEntityId);
 
         if (_config.LogCoordinationEvents)
@@ -1802,16 +1668,11 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
                 message.TargetEntityId, message.ActualHealAmount, message.InstanceId);
     }
 
-    /// <summary>
-    /// Handles incoming cooldown used from a remote instance.
-    /// Tracks the cooldown for coordination decisions.
-    /// </summary>
     public void HandleRemoteCooldownUsed(CooldownUsedMessage message)
     {
         if (message.InstanceId == _instanceId)
             return;
 
-        // Track party mitigations, personal defensives, and invulnerabilities for coordination
         var isPartyMitigation = CoordinatedCooldowns.IsCoordinatedCooldown(message.ActionId);
         var isPersonalDefensive = CoordinatedCooldowns.IsPersonalDefensive(message.ActionId);
         var isInvulnerability = CoordinatedCooldowns.IsInvulnerability(message.ActionId);
@@ -1833,14 +1694,12 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
 
         lock (_stateLock)
         {
-            // Get or create list for this action
             if (!_remoteCooldowns.TryGetValue(message.ActionId, out var list))
             {
                 list = new List<RemoteCooldownInfo>();
                 _remoteCooldowns[message.ActionId] = list;
             }
 
-            // Replace existing cooldown from same instance (if any)
             list.RemoveAll(c => c.InstanceId == message.InstanceId);
             list.Add(info);
         }
@@ -1851,9 +1710,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
                 cdType, message.ActionId, info.RecastTimeMs, message.InstanceId);
     }
 
-    /// <summary>
-    /// Handles incoming AoE heal intent from a remote instance.
-    /// </summary>
     public void HandleRemoteAoEHealIntent(AoEHealIntentMessage message)
     {
         if (message.InstanceId == _instanceId)
@@ -1879,9 +1735,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
                 message.ActionId, message.HealPotency, message.InstanceId);
     }
 
-    /// <summary>
-    /// Handles incoming raid buff intent from a remote instance.
-    /// </summary>
     public void HandleRemoteRaidBuffIntent(RaidBuffIntentMessage message)
     {
         if (message.InstanceId == _instanceId)
@@ -1890,7 +1743,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
         if (!_config.EnableRaidBuffCoordination)
             return;
 
-        // Only track coordinated raid buffs
         if (!CoordinatedRaidBuffs.IsCoordinatedRaidBuff(message.ActionId))
             return;
 
@@ -1907,14 +1759,12 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
 
         lock (_stateLock)
         {
-            // Get or create list for this action
             if (!_remoteRaidBuffStates.TryGetValue(message.ActionId, out var list))
             {
                 list = new List<RemoteRaidBuffState>();
                 _remoteRaidBuffStates[message.ActionId] = list;
             }
 
-            // Replace existing state from same instance
             list.RemoveAll(s => s.InstanceId == message.InstanceId);
             list.Add(state);
         }
@@ -1924,9 +1774,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
                 message.ActionId, message.SecondsUntilActivation, message.InstanceId);
     }
 
-    /// <summary>
-    /// Handles incoming burst window start from a remote instance.
-    /// </summary>
     public void HandleRemoteBurstWindowStart(BurstWindowStartMessage message)
     {
         if (message.InstanceId == _instanceId)
@@ -1935,13 +1782,11 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
         if (!_config.EnableRaidBuffCoordination)
             return;
 
-        // Only track coordinated raid buffs
         if (!CoordinatedRaidBuffs.IsCoordinatedRaidBuff(message.TriggerActionId))
             return;
 
         lock (_stateLock)
         {
-            // Update existing intent state to mark as activated
             if (_remoteRaidBuffStates.TryGetValue(message.TriggerActionId, out var list))
             {
                 var existingState = list.Find(s => s.InstanceId == message.InstanceId);
@@ -1951,7 +1796,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
                 }
                 else
                 {
-                    // No intent was received, create state directly
                     var state = new RemoteRaidBuffState
                     {
                         InstanceId = message.InstanceId,
@@ -1967,7 +1811,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
             }
             else
             {
-                // No tracking for this action yet, create new
                 var state = new RemoteRaidBuffState
                 {
                     InstanceId = message.InstanceId,
@@ -1981,7 +1824,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
                 _remoteRaidBuffStates[message.TriggerActionId] = new List<RemoteRaidBuffState> { state };
             }
 
-            // Update local burst window tracking for UI display
             if (!_burstWindowStart.HasValue || message.WindowDuration > _burstWindowDuration)
             {
                 _burstWindowStart = DateTime.UtcNow;
@@ -1995,9 +1837,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
                 message.TriggerActionId, message.WindowDuration, message.IsMajorBurst, message.InstanceId);
     }
 
-    /// <summary>
-    /// Handles incoming gauge state from a remote healer instance.
-    /// </summary>
     public void HandleRemoteGaugeState(GaugeStateMessage message)
     {
         if (message.InstanceId == _instanceId)
@@ -2034,9 +1873,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
                 message.PrimaryResource, message.SecondaryResource, message.TertiaryResource, message.InstanceId);
     }
 
-    /// <summary>
-    /// Handles incoming role declaration from a remote healer instance.
-    /// </summary>
     public void HandleRemoteRoleDeclaration(RoleDeclarationMessage message)
     {
         if (message.InstanceId == _instanceId)
@@ -2071,9 +1907,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
                 message.Role, message.JobPriority, message.InstanceId);
     }
 
-    /// <summary>
-    /// Handles incoming ground effect placement from a remote healer instance.
-    /// </summary>
     public void HandleRemoteGroundEffectPlaced(GroundEffectPlacedMessage message)
     {
         if (message.InstanceId == _instanceId)
@@ -2094,7 +1927,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
 
         lock (_stateLock)
         {
-            // Remove any existing effect from the same instance with the same action
             _remoteGroundEffects.RemoveAll(e =>
                 e.InstanceId == message.InstanceId && e.ActionId == message.ActionId);
 
@@ -2106,9 +1938,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
                 message.ActionId, message.PositionX, message.PositionY, message.PositionZ, message.InstanceId);
     }
 
-    /// <summary>
-    /// Handles incoming raise intent from a remote instance.
-    /// </summary>
     public void HandleRemoteRaiseIntent(RaiseIntentMessage message)
     {
         if (message.InstanceId == _instanceId)
@@ -2129,10 +1958,9 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
 
         lock (_stateLock)
         {
-            // Check if we already have a local reservation for this target
             if (_localRaiseReservations.TryGetValue(message.TargetEntityId, out var localReservation))
             {
-                // If we're using Swiftcast and they're not, keep our reservation
+                // Our Swiftcast raise beats their hardcast.
                 if (localReservation.UsingSwiftcast && !message.UsingSwiftcast)
                 {
                     if (_config.LogCoordinationEvents)
@@ -2150,9 +1978,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
                 message.TargetEntityId, message.UsingSwiftcast, message.CastTimeMs, message.InstanceId);
     }
 
-    /// <summary>
-    /// Handles incoming cleanse intent from a remote instance.
-    /// </summary>
     public void HandleRemoteCleanseIntent(CleanseIntentMessage message)
     {
         if (message.InstanceId == _instanceId)
@@ -2178,9 +2003,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
                 message.TargetEntityId, message.StatusId, message.DebuffPriority, message.InstanceId);
     }
 
-    /// <summary>
-    /// Handles incoming interrupt intent from a remote instance.
-    /// </summary>
     public void HandleRemoteInterruptIntent(InterruptIntentMessage message)
     {
         if (message.InstanceId == _instanceId)
@@ -2206,9 +2028,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
                 message.TargetEntityId, message.ActionId, message.CastTimeMs, message.InstanceId);
     }
 
-    /// <summary>
-    /// Handles incoming phantom-action intent from a remote instance.
-    /// </summary>
     public void HandleRemotePhantomActionIntent(PhantomActionIntentMessage message)
     {
         if (message.InstanceId == _instanceId)
@@ -2235,9 +2054,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
                 message.ActionId, message.TargetEntityId, message.InstanceId);
     }
 
-    /// <summary>
-    /// Handles incoming tank swap intent from a remote instance.
-    /// </summary>
     public void HandleRemoteTankSwapIntent(TankSwapIntentMessage message)
     {
         if (message.InstanceId == _instanceId)
@@ -2259,8 +2075,7 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
 
         lock (_stateLock)
         {
-            // Confirmations answer OUR outstanding request — keep them apart from incoming requests
-            // so HasSwapConfirmation can gate the Provoke and the request itself isn't clobbered.
+            // Confirmations answer our own request, so they never overwrite an incoming request.
             if (message.IsConfirmation)
                 _remoteTankSwapConfirmations[message.TargetEntityId] = reservation;
             else
@@ -2294,7 +2109,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
             {
                 _remoteInstances.Remove(id);
 
-                // Also remove any reservations from this instance
                 var reservationsToRemove = _remoteReservations
                     .Where(r => r.Value.InstanceId == id)
                     .Select(r => r.Key)
@@ -2303,24 +2117,18 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
                 foreach (var targetId in reservationsToRemove)
                     _remoteReservations.Remove(targetId);
 
-                // Remove cooldowns from disconnected instance
                 foreach (var kvp in _remoteCooldowns)
                     kvp.Value.RemoveAll(c => c.InstanceId == id);
 
-                // Remove raid buff states from disconnected instance
                 foreach (var kvp in _remoteRaidBuffStates)
                     kvp.Value.RemoveAll(s => s.InstanceId == id);
 
-                // Remove gauge state from disconnected instance
                 _remoteHealerGauges.Remove(id);
 
-                // Remove role declaration from disconnected instance
                 _remoteHealerRoles.Remove(id);
 
-                // Remove ground effects from disconnected instance
                 _remoteGroundEffects.RemoveAll(e => e.InstanceId == id);
 
-                // Remove raise reservations from disconnected instance
                 var raiseReservationsToRemove = _remoteRaiseReservations
                     .Where(r => r.Value.InstanceId == id)
                     .Select(r => r.Key)
@@ -2329,7 +2137,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
                 foreach (var targetId in raiseReservationsToRemove)
                     _remoteRaiseReservations.Remove(targetId);
 
-                // Remove cleanse reservations from disconnected instance
                 var cleanseReservationsToRemove = _remoteCleanseReservations
                     .Where(r => r.Value.InstanceId == id)
                     .Select(r => r.Key)
@@ -2338,7 +2145,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
                 foreach (var targetId in cleanseReservationsToRemove)
                     _remoteCleanseReservations.Remove(targetId);
 
-                // Remove interrupt reservations from disconnected instance
                 var interruptReservationsToRemove = _remoteInterruptReservations
                     .Where(r => r.Value.InstanceId == id)
                     .Select(r => r.Key)
@@ -2347,7 +2153,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
                 foreach (var targetId in interruptReservationsToRemove)
                     _remoteInterruptReservations.Remove(targetId);
 
-                // Remove tank swap reservations from disconnected instance
                 var tankSwapReservationsToRemove = _remoteTankSwapReservations
                     .Where(r => r.Value.InstanceId == id)
                     .Select(r => r.Key)
@@ -2360,13 +2165,10 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
             if (expiredInstances.Count > 0)
                 RefreshRemoteInstanceCacheLocked();
 
-            // Clean up expired cooldowns (no longer on recast)
             CleanupExpiredCooldownsLocked();
 
-            // Clean up expired raid buff states
             CleanupExpiredRaidBuffStatesLocked();
 
-            // Clean up burst window if expired
             if (_burstWindowStart.HasValue)
             {
                 var elapsed = (DateTime.UtcNow - _burstWindowStart.Value).TotalSeconds;
@@ -2388,14 +2190,12 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
         }
     }
 
-    // Caller must hold _stateLock
+    // Caller must hold _stateLock.
     private void CleanupExpiredCooldownsLocked()
     {
-        // Remove expired cooldowns from all lists
         foreach (var kvp in _remoteCooldowns)
             kvp.Value.RemoveAll(c => !c.IsOnCooldown);
 
-        // Remove empty lists
         var emptyKeys = _remoteCooldowns
             .Where(kvp => kvp.Value.Count == 0)
             .Select(kvp => kvp.Key)
@@ -2405,27 +2205,21 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
             _remoteCooldowns.Remove(key);
     }
 
-    // Caller must hold _stateLock
+    // Caller must hold _stateLock.
     private void CleanupExpiredRaidBuffStatesLocked()
     {
-        // Remove expired intents and inactive buff states
         foreach (var kvp in _remoteRaidBuffStates)
         {
             kvp.Value.RemoveAll(s =>
             {
-                // Remove expired intents that were never activated
                 if (s.IsIntentOnly && s.IsIntentExpired)
                     return true;
 
-                // Keep states that are either:
-                // - Still intent (not expired)
-                // - Buff is active
-                // - Cooldown is still running (for alignment tracking)
+                // Activated states stay while the cooldown runs, for alignment checks.
                 return !s.IsIntentOnly && !s.IsBuffActive && s.CooldownRemainingSeconds <= 0;
             });
         }
 
-        // Remove empty lists
         var emptyKeys = _remoteRaidBuffStates
             .Where(kvp => kvp.Value.Count == 0)
             .Select(kvp => kvp.Key)
@@ -2436,7 +2230,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
     }
 
     /// <summary>
-    /// Recomputes _cachedHasRemoteHealers and _cachedHasRemoteDps from _remoteInstances.
     /// Caller must hold _stateLock.
     /// </summary>
     private void RefreshRemoteInstanceCacheLocked()
@@ -2456,7 +2249,7 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
 
     private void CleanupExpiredReservations(DateTime now)
     {
-        // Clean up local reservations (framework thread only — no lock needed)
+        // Local reservations are framework-thread only.
         var expiredLocal = _localReservations
             .Where(r => (now - r.Value.ReservedAt).TotalMilliseconds > _config.HealReservationExpiryMs)
             .Select(r => r.Key)
@@ -2465,7 +2258,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
         foreach (var key in expiredLocal)
             _localReservations.Remove(key);
 
-        // Clean up remote reservations (shared with IPC callbacks — lock required)
         lock (_stateLock)
         {
             var expiredRemote = _remoteReservations
@@ -2480,7 +2272,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
 
     private void CleanupExpiredPhantomActionReservations()
     {
-        // Local reservations (framework thread only — no lock needed)
         var expiredLocal = _localPhantomActionReservations
             .Where(r => r.Value.IsExpired)
             .Select(r => r.Key)
@@ -2489,7 +2280,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
         foreach (var key in expiredLocal)
             _localPhantomActionReservations.Remove(key);
 
-        // Remote reservations (shared with IPC callbacks — lock required)
         lock (_stateLock)
         {
             var expiredRemote = _remotePhantomActionReservations
@@ -2510,8 +2300,7 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
 
     private void CleanupExpiredRaiseReservations()
     {
-        // _localRaiseReservations is read by HandleRemoteRaiseIntent on the IPC thread
-        // (under _stateLock), so protect cleanup with the same lock.
+        // HandleRemoteRaiseIntent reads _localRaiseReservations on the IPC thread.
         lock (_stateLock)
         {
             var expiredLocal = _localRaiseReservations
@@ -2523,7 +2312,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
                 _localRaiseReservations.Remove(key);
         }
 
-        // Clean up remote raise reservations (shared with IPC callbacks — lock required)
         lock (_stateLock)
         {
             var expiredRemote = _remoteRaiseReservations
@@ -2538,7 +2326,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
 
     private void CleanupExpiredCleanseReservations()
     {
-        // Clean up local cleanse reservations (framework thread only — no lock needed)
         var expiredLocal = _localCleanseReservations
             .Where(r => r.Value.IsExpired)
             .Select(r => r.Key)
@@ -2547,7 +2334,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
         foreach (var key in expiredLocal)
             _localCleanseReservations.Remove(key);
 
-        // Clean up remote cleanse reservations (shared with IPC callbacks — lock required)
         lock (_stateLock)
         {
             var expiredRemote = _remoteCleanseReservations
@@ -2562,7 +2348,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
 
     private void CleanupExpiredInterruptReservations()
     {
-        // Clean up local interrupt reservations (framework thread only — no lock needed)
         var expiredLocal = _localInterruptReservations
             .Where(r => r.Value.IsExpired)
             .Select(r => r.Key)
@@ -2571,7 +2356,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
         foreach (var key in expiredLocal)
             _localInterruptReservations.Remove(key);
 
-        // Clean up remote interrupt reservations (shared with IPC callbacks — lock required)
         lock (_stateLock)
         {
             var expiredRemote = _remoteInterruptReservations
@@ -2586,7 +2370,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
 
     private void CleanupExpiredTankSwapReservations()
     {
-        // Clean up local tank swap reservations (framework thread only — no lock needed)
         var expiredLocal = _localTankSwapReservations
             .Where(r => r.Value.IsExpired)
             .Select(r => r.Key)
@@ -2595,7 +2378,6 @@ public sealed class PartyCoordinationService : IPartyCoordinationService
         foreach (var key in expiredLocal)
             _localTankSwapReservations.Remove(key);
 
-        // Clean up remote tank swap reservations + confirmations (shared with IPC callbacks — lock required)
         lock (_stateLock)
         {
             var expiredRemote = _remoteTankSwapReservations

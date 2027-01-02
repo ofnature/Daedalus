@@ -15,10 +15,8 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.ApolloCore.Modules;
 
 /// <summary>
-/// The "wait for Thin Air" gates (heals and raise). Thin Air is a Lv58 job-quest unlock and syncs out, and
-/// IsActionReady reads true for an unlearned action, so a raw-level gate made a Lv58+ White Mage without the
-/// quest (or synced) hold every Cure II / Raise for a buff that never comes. Out of combat Thin Air (an oGCD)
-/// is never cast at all, so the pre-raise wait left the corpse on the floor.
+/// Thin Air is a Lv58 job-quest unlock that syncs out, and IsActionReady reads true for an unlearned action, so the
+/// wait for it must check it is learned. Out of combat Thin Air (an oGCD) is never cast, so a raise does not wait.
 /// </summary>
 public class ThinAirWaitTests
 {
@@ -29,8 +27,6 @@ public class ThinAirWaitTests
         actions.Setup(a => a.GetCooldownRemaining(RoleActions.Swiftcast.ActionId)).Returns(swiftcastCooldown);
         return actions;
     }
-
-    // ---- Raise
 
     private static RotationScheduler RunRaise(Mock<IActionService> actions, bool inCombat, byte level = 100)
     {
@@ -61,8 +57,6 @@ public class ThinAirWaitTests
     [Fact]
     public void Raise_InCombat_BelowLevel58_DoesNotWait()
         => Assert.True(RaisePushed(RunRaise(Actions(swiftcastCooldown: 50f), inCombat: true, level: 57)));
-
-    // ---- Cure II (SingleTargetHealingHandler -> ThinAirHelper)
 
     private static RotationScheduler RunCureII(Mock<IActionService> actions, byte level = 100)
     {

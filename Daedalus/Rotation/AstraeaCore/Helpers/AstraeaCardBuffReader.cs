@@ -10,10 +10,7 @@ public sealed record CardBuffHolder(string Target, float SecondsLeft);
 /// <summary>A card and everyone carrying its buff from us right now (empty when nobody does).</summary>
 public sealed record CardBuffRow(string Card, IReadOnlyList<CardBuffHolder> Holders);
 
-/// <summary>
-/// Which party member has each of our card buffs, and for how long. Only buffs WE cast count — another
-/// Astrologian's Balance is not ours to track.
-/// </summary>
+/// <summary>Which party member has each of our card buffs. Only buffs we cast count.</summary>
 public static class AstraeaCardBuffReader
 {
     /// <summary>The six cards in the order the Debug window lists them.</summary>
@@ -27,7 +24,6 @@ public static class AstraeaCardBuffReader
         ("The Spire", ASTActions.TheSpireStatusId),
     ];
 
-    /// <summary>One row per card, from the party's live status lists.</summary>
     public static IReadOnlyList<CardBuffRow> Read(uint ourEntityId, IEnumerable<IBattleChara> partyMembers)
     {
         var statuses = new List<(string Name, uint StatusId, uint SourceId, float SecondsLeft)>();
@@ -43,7 +39,6 @@ public static class AstraeaCardBuffReader
         return Build(ourEntityId, statuses);
     }
 
-    /// <summary>The pure half of <see cref="Read"/>, for tests.</summary>
     internal static IReadOnlyList<CardBuffRow> Build(
         uint ourEntityId, IEnumerable<(string Name, uint StatusId, uint SourceId, float SecondsLeft)> statuses)
     {

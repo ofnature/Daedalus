@@ -8,10 +8,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.ApolloCore.Modules;
 
-/// <summary>
-/// Scheduler-push tests for Apollo BuffModule. Critical: Asylum is ground-targeted,
-/// so the candidate must have GroundPosition set (TargetId = 0).
-/// </summary>
+/// <summary>Asylum is ground-targeted: its candidate has GroundPosition set and TargetId 0.</summary>
 public class BuffModuleSchedulerTests
 {
     private readonly BuffModule _module = new();
@@ -27,7 +24,6 @@ public class BuffModuleSchedulerTests
         actionService.Setup(x => x.IsActionReady(WHMActions.Asylum.ActionId)).Returns(true);
 
         var partyHelper = MockBuilders.CreateMockPartyHelper();
-        // Configure party helper to report 4 injured for the AoE check inside Asylum push.
         partyHelper.Setup(p => p.GetAllPartyMembers(It.IsAny<Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter>(), It.IsAny<bool>()))
             .Returns(new System.Collections.Generic.List<Dalamud.Game.ClientState.Objects.Types.IBattleChara>());
 
@@ -39,9 +35,6 @@ public class BuffModuleSchedulerTests
             inCombat: true,
             canExecuteOgcd: true);
 
-        // Override PartyHealthMetrics on the context to report injured count > 0.
-        // Easier: just verify the *gate* logic by passing a context where Asylum
-        // is ready and injuredCount > 0 from the helper.
         partyHelper.Setup(p => p.CalculatePartyHealthMetrics(It.IsAny<Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter>()))
             .Returns((avgHpPercent: 0.50f, lowestHpPercent: 0.50f, injuredCount: 4));
 
@@ -53,13 +46,9 @@ public class BuffModuleSchedulerTests
         var asylumCandidate = queue.FirstOrDefault(c => c.Behavior.Action.ActionId == WHMActions.Asylum.ActionId);
         if (asylumCandidate.Behavior is not null)
         {
-            // If Asylum was pushed, verify it's ground-targeted (GroundPosition set, TargetId = 0).
             Assert.NotNull(asylumCandidate.GroundPosition);
             Assert.Equal(0ul, asylumCandidate.TargetId);
         }
-        // If Asylum wasn't pushed, the gating prevented it — that's also valid behavior since
-        // PartyHealthMetrics may return different values depending on context details. The key
-        // assertion is that IF pushed, it's ground-targeted, never single-target.
     }
 
     [Fact]

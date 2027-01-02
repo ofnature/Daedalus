@@ -17,12 +17,8 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.NyxCore.Modules;
 
-/// <summary>
-/// The Edge/Flood behaviours used to carry the Lv74 Edge/Flood of Shadow as their base action with no
-/// level replacement, so below Lv74 the scheduler's level gate dropped every push: no Darkside, so no
-/// Delirium at 68-73, and Dark Arts never spent. They now start from Edge of Darkness (16467, Lv40) /
-/// Flood of Darkness (16466, Lv30) and upgrade at 74; at Lv30-39 Flood also covers single target.
-/// </summary>
+// Edge/Flood start from Edge of Darkness (16467, Lv40) / Flood of Darkness (16466, Lv30) and upgrade
+// to the "of Shadow" versions at Lv74; at Lv30-39 Flood also covers single target.
 public sealed class NyxLowLevelDarksideTests
 {
     private const ulong EnemyId = 99999UL;
@@ -89,7 +85,7 @@ public sealed class NyxLowLevelDarksideTests
     [Fact]
     public void Lv70_DarksideUp_PushesDelirium()
     {
-        // Guard: once Edge keeps Darkside up below 74, Delirium (Lv68) follows.
+        // Delirium is Lv68.
         var actionService = MockBuilders.CreateMockActionService();
         var context = NyxTestContext.Create(actionService: actionService, level: 70, bloodGauge: 50,
             darksideTimer: 25f, inCombat: true);

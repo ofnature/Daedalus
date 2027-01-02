@@ -6,9 +6,6 @@ using Daedalus.Localization;
 
 namespace Daedalus.Windows.Config.DPS;
 
-/// <summary>
-/// Renders the Black Mage (Hecate) settings section.
-/// </summary>
 public sealed class BlackMageSection
 {
     private readonly Configuration config;

@@ -8,9 +8,7 @@ using Pictomancy;
 
 namespace Daedalus.Services.Drawing;
 
-/// <summary>
-/// World-space drawing with Pictomancy when available, ImGui screen projection otherwise.
-/// </summary>
+/// <summary>World-space drawing with Pictomancy when available, ImGui screen projection otherwise.</summary>
 public sealed class DrawingService : IDisposable
 {
     private enum DrawBackend
@@ -34,7 +32,6 @@ public sealed class DrawingService : IDisposable
 
     public bool IsDrawing => _backend != DrawBackend.None;
 
-    /// <summary>True when Pictomancy is unavailable or disabled and the 2D fallback is active.</summary>
     public bool IsUsingScreenSpaceFallback => _backend == DrawBackend.ScreenSpace;
 
     public DrawingService(
@@ -175,9 +172,7 @@ public sealed class DrawingService : IDisposable
             DrawConvexWorldCircle(center, radius, color);
     }
 
-    /// <summary>
-    /// Draw a fan/cone shape. Angles in radians, FFXIV convention (negated for Pictomancy).
-    /// </summary>
+    /// <summary>Angles in radians, FFXIV convention.</summary>
     public void DrawFan(Vector3 center, float innerRadius, float outerRadius,
         float startRads, float endRads, uint color, float thickness = 2f)
     {
@@ -221,9 +216,6 @@ public sealed class DrawingService : IDisposable
             DrawCircleFilled(position, size, color);
     }
 
-    /// <summary>
-    /// Straight line between two world points. Works on both backends.
-    /// </summary>
     public void DrawLine(Vector3 from, Vector3 to, uint color, float thickness = 2f)
     {
         if (_backend == DrawBackend.Pictomancy)
@@ -252,9 +244,7 @@ public sealed class DrawingService : IDisposable
         _drawList?.PathStroke(color, closed ? PctStrokeFlags.Closed : PctStrokeFlags.None, thickness);
     }
 
-    /// <summary>
-    /// Draw a rectangle in world space using path lines (outline) or fan approximation (filled).
-    /// </summary>
+    /// <summary>Filled on Pictomancy is approximated with a fan.</summary>
     public void DrawRect(Vector3 origin, float heading, float halfWidth, float length, uint color, bool filled = false, float thickness = 2f)
     {
         if (_backend == DrawBackend.Pictomancy)
@@ -399,9 +389,7 @@ public sealed class DrawingService : IDisposable
         return screenCount > 0;
     }
 
-    /// <summary>
-    /// Pictomancy uses opposite angle direction from FFXIV.
-    /// </summary>
+    /// <summary>Pictomancy turns the opposite way from FFXIV.</summary>
     private static float ToPictomancyAngle(float angle) => -angle;
 
     public void Dispose()

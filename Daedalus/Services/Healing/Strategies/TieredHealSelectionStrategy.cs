@@ -7,15 +7,12 @@ using Daedalus.Services.Healing.Models;
 namespace Daedalus.Services.Healing.Strategies;
 
 /// <summary>
-/// Tiered priority heal selection strategy.
-/// Uses a fixed tier order: oGCDs > Lily heals > Regen > GCD heals
-/// This is the default, battle-tested approach.
+/// Fixed tier order: lily heals, then Regen, then GCD heals. oGCD heals are chosen elsewhere.
 /// </summary>
 public sealed class TieredHealSelectionStrategy : IHealSelectionStrategy
 {
     /// <summary>
-    /// Below this HP fraction an overheal-rejected GCD heal fires anyway (see the low-HP
-    /// override in tier 3) — an overheal beats no heal once the target is genuinely hurt.
+    /// Below this HP fraction a GCD heal rejected for overheal fires anyway.
     /// </summary>
     public const float ForcedGcdHealHpPercent = 0.65f;
 
@@ -26,7 +23,6 @@ public sealed class TieredHealSelectionStrategy : IHealSelectionStrategy
         HealSelectionContext context,
         SpellCandidateEvaluator evaluator)
     {
-        // Skip if target doesn't need healing
         if (context.MissingHp <= 0)
         {
             return (null, 0, "Target doesn't need healing (missingHp <= 0)");
@@ -36,12 +32,6 @@ public sealed class TieredHealSelectionStrategy : IHealSelectionStrategy
         int selectedHealAmount = 0;
         string selectionReason = "No valid candidates";
 
-        // Note: Benediction and Tetragrammaton are now handled as oGCDs in Apollo.TryExecuteOgcd()
-        // with proper priority ordering (emergency heals first, then regular oGCDs)
-
-        // === TIER 1: Lily GCD (Afflatus Solace) ===
-        // Blood Lily optimization: prefer lily heals based on strategy to generate Blood Lilies
-        // MP conservation: aggressively prefer lily heals when MP is low
         var shouldUseLily = context.LilyCount > 0 &&
             (ShouldPreferLilyHeal(context) ||
              (context.IsInMpConservationMode && context.Config.PreferLiliesInConservationMode));
@@ -72,21 +62,14 @@ public sealed class TieredHealSelectionStrategy : IHealSelectionStrategy
                 $"Strategy {context.LilyStrategy}: Blood {context.BloodLilyCount}/3, HP {context.HpPercent:P0}");
         }
 
-        // === TIER 2: Regen (HoT) ===
-        // Regen is the only spell with an HP threshold
-        // Apply if target is below threshold HP and doesn't have Regen or it's about to expire
-        // Threshold is dynamic based on damage rate: higher damage = apply earlier
         if (selectedAction is null)
         {
-            // Dynamic Regen threshold based on damage rate
-            // High damage (>300 DPS): Apply earlier at 75% HP
-            // Low damage (<100 DPS): Defer to 45% HP
-            // Normal: Use default 60%
+            // Damage rate in HP per second: apply Regen earlier under heavy damage, later under light.
             var dynamicRegenThreshold = context.DamageRate switch
             {
-                > 300f => 0.75f,  // High damage - apply early
-                < 100f => 0.45f,  // Low damage - defer
-                _ => FFXIVConstants.RegenHpThreshold  // Normal (0.60f)
+                > 300f => 0.75f,
+                < 100f => 0.45f,
+                _ => FFXIVConstants.RegenHpThreshold
             };
             var targetBelowThreshold = context.HpPercent < dynamicRegenThreshold;
             var needsRegen = (!context.HasRegen || context.RegenRemaining < FFXIVConstants.RegenRefreshThreshold)
@@ -119,21 +102,11 @@ public sealed class TieredHealSelectionStrategy : IHealSelectionStrategy
             }
         }
 
-        // === TIER 3: Regular GCD (Cure II; Cure only below Lv.30) ===
-        // Apply overheal prevention to GCD heals to avoid wasting MP.
-        // Cure I is NEVER used once Cure II is unlocked: it's 500p vs 800p on the same GCD, and
-        // Freecure (the proc that justified fishing with Cure) was REMOVED from the game in 7.0 —
-        // the old conservation "fish for Freecure" branch was dead logic. Crucially, Cure I is also
-        // no longer the overheal fallback: when Cure II would overheal (target ~85%, Regen rolling),
-        // the right answer is NO GCD heal — lilies/oGCDs/Regen cover small deficits and the GCD goes
-        // to Glare. (Validated log 2026-07-02: Cure I on an 85% tank at Lv.92, twice.)
+        // Cure only until Cure II is usable. When Cure II would overheal, no GCD heal is chosen
+        // (Cure is not a fallback): lilies, oGCDs and Regen cover small deficits.
         if (selectedAction is null)
         {
-            // "Unlocked" must be SYNC-AWARE, not a raw MinLevel check (field report 2026-07-23:
-            // a Lv.34 CNJ synced into a low-level dungeon kept selecting Cure II — synced OUT and
-            // undispatchable — so the scheduler skipped it every frame and Stone fired instead;
-            // the tank sat at 19% unhealed). IsActionLearned reads the ActionManager, which
-            // reports synced-out actions as not learned, so the Cure I branch engages under sync.
+            // IsActionLearned reports synced-out actions as not learned, so this is sync-aware.
             var cureIiUnlocked = context.Player.Level >= WHMActions.CureII.MinLevel
                 && evaluator.IsActionLearned(WHMActions.CureII.ActionId);
             var gcdHeal = cureIiUnlocked ? WHMActions.CureII : WHMActions.Cure;
@@ -155,12 +128,8 @@ public sealed class TieredHealSelectionStrategy : IHealSelectionStrategy
             }
             else if (context.HpPercent <= ForcedGcdHealHpPercent)
             {
-                // LOW-HP OVERRIDE (field report 2026-07-23: a Lv.34 CNJ never healed in dungeons).
-                // The overheal veto assumes lilies/oGCD heals cover small deficits — below Lv.50
-                // NO such tools exist, and at low levels Cure II restores a huge fraction of a
-                // tiny HP pool, so EVERY heal was "overheal" and the healer just DPSed while the
-                // tank dropped. Below this threshold an overhealing GCD heal beats no heal at
-                // any level: re-evaluate with the tolerance wide open.
+                // At low levels every Cure II overheals a small HP pool and there are no lilies
+                // or oGCD heals yet, so below the threshold accept the overheal.
                 var forced = evaluator.EvaluateSingleTarget(
                     gcdHeal,
                     context.Player.Level,
@@ -178,7 +147,6 @@ public sealed class TieredHealSelectionStrategy : IHealSelectionStrategy
             }
         }
 
-        // Mark selected action
         if (selectedAction is not null)
         {
             evaluator.MarkAsSelected(selectedAction.ActionId);
@@ -192,7 +160,6 @@ public sealed class TieredHealSelectionStrategy : IHealSelectionStrategy
         AoEHealSelectionContext context,
         SpellCandidateEvaluator evaluator)
     {
-        // Check if we have enough targets
         var hasSelfCenteredTargets = context.InjuredCount >= context.Config.AoEHealMinTargets;
         var hasCureIIITargets = context.CureIIITargetCount >= context.Config.AoEHealMinTargets;
 
@@ -202,18 +169,11 @@ public sealed class TieredHealSelectionStrategy : IHealSelectionStrategy
                 $"Not enough targets (self:{context.InjuredCount}, CureIII:{context.CureIIITargetCount} < {context.Config.AoEHealMinTargets} min)");
         }
 
-        // Note: Assize is handled as a DPS oGCD in Apollo.TryExecuteOgcd, not here.
-        // It's used on cooldown for damage, with healing as a bonus.
-
         ActionDefinition? selectedAction = null;
         int selectedHealAmount = 0;
         string selectionReason = "No valid candidates";
         IBattleChara? selectedCureIIITarget = null;
 
-        // === TIER 1: Lily AoE (Afflatus Rapture) ===
-        // Blood Lily optimization: prefer lily heals based on strategy to generate Blood Lilies
-        // MP conservation: aggressively prefer lily heals when MP is low
-        // For AoE heals, we use 0 for HP percent since we're healing multiple targets
         var shouldUseLilyAoE = context.LilyCount > 0 && hasSelfCenteredTargets &&
             (ShouldPreferLilyHealForAoE(context) ||
              (context.IsInMpConservationMode && context.Config.PreferLiliesInConservationMode));
@@ -248,11 +208,7 @@ public sealed class TieredHealSelectionStrategy : IHealSelectionStrategy
                 $"Strategy {context.LilyStrategy}: Blood {context.BloodLilyCount}/3");
         }
 
-        // === TIER 1.5: Cure III (targeted AoE, when party is stacked) ===
-        // Higher potency (600) than Medica (400), but requires stacked party within 10y
-        // No overheal check: the AoEHealHpThreshold already gates who qualifies; adding an
-        // overheal check on top creates a dead zone where members are "injured enough to count"
-        // but "too healthy to receive healing" at level-100 potencies.
+        // Cure III needs the party stacked within 10y of its target.
         if (selectedAction is null && hasCureIIITargets && context.CureIIITarget is not null)
         {
             var result = evaluator.EvaluateAoE(
@@ -281,7 +237,6 @@ public sealed class TieredHealSelectionStrategy : IHealSelectionStrategy
             evaluator.TrackRejected(WHMActions.CureIII, 0, "No valid Cure III target");
         }
 
-        // === TIER 2: Medica III (HoT, highest potency) ===
         if (selectedAction is null && hasSelfCenteredTargets)
         {
             if (context.AnyHaveRegen)
@@ -307,7 +262,6 @@ public sealed class TieredHealSelectionStrategy : IHealSelectionStrategy
             }
         }
 
-        // === TIER 3: Medica II (HoT) ===
         if (selectedAction is null && hasSelfCenteredTargets)
         {
             if (context.AnyHaveRegen)
@@ -333,7 +287,6 @@ public sealed class TieredHealSelectionStrategy : IHealSelectionStrategy
             }
         }
 
-        // === TIER 4: Medica (fallback) ===
         if (selectedAction is null && hasSelfCenteredTargets)
         {
             var result = evaluator.EvaluateAoE(
@@ -352,10 +305,7 @@ public sealed class TieredHealSelectionStrategy : IHealSelectionStrategy
             }
         }
 
-        // === TIER 5: Lily AoE fallback ===
-        // If the lily strategy didn't prefer Rapture at Tier 1 but everything else failed
-        // (e.g. EnableAoEOverhealCheck is on and Medicas were blocked), use Rapture anyway.
-        // Rapture has no overheal check and costs no MP — better than casting nothing.
+        // Rapture even against the lily strategy when nothing else qualified.
         if (selectedAction is null && context.LilyCount > 0 && hasSelfCenteredTargets)
         {
             var result = evaluator.EvaluateAoE(
@@ -371,7 +321,6 @@ public sealed class TieredHealSelectionStrategy : IHealSelectionStrategy
             }
         }
 
-        // Mark selected action
         if (selectedAction is not null)
         {
             evaluator.MarkAsSelected(selectedAction.ActionId);
@@ -380,51 +329,31 @@ public sealed class TieredHealSelectionStrategy : IHealSelectionStrategy
         return (selectedAction, selectedHealAmount, selectedCureIIITarget, selectionReason);
     }
 
-    /// <summary>
-    /// Determines whether lily heals (Afflatus Solace) should be preferred
-    /// over MP-based alternatives based on the configured Blood Lily strategy.
-    /// Now considers combat duration for smarter lily flushing and damage rate
-    /// for instant-cast advantage during heavy damage.
-    /// </summary>
     private static bool ShouldPreferLilyHeal(HealSelectionContext context)
     {
         if (context.LilyCount == 0)
             return false;
 
-        // === HIGH PRIORITY: Always prefer lilies in these situations ===
-
-        // Time-aware lily flush: If combat has been going for a while and we have
-        // blood lilies ready, prefer lily heals to ensure we get Afflatus Misery off.
-        // Lily regenerates every 20 seconds, so after ~60s we should be spending freely.
+        // A lily comes every 20s, so after a minute spend them to reach Afflatus Misery.
         if (context.CombatDuration > 60f && context.BloodLilyCount >= 2 && context.LilyCount > 0)
             return true;
 
-        // If we have full blood lilies (3/3) and lilies available, we should spend
-        // lilies even though blood lily won't increase (prevents lily waste)
+        // At 3 blood lilies a held lily would overcap.
         if (context.BloodLilyCount >= 3 && context.LilyCount > 0)
             return true;
 
-        // Aggressive lily flush: when at 2 blood lilies, always prefer lily heals
-        // to build the third blood lily for Afflatus Misery before combat ends
         if (context.Config.EnableAggressiveLilyFlush && context.BloodLilyCount >= 2)
             return true;
 
-        // === DAMAGE-RATE-AWARE SELECTION ===
-        // Lily heals are instant-cast GCDs - perfect for high-damage situations
-        // where cast time could mean the target dies mid-cast
-
+        // Lily heals are instant, which matters under heavy damage.
         if (context.Config.EnableDamageAwareLilySelection && context.DamageRate > 0)
         {
-            // High damage: Always prefer lily heals for instant response
             if (context.DamageRate >= context.Config.AggressiveLilyDamageRate)
                 return true;
 
-            // Moderate damage: Relax HP thresholds for lily usage
-            // Use lilies at higher HP to get ahead of damage
             if (context.DamageRate >= context.Config.ModerateLilyDamageRate)
             {
-                // Dynamic threshold: higher damage = higher HP threshold for lilies
-                // At moderate rate, threshold is 75%; scales up to 85% at aggressive rate
+                // Raises the HP threshold by up to 10% between the moderate and aggressive rates.
                 var damageRatio = (context.DamageRate - context.Config.ModerateLilyDamageRate) /
                     (context.Config.AggressiveLilyDamageRate - context.Config.ModerateLilyDamageRate);
                 var damageAdjustedThreshold = context.Config.ConservativeLilyHpThreshold +
@@ -435,8 +364,6 @@ public sealed class TieredHealSelectionStrategy : IHealSelectionStrategy
             }
         }
 
-        // === STANDARD STRATEGY-BASED SELECTION ===
-
         return context.LilyStrategy switch
         {
             LilyGenerationStrategy.Aggressive => true,
@@ -444,52 +371,34 @@ public sealed class TieredHealSelectionStrategy : IHealSelectionStrategy
             LilyGenerationStrategy.Conservative => context.BloodLilyCount < 3 &&
                 context.HpPercent < context.Config.ConservativeLilyHpThreshold,
             LilyGenerationStrategy.Disabled => false,
-            _ => context.BloodLilyCount < 3 // Default to Balanced behavior
+            _ => context.BloodLilyCount < 3
         };
     }
 
-    /// <summary>
-    /// Determines whether lily heals (Afflatus Rapture) should be preferred for AoE.
-    /// For AoE heals, HP percent is not relevant since we're healing multiple targets.
-    /// Now considers party damage rate for instant-cast advantage during heavy damage.
-    /// </summary>
     private static bool ShouldPreferLilyHealForAoE(AoEHealSelectionContext context)
     {
         if (context.LilyCount == 0)
             return false;
 
-        // === HIGH PRIORITY: Always prefer lilies in these situations ===
-
-        // Time-aware lily flush
         if (context.CombatDuration > 60f && context.BloodLilyCount >= 2 && context.LilyCount > 0)
             return true;
 
-        // Full blood lilies
         if (context.BloodLilyCount >= 3 && context.LilyCount > 0)
             return true;
 
-        // Aggressive lily flush
         if (context.Config.EnableAggressiveLilyFlush && context.BloodLilyCount >= 2)
             return true;
 
-        // === DAMAGE-RATE-AWARE SELECTION ===
-        // Afflatus Rapture is instant-cast - perfect for heavy party damage
-        // Use higher threshold for party (2x) since party damage is spread across members
-
+        // Party damage is spread over members, so the thresholds are doubled.
         if (context.Config.EnableDamageAwareLilySelection && context.PartyDamageRate > 0)
         {
-            // High party damage: Always prefer instant AoE lily
-            // Party threshold is 2x single-target since damage is distributed
             if (context.PartyDamageRate >= context.Config.AggressiveLilyDamageRate * 2)
                 return true;
 
-            // Moderate party damage: Prefer lily when building blood lilies
             if (context.PartyDamageRate >= context.Config.ModerateLilyDamageRate * 2 &&
                 context.BloodLilyCount < 3)
                 return true;
         }
-
-        // === STANDARD STRATEGY-BASED SELECTION ===
 
         return context.LilyStrategy switch
         {

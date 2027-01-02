@@ -20,11 +20,11 @@ internal enum HermesMudraStepResult
 }
 
 /// <summary>
-/// RSR DoSuiton / DoRaiton slot-step execution — one mudra per GCD, no AdvanceSequence.
+/// Ninjutsu steps read from the ninjutsu slot, one mudra per GCD, as RSR's DoSuiton and DoRaiton.
 /// </summary>
 internal static class HermesNinjutsuMudraExecutor
 {
-    /// <summary>Mudra recast is 0.5s; the game rejects/garbles a sign submitted before it elapses.</summary>
+    // Mudra recast is 0.5s; a sign submitted before it elapses is rejected or garbled.
     internal const double MinSecondsBetweenMudraPresses = 0.5;
 
     private static ulong _collectFrameNumber;
@@ -33,7 +33,7 @@ internal static class HermesNinjutsuMudraExecutor
     public static bool IsRabbitFailureSlot(IHermesContext context)
         => HermesNinjutsuSlotProbe.IsRabbitFailureSlot(context.ActionService);
 
-    /// <summary>Call once at the start of NinjutsuModule.CollectCandidates to detect multi-call same frame.</summary>
+    /// <summary>Call once at the start of NinjutsuModule.CollectCandidates to count calls per frame.</summary>
     public static void BeginCollectFrame(ulong frameNumber)
     {
         if (_collectFrameNumber != frameNumber)
@@ -95,8 +95,8 @@ internal static class HermesNinjutsuMudraExecutor
     }
 
     /// <summary>
-    /// True when a newly started sequence (MudraCount == 0) cannot press its first mudra due to charge CD.
-    /// Distinct from <see cref="IsStepBlockedOnOpenGcd"/> which also returns true while waiting on ninjutsu finish.
+    /// A new sequence (MudraCount 0) cannot press its first mudra for lack of charges. Unlike
+    /// <see cref="IsStepBlockedOnOpenGcd"/>, false while waiting on the ninjutsu finish.
     /// </summary>
     public static bool IsFirstMudraBlockedOnCharge(IHermesContext context, NINActions.NinjutsuType aim)
     {
@@ -124,8 +124,8 @@ internal static class HermesNinjutsuMudraExecutor
     }
 
     /// <summary>
-    /// Mudra was pressed but the Ninjutsu slot has not advanced — re-pressing is blocked by WasLastAction.
-    /// This stall must count toward abort; otherwise only the 7s sequence timeout fires and the rotation idles.
+    /// The mudra was pressed but the slot has not advanced, so WasLastAction blocks a re-press. This
+    /// stall must count toward abort, or only the 7s sequence timeout ends it.
     /// </summary>
     public static bool IsWaitingForSlotAcknowledge(IHermesContext context, NINActions.NinjutsuType aim)
     {
@@ -143,10 +143,7 @@ internal static class HermesNinjutsuMudraExecutor
         return WasLastMudra(context, intent.MudraToPress);
     }
 
-    /// <summary>
-    /// True when NinjutsuModule will attempt a mudra press or ninjutsu finish on the open GCD.
-    /// Used to block combo so both do not fire in the same collect frame.
-    /// </summary>
+    /// <summary>NinjutsuModule will press a mudra or finish on the open GCD, so combo must not fire this frame.</summary>
     public static bool WillConsumeOpenGcdForMudraStep(IHermesContext context, NINActions.NinjutsuType aim)
     {
         if (!context.CanExecuteGcd)
@@ -179,9 +176,7 @@ internal static class HermesNinjutsuMudraExecutor
     internal static bool IsTenPressable(IHermesContext context)
         => TenMudraChargeTracker.GetSnapshot(context.ActionService, context.Player.Level).IsPressable;
 
-    /// <summary>
-    /// Combo must not steal this GCD — that desyncs the sequence into Rabbit Medium.
-    /// </summary>
+    /// <summary>The finish is due but not castable yet; a combo GCD here turns the sequence into Rabbit Medium.</summary>
     public static bool IsPendingNinjutsuFinishStep(IHermesContext context, NINActions.NinjutsuType aim)
     {
         if (!context.CanExecuteGcd)
@@ -229,9 +224,7 @@ internal static class HermesNinjutsuMudraExecutor
         return CanPressMudraUsedUp(context, adjustedId);
     }
 
-    /// <summary>
-    /// RSR CanUse(usedUp: true) parity for charge-based mudras — not GetActionStatus == 0.
-    /// </summary>
+    /// <summary>Same as RSR's CanUse(usedUp: true) for charge-based mudras; GetActionStatus is not used.</summary>
     internal static bool CanPressMudraUsedUp(IHermesContext context, uint adjustedId)
     {
         var actionService = context.ActionService;
@@ -293,11 +286,8 @@ internal static class HermesNinjutsuMudraExecutor
             return HermesMudraStepResult.WaitingForGcd;
         }
 
-        // Inter-press pacing: the 0.5s mudra GCD sits inside the queue window, so CanExecuteGcd
-        // reads true almost immediately after a press — a same-slot fast acknowledge then let the
-        // next sign submit 0.30s later, racing the game's combo-state write into a duplicate sign
-        // and Rabbit Medium (two rabbits in three Lv60 pulls, both at pull open; clean sequences
-        // space 0.7-0.8s). Hold the next step until the mudra recast has actually elapsed.
+        // The 0.5s mudra GCD sits inside the queue window, so CanExecuteGcd reads true almost at once.
+        // A sign sent that early races the game's state write into a duplicate sign and Rabbit Medium.
         if (context.MudraHelper.SecondsSinceLastPress < MinSecondsBetweenMudraPresses)
         {
             debugState = FormatDebugState(

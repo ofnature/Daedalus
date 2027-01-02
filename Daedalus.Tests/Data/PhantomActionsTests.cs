@@ -6,15 +6,12 @@ using Xunit;
 namespace Daedalus.Tests.Data;
 
 /// <summary>
-/// Tests for the Occult Crescent phantom action catalog (Phase 2,
-/// docs/occult-phantom-plan.md). IDs come from the RSR generated action table;
-/// the original 13 jobs occupy the contiguous 41588–41651 block, the post-7.25
-/// trio (Mystic Knight / Gladiator / Dancer) occupies 46590–46605.
+/// Ids come from the RSR generated action table: the original 13 jobs occupy 41588-41651, Mystic Knight,
+/// Gladiator and Dancer occupy 46590-46605.
 /// </summary>
 public class PhantomActionsTests
 {
-    // ── Party buff → status pairing ──
-    // These ids were entered by hand from the Status sheet, so they get a guard.
+    // These status ids were entered by hand from the Status sheet.
 
     [Fact]
     public void PartyBuffStatuses_AllActionsExistInCatalog()
@@ -37,10 +34,7 @@ public class PhantomActionsTests
         Assert.All(PhantomActions.PartyBuffStatusByAction.Values, id => Assert.NotEqual(0u, id));
     }
 
-    /// <summary>
-    /// The reported bug: Offensive Aria (5s recast, 70s buff) was pushed on cooldown and chain-cast.
-    /// Its status must be mapped or the layer falls back to recast pacing and the spam returns.
-    /// </summary>
+    // Offensive Aria has a 5 s recast and a 70 s buff: unmapped, the layer paces it by recast and chain-casts it.
     [Fact]
     public void PartyBuffStatuses_MapOffensiveAriaToItsBuff()
     {
@@ -69,9 +63,8 @@ public class PhantomActionsTests
         foreach (var def in PhantomActions.All)
         {
             var inOriginalBlock = def.ActionId is >= 41588 and <= 41651;
-            // Top of this block is Inquiring Mind (46606), the Freelancer's Lv15 buff broadcast —
-            // MKDSupportJob row 0 lists 41650 / 41651 / 46606 / 49102, so the Freelancer's own
-            // actions are scattered across all three blocks rather than sitting in one.
+            // 46606 is Inquiring Mind. MKDSupportJob row 0 lists 41650 / 41651 / 46606 / 49102, so the
+            // Freelancer's actions are spread across all three blocks.
             var inNewJobBlock = def.ActionId is >= 46590 and <= 46606;
             var inNorthHornBlock = def.ActionId is >= 49060 and <= 49150; // 7.55 jobs (Ninja 49062+, Necromancer 49097+)
             Assert.True(inOriginalBlock || inNewJobBlock || inNorthHornBlock,
@@ -84,8 +77,7 @@ public class PhantomActionsTests
     {
         foreach (var entry in PhantomJobData.LevelStatuses)
         {
-            // North Horn jobs are cataloged incrementally from live duty-bar sightings —
-            // coverage grows one screenshot at a time (Necromancer's Drain Touch first).
+            // North Horn jobs are only partly cataloged.
             if (NorthHornJobs.Contains(entry.Key))
                 continue;
             var actions = PhantomActions.ForJob(entry.Key);
@@ -103,7 +95,6 @@ public class PhantomActionsTests
     [Fact]
     public void Catalog_FieldVerifiedCannoneerIds()
     {
-        // Observed on the live duty bar 2026-07-25: Phantom Fire / Holy Cannon / Dark Cannon.
         var cannoneer = PhantomActions.ForJob(PhantomJob.Cannoneer);
 
         Assert.Contains(cannoneer, a => a.ActionId == 41626 && a.RequiredLevel == 1);
@@ -116,7 +107,7 @@ public class PhantomActionsTests
     {
         var procActions = PhantomActions.All.Where(a => a.RequiresProc).ToList();
 
-        // 4 Oracle cards + 4 Dancer steps; the openers (Predict, Dance) are NOT proc-gated.
+        // 4 Oracle cards + 4 Dancer steps; the openers (Predict, Dance) are not proc-gated.
         Assert.Equal(8, procActions.Count);
         Assert.Equal(4, procActions.Count(a => a.Job == PhantomJob.Oracle));
         Assert.Equal(4, procActions.Count(a => a.Job == PhantomJob.Dancer));
@@ -129,9 +120,8 @@ public class PhantomActionsTests
     {
         foreach (var def in PhantomActions.All)
         {
-            // Regular jobs cap at 6. Freelancer levels by mastery count instead, and the game's
-            // own table gives its four unlocks as 5 / 10 / 15 / 20 (MKDSupportJob row 0) —
-            // Occult Resuscitation, Occult Treasuresight, Inquiring Mind, Wisdom on the Winds.
+            // Regular jobs cap at 6. Freelancer levels by mastery count: its unlocks are 5 / 10 / 15 / 20
+            // (MKDSupportJob row 0).
             var cap = def.Job == PhantomJob.Freelancer ? 20 : 6;
             Assert.InRange(def.RequiredLevel, 1, cap);
         }
@@ -152,8 +142,7 @@ public class PhantomActionsTests
     [Fact]
     public void SupportJobRowIndex_MatchesFieldVerifiedCannoneerRow()
     {
-        // Field-verified 2026-07-25: current-job byte read 09 with Cannoneer active, and
-        // the exp array held Cannoneer's 1760 at index 9.
+        // The current-job byte reads 9 with Cannoneer active, and the exp array holds Cannoneer at index 9.
         Assert.Equal(9, PhantomJobData.GetSupportJobRowIndex(PhantomJob.Cannoneer));
         Assert.Equal(0, PhantomJobData.GetSupportJobRowIndex(PhantomJob.Freelancer));
         Assert.Equal(15, PhantomJobData.GetSupportJobRowIndex(PhantomJob.Dancer));

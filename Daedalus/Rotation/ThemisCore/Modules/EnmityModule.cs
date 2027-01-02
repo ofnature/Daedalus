@@ -9,14 +9,9 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.ThemisCore.Modules;
 
-/// <summary>
-/// Handles Paladin enmity management: coordinated tank swaps (via <see cref="TankSwapDriver"/>) plus
-/// reactive emergency Provoke and proactive off-tank Shirk. Coordinates with other Daedalus tanks
-/// via IPC/LAN.
-/// </summary>
 public sealed class EnmityModule : IThemisModule
 {
-    public int Priority => 5; // Highest priority - enmity management is critical
+    public int Priority => 5;
     public string Name => "Enmity";
 
     private DateTime _lastProvokeTime = DateTime.MinValue;
@@ -26,7 +21,6 @@ public sealed class EnmityModule : IThemisModule
 
     public void UpdateDebugState(IThemisContext context)
     {
-        // Debug state updated during CollectCandidates
     }
 
     #region CollectCandidates (scheduler path)
@@ -44,8 +38,7 @@ public sealed class EnmityModule : IThemisModule
         var target = context.TargetingService.FindEnemy(
             context.Configuration.Targeting.EnemyStrategy, 25f, player);
 
-        // Deliberate coordinated swap runs first; when it's driving, skip the reactive branches so
-        // the two tanks never cross-Provoke.
+        // While the coordinated swap is driving, the reactive branches are skipped so the tanks never cross-Provoke.
         if (target != null)
         {
             var coTank = context.PartyHelper.FindCoTank(player);
@@ -62,7 +55,7 @@ public sealed class EnmityModule : IThemisModule
         TryPushProactiveShirk(context, scheduler);
     }
 
-    /// <summary>Reactive reclaim only — a NON-tank ripped the boss and we should be tanking it.</summary>
+    /// <summary>Reclaims the target when a non-tank has taken it from us.</summary>
     private void TryPushEmergencyProvoke(IThemisContext context, RotationScheduler scheduler,
         Dalamud.Game.ClientState.Objects.Types.IBattleNpc? target)
     {
@@ -89,8 +82,7 @@ public sealed class EnmityModule : IThemisModule
             return;
         }
 
-        // Anti-ping-pong: don't reclaim right after handing aggro away, and the designated off-tank
-        // never reactively grabs the boss (it only takes aggro through the deliberate swap).
+        // No reclaim right after handing aggro away; the designated off-tank takes aggro only through the swap.
         if (partyCoord?.WasRecentSwapGiver(targetEntityId) == true)
         {
             context.Debug.EnmityState = "Post-swap hold";
@@ -102,7 +94,7 @@ public sealed class EnmityModule : IThemisModule
             return;
         }
 
-        // Boss on the co-tank = a swap situation, not an emergency — let the deliberate path own it.
+        // Aggro on the co-tank is left to the swap driver.
         if (context.EnmityService.HasCoTankAggro(target, player.EntityId))
         {
             context.Debug.EnmityState = "Co-tank has aggro (swap)";
@@ -145,7 +137,7 @@ public sealed class EnmityModule : IThemisModule
             });
     }
 
-    /// <summary>Proactive off-tank enmity shed (opt-in AutoShirk) — deliberate swaps go through the driver.</summary>
+    /// <summary>Off-tank Shirk to the co-tank when AutoShirk is on.</summary>
     private void TryPushProactiveShirk(IThemisContext context, RotationScheduler scheduler)
     {
         var player = context.Player;

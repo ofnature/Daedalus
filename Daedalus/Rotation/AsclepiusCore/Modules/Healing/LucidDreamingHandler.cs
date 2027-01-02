@@ -64,7 +64,6 @@ public sealed class LucidDreamingHandler : IHealingHandler
                 }
             });
 
-        // Update LucidState even when not pushed (for UI visibility)
         if (preCallMp > config.HealerShared.LucidDreamingThreshold)
             context.Debug.LucidState = $"MP {preCallMp:P0}";
     }

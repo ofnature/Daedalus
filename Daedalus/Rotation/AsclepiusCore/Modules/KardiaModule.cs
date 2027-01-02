@@ -14,27 +14,20 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.AsclepiusCore.Modules;
 
-/// <summary>
-/// Handles Kardia / Soteria / Philosophia for Sage (scheduler-driven).
-/// Push priorities are 0-3 so Kardia placement wins against Resurrection (1-2).
-/// </summary>
+/// <summary>Kardia, Soteria and Philosophia; push priorities 0-3 so Kardia placement beats Resurrection (1-2).</summary>
 public sealed class KardiaModule : IAsclepiusModule
 {
     public int Priority => 3;
     public string Name => "Kardia";
 
-    /// <summary>
-    /// Test seam: party-list job ids are Lumina RowRefs, which cannot be mocked — tests
-    /// substitute this reader to model tank-job party entries.
-    /// </summary>
+    /// <summary>Test seam: party-list job ids are Lumina RowRefs, which cannot be mocked.</summary>
     internal Func<IPartyMember, uint> PartyMemberJobIdReader { get; set; } = static m => m.ClassJob.RowId;
 
     public bool TryExecute(IAsclepiusContext context, bool isMoving) => false;
 
     public void CollectCandidates(IAsclepiusContext context, RotationScheduler scheduler, bool isMoving)
     {
-        // Kardia always dispatches directly through TryExecuteKardia so the recast gate
-        // cannot be bypassed by the scheduler (which calls ExecuteOgcd without that check).
+        // Kardia dispatches directly so the scheduler cannot bypass its recast gate.
         TryDispatchKardia(context);
 
         if (!context.InCombat)
@@ -76,9 +69,7 @@ public sealed class KardiaModule : IAsclepiusModule
         if (!config.AutoKardia) return;
         if (player.Level < SGEActions.Kardia.MinLevel) return;
 
-        // After a zone change, wait for the new party/tank to spawn before placing Kardia so
-        // the buff lands on the real tank instead of being wasted mid-zoning. Combat overrides
-        // the grace period so an active pull is never left without Kardia.
+        // After a zone change, wait for the party to spawn before placing Kardia, except in combat.
         if (!context.InCombat && context.KardiaManager.IsPostZoneWarmupActive)
         {
             context.Debug.KardiaState = "Waiting (zoning)";
@@ -116,8 +107,7 @@ public sealed class KardiaModule : IAsclepiusModule
         }
         else
         {
-            // Intentional swap: the tank/bearer-keyed suppression must not veto it — the whole point
-            // is moving Kardion OFF the current bearer. Only skip when the destination already bears.
+            // A swap skips the bearer-keyed suppression, which would veto it; skip only when the destination already bears.
             if (context.KardiaManager.IsKardionOnTarget(
                     player, desiredTarget, context.ObjectTable, context.PartyList, tank))
             {
@@ -152,16 +142,14 @@ public sealed class KardiaModule : IAsclepiusModule
         TryExecuteKardia(context, desiredTarget, decision, reason, isSwap);
     }
 
-    /// <summary>
-    /// Resolves where Kardia should sit this frame.
-    /// Home target: the tank (player, trust, or duty support) → highest-DPS ally → self.
-    /// With a live bearer, the smart swap (gated on <c>KardiaSwapEnabled</c> + the 5s swap
-    /// cooldown) can (a) move Kardion to the most injured ally below <c>KardiaSwapThreshold</c>
-    /// during combat, and (b) return it home once that ally recovers. When no swap fires the
-    /// bearer is held — never silently re-homed, which would bypass the swap cooldown.
-    /// </summary>
     private const string WaitingForTankReason = "waiting for tank";
 
+    /// <summary>
+    /// Where Kardia should sit this frame. Home is the tank, else the highest-DPS ally, else self. With a live bearer
+    /// the smart swap (<c>KardiaSwapEnabled</c>, 5 s cooldown) moves Kardion to the most injured ally below
+    /// <c>KardiaSwapThreshold</c> in combat and back home once it recovers; otherwise the bearer is held, since a
+    /// silent re-home would bypass the swap cooldown.
+    /// </summary>
     private (IBattleChara? target, bool isSwap, string reason) ResolveKardiaDispatchTarget(
         IAsclepiusContext context,
         IBattleChara? tank)
@@ -171,9 +159,8 @@ public sealed class KardiaModule : IAsclepiusModule
 
         if (bearer == null || !context.HasKardiaPlaced)
         {
-            // Fresh placement. A tank job listed in the party but not yet resolvable on this
-            // client (staggered multibox zone-in) means "wait for the tank", not "fall back to
-            // a DPS" — pre-pull only; in combat any bearer beats none.
+            // A tank in the party list that is not yet resolvable (staggered zone-in) means wait, pre-pull only; in
+            // combat any bearer beats none.
             if (tank == null && !context.InCombat && HasUnresolvedTankInPartyList(context))
                 return (null, false, WaitingForTankReason);
 
@@ -186,7 +173,7 @@ public sealed class KardiaModule : IAsclepiusModule
         {
             var bearerHp = HpPercent(bearer);
 
-            // Swap TO the most injured ally below the threshold (combat only — OOC regen covers it).
+            // Swap to the most injured ally below the threshold, in combat only.
             if (context.InCombat)
             {
                 var candidate = FindLowestHpAllyBelowThreshold(context, config.KardiaSwapThreshold, bearer);
@@ -198,7 +185,7 @@ public sealed class KardiaModule : IAsclepiusModule
                 }
             }
 
-            // Swap BACK home once an off-home bearer has recovered (in or out of combat).
+            // Swap back home once an off-home bearer has recovered, in or out of combat.
             if (home != null
                 && bearer.EntityId != home.EntityId
                 && context.KardiaManager.ShouldSwapKardia(
@@ -208,15 +195,13 @@ public sealed class KardiaModule : IAsclepiusModule
             }
         }
 
-        // No swap fired — keep Kardion where it is (suppression no-ops the dispatch).
+        // No swap: hold Kardion where it is (suppression no-ops the dispatch).
         return (bearer, false, "holding");
     }
 
     /// <summary>
-    /// True when the party list carries a tank-job member that cannot be resolved to a live
-    /// game object on this client yet — invalid entity id (0 / 0xE0000000) or absent from the
-    /// object table, i.e. the staggered zone-in window. A resolvable tank (even a dead one)
-    /// returns false so the DPS fallback still applies to genuinely tankless situations.
+    /// True when a tank in the party list has no live game object yet: entity id 0 or 0xE0000000, or absent from the
+    /// object table. A resolvable tank, even a dead one, returns false.
     /// </summary>
     private bool HasUnresolvedTankInPartyList(IAsclepiusContext context)
     {
@@ -245,9 +230,7 @@ public sealed class KardiaModule : IAsclepiusModule
     private static float HpPercent(IBattleChara chara) =>
         chara.MaxHp > 0 ? (float)chara.CurrentHp / chara.MaxHp : 1f;
 
-    /// <summary>
-    /// Most injured living ally below the swap threshold, excluding the current bearer.
-    /// </summary>
+    /// <summary>Most injured living ally below the swap threshold, other than the bearer.</summary>
     private static IBattleChara? FindLowestHpAllyBelowThreshold(
         IAsclepiusContext context,
         float threshold,
@@ -283,9 +266,7 @@ public sealed class KardiaModule : IAsclepiusModule
         if (tank == null || desiredTarget.EntityId != tank.EntityId)
             return;
 
-        // Inference yields to a tracked bearer: when Kardion is known to sit on someone else
-        // (post smart-swap), do NOT re-latch the tank — that would fake a placement and
-        // suppress the real return-home cast.
+        // A tracked bearer elsewhere wins over inference: latching the tank would suppress the return-home cast.
         if (context.KardiaTargetId != 0 && context.KardiaTargetId != tank.GameObjectId)
             return;
 
@@ -414,8 +395,7 @@ public sealed class KardiaModule : IAsclepiusModule
         if (liveId != 0)
             return liveId;
 
-        // Inference yields to a tracked bearer — never report "on the tank" while memory says
-        // Kardion sits on someone else (post smart-swap).
+        // A tracked bearer elsewhere wins over inference.
         if (tank != null
             && (knownBearerId == 0 || knownBearerId == tank.GameObjectId)
             && AsclepiusStatusHelper.InferKardionOnTank(player, tank, context.ObjectTable, context.PartyList))
@@ -488,8 +468,7 @@ public sealed class KardiaModule : IAsclepiusModule
         var player = context.Player;
         var tank = context.PartyHelper.FindTankInParty(player);
 
-        // Intentional swaps only verify the destination isn't already the bearer; the recast gate
-        // is keyed on the CURRENT bearer and would veto every swap by design.
+        // A swap checks only the destination: the recast gate is keyed on the current bearer and would veto it.
         if (isSwap)
         {
             if (context.KardiaManager.IsKardionOnTarget(
@@ -548,9 +527,7 @@ public sealed class KardiaModule : IAsclepiusModule
     {
         context.KardiaManager.RecordSwap(target.GameObjectId, target.EntityId);
         tank ??= context.PartyHelper.FindTankInParty(context.Player);
-        // Latch the NEW bearer whoever it is (tank, injured ally, DPS fallback, self) so the very
-        // next frame suppresses recasts on it — a fallback placement without a latch was one of the
-        // chain-cast ingredients when the tank left the zone.
+        // Latch the new bearer, whoever it is, so the next frame suppresses recasts on it.
         context.KardiaManager.ConfirmTankKardion(target);
         context.Debug.PlannedAction = "Kardia (cast)";
         context.Debug.PlanningState = decision == "EnsureTank" ? "Kardia -> Tank" : "Placing Kardia";
@@ -693,10 +670,8 @@ public sealed class KardiaModule : IAsclepiusModule
     }
 
     /// <summary>
-    /// No-tank fallback: the highest-DPS ally — the de-facto aggro holder, so Kardia's passive
-    /// healing lands where the damage goes. Ranked by the live parser when an encounter is running;
-    /// with no parse data (pre-pull) the first DPS-role ally in party order wins. Tanks are handled
-    /// upstream; healers are skipped (poor bearers). Falls back to the Sage itself.
+    /// No-tank fallback: the highest-DPS ally, who usually holds aggro, ranked by the live parser; with no parse data
+    /// the first DPS ally in party order. Healers are skipped. Falls back to the Sage itself.
     /// </summary>
     private static IBattleChara? FindKardiaFallbackTarget(IAsclepiusContext context)
     {
@@ -746,7 +721,7 @@ public sealed class KardiaModule : IAsclepiusModule
         foreach (var member in context.PartyHelper.GetAllPartyMembers(context.Player))
         {
             if (member.GameObjectId == targetId)
-                return member.CurrentHp > 0 ? member : null; // dead bearer = Kardion stripped
+                return member.CurrentHp > 0 ? member : null; // death strips Kardion
         }
         return null;
     }

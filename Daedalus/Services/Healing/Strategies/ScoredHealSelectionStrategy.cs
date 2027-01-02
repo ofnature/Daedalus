@@ -10,50 +10,34 @@ using Daedalus.Services.Prediction;
 
 namespace Daedalus.Services.Healing.Strategies;
 
-/// <summary>
-/// Context for calculating heal scores.
-/// Contains all factors that influence the heal score calculation.
-/// </summary>
 public sealed record HealScoreContext
 {
-    /// <summary>The action being scored.</summary>
     public required ActionDefinition Action { get; init; }
 
-    /// <summary>Predicted heal amount.</summary>
     public required int HealAmount { get; init; }
 
-    /// <summary>HP the target is missing.</summary>
     public required int MissingHp { get; init; }
 
-    /// <summary>Whether the player has Freecure proc active.</summary>
     public required bool HasFreecure { get; init; }
 
-    /// <summary>Whether we're in a weave window (for oGCD bonus).</summary>
     public required bool IsWeaveWindow { get; init; }
 
-    /// <summary>Current lily count.</summary>
     public required int LilyCount { get; init; }
 
-    /// <summary>Current blood lily count.</summary>
     public required int BloodLilyCount { get; init; }
 
-    /// <summary>Whether in MP conservation mode.</summary>
     public required bool IsInMpConservationMode { get; init; }
 
-    /// <summary>Target's HP trend (stable, falling, rising, critical).</summary>
     public HpTrend TargetTrend { get; init; } = HpTrend.Stable;
 
-    /// <summary>Estimated time until target dies (seconds).</summary>
+    /// <summary>Seconds.</summary>
     public float TimeToDeath { get; init; } = float.MaxValue;
 
-    /// <summary>Configuration for survivability trending bonuses.</summary>
     public required HealingConfig Config { get; init; }
 }
 
 /// <summary>
-/// Scored heal selection strategy.
-/// Evaluates all available heals and returns the highest-scoring option
-/// based on multiple weighted factors.
+/// Scores every available heal on weighted factors and picks the highest.
 /// </summary>
 public sealed class ScoredHealSelectionStrategy : IHealSelectionStrategy
 {
@@ -64,7 +48,6 @@ public sealed class ScoredHealSelectionStrategy : IHealSelectionStrategy
         HealSelectionContext context,
         SpellCandidateEvaluator evaluator)
     {
-        // Skip if target doesn't need healing
         if (context.MissingHp <= 0)
         {
             return (null, 0, "Target doesn't need healing (missingHp <= 0)");
@@ -72,7 +55,6 @@ public sealed class ScoredHealSelectionStrategy : IHealSelectionStrategy
 
         var candidates = new List<(ActionDefinition action, int healAmount, float score, string reason)>();
 
-        // Evaluate Afflatus Solace (Lily heal)
         if (context.LilyCount > 0)
         {
             var result = evaluator.EvaluateSingleTarget(
@@ -101,7 +83,6 @@ public sealed class ScoredHealSelectionStrategy : IHealSelectionStrategy
             }
         }
 
-        // Evaluate Regen (if needed)
         var needsRegen = (!context.HasRegen || context.RegenRemaining < FFXIVConstants.RegenRefreshThreshold) &&
                          context.HpPercent < FFXIVConstants.RegenHpThreshold;
         if (needsRegen)
@@ -132,7 +113,6 @@ public sealed class ScoredHealSelectionStrategy : IHealSelectionStrategy
             }
         }
 
-        // Evaluate Cure II
         {
             var result = evaluator.EvaluateSingleTarget(
                 WHMActions.CureII,
@@ -162,12 +142,8 @@ public sealed class ScoredHealSelectionStrategy : IHealSelectionStrategy
             }
         }
 
-        // Evaluate Cure — ONLY below Lv.30. Once Cure II is unlocked, Cure I is strictly worse per
-        // GCD (500p vs 800p; Freecure was removed in 7.0, so there's nothing to fish for) and must
-        // never win a scoring round just because Cure II gets overheal-penalized — small deficits
-        // belong to lilies/oGCDs/Regen, not a weak GCD heal.
-        // "Unlocked" is level AND learned (Cure II is a Lv30 quest unlock and syncs out), same as
-        // TieredHealSelectionStrategy: a raw level check left no candidate at all when Cure II was unusable.
+        // Cure only until Cure II is usable (level and learned): after that Cure is strictly worse per GCD
+        // and would otherwise win whenever Cure II takes the overheal penalty.
         if (!(context.Player.Level >= WHMActions.CureII.MinLevel && evaluator.IsActionLearned(WHMActions.CureII.ActionId)))
         {
             var result = evaluator.EvaluateSingleTarget(
@@ -197,13 +173,11 @@ public sealed class ScoredHealSelectionStrategy : IHealSelectionStrategy
             }
         }
 
-        // Select highest scoring candidate
         if (candidates.Count == 0)
             return (null, 0, "No valid candidates");
 
         var best = candidates.OrderByDescending(c => c.score).First();
 
-        // Mark selected action
         evaluator.MarkAsSelected(best.action.ActionId);
 
         return (best.action, best.healAmount, best.reason);
@@ -214,7 +188,6 @@ public sealed class ScoredHealSelectionStrategy : IHealSelectionStrategy
         AoEHealSelectionContext context,
         SpellCandidateEvaluator evaluator)
     {
-        // Check if we have enough targets
         var hasSelfCenteredTargets = context.InjuredCount >= context.Config.AoEHealMinTargets;
         var hasCureIIITargets = context.CureIIITargetCount >= context.Config.AoEHealMinTargets;
 
@@ -226,7 +199,6 @@ public sealed class ScoredHealSelectionStrategy : IHealSelectionStrategy
 
         var candidates = new List<(ActionDefinition action, int healAmount, IBattleChara? target, float score, string reason)>();
 
-        // Evaluate Afflatus Rapture (Lily AoE)
         if (context.LilyCount > 0 && hasSelfCenteredTargets)
         {
             var result = evaluator.EvaluateAoE(
@@ -241,7 +213,6 @@ public sealed class ScoredHealSelectionStrategy : IHealSelectionStrategy
             }
         }
 
-        // Evaluate Cure III
         if (hasCureIIITargets && context.CureIIITarget is not null)
         {
             var result = evaluator.EvaluateAoE(
@@ -252,14 +223,12 @@ public sealed class ScoredHealSelectionStrategy : IHealSelectionStrategy
             if (result.IsValid && result.Action is not null)
             {
                 var score = CalculateAoEScore(result.Action, result.HealAmount, context);
-                // Boost score for Cure III when party is well-stacked
                 score *= 1.0f + (context.CureIIITargetCount * 0.1f);
                 candidates.Add((result.Action, result.HealAmount, context.CureIIITarget, score,
                     $"Cure III on {context.CureIIITarget.Name} (score: {score:F2})"));
             }
         }
 
-        // Evaluate Medica III
         if (hasSelfCenteredTargets && !context.AnyHaveRegen)
         {
             var result = evaluator.EvaluateAoE(
@@ -274,7 +243,6 @@ public sealed class ScoredHealSelectionStrategy : IHealSelectionStrategy
             }
         }
 
-        // Evaluate Medica II
         if (hasSelfCenteredTargets && !context.AnyHaveRegen)
         {
             var result = evaluator.EvaluateAoE(
@@ -289,7 +257,6 @@ public sealed class ScoredHealSelectionStrategy : IHealSelectionStrategy
             }
         }
 
-        // Evaluate Medica
         if (hasSelfCenteredTargets)
         {
             var result = evaluator.EvaluateAoE(
@@ -304,72 +271,58 @@ public sealed class ScoredHealSelectionStrategy : IHealSelectionStrategy
             }
         }
 
-        // Select highest scoring candidate
         if (candidates.Count == 0)
             return (null, 0, null, "No valid candidates");
 
         var best = candidates.OrderByDescending(c => c.score).First();
 
-        // Mark selected action
         evaluator.MarkAsSelected(best.action.ActionId);
 
         return (best.action, best.healAmount, best.target, best.reason);
     }
 
-    /// <summary>
-    /// Calculates a score for a single-target heal based on multiple factors.
-    /// Higher scores indicate better heal choices.
-    /// </summary>
     private static float CalculateHealScore(HealScoreContext context, HealingScoreWeights weights)
     {
         var action = context.Action;
         var score = 0f;
 
-        // 1. Potency efficiency: heal amount relative to max possible heal
-        // Normalize by assuming max heal is ~30000 for a Benediction-class ability
+        // 30000 is roughly a Benediction-sized heal.
         var potencyEfficiency = Math.Min(context.HealAmount / 30000f, 1f);
         score += potencyEfficiency * weights.Potency;
 
-        // 2. MP efficiency: prefer no-MP-cost heals
-        // Lily heals (0 MP) get 1.0, Freecure Cure II gets 1.0, normal heals get scaled by cost
         var mpEfficiency = action.MpCost switch
         {
-            0 => 1.0f, // Lily heals, Regen tick
-            _ when context.HasFreecure && action.ActionId == WHMActions.CureII.ActionId => 1.0f, // Free Cure II
-            _ => Math.Max(0f, 1f - (action.MpCost / 1500f)) // Scale by MP cost (max ~1500 for expensive heals)
+            0 => 1.0f,
+            _ when context.HasFreecure && action.ActionId == WHMActions.CureII.ActionId => 1.0f,
+            _ => Math.Max(0f, 1f - (action.MpCost / 1500f))
         };
         score += mpEfficiency * weights.MpEfficiency;
 
-        // 3. Lily benefit: reward lily heals when building Blood Lilies
         var lilyBenefit = 0f;
         var isLilyHeal = action.ActionId == WHMActions.AfflatusSolace.ActionId ||
                          action.ActionId == WHMActions.AfflatusRapture.ActionId;
         if (isLilyHeal && context.LilyCount > 0)
         {
-            // More benefit when blood lilies are low (need to build toward Misery)
             lilyBenefit = context.BloodLilyCount switch
             {
-                0 => 1.0f,  // Maximum benefit - need to start building
-                1 => 0.85f, // High benefit - close to Misery
-                2 => 0.70f, // Good benefit - one more for Misery
-                _ => 0.3f   // Minimal benefit - already have Misery ready
+                0 => 1.0f,
+                1 => 0.85f,
+                2 => 0.70f,
+                _ => 0.3f
             };
 
-            // Bonus if in MP conservation mode
             if (context.IsInMpConservationMode)
                 lilyBenefit = Math.Min(1f, lilyBenefit + 0.2f);
         }
         score += lilyBenefit * weights.LilyBenefit;
 
-        // 4. Freecure bonus: strongly prefer Cure II when Freecure is active
         var freecureBonus = 0f;
         if (context.HasFreecure && action.ActionId == WHMActions.CureII.ActionId)
         {
-            freecureBonus = 1.0f; // Maximum bonus for using free Cure II
+            freecureBonus = 1.0f;
         }
         score += freecureBonus * weights.FreecureBonus;
 
-        // 5. oGCD bonus: prefer oGCDs in weave windows to maintain DPS uptime
         var ogcdBonus = 0f;
         if (context.IsWeaveWindow && action.IsOGCD)
         {
@@ -377,44 +330,36 @@ public sealed class ScoredHealSelectionStrategy : IHealSelectionStrategy
         }
         score += ogcdBonus * weights.OgcdBonus;
 
-        // 6. Overheal penalty: reduce score for excessive overhealing
         var overhealPenalty = 0f;
         if (context.MissingHp > 0)
         {
             var overhealRatio = (float)context.HealAmount / context.MissingHp;
             if (overhealRatio > 1.5f)
             {
-                // Penalize heals that would overheal by more than 50%
                 overhealPenalty = Math.Min(1f, (overhealRatio - 1.5f) / 2f);
             }
         }
         else
         {
-            // If no HP missing, maximum penalty
             overhealPenalty = 1.0f;
         }
         score -= overhealPenalty * weights.OverhealPenalty;
 
-        // 7. Survivability trending bonuses (if enabled)
         if (context.Config.EnableSurvivabilityTrending)
         {
-            // Falling HP bonus: prioritize targets with falling HP
             if (context.TargetTrend == HpTrend.Falling || context.TargetTrend == HpTrend.Critical)
             {
                 var fallingBonus = context.Config.FallingTargetUrgencyBonus;
 
-                // Double bonus for critical trend
                 if (context.TargetTrend == HpTrend.Critical)
                     fallingBonus *= 2f;
 
                 score += fallingBonus;
             }
 
-            // Low TTD bonus: prioritize targets close to death
             if (context.TimeToDeath < context.Config.LowTtdThresholdSeconds)
             {
-                // Scale bonus based on how close to death
-                // At 0 TTD = full bonus, at threshold = 0 bonus
+                // Full bonus at 0 TTD, none at the threshold.
                 var ttdRatio = 1f - (context.TimeToDeath / context.Config.LowTtdThresholdSeconds);
                 var ttdBonus = context.Config.LowTtdUrgencyBonus * ttdRatio;
                 score += ttdBonus;
@@ -424,18 +369,13 @@ public sealed class ScoredHealSelectionStrategy : IHealSelectionStrategy
         return Math.Max(0f, score);
     }
 
-    /// <summary>
-    /// Calculates a score for an AoE heal based on multiple factors.
-    /// </summary>
     private static float CalculateAoEScore(ActionDefinition action, int healAmount, AoEHealSelectionContext context)
     {
         var score = 0f;
 
-        // Potency efficiency
-        var potencyEfficiency = Math.Min(healAmount / 15000f, 1f); // Lower max for AoE
+        var potencyEfficiency = Math.Min(healAmount / 15000f, 1f);
         score += potencyEfficiency * 0.25f;
 
-        // MP efficiency
         var mpEfficiency = action.MpCost switch
         {
             0 => 1.0f,
@@ -443,7 +383,6 @@ public sealed class ScoredHealSelectionStrategy : IHealSelectionStrategy
         };
         score += mpEfficiency * 0.2f;
 
-        // Lily benefit for AoE
         var isLilyHeal = action.ActionId == WHMActions.AfflatusRapture.ActionId;
         if (isLilyHeal && context.LilyCount > 0)
         {
@@ -459,11 +398,9 @@ public sealed class ScoredHealSelectionStrategy : IHealSelectionStrategy
             score += lilyBenefit * 0.3f;
         }
 
-        // Target count bonus
         var targetBonus = Math.Min(context.InjuredCount / 8f, 1f);
         score += targetBonus * 0.15f;
 
-        // HoT bonus if no existing regen
         if (!context.AnyHaveRegen &&
             (action.ActionId == WHMActions.MedicaII.ActionId ||
              action.ActionId == WHMActions.MedicaIII.ActionId))

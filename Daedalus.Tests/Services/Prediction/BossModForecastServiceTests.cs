@@ -4,10 +4,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Prediction;
 
-/// <summary>
-/// Tests for <see cref="BossModForecastService.BuildForecast"/> — the pure builder that turns
-/// raw BMR Timeline IPC countdowns into overlay forecast rows.
-/// </summary>
 public sealed class BossModForecastServiceTests
 {
     private const float Window = 60f;

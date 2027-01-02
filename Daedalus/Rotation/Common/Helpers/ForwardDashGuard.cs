@@ -4,41 +4,22 @@ using Daedalus.Services.Positional.Navigation;
 
 namespace Daedalus.Rotation.Common.Helpers;
 
-/// <summary>
-/// Safety guard for fixed-distance FORWARD dashes (PCT Smudge: 15y in the facing direction).
-/// Field report 2026-07-20: the naive "weave Smudge whenever moving" fired on BMR's micro-adjust
-/// steps — dashing 15y past the destination (BMR then walked the toon back, churning movement and
-/// interrupting casts) and, worse, straight off arena ledges into the abyss. A dash is only safe
-/// when ALL of:
-/// <list type="bullet">
-/// <item>a real vNav travel leg is running — BMR input-injection steps and manual strafing never
-/// run vnavmesh paths, so they can never trigger a dash;</item>
-/// <item>the toon's actual movement direction aligns with its facing (vNav turns the character
-/// down the path on travel legs; in combat, auto-face points AT the boss while strafing — a
-/// forward dash there would launch the caster at/past the target);</item>
-/// <item>the navmesh has floor at the dash midpoint AND landing, within a small height delta of
-/// the current position (off-mesh or a big drop = ledge/abyss — fail closed, including when
-/// vnavmesh is not available);</item>
-/// <item>BMR flags neither sample point as hazardous.</item>
-/// </list>
-/// Static sampling state (last-position velocity estimate) follows the single-local-player
-/// pattern used by the other rotation statics.
-/// </summary>
+/// <summary>Safety check for fixed-distance forward dashes such as Smudge.</summary>
+// Safe only when a vNav travel leg is running (BMR steps and strafing never run vnav paths), movement
+// matches facing (auto-face points at the boss while strafing), the navmesh has floor at the midpoint
+// and landing within a small height change, and BMR marks neither point unsafe. Fails closed without vnav.
+// The velocity sample is static state for the single local player.
 public static class ForwardDashGuard
 {
-    /// <summary>PCT Smudge dash length (game tooltip: "Quickly dash 15 yalms forward").</summary>
     public const float SmudgeDashYalms = 15f;
 
-    /// <summary>Max floor-height difference (yalms) between here and a dash sample point.</summary>
     public const float MaxFloorHeightDeltaYalms = 2.0f;
 
-    /// <summary>Movement direction must align with facing at least this much (cos ~32°).</summary>
+    // cos of about 32 degrees.
     public const float MinFacingAlignmentDot = 0.85f;
 
-    /// <summary>A velocity sample older than this is stale (lag spike / first frame).</summary>
     public const float MaxSampleAgeSeconds = 0.5f;
 
-    /// <summary>Test seam.</summary>
     internal static Func<DateTime> UtcNow = () => DateTime.UtcNow;
 
     private static Vector3 _lastSamplePos;
@@ -58,16 +39,14 @@ public static class ForwardDashGuard
         IVNavService? vNav,
         IBossModSafetyService? bossModSafety)
     {
-        // Always take the velocity sample first so the frame-to-frame cadence survives early-outs.
+        // Sample first so the frame-to-frame cadence survives the early returns.
         var moveDir = SampleMoveDirection(playerPosition);
         if (moveDir is not { } dir)
             return false;
 
-        // Fail closed without navmesh knowledge — the entire point is never dashing blind.
         if (vNav is null || !vNav.IsAvailable || !vNav.IsNavReady)
             return false;
 
-        // Travel legs only.
         if (!vNav.IsPathRunning)
             return false;
 
@@ -75,7 +54,7 @@ public static class ForwardDashGuard
         if (Vector3.Dot(dir, forward) < MinFacingAlignmentDot)
             return false;
 
-        // Sample the dash line at midpoint and landing — a gap midway swallows the toon too.
+        // A gap at the midpoint is as fatal as one at the landing.
         Span<float> fractions = stackalloc float[] { 0.5f, 1f };
         foreach (var fraction in fractions)
         {
@@ -95,10 +74,7 @@ public static class ForwardDashGuard
         return true;
     }
 
-    /// <summary>
-    /// Horizontal unit movement direction from the last two calls' positions; null when this is
-    /// the first sample, the previous one is stale, or the toon is not actually translating.
-    /// </summary>
+    /// <summary>Horizontal unit direction between the last two calls; null on a first or stale sample, or when not moving.</summary>
     private static Vector3? SampleMoveDirection(Vector3 playerPosition)
     {
         var now = UtcNow();

@@ -8,9 +8,6 @@ using Daedalus.Windows.Debug;
 
 namespace Daedalus.Windows.Debug.Tabs;
 
-/// <summary>
-/// Black Mage tab: Hecate-specific debug info including element state, MP, and Enochian tracking.
-/// </summary>
 public static class HecateTab
 {
     public static void Draw(HecateDebugState? state, Configuration config)
@@ -22,23 +19,18 @@ public static class HecateTab
             return;
         }
 
-        // Element Section
         DrawElementSection(state);
         ImGui.Spacing();
 
-        // Resource Section
         DrawResourceSection(state);
         ImGui.Spacing();
 
-        // Buffs Section
         DrawBuffSection(state);
         ImGui.Spacing();
 
-        // Cooldowns Section
         DrawCooldownSection(state);
         ImGui.Spacing();
 
-        // Target Section
         DrawTargetSection(state);
     }
 
@@ -46,14 +38,12 @@ public static class HecateTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.ElementState, "Element State"), "BlmElementTable", () =>
         {
-            // Phase
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.PhaseLabel, "Phase:"));
             ImGui.TableNextColumn();
             ImGui.TextColored(new Vector4(0.8f, 0.8f, 1f, 1f), state.Phase);
 
-            // Element
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Element, "Element:"));
@@ -71,7 +61,6 @@ public static class HecateTab
                 ImGui.TextDisabled(Loc.T(LocalizedStrings.Debug.NoneLabel, "None"));
             }
 
-            // Element Timer
             if (state.ElementTimer > 0)
             {
                 ImGui.TableNextRow();
@@ -82,7 +71,6 @@ public static class HecateTab
                 ImGui.TextColored(timerColor, $"{state.ElementTimer:F1}s");
             }
 
-            // Enochian
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Enochian, "Enochian:"));
@@ -102,7 +90,6 @@ public static class HecateTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Resources, "Resources"), "BlmResourceTable", () =>
         {
-            // MP
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Mp, "MP:"));
@@ -110,7 +97,6 @@ public static class HecateTab
             var mpPercent = state.MaxMp > 0 ? (float)state.CurrentMp / state.MaxMp : 0;
             ImGui.ProgressBar(mpPercent, new Vector2(-1, 0), $"{state.CurrentMp:N0}/{state.MaxMp:N0}");
 
-            // Umbral Hearts
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.UmbralHearts, "Umbral Hearts:"));
@@ -118,7 +104,6 @@ public static class HecateTab
             var heartColor = state.UmbralHearts >= 3 ? new Vector4(0.5f, 0.8f, 1f, 1f) : new Vector4(0.7f, 0.7f, 0.7f, 1f);
             ImGui.TextColored(heartColor, $"{state.UmbralHearts}/3");
 
-            // Polyglot
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Polyglot, "Polyglot:"));
@@ -126,7 +111,6 @@ public static class HecateTab
             var polyColor = state.PolyglotStacks >= 3 ? new Vector4(0.5f, 1f, 0.5f, 1f) : state.PolyglotStacks >= 2 ? new Vector4(1f, 1f, 0.5f, 1f) : new Vector4(0.7f, 0.7f, 0.7f, 1f);
             ImGui.TextColored(polyColor, $"{state.PolyglotStacks}/3");
 
-            // Astral Soul
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.AstralSoul, "Astral Soul:"));
@@ -134,7 +118,6 @@ public static class HecateTab
             var astralColor = state.AstralSoulStacks >= 6 ? new Vector4(0.5f, 1f, 0.5f, 1f) : new Vector4(0.7f, 0.7f, 0.7f, 1f);
             ImGui.TextColored(astralColor, $"{state.AstralSoulStacks}/6");
 
-            // Paradox
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Paradox, "Paradox:"));
@@ -147,7 +130,6 @@ public static class HecateTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Buffs, "Buffs"), "BlmBuffTable", () =>
         {
-            // Firestarter
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Firestarter, "Firestarter:"));
@@ -161,7 +143,6 @@ public static class HecateTab
                 ImGui.TextDisabled(Loc.T(LocalizedStrings.Debug.No, "No"));
             }
 
-            // Thunderhead
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Thunderhead, "Thunderhead:"));
@@ -175,7 +156,6 @@ public static class HecateTab
                 ImGui.TextDisabled(Loc.T(LocalizedStrings.Debug.No, "No"));
             }
 
-            // Ley Lines
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.LeyLines, "Ley Lines:"));
@@ -189,7 +169,6 @@ public static class HecateTab
                 ImGui.TextDisabled(Loc.T(LocalizedStrings.Debug.JobInactiveLabel, "Inactive"));
             }
 
-            // Triplecast
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Triplecast, "Triplecast:"));
@@ -203,7 +182,6 @@ public static class HecateTab
                 ImGui.TextDisabled(Loc.T(LocalizedStrings.Debug.No, "No"));
             }
 
-            // Swiftcast
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Swiftcast, "Swiftcast:"));
@@ -216,7 +194,6 @@ public static class HecateTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Cooldowns, "Cooldowns"), "BlmCooldownTable", () =>
         {
-            // Triplecast Charges
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.TriplecastCharges, "Triplecast Charges:"));
@@ -224,21 +201,18 @@ public static class HecateTab
             var tripleColor = state.TriplecastCharges >= 2 ? new Vector4(0.5f, 1f, 0.5f, 1f) : state.TriplecastCharges >= 1 ? new Vector4(1f, 1f, 0.5f, 1f) : new Vector4(0.7f, 0.7f, 0.7f, 1f);
             ImGui.TextColored(tripleColor, $"{state.TriplecastCharges}/2");
 
-            // Manafont
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Manafont, "Manafont:"));
             ImGui.TableNextColumn();
             DrawReadyStatus(state.ManafontReady);
 
-            // Amplifier
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Amplifier, "Amplifier:"));
             ImGui.TableNextColumn();
             DrawReadyStatus(state.AmplifierReady);
 
-            // Ley Lines
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.LeyLinesCd, "Ley Lines CD:"));
@@ -251,7 +225,6 @@ public static class HecateTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.TargetSection, "Target"), "BlmTargetTable", () =>
         {
-            // Thunder DoT
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.ThunderDoT, "Thunder DoT:"));
@@ -266,7 +239,6 @@ public static class HecateTab
                 ImGui.TextColored(new Vector4(1f, 0.5f, 0.5f, 1f), Loc.T(LocalizedStrings.Debug.NotApplied, "Not applied"));
             }
 
-            // Current Target
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.TargetLabel, "Target:"));

@@ -3,12 +3,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.HephaestusCore;
 
-/// <summary>
-/// Unit tests for Hephaestus.ComputeStepsFromAmmoCombo. Exercises the pure
-/// translation from GNBGauge.AmmoComboStep byte to (gnashingFang, reign)
-/// step pair. Catches the regression class where a future patch flips the
-/// byte semantics or someone removes a case from the switch.
-/// </summary>
 public class HephaestusGaugeTests
 {
     [Theory]

@@ -6,9 +6,8 @@ using Daedalus.Services.Debug;
 namespace Daedalus.Windows.Debug.Tabs;
 
 /// <summary>
-/// Debug Log tab: a curated, low-noise feed of meaningful diagnostic events (refused casts, failed
-/// BossMod config pushes) — coalesced so a stall reads as one line with a count, not a flood. Mirrors to
-/// <c>daedalus-debug.log</c> when file logging is on.
+/// Diagnostic events (refused casts, failed BossMod pushes), repeats coalesced into one line with a count. Mirrors
+/// to <c>daedalus-debug.log</c> when file logging is on.
 /// </summary>
 public static class DebugLogTab
 {
@@ -28,7 +27,6 @@ public static class DebugLogTab
     {
         var entries = service.GetSnapshot();
 
-        // ── Controls ──────────────────────────────────────────────────────────────────────────────────
         var writeFile = config.Debug.EnableDebugLogFile;
         if (ImGui.Checkbox("Write to file", ref writeFile))
         {
@@ -75,7 +73,6 @@ public static class DebugLogTab
         if (ImGui.Button("Clear"))
             service.Clear();
 
-        // ── Filters ───────────────────────────────────────────────────────────────────────────────────
         ImGui.TextColored(ColDim, "Show:");
         ImGui.SameLine();
         ImGui.Checkbox("Action", ref _showAction);
@@ -88,7 +85,6 @@ public static class DebugLogTab
 
         ImGui.Separator();
 
-        // ── Log ───────────────────────────────────────────────────────────────────────────────────────
         if (ImGui.BeginChild("DebugLogList", new Vector2(0, -1), true, ImGuiWindowFlags.HorizontalScrollbar))
         {
             var any = false;
@@ -121,7 +117,6 @@ public static class DebugLogTab
             ImGui.SameLine();
             ImGui.TextColored(ColCount, $"×{e.Count}");
 
-            // Span between first and last occurrence = how long this condition has persisted (e.g. a stall).
             var span = e.LastTimestamp - e.FirstTimestamp;
             if (span.TotalSeconds >= 1.0)
             {

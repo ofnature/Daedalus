@@ -8,9 +8,8 @@ using Xunit;
 namespace Daedalus.Tests.Services.Combat;
 
 /// <summary>
-/// Unit tests for <see cref="TimeToKillService"/>. Uses the internal sampling seam
-/// (<c>UpdateInternal</c> + <c>EnemyHpSnapshot</c>) and an injected clock so the
-/// ~1 Hz throttle and TTK math are deterministic without mocking Dalamud types.
+/// Uses the internal sampling seam (<c>UpdateInternal</c>, <c>EnemyHpSnapshot</c>) and an injected clock,
+/// so the ~1 Hz throttle is deterministic without mocking Dalamud types.
 /// </summary>
 public class TimeToKillServiceTests
 {

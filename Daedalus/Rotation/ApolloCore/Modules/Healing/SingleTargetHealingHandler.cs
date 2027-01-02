@@ -13,10 +13,6 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.ApolloCore.Modules.Healing;
 
-/// <summary>
-/// Handles single-target GCD healing (Cure, Cure II, etc.).
-/// Uses triage to select the best target and HealingSpellSelector for optimal spell.
-/// </summary>
 public sealed class SingleTargetHealingHandler : IHealingHandler
 {
     private const byte CureMinLevel = 2;
@@ -55,10 +51,8 @@ public sealed class SingleTargetHealingHandler : IHealingHandler
         if (action is null) return;
         if (isMoving && action.CastTime > 0 && !context.HasSwiftcast)
         {
-            // Moving with only a hardcast heal available (the ENTIRE kit below Lv.50 — no oGCD
-            // heals, no lilies): if the target is genuinely endangered, burn Swiftcast so the
-            // heal goes out instant next frame instead of waiting for the party to stop walking
-            // (field report 2026-07-23: Lv.34 CNJ in dungeons).
+            // Moving with only a hardcast heal (all of the kit below level 50): Swiftcast for an
+            // endangered target so the heal goes out instant next frame.
             if (context.PartyHelper.GetHpPercent(target) <= context.Configuration.Healing.GcdEmergencyThreshold
                 && player.Level >= RoleActions.Swiftcast.MinLevel
                 && context.ActionService.IsActionReady(RoleActions.Swiftcast.ActionId))
@@ -75,9 +69,7 @@ public sealed class SingleTargetHealingHandler : IHealingHandler
             return;
         }
 
-        // GCD-heal gating (RSR GCDHeal parity, healer-role aware): a Co healer leaves non-critical
-        // single-target GCD heals to the Main healer / oGCDs to keep DPS uptime. oGCD heals are
-        // unaffected, and critical targets (below the GCD-emergency threshold) still get healed.
+        // A co healer leaves non-critical single-target GCD heals to the main healer (as RSR GCDHeal).
         if (action.Category == ActionCategory.GCD
             && CoHealerAwarenessHelper.ShouldDeferGcdHeals(
                 config.Healing.HealerRole,

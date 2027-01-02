@@ -14,12 +14,8 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.NikeCore.Modules;
 
-/// <summary>
-/// Which finisher a Meikyo Shisui stack goes on, and that the positional anticipation asks the mover for that
-/// finisher's side. Field report 2026-09-25 (Saar under Minerva): after an Iaijutsu, Meikyo fired Gekko about
-/// a second after going up while nothing had asked for the rear, so a SAM standing on the flank missed the
-/// Gekko and landed the Kasha after it from the same spot -- 16 of 22 missed positionals in three boss fights.
-/// </summary>
+// Which finisher a Meikyo Shisui stack goes on, and that the positional anticipation asks the mover
+// for that finisher's side.
 public class NikeMeikyoFinisherOrderTests
 {
     private const int MeikyoFinisherPriority = 4;
@@ -92,10 +88,7 @@ public class NikeMeikyoFinisherOrderTests
         => Assert.Equal(NikeAbilities.Yukikaze,
             MeikyoPick(SAMActions.SenType.Getsu | SAMActions.SenType.Ka, isAtFlank: true, isAtRear: false));
 
-    /// <summary>
-    /// The drift guard: for every Sen state and position, the side the anticipation asks for is the side of the
-    /// finisher the rotation actually pushes (Yukikaze has none, so nothing is asked).
-    /// </summary>
+    // Yukikaze has no positional, so nothing is asked for it.
     [Theory]
     [InlineData(false, false)]
     [InlineData(true, false)]
@@ -107,7 +100,7 @@ public class NikeMeikyoFinisherOrderTests
         {
             var sen = (SAMActions.SenType)bits;
             if (sen == (SAMActions.SenType.Setsu | SAMActions.SenType.Getsu | SAMActions.SenType.Ka))
-                continue;   // three Sen: the rotation spends them on an Iaijutsu, not a Meikyo stack
+                continue;   // three Sen go on an Iaijutsu
 
             var pushed = MeikyoPick(sen, isAtFlank, isAtRear);
             var asked = provider.GetAnticipatedPositional(new PositionalAnticipationContext(

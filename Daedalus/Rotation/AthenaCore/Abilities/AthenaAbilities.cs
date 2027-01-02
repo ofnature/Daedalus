@@ -3,9 +3,6 @@ using Daedalus.Rotation.Common.Scheduling;
 
 namespace Daedalus.Rotation.AthenaCore.Abilities;
 
-/// <summary>
-/// Declarative <see cref="AbilityBehavior"/> for Scholar abilities pushed through the scheduler.
-/// </summary>
 public static class AthenaAbilities
 {
     public static readonly AbilityBehavior Resurrection = new()
@@ -39,24 +36,19 @@ public static class AthenaAbilities
     public static readonly AbilityBehavior Manifestation = new() { Action = SCHActions.Manifestation };
     public static readonly AbilityBehavior Physick = new() { Action = SCHActions.Physick };
 
-    // --- Buffs ---
     public static readonly AbilityBehavior LucidDreaming = new() { Action = RoleActions.LucidDreaming };
     public static readonly AbilityBehavior Dissipation = new() { Action = SCHActions.Dissipation };
 
-    // --- Defensive ---
     public static readonly AbilityBehavior Expedient = new() { Action = SCHActions.Expedient };
     public static readonly AbilityBehavior DeploymentTactics = new() { Action = SCHActions.DeploymentTactics };
 
-    // --- Damage oGCDs ---
     public static readonly AbilityBehavior ChainStratagem = new() { Action = SCHActions.ChainStratagem };
     public static readonly AbilityBehavior BanefulImpaction = new() { Action = SCHActions.BanefulImpaction };
     public static readonly AbilityBehavior EnergyDrain = new() { Action = SCHActions.EnergyDrain };
     public static readonly AbilityBehavior Aetherflow = new() { Action = SCHActions.Aetherflow };
 
-    // --- Damage GCDs ---
     public static readonly AbilityBehavior RuinII = new() { Action = SCHActions.RuinII };
 
-    // --- Fairy ---
     public static readonly AbilityBehavior SummonEos = new() { Action = SCHActions.SummonEos };
     public static readonly AbilityBehavior Seraphism = new() { Action = SCHActions.Seraphism };
     public static readonly AbilityBehavior SummonSeraph = new() { Action = SCHActions.SummonSeraph };

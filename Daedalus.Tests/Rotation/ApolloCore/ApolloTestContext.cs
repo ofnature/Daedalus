@@ -17,14 +17,8 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Tests.Rotation.ApolloCore;
 
-/// <summary>
-/// Factory for creating ApolloContext instances with mocked dependencies.
-/// </summary>
 public static class ApolloTestContext
 {
-    /// <summary>
-    /// Creates an ApolloContext with fully mocked dependencies.
-    /// </summary>
     public static ApolloContext Create(
         Configuration? config = null,
         IPlayerCharacter? player = null,
@@ -107,9 +101,6 @@ public static class ApolloTestContext
             debugState: debugState);
     }
 
-    /// <summary>
-    /// Creates a default mock IHealingSpellSelector that returns no heals.
-    /// </summary>
     public static Mock<IHealingSpellSelector> CreateDefaultHealingSpellSelector()
     {
         var mock = new Mock<IHealingSpellSelector>();
@@ -133,9 +124,6 @@ public static class ApolloTestContext
         return mock;
     }
 
-    /// <summary>
-    /// Creates a default Configuration with all White Mage settings enabled.
-    /// </summary>
     public static Configuration CreateDefaultWhiteMageConfiguration()
     {
         var config = new Configuration
@@ -146,7 +134,6 @@ public static class ApolloTestContext
             EnableDoT = true,
         };
 
-        // Healing
         config.Healing.EnableCure = true;
         config.Healing.EnableCureII = true;
         config.Healing.EnableCureIII = true;
@@ -164,12 +151,10 @@ public static class ApolloTestContext
         config.Healing.GcdEmergencyThreshold = 0.40f;
         config.Healing.AoEHealMinTargets = 3;
 
-        // Buffs
         config.Buffs.EnableThinAir = true;
         config.Buffs.EnablePresenceOfMind = true;
         config.Buffs.EnableAetherialShift = true;
 
-        // Defensive
         config.Defensive.EnableDivineBenison = true;
         config.Defensive.EnableAquaveil = true;
         config.Defensive.EnableTemperance = true;
@@ -178,26 +163,21 @@ public static class ApolloTestContext
         config.Defensive.EnableDivineCaress = true;
         config.Defensive.DefensiveCooldownThreshold = 0.80f;
 
-        // Damage
         config.Damage.EnableStone = true;
         config.Damage.EnableGlareIII = true;
         config.Damage.EnableHoly = true;
         config.Damage.AoEDamageMinTargets = 3;
 
-        // DoT
         config.Dot.EnableDia = true;
 
-        // Resurrection
         config.Resurrection.EnableRaise = true;
         config.Resurrection.AllowHardcastRaise = true;
         config.Resurrection.RaiseMpThreshold = 0.10f;
 
-        // Role actions
         config.RoleActions.EnableEsuna = true;
         config.RoleActions.EsunaPriorityThreshold = 2;
         config.RoleActions.EnableSurecast = true;
 
-        // Buff config (Lucid Dreaming is in Buffs for WHM)
         config.HealerShared.EnableLucidDreaming = true;
 
         return config;

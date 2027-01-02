@@ -12,11 +12,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.NikeCore.Modules;
 
-/// <summary>
-/// RSR CustomRotation_Ability (8153eea2): automatic True North only goes in the last weave slot
-/// (GCD remaining &lt;= 1.35s). In the first slot the player can still walk to the positional, so a
-/// charge spent there can be wasted.
-/// </summary>
+// Automatic True North goes only in the last weave slot (GCD remaining <= 1.35s), as in RSR.
 public class NikeTrueNorthLastWeaveTests
 {
     private readonly BuffModule _module = new();
@@ -59,7 +55,6 @@ public class NikeTrueNorthLastWeaveTests
     [Fact]
     public void PositionalImmuneTarget_LastWeaveSlot_NoTrueNorth()
     {
-        // RSR only spends it when a positional is owed.
         var scheduler = Collect(gcdRemaining: 1.0f, positionalImmune: true);
 
         Assert.DoesNotContain(scheduler.InspectOgcdQueue(), c => c.Behavior == NikeAbilities.TrueNorth);

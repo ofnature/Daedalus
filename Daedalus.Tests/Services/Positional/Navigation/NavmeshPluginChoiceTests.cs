@@ -3,21 +3,17 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Positional.Navigation;
 
-/// <summary>
-/// Settings ▸ General ▸ Boss handling ▸ Navmesh plugin. Ariadne and vnavmesh both take over movement;
-/// with both loaded, Daedalus and Minerva each driving a different one left a walk "running" for 54 s
-/// while the character never moved (roommate's Astrologian, 2026-10-04).
-/// </summary>
+/// <summary>Ariadne and vnavmesh both take over movement, so Daedalus and Minerva must drive the same one.</summary>
 public class NavmeshPluginChoiceTests
 {
-    /// <summary>Auto follows Minerva's order: Ariadne when loaded.</summary>
+    // Auto follows Minerva's order: Ariadne when loaded.
     [Fact]
     public void AutoPrefersAriadne() => Assert.Equal("Ariadne", NavmeshPluginChoice.Resolve(NavmeshPlugin.Auto, ariadneLoaded: true));
 
     [Fact]
     public void AutoFallsBackToVnavmesh() => Assert.Equal("vnavmesh", NavmeshPluginChoice.Resolve(NavmeshPlugin.Auto, ariadneLoaded: false));
 
-    /// <summary>A named plugin is used even when absent — movement reports unavailable rather than going through the other.</summary>
+    // A named plugin is used even when absent; movement reports unavailable.
     [Fact]
     public void ANamedPluginIsNeverSwapped()
     {
@@ -28,12 +24,7 @@ public class NavmeshPluginChoiceTests
     [Fact]
     public void TheDefaultIsAuto() => Assert.Equal(NavmeshPlugin.Auto, new NavConfig().NavmeshPlugin);
 
-    // --- the "is Ariadne loaded" throttle ---
-
-    /// <summary>
-    /// Field 2026-10-25: the check started from long.MinValue, whose difference overflowed negative, so it never ran
-    /// and Auto never found Ariadne. The very first look must always happen.
-    /// </summary>
+    // A start of long.MinValue would overflow the difference negative and the check would never run.
     [Theory]
     [InlineData(0L)]
     [InlineData(1_000_000_000L)]

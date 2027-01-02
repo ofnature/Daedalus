@@ -12,9 +12,6 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.AstraeaCore.Modules;
 
-/// <summary>
-/// Astrologian-specific defensive module (scheduler-driven).
-/// </summary>
 public sealed class DefensiveModule : BaseDefensiveModule<IAstraeaContext>, IAstraeaModule
 {
     private static readonly string[] _neutralSectAlternatives =

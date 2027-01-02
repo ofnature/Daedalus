@@ -7,9 +7,8 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.Common.Helpers;
 
 /// <summary>
-/// Phantom Kick leaps at its target. Two things can go wrong that standing still never does:
-/// the target is over a pit, and the flight path crosses a telegraph. Neither source is
-/// mandatory — a missing plugin means no opinion, not a blocked ability.
+/// Phantom Kick leaps at its target: it must not land over a pit or fly through a telegraph. A missing
+/// plugin means no opinion, not a block.
 /// </summary>
 public class TargetedDashGuardTests
 {
@@ -45,7 +44,6 @@ public class TargetedDashGuardTests
         Assert.True(Check());
     }
 
-    /// <summary>No navmesh floor under the target at all — a hole, a void, or off the mesh.</summary>
     [Fact]
     public void NoFloorUnderTarget_Blocks()
     {
@@ -53,7 +51,6 @@ public class TargetedDashGuardTests
         Assert.False(Check());
     }
 
-    /// <summary>The floor is there, it is just a long way down. That is the pit.</summary>
     [Fact]
     public void FloorFarBelow_Blocks()
     {
@@ -62,7 +59,6 @@ public class TargetedDashGuardTests
         Assert.False(Check());
     }
 
-    /// <summary>A step down is not a pit — arenas are not perfectly flat.</summary>
     [Fact]
     public void SmallStepDown_StillDashes()
     {
@@ -71,7 +67,6 @@ public class TargetedDashGuardTests
         Assert.True(Check());
     }
 
-    /// <summary>Higher ground is not a pit either — the drop check is one-directional.</summary>
     [Fact]
     public void TargetOnHigherGround_StillDashes()
     {
@@ -96,10 +91,7 @@ public class TargetedDashGuardTests
         Assert.False(Check(), $"{safety} landing should not be dashed into");
     }
 
-    /// <summary>
-    /// BMR models this dash as a fixed 15y along the target direction, so the hazard sweep has to
-    /// ask about the full length rather than stopping at a target 5y away.
-    /// </summary>
+    // BMR models this dash as a fixed 15y along the target direction.
     [Fact]
     public void SegmentSweptToFullDashLength_NotJustToTheTarget()
     {
@@ -110,10 +102,6 @@ public class TargetedDashGuardTests
             Times.Once);
     }
 
-    /// <summary>
-    /// No vnavmesh means nothing is known about the floor. Refusing the Monk's damage button
-    /// because a movement plugin is not installed is the worse failure.
-    /// </summary>
     [Fact]
     public void WithoutNavmesh_FloorCheckIsSkipped()
     {
@@ -137,7 +125,6 @@ public class TargetedDashGuardTests
             Player, Target, TargetedDashGuard.PhantomKickDashYalms, null, null));
     }
 
-    /// <summary>Standing inside the target: no travel, nothing to check, no divide by zero.</summary>
     [Fact]
     public void TargetOnTopOfUs_Dashes()
     {

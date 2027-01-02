@@ -5,21 +5,16 @@ using Daedalus.Services.Debug;
 
 namespace Daedalus.Windows.Debug.Tabs;
 
-/// <summary>
-/// Overview tab: rotation state, target info, quick stats.
-/// </summary>
 public static class OverviewTab
 {
     public static void Draw(DebugSnapshot snapshot, Configuration config)
     {
-        // GCD Planning Section
         if (IsSectionVisible(config, "GcdPlanning"))
         {
             DrawGcdPlanning(snapshot);
             ImGui.Spacing();
         }
 
-        // Quick Stats Section
         if (IsSectionVisible(config, "QuickStats"))
         {
             DrawQuickStats(snapshot);
@@ -38,14 +33,12 @@ public static class OverviewTab
             ImGui.TableSetupColumn("Label", ImGuiTableColumnFlags.WidthFixed, 120);
             ImGui.TableSetupColumn("Value", ImGuiTableColumnFlags.WidthStretch);
 
-            // Planning state
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.State, "State:"));
             ImGui.TableNextColumn();
             ImGui.TextColored(DebugColors.GetPlanningStateColor(rotation.PlanningState), rotation.PlanningState);
 
-            // Planned action
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.PlannedAction, "Planned Action:"));
@@ -54,7 +47,6 @@ public static class OverviewTab
                 ? DebugColors.Success : DebugColors.Failure;
             ImGui.TextColored(actionColor, rotation.PlannedAction);
 
-            // DPS state
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Dps, "DPS:"));
@@ -62,7 +54,6 @@ public static class OverviewTab
             var dpsColor = GetDpsStateColor(rotation.DpsState);
             ImGui.TextColored(dpsColor, rotation.DpsState);
 
-            // Target info
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Target, "Target:"));
@@ -88,7 +79,6 @@ public static class OverviewTab
             ImGui.TableSetupColumn("Stat3", ImGuiTableColumnFlags.WidthStretch);
             ImGui.TableSetupColumn("Stat4", ImGuiTableColumnFlags.WidthStretch);
 
-            // Row 1: Attempts, Success, Rate, GCD State
             ImGui.TableNextRow();
 
             ImGui.TableNextColumn();
@@ -105,7 +95,6 @@ public static class OverviewTab
             var gcdColor = DebugColors.GetGcdStateColor(gcd.State);
             ImGui.TextColored(gcdColor, Loc.TFormat(LocalizedStrings.Debug.GcdFormat, "GCD: {0}", gcd.State));
 
-            // Row 2: GCD Uptime, Avg Gap, Weave, Last Action
             ImGui.TableNextRow();
 
             ImGui.TableNextColumn();
@@ -144,6 +133,6 @@ public static class OverviewTab
     {
         if (config.Debug.DebugSectionVisibility.TryGetValue(section, out var visible))
             return visible;
-        return true; // Default to visible
+        return true;
     }
 }

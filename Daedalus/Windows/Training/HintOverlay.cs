@@ -7,16 +7,12 @@ using Daedalus.Config;
 using Daedalus.Localization;
 using Daedalus.Services.Training;
 
-/// <summary>
-/// Floating overlay window for real-time coaching hints.
-/// Positioned near the party list for easy visibility during combat.
-/// </summary>
+/// <summary>Floating overlay for real-time coaching hints.</summary>
 public sealed class HintOverlay : Window
 {
     private readonly RealTimeCoachingService coachingService;
     private readonly TrainingConfig config;
 
-    // Colors for hint display
     private static readonly Vector4 CriticalColor = new(0.95f, 0.3f, 0.3f, 1.0f);
     private static readonly Vector4 HighColor = new(0.95f, 0.65f, 0.2f, 1.0f);
     private static readonly Vector4 NormalColor = new(0.4f, 0.7f, 1.0f, 1.0f);
@@ -42,11 +38,9 @@ public sealed class HintOverlay : Window
         this.coachingService = coachingService;
         this.config = config;
 
-        // Position based on config
         this.Position = new Vector2(config.HintOverlayX, config.HintOverlayY);
         this.PositionCondition = ImGuiCond.FirstUseEver;
 
-        // Size constraints
         this.SizeConstraints = new WindowSizeConstraints
         {
             MinimumSize = new Vector2(200, 50),
@@ -56,7 +50,6 @@ public sealed class HintOverlay : Window
 
     public override void PreDraw()
     {
-        // Only open when coaching is enabled and there is an active hint to display
         this.IsOpen = this.config.HintOverlayVisible
             && this.config.EnableCoachingHints
             && coachingService.CurrentHint != null;
@@ -75,7 +68,6 @@ public sealed class HintOverlay : Window
     {
         var priorityColor = GetPriorityColor(hint.Priority);
 
-        // Progress bar showing time remaining
         if (hint.AutoDismiss)
         {
             ImGui.PushStyleColor(ImGuiCol.PlotHistogram, priorityColor with { W = 0.6f });
@@ -84,7 +76,6 @@ public sealed class HintOverlay : Window
             ImGui.Spacing();
         }
 
-        // Concept name header
         ImGui.PushStyleColor(ImGuiCol.Text, priorityColor);
         var priorityIcon = hint.Priority switch
         {
@@ -100,7 +91,6 @@ public sealed class HintOverlay : Window
         ImGui.Text(hint.ConceptName);
         ImGui.PopStyleColor();
 
-        // Success rate indicator
         ImGui.SameLine();
         ImGui.PushStyleColor(ImGuiCol.Text, DimColor);
         ImGui.Text($"({hint.ConceptSuccessRate:P0})");
@@ -108,12 +98,10 @@ public sealed class HintOverlay : Window
 
         ImGui.Spacing();
 
-        // Tip text
         ImGui.PushStyleColor(ImGuiCol.Text, TipColor);
         ImGui.TextWrapped(hint.TipText);
         ImGui.PopStyleColor();
 
-        // Recommended action (if any)
         if (!string.IsNullOrEmpty(hint.RecommendedAction))
         {
             ImGui.Spacing();
@@ -124,7 +112,6 @@ public sealed class HintOverlay : Window
 
         ImGui.Spacing();
 
-        // Dismiss button
         ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.3f, 0.3f, 0.3f, 0.5f));
         ImGui.PushStyleColor(ImGuiCol.ButtonHovered, new Vector4(0.4f, 0.4f, 0.4f, 0.7f));
         if (ImGui.SmallButton(Loc.T(LocalizedStrings.Training.HintDismiss, "Dismiss")))
@@ -148,12 +135,8 @@ public sealed class HintOverlay : Window
         _ => NormalColor,
     };
 
-    /// <summary>
-    /// Called each frame to handle keyboard shortcuts.
-    /// </summary>
     public void HandleInput()
     {
-        // ESC dismisses all hints
         if (ImGui.IsKeyPressed(ImGuiKey.Escape) && coachingService.ActiveHints.Count > 0)
         {
             coachingService.DismissAllHints();

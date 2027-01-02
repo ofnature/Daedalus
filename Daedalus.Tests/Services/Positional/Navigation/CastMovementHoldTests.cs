@@ -10,17 +10,12 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Positional.Navigation;
 
-/// <summary>
-/// Universal cast-vs-movement hold (field origin 2026-07-20, PCT walk-in loop: cast → BMR step →
-/// interrupt, repeated until the toon reached BMR's stand distance). Hold only when nothing
-/// dangerous lands before the cast completes; dodging always wins.
-/// </summary>
+/// <summary>Hold movement only when nothing dangerous lands before the cast completes.</summary>
 public class CastHoldRulesTests
 {
     [Fact]
     public void Holds_WhenNothingDangerousInbound()
     {
-        // 3.5s motif cast, next damage 30s out, zones far from activating.
         Assert.True(CastHoldRules.ShouldHold(
             castRemainingSeconds: 3.5f,
             nextDamageInSeconds: 30f,
@@ -31,7 +26,6 @@ public class CastHoldRulesTests
     [Fact]
     public void Releases_WhenDamageLandsInsideCastWindow()
     {
-        // Raidwide in 3s, cast needs 3.5s + buffer — BMR must be free to react.
         Assert.False(CastHoldRules.ShouldHold(
             castRemainingSeconds: 3.5f,
             nextDamageInSeconds: 3f,
@@ -52,7 +46,7 @@ public class CastHoldRulesTests
     [Fact]
     public void Releases_WhenZoneAlreadyLive()
     {
-        // Activation 0 (live zone) always releases — BMR may need to move NOW.
+        // Activation 0 means the zone is live.
         Assert.False(CastHoldRules.ShouldHold(
             castRemainingSeconds: 1f,
             nextDamageInSeconds: float.MaxValue,
@@ -63,7 +57,7 @@ public class CastHoldRulesTests
     [Fact]
     public void Holds_WhenNoBmrData()
     {
-        // No BMR hints (MaxValue sentinels, zero zones): nothing known to dodge — hold freely.
+        // No BMR hints: MaxValue sentinels and zero zones.
         Assert.True(CastHoldRules.ShouldHold(
             castRemainingSeconds: 4f,
             nextDamageInSeconds: float.MaxValue,
@@ -74,16 +68,12 @@ public class CastHoldRulesTests
     [Fact]
     public void BufferExtendsTheWindow()
     {
-        // Damage 4.6s out, cast 3.5s: inside the 1.5s reaction buffer → release; just outside → hold.
+        // Cast 3.5s with a 1.5s reaction buffer: damage at 4.6s releases, at 5.2s holds.
         Assert.False(CastHoldRules.ShouldHold(3.5f, 4.6f, float.MaxValue, 0));
         Assert.True(CastHoldRules.ShouldHold(3.5f, 5.2f, float.MaxValue, 0));
     }
 }
 
-/// <summary>
-/// Edge behavior of the service itself: pause exactly once per cast, always release (cast end,
-/// danger, watchdog), and never engage when disabled or BMR is missing.
-/// </summary>
 public class CastMovementHoldServiceTests
 {
     private readonly Mock<IBossModSafetyService> _bossMod = new();
@@ -123,10 +113,8 @@ public class CastMovementHoldServiceTests
         _player.Setup(x => x.CurrentCastTime).Returns(progress);
     }
 
-    // Every test sequence starts with the startup stale-hold clear (a lone `false`):
-    // ForbidMovement is PERSISTED in BMR's config, so a crash / failed release during a
-    // plugin reload froze BMR across sessions (field report 2026-07-26: BMR computed dodge
-    // targets while the toon stood in the AoE as it fired).
+    // Every sequence starts with the startup stale-hold clear (a lone false): BMR saves ForbidMovement in its
+    // config, so a hold left by a crash survives a reload.
 
     [Fact]
     public void StartupStaleHoldClear_ReleasesOnce_ThenNeverAgain()
@@ -141,7 +129,7 @@ public class CastMovementHoldServiceTests
     {
         SetCasting(true);
         _service.Update();
-        _service.Update(); // still casting — no duplicate IPC spam
+        _service.Update(); // still casting, so no second IPC call
         Assert.Equal(new[] { false, true }, _pauseCalls);
 
         SetCasting(false);
@@ -171,7 +159,7 @@ public class CastMovementHoldServiceTests
         _service.Update();
         Assert.Equal(new[] { false, true, false }, _pauseCalls);
 
-        // Same stuck cast keeps NOT re-pausing; a fresh cast may hold again.
+        // The same stuck cast does not pause again; a fresh cast may.
         _service.Update();
         Assert.Equal(new[] { false, true, false }, _pauseCalls);
 
@@ -185,7 +173,7 @@ public class CastMovementHoldServiceTests
     [Fact]
     public void Disabled_StillClearsStaleHold_ButNeverPauses()
     {
-        // The stale hold may date from BEFORE the user disabled the feature — always clear it.
+        // A stale hold may date from before the feature was disabled.
         _config.Nav.HoldBmrMovementWhileCasting = false;
         SetCasting(true);
         _service.Update();

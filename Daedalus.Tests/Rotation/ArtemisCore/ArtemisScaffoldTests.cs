@@ -7,25 +7,9 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.ArtemisCore;
 
-/// <summary>
-/// Beastmaster. The catalog was harvested from this client's own sheets on 2026-09-08 via
-/// <c>/dae dumpjob 43</c> — XIVAPI still has nothing — so these cover the real action set, the
-/// instinct cycle as the tooltips state it, the once-per-summon budget, and the limited-job
-/// suppressions.
-/// <para>
-/// Several pin decisions rather than behaviour: the two potencies the sheet leaves blank, the
-/// action count (so a second sweep for the Lv41-50 gap shows up), and BST's deliberate absence
-/// from <c>IsMeleeDps</c>.
-/// </para>
-/// </summary>
 public sealed class ArtemisScaffoldTests
 {
-    // ── the catalog, harvested from the client's own sheets 2026-09-08 ───────────────────
-
-    /// <summary>
-    /// 20 actions, every one read off ClassJob 43 in this client's sheets. The count is pinned so
-    /// a second harvest sweep (for the Lv41-50 actions this dump did not reach) shows up here.
-    /// </summary>
+    // 20 actions read off ClassJob 43; the Lv41-50 actions are not in the catalog yet.
     [Fact]
     public void TheCatalogMatchesWhatTheClientReported()
     {
@@ -34,20 +18,14 @@ public sealed class ArtemisScaffoldTests
         Assert.All(BSTActions.All, a => Assert.False(string.IsNullOrWhiteSpace(a.Name)));
     }
 
-    /// <summary>
-    /// Both potencies that rendered blank in the sheet dump — Smash Axe ("a potency of .") and
-    /// Shield Charge ("a potency of ") — have since been read off the in-game tooltips. No potency
-    /// in the catalog is a guess any more, and this pins that so a future harvest that loses them
-    /// again cannot silently reintroduce a zero.
-    /// </summary>
     [Fact]
     public void NoPotencyInTheCatalogIsAGuess()
     {
         Assert.Equal(100, BSTActions.ById(44879)!.Value.Potency);  // Smash Axe
         Assert.Equal(220, BSTActions.ById(44893)!.Value.Potency);  // Shield Charge
 
-        // Both rendered blank because the tooltip holds two potencies behind a level check: from level 38 they are
-        // 160 and 300. The First Board syncs to 30, the Second to 40.
+        // The tooltips hold two potencies behind a level check: from level 38 they are 160 and 300.
+        // The First Board syncs to 30, the Second to 40.
         Assert.Equal(100, BSTActions.ById(44879)!.Value.PotencyAt(37));
         Assert.Equal(160, BSTActions.ById(44879)!.Value.PotencyAt(38));
         Assert.Equal(220, BSTActions.ById(44893)!.Value.PotencyAt(30));
@@ -55,19 +33,13 @@ public sealed class ArtemisScaffoldTests
         Assert.Equal(500, BSTActions.ById(44883)!.Value.ComboPotency);            // no level check on the rest
         Assert.Equal(260, BSTActions.ById(44883)!.Value.PotencyAt(50));
 
-        // Shield Charge is a 20y forward rush with a 6y burst — a DASH, so it must be classified
-        // as one or it bypasses the leap safety every other gap closer goes through.
+        // Shield Charge is a 20 y forward rush with a 6 y burst: a dash, so it must go through the leap safety.
         var charge = BSTActions.ById(44893)!.Value;
         Assert.Equal(BstArchetype.GapCloser, charge.Archetype);
         Assert.Equal(20f, charge.RangeYalms);
         Assert.Equal(6f, charge.EffectRadiusYalms);
     }
 
-    /// <summary>
-    /// Borrow maps each of the eight familiar classifications onto its Kinship one-to-one, and the
-    /// Kinship is what determines the action Beast Mode becomes. Every classification must resolve
-    /// to a real effect, or the rotation cannot say what pressing Beast Mode would do.
-    /// </summary>
     [Fact]
     public void EveryClassificationResolvesToAKinshipEffect()
     {
@@ -81,16 +53,10 @@ public sealed class ArtemisScaffoldTests
         }
     }
 
-    /// <summary>
-    /// The 1-2-3 chain is the job's TP generator, and TP is what gates every instinctual skill, so
-    /// the per-finisher gains are rotation-critical. Read off the in-game tooltips 2026-09-08:
-    /// Axeblade Bite grants 13 and Shieldsplitter 15 — they are NOT the same number, which an
-    /// earlier note in the catalog got wrong by attributing 15 to both.
-    /// </summary>
     [Fact]
     public void TheComboChainGrantsTheTpThatGatesInstinctualSkills()
     {
-        Assert.Equal(0, BSTActions.ById(44879)!.Value.ComboTpGain);    // Smash Axe — the starter
+        Assert.Equal(0, BSTActions.ById(44879)!.Value.ComboTpGain);    // Smash Axe, the starter
         Assert.Equal(13, BSTActions.ById(44883)!.Value.ComboTpGain);   // Axeblade Bite
         Assert.Equal(15, BSTActions.ById(44885)!.Value.ComboTpGain);   // Shieldsplitter
 
@@ -100,13 +66,8 @@ public sealed class ArtemisScaffoldTests
             a => Assert.Equal(0, a.ComboTpGain));
     }
 
-    /// <summary>
-    /// THE most consequential line in the whole kit, stated verbatim on every instinctual tooltip:
-    /// "Instinctual skills do not share a recast timer with any other actions." They are
-    /// Weaponskills with a 5s recast that runs in PARALLEL to the 2.5s combo chain, so the rotation
-    /// must dispatch them like oGCDs. Treating them as GCDs would halve the job's throughput, and
-    /// that mistake would be invisible in a log — it just looks slow. Pinned so it stays true.
-    /// </summary>
+    // Instinctual skills share no recast with other actions: their 5 s recast runs beside the 2.5 s chain,
+    // so they are dispatched like oGCDs.
     [Fact]
     public void InstinctualSkillsDoNotConsumeTheGcd()
     {
@@ -118,7 +79,7 @@ public sealed class ArtemisScaffoldTests
                 Assert.Equal(5f, a.RecastSeconds);
             });
 
-        // The combo chain is the opposite: ordinary 2.5s GCDs that DO share the global.
+        // The combo chain is ordinary 2.5 s GCDs on the global recast.
         Assert.All(
             BSTActions.All.Where(a => a.Archetype == BstArchetype.ComboWeaponskill),
             a =>
@@ -128,10 +89,7 @@ public sealed class ArtemisScaffoldTests
             });
     }
 
-    /// <summary>
-    /// Two gauges, two gain numbers, and they must not be conflated: the combo chain feeds the
-    /// PLAYER's TP (13/15), Parting Blow feeds the FAMILIAR's (24). Trick spends the familiar's.
-    /// </summary>
+    // The combo chain feeds the player's TP (13/15), Parting Blow the familiar's (24); Trick spends the familiar's.
     [Fact]
     public void ThePlayerAndFamiliarTpGainsAreDistinct()
     {
@@ -139,11 +97,6 @@ public sealed class ArtemisScaffoldTests
         Assert.NotEqual(BSTActions.PartingBlowFamiliarTpGain, BSTActions.ById(44885)!.Value.ComboTpGain);
     }
 
-    /// <summary>
-    /// The pet orders are not melee. Trick reaches 30y and Parting Blow 25y with an 8y burst, while
-    /// the axe chain is 3y — so a range check that assumed "melee job, therefore 3y" would refuse
-    /// the two highest-value buttons in the kit.
-    /// </summary>
     [Fact]
     public void ThePetOrdersAreRangedNotMelee()
     {
@@ -156,7 +109,6 @@ public sealed class ArtemisScaffoldTests
             a => Assert.Equal(3f, a.RangeYalms));
     }
 
-    /// <summary>All four instinctual skills exist, one per affinity.</summary>
     [Fact]
     public void EachAffinityHasExactlyOneInstinctualSkill()
     {
@@ -173,7 +125,7 @@ public sealed class ArtemisScaffoldTests
         }
     }
 
-    /// <summary>Three Battlehorns, unlocking at 1 / 10 / 20 — they are separate actions, not one with a slot arg.</summary>
+    // Three separate Battlehorn actions, unlocking at 1, 10 and 20.
     [Fact]
     public void ThereAreThreeBattlehornActions()
     {
@@ -195,19 +147,13 @@ public sealed class ArtemisScaffoldTests
         Assert.False(JobRegistry.IsLimitedJob(JobRegistry.Samurai));
     }
 
-    /// <summary>
-    /// Beastmaster is a melee job but deliberately stays out of IsMeleeDps: that predicate gates
-    /// positional and boundary-camp machinery built for content this job cannot enter, and its
-    /// positional requirements are unknown. Pinned so the omission reads as a decision.
-    /// </summary>
+    // Kept out of IsMeleeDps on purpose: it gates positional and boundary-camp logic for content this job cannot enter.
     [Fact]
     public void BeastmasterIsNotTreatedAsAnOrdinaryMeleeDps()
     {
         Assert.False(JobRegistry.IsMeleeDps(JobRegistry.Beastmaster));
         Assert.False(JobRegistry.IsDps(JobRegistry.Beastmaster));
     }
-
-    // ── limited-job suppressions ─────────────────────────────────────────────────────────
 
     [Theory]
     [InlineData(JobRegistry.Beastmaster)]
@@ -222,10 +168,6 @@ public sealed class ArtemisScaffoldTests
         Assert.NotEqual(string.Empty, LimitedJobContentPolicy.DescribeSuppression(jobId));
     }
 
-    /// <summary>
-    /// The restrictions belong to two specific jobs. Guessing outward would silently disable
-    /// ordinary jobs, so an unrecognised id is unrestricted.
-    /// </summary>
     [Theory]
     [InlineData(JobRegistry.Samurai)]
     [InlineData(JobRegistry.WhiteMage)]
@@ -237,13 +179,7 @@ public sealed class ArtemisScaffoldTests
         Assert.Equal(string.Empty, LimitedJobContentPolicy.DescribeSuppression(jobId));
     }
 
-    // ── the instinct cycle ───────────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// The cycle, read off the tooltips: Volant → Rampant → Durant → Eldritch → Volant. The
-    /// scaffold originally modelled this as yellow/green/blue/red, which was wrong — the
-    /// affinities are named, and the shape only happened to be a four-cycle.
-    /// </summary>
+    // The cycle from the tooltips: Volant, Rampant, Durant, Eldritch, then Volant again.
     [Theory]
     [InlineData(InstinctAffinity.Volant, InstinctAffinity.Rampant)]
     [InlineData(InstinctAffinity.Rampant, InstinctAffinity.Durant)]
@@ -252,11 +188,8 @@ public sealed class ArtemisScaffoldTests
     public void TheCycleFollowsTheTooltipsAndWraps(InstinctAffinity from, InstinctAffinity to)
         => Assert.Equal(to, BSTActions.NextInCycle(from));
 
-    /// <summary>
-    /// The two intentional combos alternate around the cycle. Straight from the tooltips:
-    /// Rampant-after-Volant and Eldritch-after-Durant are Sunstrider; Durant-after-Rampant and
-    /// Volant-after-Eldritch are Moonstalker.
-    /// </summary>
+    // Rampant after Volant and Eldritch after Durant are Sunstrider; Durant after Rampant and
+    // Volant after Eldritch are Moonstalker.
     [Theory]
     [InlineData(InstinctAffinity.Volant, InstinctAffinity.Rampant, IntentionalCombo.Sunstrider)]
     [InlineData(InstinctAffinity.Durant, InstinctAffinity.Eldritch, IntentionalCombo.Sunstrider)]
@@ -265,7 +198,6 @@ public sealed class ArtemisScaffoldTests
     public void TheTwoCombosAlternate(InstinctAffinity from, InstinctAffinity to, IntentionalCombo expected)
         => Assert.Equal(expected, BSTActions.ComboFor(from, to));
 
-    /// <summary>An off-cycle transition scores no intentional combo.</summary>
     [Fact]
     public void OffCycleScoresNoIntentionalCombo()
         => Assert.Equal(IntentionalCombo.None,
@@ -285,7 +217,7 @@ public sealed class ArtemisScaffoldTests
         var t = Tracker(out _);
         Assert.False(t.IsWindowOpen);
         Assert.Equal(InstinctAffinity.None, t.PreferredNext);
-        // Opening a chain is not itself an Intentional Combo — there is nothing to chain from.
+        // Opening a chain is not an Intentional Combo: there is nothing to chain from.
         Assert.False(t.WouldBeIntentional(InstinctAffinity.Volant));
     }
 
@@ -301,7 +233,6 @@ public sealed class ArtemisScaffoldTests
         Assert.True(t.WouldBeIntentional(InstinctAffinity.Rampant));
     }
 
-    /// <summary>Off-order still combos — it just scores less. Both facts matter to the picker.</summary>
     [Fact]
     public void OffOrderStillCombos()
     {
@@ -325,11 +256,7 @@ public sealed class ArtemisScaffoldTests
         Assert.False(t.WouldCombo(InstinctAffinity.Rampant));
     }
 
-    /// <summary>
-    /// The window is 7s and that is now CONFIRMED — every Heart tooltip states "Duration: 7s".
-    /// The scaffold's guess happened to be right, which is not the same as having been right;
-    /// the constant now derives from the harvested data.
-    /// </summary>
+    // Every Heart tooltip states "Duration: 7s".
     [Fact]
     public void TheWindowLengthComesFromTheData()
     {
@@ -337,13 +264,7 @@ public sealed class ArtemisScaffoldTests
         Assert.Equal(BSTActions.HeartDurationSeconds, ArtemisInstinctTracker.WindowSeconds);
     }
 
-    // ── battlehorns ──────────────────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// An unreadable roster and an empty one are different states. Until a gauge reader exists,
-    /// the state must say "unknown" rather than let a permanently-empty roster read as "no beasts
-    /// assigned", which would look like a player problem instead of a missing feature.
-    /// </summary>
+    // An unread roster is unknown, a separate state from an empty one.
     [Fact]
     public void AnUnreadRosterSaysUnknownRatherThanEmpty()
     {
@@ -361,11 +282,7 @@ public sealed class ArtemisScaffoldTests
         return state;
     }
 
-    /// <summary>
-    /// Field 2026-10-11: the Debug window read "none out, Tempered spent, Borrow spent" with a Ziz out. It
-    /// keeps its own state object, and that object only learns of a summon by witnessing the Battlehorn cast.
-    /// The readout now goes by what is in the world, with no summon ever witnessed.
-    /// </summary>
+    // The state only learns of a summon by seeing the Battlehorn cast; the readout goes by what is in the world.
     [Fact]
     public void TheReadoutNamesTheFamiliarThatIsOutWithoutEverSeeingItSummoned()
     {
@@ -379,7 +296,6 @@ public sealed class ArtemisScaffoldTests
     public void TheReadoutSaysSpentOnceOneWithNatureIsGone()
         => Assert.Contains("spent", ReadRoster().Describe("Ziz", oneWithNature: false));
 
-    /// <summary>With nothing out there is no release to be ready or spent, so it says neither.</summary>
     [Fact]
     public void TheReadoutSaysNoneOutOnlyWhenNothingIsOut()
     {
@@ -388,7 +304,6 @@ public sealed class ArtemisScaffoldTests
         Assert.DoesNotContain("spent", line);
     }
 
-    /// <summary>A summon witnessed earlier does not keep a beast "out" after it has left.</summary>
     [Fact]
     public void AWitnessedSummonDoesNotOutliveTheFamiliar()
     {
@@ -449,7 +364,7 @@ public sealed class ArtemisScaffoldTests
             BattlehornSlot.Empty);
         state.OnSummoned(0);
 
-        // Classification is what will select the Borrow action once the data lands.
+        // Classification selects the Borrow action.
         Assert.Equal(BeastClassification.Beastkin, state.Active!.Value.Classification);
     }
 }

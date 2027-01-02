@@ -2,58 +2,28 @@ using System;
 
 namespace Daedalus.Models;
 
-/// <summary>
-/// Represents an active mitigation buff on a party member.
-/// Mitigation buffs reduce incoming damage by a percentage.
-/// </summary>
 public sealed record MitigationBuff
 {
-    /// <summary>
-    /// The entity ID of the target with this mitigation.
-    /// </summary>
     public uint TargetId { get; init; }
 
-    /// <summary>
-    /// The status ID of the mitigation effect.
-    /// </summary>
     public uint StatusId { get; init; }
 
-    /// <summary>
-    /// The damage reduction percentage (0.0 to 1.0).
-    /// e.g., 0.10 = 10% damage reduction.
-    /// </summary>
+    /// <summary>0.0 to 1.0.</summary>
     public float MitigationPercent { get; init; }
 
-    /// <summary>
-    /// The remaining duration of the mitigation in seconds.
-    /// </summary>
+    /// <summary>Seconds.</summary>
     public float RemainingDuration { get; init; }
 
-    /// <summary>
-    /// When this mitigation was applied.
-    /// </summary>
     public DateTime AppliedTime { get; init; } = DateTime.UtcNow;
 
-    /// <summary>
-    /// The source entity ID (who applied the mitigation).
-    /// </summary>
     public uint SourceId { get; init; }
 
-    /// <summary>
-    /// Display name of the mitigation effect.
-    /// </summary>
     public string Name { get; init; } = "";
 
-    /// <summary>
-    /// Whether this mitigation affects only the target (true)
-    /// or all party members in range (false = party-wide).
-    /// </summary>
+    /// <summary>False when the mitigation covers the party.</summary>
     public bool IsSelfOnly { get; init; }
 }
 
-/// <summary>
-/// Known mitigation status IDs and their damage reduction percentages.
-/// </summary>
 public static class MitigationStatusIds
 {
     // Role actions (available to all)
@@ -108,36 +78,25 @@ public static class MitigationStatusIds
     public const uint Magick_Barrier = 2707;    // RDM - 10% party mitigation
 }
 
-/// <summary>
-/// Helper class to get mitigation percentages for known buffs.
-/// </summary>
 public static class MitigationValues
 {
-    /// <summary>
-    /// Gets the mitigation percentage for a known status ID.
-    /// Returns 0 if the status is not a known mitigation buff.
-    /// </summary>
     public static float GetMitigationPercent(uint statusId) => statusId switch
     {
-        // Role actions
         MitigationStatusIds.Rampart => 0.20f,
         MitigationStatusIds.Reprisal => 0.10f,
         MitigationStatusIds.Addle => 0.10f,
         MitigationStatusIds.Feint => 0.10f,
 
-        // Paladin
         MitigationStatusIds.Sentinel => 0.30f,
         MitigationStatusIds.HallowedGround => 1.00f,  // Full immunity
         MitigationStatusIds.PassageOfArms => 0.15f,
         MitigationStatusIds.GuardianJTitan => 0.15f,
         MitigationStatusIds.DivineVeil => 0.00f,      // Shield, not mitigation
 
-        // Warrior
         MitigationStatusIds.Vengeance => 0.30f,
         MitigationStatusIds.Holmgang => 1.00f,        // Cannot die
         MitigationStatusIds.Bloodwhetting => 0.10f,
 
-        // Dark Knight
         MitigationStatusIds.ShadowWall => 0.30f,
         MitigationStatusIds.DarkMind => 0.20f,
         MitigationStatusIds.LivingDead => 1.00f,      // Invuln phase
@@ -145,13 +104,11 @@ public static class MitigationValues
         MitigationStatusIds.DarkMissionary => 0.10f,
         MitigationStatusIds.Oblation => 0.10f,
 
-        // Gunbreaker
         MitigationStatusIds.Nebula => 0.30f,
         MitigationStatusIds.Superbolide => 1.00f,     // Invulnerable
         MitigationStatusIds.HeartOfLight => 0.10f,
         MitigationStatusIds.HeartOfStone => 0.15f,
 
-        // Healer mitigation
         MitigationStatusIds.Temperance => 0.10f,
         MitigationStatusIds.Expedient => 0.10f,
         MitigationStatusIds.Kerachole => 0.10f,
@@ -159,7 +116,6 @@ public static class MitigationValues
         MitigationStatusIds.Holos => 0.10f,
         MitigationStatusIds.CollectiveUnconscious => 0.10f,
 
-        // DPS mitigation
         MitigationStatusIds.Troubadour => 0.10f,
         MitigationStatusIds.Tactician => 0.10f,
         MitigationStatusIds.ShieldSamba => 0.10f,
@@ -168,9 +124,6 @@ public static class MitigationValues
         _ => 0f
     };
 
-    /// <summary>
-    /// Gets the display name for a known mitigation status.
-    /// </summary>
     public static string GetMitigationName(uint statusId) => statusId switch
     {
         MitigationStatusIds.Rampart => "Rampart",

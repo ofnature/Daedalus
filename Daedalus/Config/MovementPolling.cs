@@ -1,18 +1,13 @@
 namespace Daedalus.Config;
 
 /// <summary>
-/// Which plugin Daedalus asks "is something moving the character right now?" — the read that makes
-/// Daedalus's own movement (walk-ins, positional hops, max-melee keeping) stand down while another
-/// plugin steers, and that the gap-closer guard checks before a dash.
-/// <para>
-/// Separate from <see cref="BossHandling"/>, which answers the safety questions (is this spot
-/// safe, may I cast here). Usually the same plugin does both, which is the default; this exists for
-/// setups where the plugin doing the moving is not the one reading the mechanics.
-/// </para>
+/// Which plugin is asked whether something else is moving the character. Daedalus's own movement stands
+/// down while it is, and the gap-closer guard checks it before a dash. Separate from
+/// <see cref="BossHandling"/> for setups where the mover is not the plugin reading the mechanics.
 /// </summary>
 public enum MovementPolling
 {
-    /// <summary>Whatever the mechanics engine is (BossMod Reborn's AI or Minerva). The default.</summary>
+    /// <summary>Whatever the mechanics engine is.</summary>
     MechanicsEngine = 0,
 
     /// <summary>BossMod Reborn's AI (<c>BossMod.AI.IsNavigating</c>), whatever the mechanics engine.</summary>
@@ -21,9 +16,6 @@ public enum MovementPolling
     /// <summary>Minerva (<c>Minerva.IsSteering</c>), whatever the mechanics engine.</summary>
     Minerva = 2,
 
-    /// <summary>
-    /// No engine: only vnavmesh paths count as movement. For running with no steering plugin, so a
-    /// stale or misread steering flag can never hold Daedalus's own movement.
-    /// </summary>
+    /// <summary>Only vnavmesh paths count as movement, so a stale steering flag cannot hold Daedalus's own movement.</summary>
     VnavmeshOnly = 3,
 }

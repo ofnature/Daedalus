@@ -11,17 +11,10 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.TerpsichoreCore.Helpers;
 
-/// <summary>
-/// Pure-policy tests for the dance-partner priority table and the strict-upgrade decision,
-/// plus Trust-duty partner selection (the party list is EMPTY in Trust content — allies come
-/// from the object table; regression for the Lv81 "no Closed Position with trusts" bug).
-/// (Live status resolution in <see cref="TerpsichorePartyHelper.ShouldUpdatePartner"/> needs
-/// the game's status lists, so it is in-game-validation-only; the decision core is here.)
-/// </summary>
+// In Trust content the party list is empty and allies come from the object table.
+// ShouldUpdatePartner reads live status lists, so only its decision core is tested here.
 public class TerpsichorePartyHelperTests
 {
-    // --- Trust-duty partner selection ---
-
     private static Mock<IBattleNpc> CreateTrustNpc(uint entityId, uint currentHp = 50000u, StatusFlags statusFlags = 0)
     {
         var npc = new Mock<IBattleNpc>();
@@ -31,8 +24,7 @@ public class TerpsichorePartyHelperTests
         npc.Setup(x => x.CurrentHp).Returns(currentHp);
         npc.Setup(x => x.MaxHp).Returns(50000u);
         npc.Setup(x => x.StatusFlags).Returns(statusFlags);
-        // ClassJob left default (RowId 0) — trust avatars often report no job; they must
-        // still be selectable as last-resort partners.
+        // ClassJob stays at RowId 0: trust avatars often report no job and must still be selectable.
         return npc;
     }
 
@@ -73,7 +65,7 @@ public class TerpsichorePartyHelperTests
     [Fact]
     public void TrustDuty_MeleePriorityMode_FallsBackToTrustNpc()
     {
-        // Avatars report job 0 (not melee) — role-priority mode must still land on one.
+        // Avatars report job 0, which is not melee.
         var trust = CreateTrustNpc(entityId: 2);
         var helper = CreateTrustModeHelper(trust.Object);
         var player = MockBuilders.CreateMockPlayerCharacter();
@@ -106,10 +98,7 @@ public class TerpsichorePartyHelperTests
     [Fact]
     public void TrustDuty_CastingTrustNpc_StaysSelectable()
     {
-        // Regression: the old "hostile" scan bit was actually StatusFlags.IsCasting (128),
-        // so a casting RDM/healer avatar vanished from the ally scan — the dance partner
-        // "left the party" every hardcast, flapping Closed Position (Ending + re-apply,
-        // RDM->GNB->RDM swaps in mob packs).
+        // StatusFlags.IsCasting (128) must not drop a casting avatar from the ally scan.
         var castingTrust = CreateTrustNpc(entityId: 2, statusFlags: StatusFlags.IsCasting);
         var helper = CreateTrustModeHelper(castingTrust.Object);
         var player = MockBuilders.CreateMockPlayerCharacter();
@@ -123,9 +112,7 @@ public class TerpsichorePartyHelperTests
     [Fact]
     public void TrustDuty_InCombatHostileFlaggedAvatar_StaysSelectable()
     {
-        // Regression: the game sets StatusFlags.Hostile on trust avatars WHILE THEY FIGHT.
-        // Gating the scan on it made all in-combat avatars vanish (parser merged their
-        // damage into the player via OwnerId). No StatusFlags gate — SubKind 9 is the test.
+        // The game sets StatusFlags.Hostile on trust avatars while they fight; SubKind 9 identifies them.
         var fightingTrust = CreateTrustNpc(entityId: 2, statusFlags: StatusFlags.Hostile | StatusFlags.InCombat);
         var helper = CreateTrustModeHelper(fightingTrust.Object);
         var player = MockBuilders.CreateMockPlayerCharacter();
@@ -147,13 +134,11 @@ public class TerpsichorePartyHelperTests
 
         var members = helper.GetAllPartyMembers(player.Object).ToList();
 
-        Assert.Equal(3, members.Count); // player + 2 trusts, enemy excluded
+        Assert.Equal(3, members.Count); // player and 2 trusts
         Assert.Contains(members, m => m.EntityId == 1u);
         Assert.Contains(members, m => m.EntityId == 2u);
         Assert.Contains(members, m => m.EntityId == 3u);
     }
-    // --- Priority table (refreshed for Dawntrail 7.x) ---
-
     [Fact]
     public void Pictomancer_OutranksAllMelee()
     {
@@ -182,26 +167,22 @@ public class TerpsichorePartyHelperTests
         var paladin = TerpsichorePartyHelper.GetJobPriority(JobRegistry.Paladin);
         var whiteMage = TerpsichorePartyHelper.GetJobPriority(JobRegistry.WhiteMage);
 
-        Assert.True(bard < paladin);     // any DPS over a tank
-        Assert.True(paladin < whiteMage); // tank over a healer
+        Assert.True(bard < paladin);
+        Assert.True(paladin < whiteMage);
     }
 
     [Fact]
     public void UnknownJob_IsLowestPriority_ButSelectable()
     {
-        // Lowest rank of all — but NOT int.MaxValue: that could never win the `< bestPriority`
-        // scan, leaving the dancer partnerless instead of taking a last-resort partner.
+        // int.MaxValue could never win the `< bestPriority` scan and would leave the dancer partnerless.
         var unknown = TerpsichorePartyHelper.GetJobPriority(9999);
         Assert.True(unknown > TerpsichorePartyHelper.GetJobPriority(JobRegistry.Sage));
         Assert.True(unknown < int.MaxValue);
     }
 
-    // --- Strict-upgrade decision ---
-
     [Fact]
     public void ShouldUpgrade_WhenCandidateStrictlyBetter()
     {
-        // Pictomancer (idx 0) available while partnered to Dragoon (idx 4).
         var current = TerpsichorePartyHelper.GetJobPriority(JobRegistry.Dragoon);
         var candidate = TerpsichorePartyHelper.GetJobPriority(JobRegistry.Pictomancer);
         Assert.True(TerpsichorePartyHelper.ShouldUpgradePartner(current, candidate));
@@ -210,7 +191,6 @@ public class TerpsichorePartyHelperTests
     [Fact]
     public void ShouldNotUpgrade_WhenCandidateEqualPriority()
     {
-        // Two Samurai — no thrash.
         var sam = TerpsichorePartyHelper.GetJobPriority(JobRegistry.Samurai);
         Assert.False(TerpsichorePartyHelper.ShouldUpgradePartner(sam, sam));
     }
@@ -226,7 +206,6 @@ public class TerpsichorePartyHelperTests
     [Fact]
     public void ShouldUpgrade_FromUnknownToKnownJob()
     {
-        // Currently partnered to an unrecognized job (MaxValue) — any known job is an upgrade.
         var current = TerpsichorePartyHelper.GetJobPriority(9999);
         var candidate = TerpsichorePartyHelper.GetJobPriority(JobRegistry.Bard);
         Assert.True(TerpsichorePartyHelper.ShouldUpgradePartner(current, candidate));

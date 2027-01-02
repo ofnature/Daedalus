@@ -2,10 +2,7 @@ using Daedalus.Services;
 
 namespace Daedalus.Tests.Services;
 
-/// <summary>
-/// The short owned hold another plugin can put on every action — Odysseus, using a quest item on a
-/// mob that has to be left alive below half health.
-/// </summary>
+/// <summary>A short owned hold another plugin can put on every action, such as Odysseus using a quest item on a mob.</summary>
 public class ExternalActionHoldTests
 {
     private static readonly DateTime T0 = new(2026, 9, 26, 22, 0, 0, DateTimeKind.Utc);
@@ -30,10 +27,7 @@ public class ExternalActionHoldTests
         Assert.False(hold.IsHeld(T0.AddSeconds(2)));
     }
 
-    /// <summary>
-    /// The safety of it: a holder that crashed or unloaded mid-fight cannot leave the character
-    /// standing idle. Without being re-asserted, the hold lapses on its own.
-    /// </summary>
+    /// <summary>A holder that crashed or unloaded cannot leave the character idle: unrenewed, the hold lapses.</summary>
     [Fact]
     public void A_hold_nobody_renews_lapses_by_itself()
     {
@@ -54,7 +48,7 @@ public class ExternalActionHoldTests
         Assert.True(hold.IsHeld(T0.AddSeconds(4)));    // past the first lease, inside the renewed one
     }
 
-    /// <summary>Owned, like Minerva's preset slot: one plugin cannot take or release another's hold.</summary>
+    /// <summary>One plugin cannot take or release another's hold.</summary>
     [Fact]
     public void Another_plugin_can_neither_take_nor_release_a_hold_it_does_not_own()
     {

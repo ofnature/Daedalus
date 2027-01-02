@@ -2,33 +2,16 @@ using System;
 
 namespace Daedalus.Models.Action;
 
-/// <summary>
-/// Categorizes actions for execution timing decisions.
-/// </summary>
 public enum ActionCategory
 {
-    /// <summary>
-    /// Global Cooldown action (Stone, Cure, Medica, etc.)
-    /// Triggers the 2.5s GCD timer.
-    /// </summary>
     GCD,
 
-    /// <summary>
-    /// Off-Global Cooldown action (Assize, Benediction, etc.)
-    /// Can be used during GCD animation lock window.
-    /// </summary>
     oGCD,
 
-    /// <summary>
-    /// Ability that doesn't lock GCD and has no animation lock.
-    /// (Sprint, Mount, etc.) - typically not used in combat rotation.
-    /// </summary>
+    /// <summary>No GCD and no animation lock (Sprint, Mount); not used in rotations.</summary>
     Utility
 }
 
-/// <summary>
-/// The type of effect an action has. Flags can be combined.
-/// </summary>
 [Flags]
 public enum ActionEffectType
 {
@@ -46,30 +29,20 @@ public enum ActionEffectType
     Movement = 1 << 10
 }
 
-/// <summary>
-/// How the action selects its target(s).
-/// </summary>
 public enum ActionTargetType
 {
-    /// <summary>Targets self only (Medica, Swiftcast).</summary>
     Self,
 
-    /// <summary>Single ally target (Cure, Benediction).</summary>
     SingleAlly,
 
-    /// <summary>Single enemy target (Stone, Dia).</summary>
     SingleEnemy,
 
-    /// <summary>Party AoE centered on self (Medica, Assize).</summary>
     PartyAoE,
 
-    /// <summary>Ground-targeted AoE (Asylum).</summary>
     GroundAoE,
 
-    /// <summary>Cone AoE (some enemy abilities).</summary>
     Cone,
 
-    /// <summary>Line AoE (some enemy abilities).</summary>
     Line
 }
 

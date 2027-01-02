@@ -4,9 +4,7 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.Common;
 
 /// <summary>
-/// Field 2026-08-14: "Raise: None needed ×5314" in one session. Two resting states are written
-/// every frame from two different places, and the old dedupe stored them in the key before
-/// skipping them — so every frame read as a transition and re-logged forever.
+/// Two resting states are written every frame from two places; neither may log or store a key.
 /// </summary>
 public sealed class RaiseStateLogPolicyTests
 {
@@ -23,11 +21,7 @@ public sealed class RaiseStateLogPolicyTests
         Assert.True(RaiseStateLogPolicy.IsResting(state));
     }
 
-    /// <summary>
-    /// The actual bug, reproduced: the execute pass writes "No target", the debug pass writes
-    /// "None needed", every frame, forever. Neither may log, and — critically — neither may leave
-    /// a key behind that makes the other look new.
-    /// </summary>
+    // The execute pass writes "No target" and the debug pass writes "None needed" every frame.
     [Fact]
     public void AlternatingRestingStates_DoNotReLogForever()
     {
@@ -47,7 +41,6 @@ public sealed class RaiseStateLogPolicyTests
         Assert.Equal(0, logs);
     }
 
-    /// <summary>A real raise need logs once, not once per frame.</summary>
     [Fact]
     public void InterestingState_LogsOnce_ThenDedupes()
     {
@@ -64,11 +57,7 @@ public sealed class RaiseStateLogPolicyTests
         Assert.Equal(1, logs);
     }
 
-    /// <summary>
-    /// Why resting CLEARS the key instead of storing it: somebody dies, gets raised, and dies
-    /// again. The second death must log. Storing the resting state would work here too, but
-    /// clearing is what makes it work without re-introducing the alternation bug.
-    /// </summary>
+    // A second death after a raise must log again.
     [Fact]
     public void RaiseNeed_AfterALull_LogsAgain()
     {
@@ -90,7 +79,6 @@ public sealed class RaiseStateLogPolicyTests
         Assert.Equal(2, logs);
     }
 
-    /// <summary>Distinct interesting states each log.</summary>
     [Fact]
     public void DistinctInterestingStates_EachLog()
     {

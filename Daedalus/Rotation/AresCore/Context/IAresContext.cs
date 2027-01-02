@@ -4,155 +4,87 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.AresCore.Context;
 
-/// <summary>
-/// Warrior-specific rotation context interface.
-/// Extends ITankRotationContext with Warrior-specific state.
-/// </summary>
 public interface IAresContext : ITankRotationContext
 {
     #region Warrior Gauge
 
-    /// <summary>
-    /// Current Beast Gauge value (0-100).
-    /// Used for Fell Cleave/Steel Cyclone.
-    /// </summary>
+    /// <summary>Beast Gauge, 0 to 100.</summary>
     int BeastGauge { get; }
 
     #endregion
 
     #region Buff State
 
-    /// <summary>
-    /// Whether Defiance (tank stance) is currently active.
-    /// </summary>
     bool HasDefiance { get; }
 
-    /// <summary>
-    /// Whether Surging Tempest (+10% damage) is currently active.
-    /// </summary>
     bool HasSurgingTempest { get; }
 
-    /// <summary>
-    /// Remaining duration of Surging Tempest buff (seconds).
-    /// </summary>
+    /// <summary>Seconds.</summary>
     float SurgingTempestRemaining { get; }
 
-    /// <summary>
-    /// Whether Inner Release is currently active.
-    /// Beast Gauge abilities cost 0 and are guaranteed crit/direct hit.
-    /// </summary>
     bool HasInnerRelease { get; }
 
-    /// <summary>
-    /// Remaining stacks of Inner Release.
-    /// Each Fell Cleave/Decimate consumes one stack.
-    /// </summary>
     int InnerReleaseStacks { get; }
 
-    /// <summary>
-    /// Whether Nascent Chaos is active (enables Inner Chaos/Chaotic Cyclone).
-    /// </summary>
     bool HasNascentChaos { get; }
 
-    /// <summary>
-    /// Whether Primal Rend Ready buff is active.
-    /// </summary>
     bool HasPrimalRendReady { get; }
 
-    /// <summary>
-    /// Whether Primal Ruination Ready buff is active.
-    /// </summary>
     bool HasPrimalRuinationReady { get; }
 
-    /// <summary>
-    /// Whether Wrathful buff is active (enables Primal Wrath at Lv.96+).
-    /// </summary>
     bool HasWrathful { get; }
 
-    /// <summary>
-    /// Whether Inner Chaos is the current Fell Cleave slot replacement (RSR InnerChaosPvEeady).
-    /// </summary>
+    /// <summary>Inner Chaos currently replaces Fell Cleave.</summary>
     bool InnerChaosReady { get; }
 
-    /// <summary>
-    /// Whether Chaotic Cyclone is the current Decimate slot replacement (RSR ChaoticCyclonePvEReady).
-    /// </summary>
+    /// <summary>Chaotic Cyclone currently replaces Decimate.</summary>
     bool ChaoticCycloneReady { get; }
 
-    /// <summary>
-    /// Whether Primal Wrath is the current Inner Release slot replacement (RSR PrimalWrathPvEReady).
-    /// </summary>
+    /// <summary>Primal Wrath currently replaces Inner Release.</summary>
     bool PrimalWrathReady { get; }
 
-    /// <summary>
-    /// Whether Primal Ruination is the current Primal Rend slot replacement (RSR PrimalRuinationPvEReady).
-    /// </summary>
+    /// <summary>Primal Ruination currently replaces Primal Rend.</summary>
     bool PrimalRuinationReady { get; }
 
     #endregion
 
     #region Defensive State
 
-    /// <summary>
-    /// Whether any defensive cooldown is currently active.
-    /// </summary>
     bool HasActiveMitigation { get; }
 
-    /// <summary>
-    /// Whether Holmgang (cannot drop below 1 HP) is active.
-    /// </summary>
     bool HasHolmgang { get; }
 
-    /// <summary>
-    /// Whether Vengeance/Damnation is active.
-    /// </summary>
+    /// <summary>Vengeance or Damnation.</summary>
     bool HasVengeance { get; }
 
-    /// <summary>
-    /// Whether Bloodwhetting/Raw Intuition is active.
-    /// </summary>
+    /// <summary>Bloodwhetting or Raw Intuition.</summary>
     bool HasBloodwhetting { get; }
 
     #endregion
 
     #region Helpers
 
-    /// <summary>
-    /// Status helper for checking buffs/debuffs.
-    /// </summary>
     AresStatusHelper StatusHelper { get; }
 
-    /// <summary>
-    /// Party helper for party member queries.
-    /// </summary>
     AresPartyHelper PartyHelper { get; }
 
     #endregion
 
     #region Training
 
-    /// <summary>
-    /// Service for Training Mode - captures and explains rotation decisions.
-    /// Null if training mode is not available.
-    /// </summary>
+    /// <summary>Null when training mode is not available.</summary>
     ITrainingService? TrainingService { get; }
 
     #endregion
 
     #region Debug
 
-    /// <summary>
-    /// Debug state for this rotation.
-    /// </summary>
     AresDebugState Debug { get; }
 
     #endregion
 
     #region Target
 
-    /// <summary>
-    /// Current combat target for interrupt checks.
-    /// </summary>
     Dalamud.Game.ClientState.Objects.Types.IBattleChara? CurrentTarget { get; }
 
     #endregion

@@ -4,19 +4,7 @@ using Daedalus.Config;
 
 namespace Daedalus.Services.Positional.Navigation;
 
-/// <summary>
-/// Sends every safety question to whichever mechanics engine the user picked.
-/// <para>
-/// A router rather than a flag threaded through each consumer, because there are eight of them —
-/// the movement arbiter, the positional service, the cast hold, the forward-dash guard, the
-/// phantom layer, the raise hold, and two in the plugin pump. Adding a second engine by editing
-/// eight call sites would guarantee one of them keeps talking to the wrong plugin, which is the
-/// silent failure this whole design is trying to avoid.
-/// </para>
-/// <para>
-/// Consumers keep taking <see cref="IBossModSafetyService"/> and never learn there is a choice.
-/// </para>
-/// </summary>
+/// <summary>Sends every safety question to the mechanics engine the user picked.</summary>
 public sealed class BossHandlingRouter : IBossModSafetyService
 {
     private readonly IBossModSafetyService _bossMod;
@@ -24,10 +12,7 @@ public sealed class BossHandlingRouter : IBossModSafetyService
     private readonly Func<BossHandling> _selection;
     private readonly Func<MovementPolling> _movementSelection;
 
-    /// <param name="movementSelection">
-    /// Which plugin the "is something steering the character" reads go to (Settings ▸ General ▸
-    /// Boss handling). Null means follow the mechanics engine.
-    /// </param>
+    /// <param name="movementSelection">Which plugin the movement reads go to; null follows the mechanics engine.</param>
     public BossHandlingRouter(
         IBossModSafetyService bossMod, IBossModSafetyService minerva, Func<BossHandling> selection,
         Func<MovementPolling>? movementSelection = null)
@@ -38,10 +23,7 @@ public sealed class BossHandlingRouter : IBossModSafetyService
         _movementSelection = movementSelection ?? (() => MovementPolling.MechanicsEngine);
     }
 
-    /// <summary>
-    /// The plugin polled for movement, or null for vnavmesh only. Follows the mechanics engine unless
-    /// the user named one.
-    /// </summary>
+    /// <summary>The plugin polled for movement, or null for vnavmesh only.</summary>
     private IBossModSafetyService? Mover => _movementSelection() switch
     {
         MovementPolling.BossMod => _bossMod,
@@ -50,7 +32,6 @@ public sealed class BossHandlingRouter : IBossModSafetyService
         _ => Active,
     };
 
-    /// <summary>Which plugin the movement reads go to right now, for the readouts.</summary>
     public string MovementPolledFrom => _movementSelection() switch
     {
         MovementPolling.BossMod => "BossMod Reborn AI",
@@ -59,14 +40,12 @@ public sealed class BossHandlingRouter : IBossModSafetyService
         _ => Selected == BossHandling.Minerva ? "Minerva (mechanics engine)" : "BossMod Reborn AI (mechanics engine)",
     };
 
-    /// <summary>Which engine is selected right now. Read per call — the user may switch mid-session.</summary>
+    /// <summary>Read per call: the user may switch mid-session.</summary>
     public BossHandling Selected => _selection();
 
     /// <summary>
-    /// The engine in charge. NOT "whichever is installed": if the user picked Minerva and Minerva
-    /// is not loaded, this still routes to Minerva, which reports unavailable and every consumer
-    /// fails open. Silently falling back to BossMod would mean the setting lies about who is
-    /// driving, and the user would be debugging the wrong plugin.
+    /// The selected engine even when it is not loaded: it then reports unavailable and consumers fail open,
+    /// rather than silently falling back to BossMod.
     /// </summary>
     private IBossModSafetyService Active => Selected == BossHandling.Minerva ? _minerva : _bossMod;
 
@@ -91,10 +70,9 @@ public sealed class BossHandlingRouter : IBossModSafetyService
 
     public float NextRaidwideInSeconds => Active.NextRaidwideInSeconds;
 
-    /// <summary>Movement read: goes to the polled plugin (<see cref="Mover"/>), not the mechanics engine.</summary>
+    // Movement reads go to Mover, not the mechanics engine.
     public bool IsBmrNavigating => Mover?.IsBmrNavigating ?? false;
 
-    /// <inheritdoc cref="IsBmrNavigating"/>
     public Vector3? BmrNaviTarget => Mover?.BmrNaviTarget;
 
     public ulong[] ForbiddenTargets => Active.ForbiddenTargets;

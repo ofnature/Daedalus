@@ -8,19 +8,8 @@ using FFXIVClientStructs.FFXIV.Client.Game.UI;
 namespace Daedalus.Services.Party;
 
 /// <summary>
-/// Fires this toon's limit break when the fleet calls for its role.
-/// <para>
-/// The bar is shared and only one person can spend it, so the coordination window calls a ROLE
-/// rather than a toon: every box hears the call, and the one whose job matches acts. Everyone
-/// else drops it on the floor.
-/// </para>
-/// <para>
-/// The concrete action is resolved from <c>LimitBreakController</c> — bar level, then
-/// <c>GetActionId</c> for this character at that tier — so there is still no hand-kept table of
-/// Braver/Bladedance/Final Heaven and the tier cannot be picked wrong. It is NOT fired as General
-/// Action 3: that is the hotbar button and looks like the tidy answer, but BossMod Reborn rewrites
-/// it into a real Spell before queueing anything, and BMR is the one that works in the field.
-/// </para>
+/// Fires this toon's limit break when the fleet calls for its role. The action comes from
+/// <c>LimitBreakController.GetActionId</c> at the current bar level, not General Action 3.
 /// </summary>
 public sealed unsafe class LimitBreakService
 {
@@ -31,19 +20,14 @@ public sealed unsafe class LimitBreakService
     private DateTime _armedUntilUtc = DateTime.MinValue;
     private DateTime _nextAttemptUtc = DateTime.MinValue;
 
-    /// <summary>Why the last attempt did not go out — reported so a silent "no" can be diagnosed.</summary>
+    /// <summary>Why the last attempt did not go out.</summary>
     private string _lastRefusal = "";
 
-    // A call this box is NOT the right job for. Tracked only so the line can eventually say
-    // "nobody answered" instead of sitting on "waiting" forever, which is just a nicer-looking
-    // version of the same silence.
+    // A call for another role, tracked so the line can time out to "nobody answered".
     private LimitBreakRole? _waitingRole;
     private DateTime _waitingUntilUtc = DateTime.MinValue;
 
-    // Awaiting proof. The game accepting a cast request is NOT the cast happening: field
-    // 2026-08-16, the caster limit break reported "fired" while the bar was never spent, because
-    // Skyshard is ground-targeted and the actor-targeted call was accepted and dropped. So a
-    // success is only claimed once the bar has actually moved.
+    // Success is claimed only once the bar drops; the game can accept a cast and drop it.
     private uint _unitsAtCast;
     private DateTime _confirmDeadlineUtc = DateTime.MinValue;
     private bool _awaitingConfirmation;
@@ -57,13 +41,7 @@ public sealed unsafe class LimitBreakService
     private string _lastOutcome = "";
 
     /// <summary>
-    /// What happened to the last call this box heard. Shown in the coordination window — a limit
-    /// break that silently does not go off is indistinguishable from one nobody called.
-    /// <para>
-    /// Mirrored into the Debug Log on every change, because the window line is transient and the
-    /// operator is usually looking at the game rather than at it. Deduped, so the 250ms retry
-    /// loop cannot flood the log.
-    /// </para>
+    /// What happened to the last call this box heard. Each change is also written to the Debug Log.
     /// </summary>
     public string LastOutcome
     {
@@ -84,28 +62,20 @@ public sealed unsafe class LimitBreakService
         }
     }
 
-    /// <summary>True while a call is still being retried on this box.</summary>
     public bool IsArmed => _armedRole is not null && DateTime.UtcNow < _armedUntilUtc;
 
     /// <summary>
-    /// Raised on the box that actually fires, so it can tell the rest of the fleet. Without this
-    /// the operator's own window can only ever report its OWN toon's fate — which for a call it
-    /// is not the right job for is "nothing", indistinguishable from the press not registering.
+    /// Raised on the box that fired, so it can tell the rest of the fleet.
     /// </summary>
     public Action<LimitBreakRole>? OnFired { get; set; }
 
     /// <summary>
-    /// Raised on a box that WAS the right role and still could not fire, with the reason. The
-    /// operator otherwise sees "nobody answered", which reads the same whether the call never
-    /// arrived or arrived and was refused.
+    /// Raised with the reason on a box of the right role that could not fire.
     /// </summary>
     public Action<LimitBreakRole, string>? OnFailed { get; set; }
 
     /// <summary>
-    /// A limit break was called for <paramref name="role"/>. Only a toon whose job answers for
-    /// that role acts, but EVERY box records the call — a silent line on the box that pressed the
-    /// button reads as a dead button (field 2026-08-11: pressed Melee, window kept saying
-    /// "no call yet" while a different toon was the one meant to fire).
+    /// Only a toon of that role acts, but every box records the call.
     /// </summary>
     public void Call(LimitBreakRole role)
     {
@@ -122,14 +92,13 @@ public sealed unsafe class LimitBreakService
 
         _armedRole = role;
         _waitingRole = null;
-        _awaitingConfirmation = false;   // a fresh call must never inherit the last one's wait
+        _awaitingConfirmation = false;
         _armedUntilUtc = DateTime.UtcNow.AddSeconds(LimitBreakPolicy.ArmWindowSeconds);
         _nextAttemptUtc = DateTime.MinValue;
         _lastRefusal = "";
         LastOutcome = $"{label} LB called — trying";
     }
 
-    /// <summary>Another toon reported it fired. This is the only confirmation the operator gets.</summary>
     public void NoteRemoteFire(LimitBreakRole role, string characterName)
     {
         _armedRole = null;
@@ -139,7 +108,6 @@ public sealed unsafe class LimitBreakService
             : $"{LimitBreakPolicy.Label(role)} LB fired";
     }
 
-    /// <summary>The right toon heard the call and could not cast. Its reason beats our timeout.</summary>
     public void NoteRemoteFailure(LimitBreakRole role, string characterName, string reason)
     {
         _waitingRole = null;
@@ -148,7 +116,7 @@ public sealed unsafe class LimitBreakService
             : $"{LimitBreakPolicy.Label(role)} LB — {reason}";
     }
 
-    /// <summary>Current limit-break units, or null when the controller is unavailable.</summary>
+    /// <summary>Null when the controller is unavailable.</summary>
     private static uint? CurrentLimitUnits()
     {
         try
@@ -162,13 +130,11 @@ public sealed unsafe class LimitBreakService
         }
     }
 
-    /// <summary>Framework-thread pump. Retries the cast until it lands or the window lapses.</summary>
+    /// <summary>Framework thread. Retries the cast until it lands or the window lapses.</summary>
     public void Update()
     {
         var nowUtc = DateTime.UtcNow;
 
-        // A call for somebody else that nobody ever confirmed. Say so rather than leaving the
-        // line on "waiting", which is just a tidier-looking silence.
         if (_waitingRole is { } waiting && nowUtc >= _waitingUntilUtc)
         {
             _waitingRole = null;
@@ -180,7 +146,6 @@ public sealed unsafe class LimitBreakService
 
         var now = nowUtc;
 
-        // Waiting for the bar to actually move. Accepting the request is not casting it.
         if (_awaitingConfirmation)
         {
             if (CurrentLimitUnits() is { } unitsNow && unitsNow < _unitsAtCast)
@@ -197,10 +162,8 @@ public sealed unsafe class LimitBreakService
             if (now < _confirmDeadlineUtc)
                 return;
 
-            // Accepted and nothing happened. Say exactly that rather than claiming success.
             _awaitingConfirmation = false;
             _lastRefusal = $"the game accepted the cast but the bar never moved (units still {_unitsAtCast})";
-            // fall through to the give-up check / another attempt
         }
 
         if (now >= _armedUntilUtc)
@@ -208,15 +171,9 @@ public sealed unsafe class LimitBreakService
             _armedRole = null;
             _awaitingConfirmation = false;
 
-            // Name the refusal. "Not available" covers a full bar we mis-detected, content that
-            // forbids limit breaks at all, and a targeted LB with nothing targeted — three very
-            // different problems that a bare "gave up" cannot tell apart.
             var reason = _lastRefusal.Length > 0 ? _lastRefusal : "not available — gave up";
             LastOutcome = $"{LimitBreakPolicy.Label(role)} LB — {reason}";
 
-            // Tell the fleet. The operator's box is sitting on "waiting for a melee" and will
-            // otherwise time out into "nobody answered", which is the wrong diagnosis: somebody
-            // DID answer, and this is what stopped them.
             OnFailed?.Invoke(role, reason);
             return;
         }
@@ -234,14 +191,7 @@ public sealed unsafe class LimitBreakService
             if (actionManager == null)
                 return;
 
-            // Resolve the CONCRETE limit break rather than pressing General Action 3.
-            //
-            // General Action 3 is the hotbar's Limit Break button and it looked like the tidy
-            // answer — the game picks the role and the tier for you. BossMod Reborn does not use
-            // it that way, and BMR works in the field: ActionManagerEx.NormalizeActionForQueue
-            // rewrites it into a real Spell before anything is queued, "for general actions, we
-            // want to convert things we care about to spells". Same reason Sprint and the duty
-            // actions are rewritten there. So we do the same conversion here.
+            // Resolve the concrete spell, as BMR's NormalizeActionForQueue does, not General Action 3.
             var lb = LimitBreakController.Instance();
             if (lb == null)
             {
@@ -249,9 +199,7 @@ public sealed unsafe class LimitBreakService
                 return;
             }
 
-            // Report the raw numbers on every failure. "Bar not charged" with nothing behind it
-            // cannot be told apart from a bad struct read, and this feature has already been
-            // diagnosed wrong twice from messages that stated a conclusion instead of evidence.
+            // Raw numbers in every refusal, so a bad struct read can be told from an empty bar.
             var bar = $"units {lb->CurrentUnits}/{lb->BarUnits}";
 
             var level = lb->BarUnits != 0 ? lb->CurrentUnits / lb->BarUnits : 0;
@@ -268,29 +216,15 @@ public sealed unsafe class LimitBreakService
                 return;
             }
 
-            // Name a target EXPLICITLY. Field 2026-08-15: this refused with status 579 ("cannot
-            // execute at this time") on a melee toon with Braver correctly resolved at bar 1 —
-            // the resolution was right and the call was wrong. Both GetActionStatus and UseAction
-            // default targetId to 0xE0000000 ("current target"), and that default is not a target
-            // the game will accept here. BMR passes the id through on both calls, and BMR works.
-            //
-            // Two candidates, in order, because the five limit breaks do not agree on what they
-            // aim at: melee, ranged and caster are hostile-targeted, while tank and healer are
-            // self-centred. Rather than encode per-role targeting rules the game already knows,
-            // ask it — the first candidate it accepts is the right one.
+            // The default target 0xE0000000 is refused (status 579), so name one. DPS limit breaks
+            // aim at the enemy, tank and healer at self: try both, the game picks.
             ulong hostile = player.TargetObject?.GameObjectId ?? 0;
             var candidates = hostile != 0
                 ? new[] { hostile, player.GameObjectId }
                 : new[] { player.GameObjectId };
 
-            // A POSITION as well as a target, via UseActionLocation. Field 2026-08-16: the caster
-            // limit break reported success and never spent the bar, because Skyshard is
-            // TargetArea — it is placed on the GROUND and takes no actor at all, so an
-            // actor-targeted UseAction is accepted and quietly dropped. Braver is castType 1 and
-            // worked, which is exactly why this looked fixed.
-            //
-            // UseActionLocation for everything, the way BMR does it for all spells: a ground
-            // action gets the position it needs, and an actor-targeted one ignores it.
+            // Skyshard is ground-targeted and an actor-only UseAction is accepted then dropped, so
+            // always pass a location; actor-targeted actions ignore it.
             var location = player.TargetObject?.Position ?? player.Position;
 
             uint lastStatus = 0;
@@ -309,7 +243,6 @@ public sealed unsafe class LimitBreakService
                     continue;
                 }
 
-                // Accepted — NOT fired. Wait for the bar to move before claiming anything.
                 _unitsAtCast = lb->CurrentUnits;
                 _confirmDeadlineUtc = now.AddSeconds(LimitBreakPolicy.CastConfirmSeconds);
                 _awaitingConfirmation = true;

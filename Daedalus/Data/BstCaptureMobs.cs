@@ -5,18 +5,8 @@ namespace Daedalus.Data;
 
 /// <summary>
 /// Which Bestiary beast a wild enemy counts as, by the enemy's in-world name ("Black Eft" is a
-/// Salamander, "Roselet" a Flying Trap). The game data has no such link — checked 2026-09-30, the
-/// XBM sheets and BNpcBase carry none — so this is compiled from the community:
-/// Console Games Wiki (each beast's Spawns table and the Master's Bestiary table), Hardcore Gamer,
-/// Polygon (via Gamixo), TheGamer, Eorzea Weather, eo-place and Icy Veins, 2026-09-30.
-///
-/// <para>
-/// Left out on purpose: names the sources disagree on or flag unconfirmed (a guide listing a duty
-/// boss by its species name, "some users have obtained" mentions, Arbor Buzzard), "Ocean Roseling"
-/// (its levequest namesake can't be tamed and the name can't tell them apart) and "Lone Coeurl" (a
-/// FATE mob that dies in seconds). Most rows come from one source; a wrong one costs a Capture,
-/// which still deals damage, and a Gauge scan of that enemy overrides this table.
-/// </para>
+/// Salamander, "Roselet" a Flying Trap). The game data has no such link, so this is compiled from
+/// community guides. A Gauge scan of the enemy overrides this table.
 /// </summary>
 public static class BstCaptureMobs
 {

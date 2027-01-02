@@ -6,12 +6,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.Phantom;
 
-/// <summary>
-/// Phantom Monk's damage band. Occult Counter shipped in the catalog but was never pushed by any
-/// band, so a Monk only ever had the Kick; and the Kick is a leap, which the stand-still cast
-/// safety says nothing about. Both are shape assertions against the source, following the
-/// PushDamage switch the way <see cref="PhantomDamageBandJobsTests"/> does.
-/// </summary>
+// Shape checks against the Monk case of PushDamage in PhantomActionLayer.cs.
 public sealed class PhantomMonkBandTests
 {
     private const uint OccultCounter = 41596;
@@ -25,11 +20,7 @@ public sealed class PhantomMonkBandTests
         Assert.Equal(2, def.RequiredLevel);
     }
 
-    /// <summary>
-    /// "Can only be executed immediately after parrying an attack" is a game-side gate, and
-    /// GetActionStatus is the only thing that reports it. Pushing the action unconditionally just
-    /// burns a weave slot on a refusal for the rest of the fight.
-    /// </summary>
+    // Occult Counter works only right after a parry, and only GetActionStatus reports that.
     [Fact]
     public void OccultCounter_IsPushed_BehindTheActionManagerParryGate()
     {
@@ -38,10 +29,7 @@ public sealed class PhantomMonkBandTests
         Assert.Matches(new Regex(@"GetActionStatusCode\(\s*41596\s*,[^)]*\)\s*==\s*0"), body);
     }
 
-    /// <summary>
-    /// The parry window is one attack wide; the Kick is a 30s cooldown. If the two ever tie for a
-    /// weave slot the Counter has to win, or the window is gone.
-    /// </summary>
+    // The parry window is one attack wide; the Kick is on a 30s cooldown.
     [Fact]
     public void OccultCounter_OutranksTheKick()
     {
@@ -53,7 +41,6 @@ public sealed class PhantomMonkBandTests
         Assert.Equal("PrioDamage + 1", kick.Groups[1].Value.Trim());
     }
 
-    /// <summary>A leap needs floor and a clear flight path — see TargetedDashGuard.</summary>
     [Fact]
     public void PhantomKick_IsGuarded_BeforeItLeaps()
     {
@@ -64,7 +51,6 @@ public sealed class PhantomMonkBandTests
         Assert.True(guard < push, "the dash guard has to be checked before the push, not after");
     }
 
-    /// <summary>The Monk case, from its label to the next one.</summary>
     private static string MonkCase()
     {
         var source = ReadLayerSource();

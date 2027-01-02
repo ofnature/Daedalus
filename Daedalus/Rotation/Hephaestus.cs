@@ -26,11 +26,7 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation;
 
-/// <summary>
-/// Gunbreaker rotation module (RSR-style reactive execution).
-/// Orchestrates modular execution: each module handles a specific concern.
-/// Named after Hephaestus, the Greek god of forge and weapons.
-/// </summary>
+/// <summary>Gunbreaker rotation.</summary>
 [Rotation("Hephaestus", JobRegistry.Gunbreaker, Role = RotationRole.Tank)]
 public sealed class Hephaestus : BaseTankRotation<IHephaestusContext, IHephaestusModule>
 {
@@ -46,40 +42,29 @@ public sealed class Hephaestus : BaseTankRotation<IHephaestusContext, IHephaestu
     /// <inheritdoc />
     protected override List<IHephaestusModule> Modules => _modules;
 
-    /// <summary>
-    /// Gets the Hephaestus-specific debug state. Used for Gunbreaker-specific debug display.
-    /// </summary>
     public HephaestusDebugState HephaestusDebug => _hephaestusDebugState;
 
-    // Persistent debug state
     private readonly HephaestusDebugState _hephaestusDebugState = new();
 
-    // IRotation-compatible debug state (for common debug interface)
     private readonly DebugState _debugState = new();
 
-    // Helpers (shared across modules)
     private readonly HephaestusStatusHelper _statusHelper;
     private readonly HephaestusPartyHelper _partyHelper;
 
-    // Modules (sorted by priority - lower = higher priority)
+    // Sorted by priority, lower runs first.
     private readonly List<IHephaestusModule> _modules;
 
-    // Training
     private readonly ITrainingService? _trainingService;
 
-    // Burst window service
     private readonly IBurstWindowService? _burstWindowService;
 
-    // Job gauge access (for reliable AmmoComboStep tracking)
     private readonly IJobGauges _jobGauges;
 
-    // Gnashing Fang combo step tracking
     private int _gnashingFangStep;
 
-    // Reign of Beasts combo step tracking (0=none, 1=Noble Blood next, 2=Lion Heart next)
+    // 0 = none, 1 = Noble Blood next, 2 = Lion Heart next.
     private int _reignComboStep;
 
-    // Scheduler (per-rotation, per-frame priority queue)
     private readonly RotationScheduler _scheduler;
 
     public Hephaestus(
@@ -128,7 +113,6 @@ public sealed class Hephaestus : BaseTankRotation<IHephaestusContext, IHephaestu
             tinctureDispatcher,
             pullIntentService)
     {
-        // Initialize training service
         _trainingService = trainingService;
         _burstWindowService = burstWindowService;
         _jobGauges = jobGauges;
@@ -140,20 +124,17 @@ public sealed class Hephaestus : BaseTankRotation<IHephaestusContext, IHephaestu
             timelineService,
             errorMetrics);
 
-        // Initialize helpers
         _statusHelper = new HephaestusStatusHelper();
         _partyHelper = new HephaestusPartyHelper(objectTable, partyList);
 
-        // Initialize modules (ordered by priority - lower = executed first)
         _modules = new List<IHephaestusModule>
         {
-            new EnmityModule(),                                // Priority 5 - Enmity management is critical
-            new MitigationModule(),                            // Priority 10 - Stay alive (Heart of Corundum intelligence)
-            new BuffModule(_burstWindowService),               // Priority 20 - Buff management (No Mercy, Bloodfest)
-            new DamageModule(),                                // Priority 30 - DPS rotation with Gnashing Fang combo
+            new EnmityModule(),
+            new MitigationModule(),
+            new BuffModule(_burstWindowService),
+            new DamageModule(),
         };
 
-        // Sort by priority
         _modules.Sort((a, b) => a.Priority.CompareTo(b.Priority));
     }
 
@@ -162,7 +143,7 @@ public sealed class Hephaestus : BaseTankRotation<IHephaestusContext, IHephaestu
     /// <inheritdoc />
     protected override int ReadGaugeValue()
     {
-        // Read Cartridge Gauge (0-3)
+        // Cartridges, 0-3.
         return SafeGameAccess.GetGnbCartridges(ErrorMetrics);
     }
 
@@ -172,43 +153,35 @@ public sealed class Hephaestus : BaseTankRotation<IHephaestusContext, IHephaestu
 
     internal static int ComputeComboStep(uint comboAction, float comboTimer)
     {
-        // No combo active
         if (comboAction == 0 || comboTimer <= 0)
             return 0;
 
-        // Check for single-target combo: Keen Edge -> Brutal Shell -> Solid Barrel
         if (comboAction == GNBActions.KeenEdge.ActionId)
-            return 1; // Ready for Brutal Shell
+            return 1;
 
         if (comboAction == GNBActions.BrutalShell.ActionId)
-            return 2; // Ready for Solid Barrel
+            return 2;
 
-        // Check for AoE combo: Demon Slice -> Demon Slaughter
         if (comboAction == GNBActions.DemonSlice.ActionId)
-            return 1; // Ready for Demon Slaughter
+            return 1;
 
-        // Unknown combo action, restart
         return 0;
     }
 
     /// <inheritdoc />
     protected override void UpdateMpForecast(IPlayerCharacter player)
     {
-        // Gunbreakers don't use MP for their core rotation
-        // Just track for completeness
         MpForecastService.Update(
             (int)player.CurrentMp,
             (int)player.MaxMp,
-            hasLucidDreaming: false); // Tanks don't have Lucid Dreaming
+            hasLucidDreaming: false);
     }
 
     /// <inheritdoc />
     protected override IHephaestusContext CreateContext(IPlayerCharacter player, bool inCombat, bool isMoving)
     {
-        // Update Gnashing Fang step tracking via action replacement detection
         UpdateGnashingFangStep();
 
-        // Update Reign of Beasts combo step via action replacement detection
         UpdateReignComboStep();
 
         return new HephaestusContext(
@@ -248,14 +221,8 @@ public sealed class Hephaestus : BaseTankRotation<IHephaestusContext, IHephaestu
             log: Log);
     }
 
-    /// <summary>
-    /// Pure mapping from <c>GNBGauge.AmmoComboStep</c> byte to the per-chain step pair.
-    /// Byte semantics:
-    ///   0 = no combo, 1 = Savage Claw next, 2 = Wicked Talon next,
-    ///   3 = Noble Blood next, 4 = Lion Heart next.
-    /// Anything outside [1, 4] yields (0, 0).
-    /// Extracted from the wrapper for unit-test coverage; no production behavior change.
-    /// </summary>
+    // AmmoComboStep: 0 = none, 1 = Savage Claw next, 2 = Wicked Talon next,
+    // 3 = Noble Blood next, 4 = Lion Heart next.
     internal static (int gnashingFang, int reign) ComputeStepsFromAmmoCombo(byte ammoComboStep)
     {
         int gnashingFang = ammoComboStep switch { 1 => 1, 2 => 2, _ => 0 };
@@ -263,13 +230,8 @@ public sealed class Hephaestus : BaseTankRotation<IHephaestusContext, IHephaestu
         return (gnashingFang, reign);
     }
 
-    /// <summary>
-    /// Updates Gnashing Fang and Reign of Beasts combo step tracking from the job gauge.
-    /// Earlier versions read `GetAdjustedActionId` on the chain heads, but the action
-    /// replacement only updates on the Gnashing Fang chain — it never advanced for
-    /// Reign of Beasts, so Noble Blood / Lion Heart were never queued and the bot
-    /// fell through to Burst Strike spam after Bloodfest.
-    /// </summary>
+    // Updates both chains from the gauge. Action replacement on Reign of Beasts does not
+    // advance, so the gauge is the only reliable source for Noble Blood and Lion Heart.
     private void UpdateGnashingFangStep()
     {
         byte step;
@@ -288,17 +250,14 @@ public sealed class Hephaestus : BaseTankRotation<IHephaestusContext, IHephaestu
         (_gnashingFangStep, _reignComboStep) = ComputeStepsFromAmmoCombo(step);
     }
 
-    // Kept as a no-op so the existing call site in UpdateRotation still compiles — the
-    // combined update now happens in UpdateGnashingFangStep.
     private void UpdateReignComboStep() { }
 
     /// <inheritdoc />
     protected override void ExecuteModules(IHephaestusContext context, bool isMoving, bool inCombat)
     {
-        // Capture WHY the whole rotation stops, so a stall is self-diagnosing in Why Stuck.
         context.Debug.PauseReason = "";
 
-        // Preserve BaseRotation's safety pauses (same as parent loop).
+        // Same safety pauses as BaseRotation's loop.
         if (Configuration.Targeting.PauseAllOnStandStillPunisher
             && PlayerSafetyHelper.IsStandStillPunisherActive(context.Player))
         {
@@ -323,10 +282,8 @@ public sealed class Hephaestus : BaseTankRotation<IHephaestusContext, IHephaestu
             module.CollectCandidates(context, _scheduler, isMoving);
         }
 
-        // Out of combat the only oGCD candidate is the tank stance (duty-pop stance-on). Two blockers
-        // had to fall: the old `inCombat &&` gate discarded the candidate outright, and CanExecuteOgcd
-        // (weave math) returns 0 slots when the GCD is fully idle — always the case out of combat — so
-        // OOC dispatch bypasses it entirely. In combat, behavior is unchanged.
+        // Out of combat the only oGCD candidate is tank stance. CanExecuteOgcd reports no weave slot
+        // while the GCD is idle, so out-of-combat dispatch skips that check.
         if (!inCombat || ActionService.CanExecuteOgcd)
         {
             _scheduler.DispatchOgcd(context);
@@ -344,14 +301,12 @@ public sealed class Hephaestus : BaseTankRotation<IHephaestusContext, IHephaestu
     /// <inheritdoc />
     protected override void SyncDebugState(IHephaestusContext context)
     {
-        // Map tank debug state to common debug state fields
         _debugState.PlanningState = _hephaestusDebugState.DamageState;
         _debugState.PlannedAction = _hephaestusDebugState.PlannedAction;
         _debugState.DpsState = _hephaestusDebugState.DamageState;
         _debugState.DefensiveState = _hephaestusDebugState.MitigationState;
         EnemyPackDebugHelper.SyncAoEDps(_debugState, _hephaestusDebugState, context.Configuration.Tank.GetEffectiveAoEMinTargets(JobRegistry.Gunbreaker), JobAoERadiusYalms.Tank);
 
-        // Party/player info
         _debugState.PlayerHpPercent = (float)context.Player.CurrentHp / context.Player.MaxHp;
         _debugState.PartyListCount = context.PartyList.Length;
         _debugState.TargetInfo = TargetingDebugHelper.FormatTargetInfo(context.CurrentTarget, context.TargetingService);

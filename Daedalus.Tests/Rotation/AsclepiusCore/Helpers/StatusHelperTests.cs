@@ -7,11 +7,6 @@ using Daedalus.Tests.Mocks;
 
 namespace Daedalus.Tests.Rotation.AsclepiusCore.Helpers;
 
-/// <summary>
-/// Tests for AsclepiusStatusHelper utility methods.
-/// AsclepiusStatusHelper is sealed with all static methods — status behavior is
-/// controlled by setting up StatusList on mock characters (or passing null).
-/// </summary>
 public class StatusHelperTests
 {
     #region Status ID Constants Tests
@@ -19,11 +14,8 @@ public class StatusHelperTests
     [Fact]
     public void HasCoSage_SoloOrEmptyParty_False()
     {
-        // Multi-Sage source-awareness (2026-07-18): the co-Sage flag flips every Kardion read
-        // to require OUR SourceId and disables inference. Solo/empty party must read false so
-        // single-Sage behavior (any-source + trust inference, field-validated) is untouched.
-        // The positive multi-Sage path is a live-validation item — party job resolution reads
-        // unmockable game structs (the documented Kardia test limitation).
+        // With a co-Sage, Kardion reads require our SourceId. The positive path reads game structs
+        // that cannot be mocked.
         var player = MockBuilders.CreateMockPlayerCharacter();
         var partyList = MockBuilders.CreateMockPartyList(length: 0);
         Assert.False(AsclepiusStatusHelper.HasCoSage(player.Object, partyList.Object));
@@ -190,9 +182,7 @@ public class StatusHelperTests
 
     #region Has* Methods — Null StatusList Guard Tests
 
-    // StatusList in Dalamud wraps native game memory and cannot be constructed in tests.
-    // These tests verify that each Has* method safely returns false when StatusList is null,
-    // exercising the defensive null-check code path in BaseStatusHelper.
+    // StatusList wraps native memory and cannot be constructed in tests, so only the null path is covered.
 
     [Fact]
     public void HasEukrasia_NullStatusList_ReturnsFalse()
@@ -417,7 +407,7 @@ public class StatusHelperTests
     [Fact]
     public void HasTaurochole_NullStatusList_ReturnsFalse()
     {
-        // HasTaurochole checks for KeracholeStatusId — Taurochole and Kerachole share the same mitigation buff
+        // Taurochole and Kerachole share the same mitigation status.
         var mock = MockBuilders.CreateMockBattleChara();
         mock.Setup(x => x.StatusList).Returns((Dalamud.Game.ClientState.Statuses.StatusList?)null!);
 
@@ -455,30 +445,23 @@ public class StatusHelperTests
     [Fact]
     public void HasTaurochole_UsesKeracholeStatusId_SameAsHasKerachole()
     {
-        // HasTaurochole and HasKerachole both check KeracholeStatusId.
-        // Verify they are consistent: if one returns false (null guard),
-        // the other returns false too.
         var mock = MockBuilders.CreateMockBattleChara();
         mock.Setup(x => x.StatusList).Returns((Dalamud.Game.ClientState.Statuses.StatusList?)null!);
 
         var taurocholeResult = AsclepiusStatusHelper.HasTaurochole(mock.Object);
         var keracholeResult = AsclepiusStatusHelper.HasKerachole(mock.Object);
 
-        // Both return false — they share the same underlying status ID
         Assert.Equal(keracholeResult, taurocholeResult);
     }
 
     [Fact]
     public void HasEukrasianDosisDoT_ConsistentWithHasEukrasianDosis()
     {
-        // HasEukrasianDosisDoT and HasEukrasianDosis both check EukrasianDosisStatusId.
-        // Verify consistent null-guard behavior.
         var mock = MockBuilders.CreateMockBattleChara();
         mock.Setup(x => x.StatusList).Returns((Dalamud.Game.ClientState.Statuses.StatusList?)null!);
 
         var dotResult = AsclepiusStatusHelper.HasEukrasianDosisDoT(mock.Object);
         AsclepiusStatusHelper.HasEukrasianDosis(mock.Object, out _);
-        // Both use the same status ID — both return false when status list is null
         Assert.False(dotResult);
     }
 
@@ -524,7 +507,6 @@ public class StatusHelperTests
     [Fact]
     public void GetPhlegmaForLevel_Level25_ReturnsZero()
     {
-        // Phlegma requires level 26
         var actionId = AsclepiusStatusHelper.GetPhlegmaForLevel(25);
         Assert.Equal(0u, actionId);
     }
@@ -546,7 +528,6 @@ public class StatusHelperTests
     [Fact]
     public void GetToxikonForLevel_Level65_ReturnsZero()
     {
-        // Toxikon requires level 66
         var actionId = AsclepiusStatusHelper.GetToxikonForLevel(65);
         Assert.Equal(0u, actionId);
     }
@@ -568,7 +549,6 @@ public class StatusHelperTests
     [Fact]
     public void GetDyskrasiaForLevel_Level45_ReturnsZero()
     {
-        // Dyskrasia requires level 46
         var actionId = AsclepiusStatusHelper.GetDyskrasiaForLevel(45);
         Assert.Equal(0u, actionId);
     }

@@ -6,9 +6,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.AresCore;
 
-/// <summary>
-/// Regression guards for WAR proc readiness via GetAdjustedActionId slot replacement (RSR parity).
-/// </summary>
+/// <summary>WAR procs are ready when GetAdjustedActionId replaces the slot, as in RSR.</summary>
 public class AresProcGateTests
 {
     private static Mock<IActionService> WithAdjust(uint baseId, uint adjustedId)

@@ -19,10 +19,6 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation.HecateCore.Context;
 
-/// <summary>
-/// Black Mage-specific context implementation.
-/// Provides all state needed for Hecate rotation modules.
-/// </summary>
 public sealed class HecateContext : IHecateContext
 {
     #region IRotationContext Implementation
@@ -76,7 +72,6 @@ public sealed class HecateContext : IHecateContext
 
     #region IHecateContext Implementation
 
-    // Element state
     public bool InAstralFire { get; }
     public bool InUmbralIce { get; }
     public int ElementStacks { get; }
@@ -85,13 +80,11 @@ public sealed class HecateContext : IHecateContext
     public int AstralFireStacks { get; }
     public int UmbralIceStacks { get; }
 
-    // Resource state
     public int UmbralHearts { get; }
     public int PolyglotStacks { get; }
     public int AstralSoulStacks { get; }
     public bool HasParadox { get; }
 
-    // Buff state
     public bool HasFirestarter { get; }
     public float FirestarterRemaining { get; }
     public bool HasThunderhead { get; }
@@ -100,14 +93,11 @@ public sealed class HecateContext : IHecateContext
     public float LeyLinesRemaining { get; }
     public bool InCircleOfPower { get; }
 
-    // Target state
     public bool HasThunderDoT { get; }
     public float ThunderDoTRemaining { get; }
 
-    // Movement state
     public bool NeedsInstant { get; }
 
-    // Cooldown tracking
     public int TriplecastCharges { get; }
     public bool SwiftcastReady { get; }
     public bool ManafontReady { get; }
@@ -115,12 +105,10 @@ public sealed class HecateContext : IHecateContext
     public bool LeyLinesReady { get; }
     public bool RetraceReady { get; }
 
-    // Helpers
     public HecateStatusHelper StatusHelper { get; }
     public CasterPartyHelper PartyHelper { get; }
     public HecateDebugState Debug { get; }
 
-    // Training
     public ITrainingService? TrainingService { get; }
 
     #endregion
@@ -189,17 +177,14 @@ public sealed class HecateContext : IHecateContext
         PartyHelper = partyHelper;
         Debug = debugState;
 
-        // MP state
         CurrentMp = (int)player.CurrentMp;
         MaxMp = (int)player.MaxMp;
         MpPercent = MaxMp > 0 ? (float)CurrentMp / MaxMp : 0f;
 
-        // Cast state
         IsCasting = player.IsCasting;
         CastRemaining = player.TotalCastTime - player.CurrentCastTime;
         CanSlidecast = IsCasting && CastRemaining <= 0.5f;
 
-        // Element state
         ElementStacks = elementStacks;
         ElementTimer = elementTimer;
         InAstralFire = elementStacks > 0;
@@ -208,13 +193,11 @@ public sealed class HecateContext : IHecateContext
         AstralFireStacks = elementStacks > 0 ? elementStacks : 0;
         UmbralIceStacks = elementStacks < 0 ? -elementStacks : 0;
 
-        // Resource state
         UmbralHearts = umbralHearts;
         PolyglotStacks = polyglotStacks;
         AstralSoulStacks = astralSoulStacks;
         HasParadox = hasParadox;
 
-        // Buff state
         HasSwiftcast = BaseStatusHelper.HasSwiftcast(player);
         HasTriplecast = statusHelper.HasTriplecast(player);
         TriplecastStacks = statusHelper.GetTriplecastStacks(player);
@@ -228,16 +211,13 @@ public sealed class HecateContext : IHecateContext
         LeyLinesRemaining = statusHelper.GetLeyLinesRemaining(player);
         InCircleOfPower = statusHelper.InCircleOfPower(player);
 
-        // Calculate party health metrics
         PartyHealthMetrics = CalculatePartyHealth(player);
 
-        // Get current target for debuff tracking
         _currentTarget = targetingService.FindEnemy(
             configuration.Targeting.EnemyStrategy,
             FFXIVConstants.CasterTargetingRange,
             player);
 
-        // Target state
         if (_currentTarget != null)
         {
             HasThunderDoT = statusHelper.HasThunderDoT(_currentTarget, player.EntityId);
@@ -249,10 +229,8 @@ public sealed class HecateContext : IHecateContext
             ThunderDoTRemaining = 0f;
         }
 
-        // Movement state
         NeedsInstant = isMoving && !HasInstantCast;
 
-        // Cooldown tracking
         TriplecastCharges = (int)actionService.GetCurrentCharges(BLMActions.Triplecast.ActionId);
         SwiftcastReady = actionService.IsActionReady(RoleActions.Swiftcast.ActionId);
         ManafontReady = actionService.IsActionReady(BLMActions.Manafont.ActionId);
@@ -260,7 +238,6 @@ public sealed class HecateContext : IHecateContext
         LeyLinesReady = actionService.IsActionReady(BLMActions.LeyLines.ActionId);
         RetraceReady = actionService.IsActionReady(BLMActions.Retrace.ActionId);
 
-        // Update debug state
         UpdateDebugState();
     }
 
@@ -290,14 +267,12 @@ public sealed class HecateContext : IHecateContext
 
     private void UpdateDebugState()
     {
-        // Element state
         Debug.InAstralFire = InAstralFire;
         Debug.InUmbralIce = InUmbralIce;
         Debug.ElementStacks = ElementStacks;
         Debug.ElementTimer = ElementTimer;
         Debug.IsEnochianActive = IsEnochianActive;
 
-        // Resource state
         Debug.CurrentMp = CurrentMp;
         Debug.MaxMp = MaxMp;
         Debug.UmbralHearts = UmbralHearts;
@@ -305,7 +280,6 @@ public sealed class HecateContext : IHecateContext
         Debug.AstralSoulStacks = AstralSoulStacks;
         Debug.HasParadox = HasParadox;
 
-        // Buff state
         Debug.HasFirestarter = HasFirestarter;
         Debug.FirestarterRemaining = FirestarterRemaining;
         Debug.HasThunderhead = HasThunderhead;
@@ -316,21 +290,17 @@ public sealed class HecateContext : IHecateContext
         Debug.TriplecastStacks = TriplecastStacks;
         Debug.HasSwiftcast = HasSwiftcast;
 
-        // Target state
         Debug.HasThunderDoT = HasThunderDoT;
         Debug.ThunderDoTRemaining = ThunderDoTRemaining;
 
-        // Cooldowns
         Debug.TriplecastCharges = TriplecastCharges;
         Debug.ManafontReady = ManafontReady;
         Debug.AmplifierReady = AmplifierReady;
         Debug.LeyLinesReady = LeyLinesReady;
         Debug.RetraceReady = RetraceReady;
 
-        // Target
         Debug.CurrentTarget = _currentTarget?.Name?.TextValue ?? "None";
 
-        // Phase
         Debug.Phase = InAstralFire ? "Fire" : InUmbralIce ? "Ice" : "None";
     }
 }

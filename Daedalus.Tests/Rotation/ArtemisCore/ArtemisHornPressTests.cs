@@ -4,10 +4,8 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.ArtemisCore;
 
 /// <summary>
-/// When a Battlehorn may be pressed, and what a refusal costs. From the debug logs to 2026-11-08: 62 horns refused by
-/// the game, nearly all pressed while a weaponskill sat queued in the last half second of the GCD or a few hundredths
-/// of a second after another press; each refusal then cost fifteen seconds, and five times a second refusal followed.
-/// Minerva's recordings show the result: 8% of 4,596 swaps left more than ten seconds with no beast out.
+/// When a Battlehorn may be pressed. The game refuses it while a weaponskill is queued in the last half second of the
+/// GCD, or a few hundredths of a second after another press.
 /// </summary>
 public class ArtemisHornPressTests
 {
@@ -20,14 +18,14 @@ public class ArtemisHornPressTests
     [Fact]
     public void AndWithNoGcdRunningAtAll() => Assert.True(CanPress(gcdRemaining: 0f, sinceLastAction: 60));
 
-    /// <summary>"gcd 0.02-0.46, seen y": the next weaponskill is already queued, and the game refuses the horn.</summary>
+    // GCD 0.02-0.46 s left with the next weaponskill already queued.
     [Theory]
     [InlineData(0.46f)]
     [InlineData(0.18f)]
     [InlineData(0.02f)]
     public void NotWhileTheNextWeaponskillIsQueued(float gcdRemaining) => Assert.False(CanPress(gcdRemaining: gcdRemaining));
 
-    /// <summary>"gcd 0.00, sinceSubmit 0.03": a weaponskill went out a moment ago and has not landed yet.</summary>
+    // A weaponskill went out a moment ago and has not landed yet.
     [Theory]
     [InlineData(0.03)]
     [InlineData(0.45)]
@@ -38,7 +36,7 @@ public class ArtemisHornPressTests
     [Fact]
     public void NotWhileAnimationLocked() => Assert.False(CanPress(animationLock: 0.4f));
 
-    /// <summary>One refusal is a collision: try again after the usual gap. Two in a row is something else: back off.</summary>
+    // One refusal is a collision: retry after the usual gap. Two in a row: back off.
     [Fact]
     public void OneRefusalDoesNotCostFifteenSeconds()
     {
@@ -55,7 +53,7 @@ public class ArtemisHornPressTests
     [Fact]
     public void NothingHoldsAHornThatCanGo() => Assert.Null(Wait());
 
-    /// <summary>The log names one reason, the one that matters first: with no horn ready, moving is beside the point.</summary>
+    // The log names only the first reason that applies.
     [Fact]
     public void TheLogNamesTheFirstReason()
     {
@@ -65,15 +63,10 @@ public class ArtemisHornPressTests
         Assert.Equal("you are down", Wait(dead: true, anyReady: false));
     }
 
-    // --- the boss pull waits for the first beast and the pre-fight Borrow ---
-
     private static bool Holds(bool onBoard = true, bool degreeOrLegendary = true, bool keep = true, bool settled = false, double held = 2)
         => ArtemisFamiliarKeeper.HoldsThePull(onBoard, degreeOrLegendary, keep, settled, held);
 
-    /// <summary>
-    /// Korha, First Board Third Degree, 2026-11-15: the pull opened about five seconds after the horns were set, the toon
-    /// already walking to the boss; the Borrow never had a still second and every fight began with no beast out.
-    /// </summary>
+    // The boss pull waits for the first beast and the pre-fight Borrow, which both need the player standing still.
     [Fact]
     public void ADegreePullWaitsForTheBeastAndTheBorrow() => Assert.True(Holds());
 
@@ -87,7 +80,7 @@ public class ArtemisHornPressTests
         Assert.False(Holds(held: ArtemisFamiliarKeeper.PullHoldSeconds));
     }
 
-    /// <summary>A levelling loop is hundreds of fights: no wait there, nor off a board, nor with the keeper off.</summary>
+    // A levelling loop is hundreds of fights, so it does not wait.
     [Fact]
     public void OnlyOnADegreeOrLegendaryBoardWithTheKeeperOn()
     {

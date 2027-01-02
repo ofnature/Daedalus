@@ -1,6 +1,5 @@
 namespace Daedalus.Services.Positional.Navigation;
 
-/// <summary>Result of queueing a vnavmesh movement request.</summary>
 public enum VNavMoveResult
 {
     Queued,
@@ -8,6 +7,6 @@ public enum VNavMoveResult
     NavmeshNotReady,
     PluginUnavailable,
 
-    /// <summary>Denied by the <see cref="MovementArbiter"/> (yielded to BossMod or rate-limited).</summary>
+    /// <summary>Denied by the <see cref="MovementArbiter"/>.</summary>
     Suppressed,
 }

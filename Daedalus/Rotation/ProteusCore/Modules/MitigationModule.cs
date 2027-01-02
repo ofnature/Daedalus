@@ -6,10 +6,8 @@ using Daedalus.Rotation.ProteusCore.Context;
 namespace Daedalus.Rotation.ProteusCore.Modules;
 
 /// <summary>
-/// Tank-role survival: Diamondback (~90% mitigation, 10s, locks all actions) below the configured
-/// HP threshold. Deliberately blunt for v1 — a timeline/tankbuster-aware trigger is a later pass.
-/// v3.3 adds Cactguard onto the party tank when BossMod forecasts a tankbuster (one designated
-/// non-tank caster per fleet).
+/// Tank and solo survival: Diamondback (about 90% mitigation, 10s, locks all actions) below the HP
+/// threshold, the tank cooldowns, and Cactguard onto the party tank before a forecast tankbuster.
 /// </summary>
 public sealed class MitigationModule : IProteusModule
 {
@@ -19,13 +17,13 @@ public sealed class MitigationModule : IProteusModule
     public bool TryExecute(IProteusContext context, bool isMoving) => false;
     public void UpdateDebugState(IProteusContext context) { }
 
-    /// <summary>Injectable clock so tests can age the Cactguard latch.</summary>
+    /// <summary>Injectable clock for tests.</summary>
     internal System.Func<System.DateTime> UtcNow = () => System.DateTime.UtcNow;
 
     /// <summary>Cactguard fires when BMR's tankbuster forecast is inside this lead (buff lasts 6s).</summary>
     private const float CactguardLeadSeconds = 5f;
 
-    /// <summary>One Cactguard per buster window — the forecast keeps reading "soon" while it counts down.</summary>
+    /// <summary>One Cactguard per buster window: the forecast keeps reading "soon" while it counts down.</summary>
     private const float CactguardRelatchSeconds = 10f;
 
     private System.DateTime _cactguardLatchUtc = System.DateTime.MinValue;
@@ -37,7 +35,7 @@ public sealed class MitigationModule : IProteusModule
         if (context.HasWaningNocturne) { context.Debug.MitigationState = "Waning Nocturne (locked out)"; return; }
 
         // Chelonian Gate is up: the only press is its payoff. Diamondback below may still break
-        // the gate at low HP — 90% beats 20%.
+        // the gate at low HP, since 90% beats 20%.
         if (context.HasChelonianGate)
         {
             context.Debug.MitigationState = "Chelonian Gate (holding for Auspicious Trance)";
@@ -67,8 +65,7 @@ public sealed class MitigationModule : IProteusModule
             context.Debug.MitigationState = "Diamondback not slotted";
             return;
         }
-        // 2.0s hardcast: while moving the cast would start-cancel loop at exactly the moment it
-        // matters — hold until stationary (movement is AutoDuty/mechanic-driven and brief).
+        // 2.0s cast.
         if (isMoving) { context.Debug.MitigationState = "Diamondback (waiting: moving)"; return; }
 
         var player = context.Player;
@@ -91,13 +88,13 @@ public sealed class MitigationModule : IProteusModule
     /// <summary>Dragon Force / Chelonian Gate fire when the forecast buster is this close.</summary>
     private const float BusterLeadSeconds = 5f;
 
-    /// <summary>Chelonian Gate lasts 10s and holds every action — only right in front of the hit.</summary>
+    /// <summary>Chelonian Gate lasts 10s and holds every action, so only right before the hit.</summary>
     private const float ChelonianGateLeadSeconds = 3.5f;
 
-    /// <summary>Low-HP trigger for Dragon Force / Force Field: this far ABOVE the Diamondback threshold.</summary>
+    /// <summary>Low-HP trigger for Dragon Force / Force Field: this far above the Diamondback threshold.</summary>
     private const int LowHpMarginPercent = 20;
 
-    /// <summary>A counter buff pays back per hit taken — only with a pack on us.</summary>
+    /// <summary>A counter buff pays back per hit taken, so only with a pack on us.</summary>
     private const int CounterMinEnemies = 3;
 
     /// <summary>No-cooldown self buffs: the status lands after the cast ends, so one cast per window.</summary>
@@ -106,9 +103,8 @@ public sealed class MitigationModule : IProteusModule
     private System.DateTime _counterCastUtc = System.DateTime.MinValue;
 
     /// <summary>
-    /// Spellbook wave (2026-12-06), tank / solo role: Dragon Force and Chelonian Gate into a
-    /// forecast tankbuster, Dragon Force and Force Field at low HP, and a counter buff
-    /// (Schiltron, else Ice Spikes) while a pack is on us. All 2.0s casts.
+    /// Dragon Force and Chelonian Gate into a forecast tankbuster, Dragon Force and Force Field at low
+    /// HP, and a counter buff while a pack is on us. All 2.0s casts.
     /// </summary>
     private void TryPushTankCooldowns(IProteusContext context, RotationScheduler scheduler, bool isMoving)
     {
@@ -137,8 +133,7 @@ public sealed class MitigationModule : IProteusModule
                 });
         }
 
-        // Chelonian Gate — tank role only, and only into a forecast hit: it holds the whole
-        // rotation for up to 10s, paid back by 20% mitigation and Divine Cataract.
+        // Tank role only, and only into a forecast hit: it holds the rotation for up to 10s.
         if (cfg.EnableChelonianGate
             && context.Role == BluRole.Tank
             && busterIn > 0f && busterIn <= ChelonianGateLeadSeconds
@@ -194,16 +189,15 @@ public sealed class MitigationModule : IProteusModule
     }
 
     /// <summary>
-    /// v3.3: Cactguard (5% DR, 15% when the caster carries tank mimicry) onto the party tank when
-    /// BossMod forecasts a tankbuster. ONE designated non-tank per fleet (capability election);
-    /// a lone BLU in a mixed party self-designates. Deliberately NOT MechanicCastGate-gated —
-    /// the forecast that opens this push is the same mechanic the gate would block on.
+    /// Cactguard (5% DR, 15% with tank mimicry on the caster) onto the party tank before a forecast
+    /// tankbuster, from one elected non-tank per fleet. Not MechanicCastGate-gated: the gate would block
+    /// on the same mechanic that opens this push.
     /// </summary>
     private void TryPushCactguard(IProteusContext context, RotationScheduler scheduler, bool isMoving)
     {
         var cfg = context.Configuration.BlueMage;
         if (!cfg.EnableCactguard) return;
-        if (context.Role == BluRole.Tank) return; // the tank is the TARGET, never the caster
+        if (context.Role == BluRole.Tank) return; // the tank is the target, never the caster
         if (Daedalus.Services.Blu.BluCoordinationState.CoordinationActive
             && !Daedalus.Services.Blu.BluCoordinationState.IsCactguardOwner)
             return;

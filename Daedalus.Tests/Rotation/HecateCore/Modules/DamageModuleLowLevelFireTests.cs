@@ -11,11 +11,8 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.HecateCore.Modules;
 
 /// <summary>
-/// BLM field regression (2026-07-17): the sub-Lv60 fire branch pushed Fire I UNCONDITIONALLY
-/// and returned, so the ice transition below it was unreachable — a sub-30 BLM burned its MP
-/// dry on Fire and never cast Blizzard at all. RSR parity: keep firing while
-/// CurrentMp ≥ live fire cost + 800 (Astral Fire doubles fire costs → static floor 2400),
-/// then Blizzard into Umbral Ice (free — opposing-element casts cost no MP in AF).
+/// Below Lv60, Fire continues while MP is at least the fire cost plus 800 (Astral Fire doubles the
+/// cost, so the floor is 2400), as in RSR.
 /// </summary>
 public class DamageModuleLowLevelFireTests
 {
@@ -35,9 +32,8 @@ public class DamageModuleLowLevelFireTests
     [Fact]
     public void LowLevelFirePhase_MpExhausted_TransposesToIce()
     {
-        // Field round 2 (2026-07-18): plain Blizzard cast in ASTRAL FIRE only STRIPS the fire
-        // stacks (no Umbral Ice granted — only B3 hard-swaps), which ping-ponged the loop
-        // fire-ice-fire-ice. The correct sub-35 swap is an instant Transpose.
+        // Blizzard in Astral Fire only strips the fire stacks (only Blizzard III grants Umbral Ice),
+        // so the sub-35 swap is Transpose.
         var (context, scheduler) = Setup(level: 25, currentMp: 2000);
 
         _module.CollectCandidates(context, scheduler, isMoving: false);
@@ -50,8 +46,7 @@ public class DamageModuleLowLevelFireTests
     [Fact]
     public void LowLevelFirePhase_MpExhausted_TransposeDown_FallsBackToBlizzardStrip()
     {
-        // Transpose rolling: Blizzard strips AF to neutral, and the start rotation's low-MP
-        // branch (below) then opens ICE — two GCDs to converge, never a Fire relapse.
+        // Transpose on cooldown: Blizzard strips to neutral, then the low-MP start opens ice.
         var (context, scheduler) = Setup(level: 25, currentMp: 2000, transposeReady: false);
 
         _module.CollectCandidates(context, scheduler, isMoving: false);
@@ -63,8 +58,7 @@ public class DamageModuleLowLevelFireTests
     [Fact]
     public void StartRotation_Neutral_LowMp_OpensWithIce_NotFire()
     {
-        // The other half of the ping-pong: from neutral on a drained tank the start rotation
-        // used to Fire again. RSR AddElementBase parity: MP < 7200 opens ICE.
+        // From neutral, MP below 7200 opens ice (RSR AddElementBase).
         var (context, scheduler) = Setup(level: 25, currentMp: 2000, neutral: true);
 
         _module.CollectCandidates(context, scheduler, isMoving: false);
@@ -87,7 +81,7 @@ public class DamageModuleLowLevelFireTests
     [Fact]
     public void LowLevelFirePhase_MpAtFloor_StillFires()
     {
-        // 2400 = doubled Fire cost (1600) + the RSR 800 buffer — the last legal Fire.
+        // 2400 = doubled Fire cost (1600) plus the 800 buffer.
         var (context, scheduler) = Setup(level: 25, currentMp: 2400);
 
         _module.CollectCandidates(context, scheduler, isMoving: false);
@@ -98,8 +92,7 @@ public class DamageModuleLowLevelFireTests
     [Fact]
     public void LowLevelFirePhase_NeverLeavesAllQueuesEmpty()
     {
-        // The deadlock shape: nothing queued means the toon idles while the game refuses the
-        // unaffordable Fire — SOME transition (Transpose weave or Blizzard strip) must queue.
+        // Fire is unaffordable, so a Transpose or Blizzard transition must queue.
         var (context, scheduler) = Setup(level: 12, currentMp: 800);
 
         _module.CollectCandidates(context, scheduler, isMoving: false);
@@ -107,11 +100,7 @@ public class DamageModuleLowLevelFireTests
         Assert.True(scheduler.InspectGcdQueue().Count > 0 || scheduler.InspectOgcdQueue().Count > 0);
     }
 
-    // ── Transpose path: ice → fire at low level (2026-07-18) ────────────────
-    // A plain Fire hardcast from Umbral Ice only REMOVES the ice stacks (no Astral Fire) —
-    // dead GCD + MP. Sub-Fire III the transition is an instant Transpose weave instead;
-    // Fire III transitions (UI3 → AF3) are untouched.
-
+    // Fire from Umbral Ice only removes the ice stacks, so below Fire III the switch is Transpose.
     [Fact]
     public void LowLevelIceExit_UsesTranspose_NotFireHardcast()
     {
@@ -137,9 +126,7 @@ public class DamageModuleLowLevelFireTests
     [Fact]
     public void LowLevelIcePhase_FullMpAtUi1_ExitsViaTranspose_NoBlizzardChain()
     {
-        // Field round 3: Blizzard I only REFRESHES Umbral Ice I (never builds to UI3), so the
-        // "build to UI3 first" branch chain-cast Blizzard forever at full MP — the exit checks
-        // sat unreachable below it. At full MP the phase must exit regardless of stacks.
+        // Blizzard I only refreshes Umbral Ice I, so at full MP the phase exits whatever the stacks.
         var (context, scheduler) = Setup(level: 25, currentMp: 10000, inIce: true, iceStacks: 1);
 
         _module.CollectCandidates(context, scheduler, isMoving: false);
@@ -151,7 +138,6 @@ public class DamageModuleLowLevelFireTests
     [Fact]
     public void LowLevelIcePhase_LowMpAtUi1_KeepsRefillingWithBlizzard()
     {
-        // Control: below the exit threshold the ice phase still casts Blizzard (the refill).
         var (context, scheduler) = Setup(level: 25, currentMp: 4000, inIce: true, iceStacks: 1);
 
         _module.CollectCandidates(context, scheduler, isMoving: false);

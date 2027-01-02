@@ -9,11 +9,7 @@ using Daedalus.Rotation.Common.Scheduling;
 
 namespace Daedalus.Rotation.AsclepiusCore.Modules;
 
-/// <summary>
-/// Sage-specific defensive module (scheduler-driven).
-/// Handles Taurochole (tank single-target mit/heal) and Panhaima (party multi-hit shields).
-/// Kerachole and Holos are handled by HealingModule.
-/// </summary>
+/// <summary>Taurochole and Panhaima; Kerachole and Holos are in HealingModule.</summary>
 public sealed class DefensiveModule : BaseDefensiveModule<IAsclepiusContext>, IAsclepiusModule
 {
     protected override void SetDefensiveState(IAsclepiusContext context, string state) =>
@@ -70,8 +66,7 @@ public sealed class DefensiveModule : BaseDefensiveModule<IAsclepiusContext>, IA
         var capturedHpPercent = hpPercent;
         var capturedStacks = context.AddersgallStacks;
 
-        // Defensive Taurochole at priority 75 — loses to HealingModule's reactive Taurochole (10)
-        // when both conditions match, but fires when only the defensive (proactive tank buster) condition matches.
+        // Priority 75 loses to HealingModule's reactive Taurochole (10) when both match.
         scheduler.PushOgcd(AsclepiusAbilities.TaurocholeDefensive, tank.GameObjectId, priority: 75,
             onDispatched: _ =>
             {

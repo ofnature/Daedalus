@@ -6,9 +6,6 @@ using Daedalus.Localization;
 
 namespace Daedalus.Windows.Config.DPS;
 
-/// <summary>
-/// Renders settings that apply to all caster DPS jobs (BLM/SMN/RDM/PCT).
-/// </summary>
 public sealed class CasterSharedSection
 {
     private readonly Configuration config;

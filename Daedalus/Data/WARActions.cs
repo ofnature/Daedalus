@@ -3,18 +3,10 @@ using Daedalus.Services.Action;
 
 namespace Daedalus.Data;
 
-/// <summary>
-/// Warrior (WAR) and Marauder (MRD) action definitions.
-/// Action IDs and data sourced from FFXIV game data.
-/// Named after Ares, the Greek god of war and battle fury.
-/// </summary>
 public static class WARActions
 {
     #region Combo Actions (GCD)
 
-    /// <summary>
-    /// Heavy Swing - Basic combo starter (Lv.1)
-    /// </summary>
     public static readonly ActionDefinition HeavySwing = new()
     {
         ActionId = 31,
@@ -30,10 +22,6 @@ public static class WARActions
         DamagePotency = 200
     };
 
-    /// <summary>
-    /// Maim - Combo from Heavy Swing (Lv.4)
-    /// Grants +10 Beast Gauge
-    /// </summary>
     public static readonly ActionDefinition Maim = new()
     {
         ActionId = 37,
@@ -46,14 +34,9 @@ public static class WARActions
         RecastTime = 2.5f,
         Range = 3f,
         MpCost = 0,
-        DamagePotency = 150 // 340 when combo
-        // Combos from Heavy Swing, grants +10 Beast Gauge
+        DamagePotency = 150
     };
 
-    /// <summary>
-    /// Storm's Path - Combo finisher from Maim (Lv.26)
-    /// Heals for a portion of damage dealt, grants +20 Beast Gauge
-    /// </summary>
     public static readonly ActionDefinition StormsPath = new()
     {
         ActionId = 42,
@@ -66,15 +49,10 @@ public static class WARActions
         RecastTime = 2.5f,
         Range = 3f,
         MpCost = 0,
-        DamagePotency = 160, // 480 when combo
+        DamagePotency = 160,
         HealPotency = 250
-        // Combos from Maim, grants +20 Beast Gauge
     };
 
-    /// <summary>
-    /// Storm's Eye - Combo finisher from Maim (Lv.50)
-    /// Grants Surging Tempest buff (+10% damage), grants +10 Beast Gauge
-    /// </summary>
     public static readonly ActionDefinition StormsEye = new()
     {
         ActionId = 45,
@@ -87,20 +65,15 @@ public static class WARActions
         RecastTime = 2.5f,
         Range = 3f,
         MpCost = 0,
-        DamagePotency = 160, // 480 when combo
+        DamagePotency = 160,
         AppliedStatusId = StatusIds.SurgingTempest,
         AppliedStatusDuration = 30f
-        // Combos from Maim, grants +10 Beast Gauge
     };
 
     #endregion
 
     #region AoE Combo Actions (GCD)
 
-    /// <summary>
-    /// Overpower - AoE combo starter (Lv.10)
-    /// Cone attack in front
-    /// </summary>
     public static readonly ActionDefinition Overpower = new()
     {
         ActionId = 41,
@@ -117,10 +90,6 @@ public static class WARActions
         DamagePotency = 110
     };
 
-    /// <summary>
-    /// Mythril Tempest - AoE combo from Overpower (Lv.40)
-    /// Grants Surging Tempest buff, grants +20 Beast Gauge
-    /// </summary>
     public static readonly ActionDefinition MythrilTempest = new()
     {
         ActionId = 16462,
@@ -134,20 +103,15 @@ public static class WARActions
         Range = 0f,
         Radius = 5f,
         MpCost = 0,
-        DamagePotency = 100, // 140 when combo
+        DamagePotency = 100,
         AppliedStatusId = StatusIds.SurgingTempest,
         AppliedStatusDuration = 30f
-        // Combos from Overpower, grants +20 Beast Gauge
     };
 
     #endregion
 
     #region Beast Gauge Spenders (GCD)
 
-    /// <summary>
-    /// Inner Beast - Pre-Fell Cleave spender (Lv.35)
-    /// Costs 50 Beast Gauge, grants healing on hit
-    /// </summary>
     public static readonly ActionDefinition InnerBeast = new()
     {
         ActionId = 49,
@@ -162,13 +126,8 @@ public static class WARActions
         MpCost = 0,
         DamagePotency = 330,
         HealPotency = 100
-        // Costs 50 Beast Gauge
     };
 
-    /// <summary>
-    /// Fell Cleave - Primary Beast Gauge spender (Lv.54)
-    /// Costs 50 Beast Gauge (free during Inner Release)
-    /// </summary>
     public static readonly ActionDefinition FellCleave = new()
     {
         ActionId = 3549,
@@ -182,13 +141,8 @@ public static class WARActions
         Range = 3f,
         MpCost = 0,
         DamagePotency = 580
-        // Costs 50 Beast Gauge (free during Inner Release)
     };
 
-    /// <summary>
-    /// Inner Chaos - Enhanced Fell Cleave when Nascent Chaos is active (Lv.80)
-    /// Consumes Nascent Chaos buff, guaranteed crit/direct hit
-    /// </summary>
     public static readonly ActionDefinition InnerChaos = new()
     {
         ActionId = 16465,
@@ -202,13 +156,8 @@ public static class WARActions
         Range = 3f,
         MpCost = 0,
         DamagePotency = 660
-        // Requires Nascent Chaos buff, guaranteed crit/direct hit
     };
 
-    /// <summary>
-    /// Steel Cyclone - AoE Beast Gauge spender (Lv.45)
-    /// Costs 50 Beast Gauge, grants healing on hit
-    /// </summary>
     public static readonly ActionDefinition SteelCyclone = new()
     {
         ActionId = 51,
@@ -224,13 +173,8 @@ public static class WARActions
         MpCost = 0,
         DamagePotency = 160,
         HealPotency = 50
-        // Costs 50 Beast Gauge
     };
 
-    /// <summary>
-    /// Decimate - Upgraded Steel Cyclone (Lv.60)
-    /// Costs 50 Beast Gauge (free during Inner Release)
-    /// </summary>
     public static readonly ActionDefinition Decimate = new()
     {
         ActionId = 3550,
@@ -245,13 +189,8 @@ public static class WARActions
         Radius = 5f,
         MpCost = 0,
         DamagePotency = 180
-        // Costs 50 Beast Gauge (free during Inner Release)
     };
 
-    /// <summary>
-    /// Chaotic Cyclone - Enhanced Decimate when Nascent Chaos is active (Lv.72)
-    /// Consumes Nascent Chaos buff, guaranteed crit/direct hit
-    /// </summary>
     public static readonly ActionDefinition ChaoticCyclone = new()
     {
         ActionId = 16463,
@@ -266,13 +205,8 @@ public static class WARActions
         Radius = 5f,
         MpCost = 0,
         DamagePotency = 300
-        // Requires Nascent Chaos buff, guaranteed crit/direct hit
     };
 
-    /// <summary>
-    /// Primal Rend - Post-Inner Release burst (Lv.90)
-    /// Available after Inner Release ends, gap closer with AoE
-    /// </summary>
     public static readonly ActionDefinition PrimalRend = new()
     {
         ActionId = 25753,
@@ -287,13 +221,8 @@ public static class WARActions
         Radius = 5f,
         MpCost = 0,
         DamagePotency = 700
-        // Requires Primal Rend Ready buff
     };
 
-    /// <summary>
-    /// Primal Ruination - Follow-up to Primal Rend (Lv.100)
-    /// Available after using Primal Rend
-    /// </summary>
     public static readonly ActionDefinition PrimalRuination = new()
     {
         ActionId = 36925,
@@ -308,14 +237,8 @@ public static class WARActions
         Radius = 5f,
         MpCost = 0,
         DamagePotency = 780
-        // Requires Primal Ruination Ready buff
     };
 
-    /// <summary>
-    /// Primal Wrath - Fell Cleave burst finisher (Lv.96)
-    /// Granted by Wrathful buff (3 stacks of Burgeoning Fury from Fell Cleave during Inner Release).
-    /// Self-centered AoE oGCD, 1.0s recast, no cooldown other than the proc consumption.
-    /// </summary>
     public static readonly ActionDefinition PrimalWrath = new()
     {
         ActionId = 36924,
@@ -330,17 +253,12 @@ public static class WARActions
         Radius = 5f,
         MpCost = 0,
         DamagePotency = 700
-        // Requires Wrathful buff
     };
 
     #endregion
 
     #region Ranged Attack
 
-    /// <summary>
-    /// Tomahawk - Ranged attack (Lv.15)
-    /// 20y range, 150 potency. Used to pull targets or deal ranged damage when out of melee range.
-    /// </summary>
     public static readonly ActionDefinition Tomahawk = new()
     {
         ActionId = 46,
@@ -360,9 +278,6 @@ public static class WARActions
 
     #region oGCD Damage
 
-    /// <summary>
-    /// Upheaval - Single-target oGCD damage (Lv.64)
-    /// </summary>
     public static readonly ActionDefinition Upheaval = new()
     {
         ActionId = 7387,
@@ -378,9 +293,6 @@ public static class WARActions
         DamagePotency = 400
     };
 
-    /// <summary>
-    /// Orogeny - AoE oGCD damage (Lv.86)
-    /// </summary>
     public static readonly ActionDefinition Orogeny = new()
     {
         ActionId = 25752,
@@ -397,10 +309,6 @@ public static class WARActions
         DamagePotency = 150
     };
 
-    /// <summary>
-    /// Onslaught - Gap closer (Lv.62)
-    /// 3 charges
-    /// </summary>
     public static readonly ActionDefinition Onslaught = new()
     {
         ActionId = 7386,
@@ -420,10 +328,6 @@ public static class WARActions
 
     #region Buff Actions (oGCD)
 
-    /// <summary>
-    /// Berserk - Pre-Inner Release damage buff (Lv.6)
-    /// +10% damage for 15s
-    /// </summary>
     public static readonly ActionDefinition Berserk = new()
     {
         ActionId = 38,
@@ -439,11 +343,6 @@ public static class WARActions
         AppliedStatusDuration = 15f
     };
 
-    /// <summary>
-    /// Inner Release - Primary damage buff (Lv.70)
-    /// Beast Gauge abilities cost 0 and are guaranteed crit/direct hit for 15s
-    /// Grants 3 stacks
-    /// </summary>
     public static readonly ActionDefinition InnerRelease = new()
     {
         ActionId = 7389,
@@ -459,11 +358,6 @@ public static class WARActions
         AppliedStatusDuration = 15f
     };
 
-    /// <summary>
-    /// Infuriate - Beast Gauge generator (Lv.50)
-    /// Grants +50 Beast Gauge and Nascent Chaos buff
-    /// 2 charges
-    /// </summary>
     public static readonly ActionDefinition Infuriate = new()
     {
         ActionId = 52,
@@ -477,13 +371,8 @@ public static class WARActions
         MpCost = 0,
         AppliedStatusId = StatusIds.NascentChaos,
         AppliedStatusDuration = 30f
-        // Grants +50 Beast Gauge, 2 charges
     };
 
-    /// <summary>
-    /// Defiance - Tank stance (Lv.10)
-    /// Toggle - increases enmity
-    /// </summary>
     public static readonly ActionDefinition Defiance = new()
     {
         ActionId = 48,
@@ -502,10 +391,6 @@ public static class WARActions
 
     #region Defensive Actions (oGCD)
 
-    /// <summary>
-    /// Holmgang - Invulnerability (Lv.42)
-    /// Cannot drop below 1 HP for 10s (shorter CD than other tank invulns)
-    /// </summary>
     public static readonly ActionDefinition Holmgang = new()
     {
         ActionId = 43,
@@ -515,17 +400,13 @@ public static class WARActions
         TargetType = ActionTargetType.SingleEnemy,
         EffectTypes = ActionEffectType.Buff,
         CastTime = 0f,
-        RecastTime = 240f, // 4 minutes
+        RecastTime = 240f,
         Range = 6f,
         MpCost = 0,
         AppliedStatusId = StatusIds.Holmgang,
         AppliedStatusDuration = 10f
     };
 
-    /// <summary>
-    /// Vengeance - Major defensive cooldown (Lv.38)
-    /// 30% damage reduction + thorns for 15s
-    /// </summary>
     public static readonly ActionDefinition Vengeance = new()
     {
         ActionId = 44,
@@ -541,10 +422,6 @@ public static class WARActions
         AppliedStatusDuration = 15f
     };
 
-    /// <summary>
-    /// Damnation - Enhanced Vengeance (Lv.92)
-    /// 40% damage reduction + enhanced thorns for 15s
-    /// </summary>
     public static readonly ActionDefinition Damnation = new()
     {
         ActionId = 36923,
@@ -560,10 +437,6 @@ public static class WARActions
         AppliedStatusDuration = 15f
     };
 
-    /// <summary>
-    /// Raw Intuition - Short defensive cooldown (Lv.56)
-    /// 10% damage reduction + heal on weaponskill hit for 6s
-    /// </summary>
     public static readonly ActionDefinition RawIntuition = new()
     {
         ActionId = 3551,
@@ -579,11 +452,6 @@ public static class WARActions
         AppliedStatusDuration = 6f
     };
 
-    /// <summary>
-    /// Bloodwhetting - Enhanced Raw Intuition (Lv.82)
-    /// 10% damage reduction + stronger heal on weaponskill hit for 8s
-    /// Also grants Stem the Flow (10% DR) and Stem the Tide (shield)
-    /// </summary>
     public static readonly ActionDefinition Bloodwhetting = new()
     {
         ActionId = 25751,
@@ -599,10 +467,6 @@ public static class WARActions
         AppliedStatusDuration = 8f
     };
 
-    /// <summary>
-    /// Thrill of Battle - Max HP increase (Lv.30)
-    /// +20% max HP for 10s, heals for the amount gained
-    /// </summary>
     public static readonly ActionDefinition ThrillOfBattle = new()
     {
         ActionId = 40,
@@ -618,10 +482,6 @@ public static class WARActions
         AppliedStatusDuration = 10f
     };
 
-    /// <summary>
-    /// Equilibrium - Self-heal oGCD (Lv.58)
-    /// Potent self-heal with HoT component
-    /// </summary>
     public static readonly ActionDefinition Equilibrium = new()
     {
         ActionId = 3552,
@@ -638,10 +498,6 @@ public static class WARActions
         AppliedStatusDuration = 15f
     };
 
-    /// <summary>
-    /// Shake It Off - Party shield (Lv.68)
-    /// Grants shield to party, cleanses own debuffs for increased potency
-    /// </summary>
     public static readonly ActionDefinition ShakeItOff = new()
     {
         ActionId = 7388,
@@ -658,10 +514,6 @@ public static class WARActions
         AppliedStatusDuration = 30f
     };
 
-    /// <summary>
-    /// Nascent Flash - Ally mitigation (Lv.76)
-    /// Grants mitigation to target ally, heals them when you land weaponskills
-    /// </summary>
     public static readonly ActionDefinition NascentFlash = new()
     {
         ActionId = 16464,
@@ -682,15 +534,10 @@ public static class WARActions
 
     #region Status IDs
 
-    /// <summary>
-    /// Status IDs for buff/debuff tracking.
-    /// </summary>
     public static class StatusIds
     {
-        // Tank stance
         public const uint Defiance = 91;
 
-        // Damage buffs
         public const uint SurgingTempest = 2677;
         public const uint Berserk = 86;
         public const uint InnerRelease = 1177;
@@ -701,7 +548,6 @@ public static class WARActions
         public const uint BurgeoningFury = 3833; // Fell Cleave stack accumulator (3 stacks → Wrathful)
         public const uint Wrathful = 3901; // Enables Primal Wrath at Lv.96+
 
-        // Defensive buffs
         public const uint Holmgang = 409;
         public const uint Vengeance = 89;
         public const uint Damnation = 3832;
@@ -715,7 +561,6 @@ public static class WARActions
         public const uint NascentFlash = 1857;
         public const uint NascentGlint = 1858; // Self buff from Nascent Flash
 
-        // Role action buffs
         public const uint Rampart = 1191;
         public const uint Reprisal = 1193;
         public const uint ArmsLength = 1209;
@@ -725,69 +570,33 @@ public static class WARActions
 
     #region Lookup Helpers
 
-    /// <summary>
-    /// Gets the best Beast Gauge spender for single target at the player's level.
-    /// </summary>
     public static ActionDefinition GetFellCleaveAction(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, FellCleave, InnerBeast);
 
-    /// <summary>
-    /// Gets the best Beast Gauge spender for AoE at the player's level.
-    /// </summary>
     public static ActionDefinition GetDecimateAction(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, Decimate, SteelCyclone);
 
-    /// <summary>
-    /// Gets the best damage buff for the player's level.
-    /// </summary>
     public static ActionDefinition GetDamageBuffAction(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, InnerRelease, Berserk);
 
-    /// <summary>
-    /// Gets the best major defensive cooldown for the player's level.
-    /// </summary>
     public static ActionDefinition GetVengeanceAction(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, Damnation, Vengeance);
 
-    /// <summary>
-    /// Gets the best short defensive cooldown for the player's level.
-    /// </summary>
     public static ActionDefinition GetBloodwhettingAction(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, Bloodwhetting, RawIntuition);
 
-    /// <summary>
-    /// Whether Inner Chaos occupies the Fell Cleave slot (RSR InnerChaosPvEeady).
-    /// Base slot: Fell Cleave (3549) → Inner Chaos (16465).
-    /// </summary>
     public static bool IsInnerChaosReady(IActionService actionService)
         => actionService.GetAdjustedActionId(FellCleave.ActionId) == InnerChaos.ActionId;
 
-    /// <summary>
-    /// Whether Chaotic Cyclone occupies the Decimate slot (RSR ChaoticCyclonePvEReady).
-    /// Base slot: Decimate (3550) → Chaotic Cyclone (16463).
-    /// </summary>
     public static bool IsChaoticCycloneReady(IActionService actionService)
         => actionService.GetAdjustedActionId(Decimate.ActionId) == ChaoticCyclone.ActionId;
 
-    /// <summary>
-    /// Whether Primal Wrath occupies the Inner Release slot (RSR PrimalWrathPvEReady).
-    /// Base slot: Inner Release (7389) → Primal Wrath (36924).
-    /// </summary>
     public static bool IsPrimalWrathReady(IActionService actionService)
         => actionService.GetAdjustedActionId(InnerRelease.ActionId) == PrimalWrath.ActionId;
 
-    /// <summary>
-    /// Whether Primal Ruination occupies the Primal Rend slot (RSR PrimalRuinationPvEReady).
-    /// Base slot: Primal Rend (25753) → Primal Ruination (36925).
-    /// </summary>
     public static bool IsPrimalRuinationReady(IActionService actionService)
         => actionService.GetAdjustedActionId(PrimalRend.ActionId) == PrimalRuination.ActionId;
 
-    /// <summary>
-    /// Gets the best single-target combo finisher for the player's level and buff status.
-    /// </summary>
-    /// <param name="level">Player's current level.</param>
-    /// <param name="needsSurgingTempest">True if Surging Tempest buff needs refreshing.</param>
     public static ActionDefinition GetComboFinisher(byte level, bool needsSurgingTempest, IActionService? actionService = null)
     {
         if (needsSurgingTempest && ActionAvailability.MeetsLevelAndLearned(level, actionService, StormsEye))

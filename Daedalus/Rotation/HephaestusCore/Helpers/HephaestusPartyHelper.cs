@@ -7,10 +7,6 @@ using Daedalus.Rotation.Common.Helpers;
 
 namespace Daedalus.Rotation.HephaestusCore.Helpers;
 
-/// <summary>
-/// Gunbreaker party helper with GNB-specific targeting logic.
-/// Extends BasePartyHelper with Aurora and Heart of Corundum targeting.
-/// </summary>
 public sealed class HephaestusPartyHelper : BasePartyHelper
 {
     public HephaestusPartyHelper(IObjectTable objectTable, IPartyList partyList)
@@ -18,10 +14,6 @@ public sealed class HephaestusPartyHelper : BasePartyHelper
     {
     }
 
-    /// <summary>
-    /// Finds the co-tank in the party (another tank that isn't the player).
-    /// Returns null if solo or no co-tank.
-    /// </summary>
     public IBattleChara? FindCoTank(IPlayerCharacter player)
     {
         foreach (var member in PartyList)
@@ -36,20 +28,12 @@ public sealed class HephaestusPartyHelper : BasePartyHelper
         return null;
     }
 
-    /// <summary>
-    /// Gets the HP percentage of a character.
-    /// </summary>
     public float GetHpPercent(IBattleChara character)
     {
         return GetRawHpPercent(character);
     }
 
-    /// <summary>
-    /// Finds a party member that could benefit from Aurora HoT.
-    /// Returns null if no one needs healing.
-    /// </summary>
-    /// <param name="player">The player character.</param>
-    /// <param name="hpThreshold">HP threshold below which to consider using Aurora.</param>
+    /// <summary>Self if below the threshold, else the lowest member below it, else null.</summary>
     public IBattleChara? FindAuroraTarget(IPlayerCharacter player, float hpThreshold = 0.70f)
     {
         IBattleChara? lowestMember = null;
@@ -59,11 +43,9 @@ public sealed class HephaestusPartyHelper : BasePartyHelper
         {
             var hp = GetHpPercent(member);
 
-            // Prioritize self if injured
             if (member.GameObjectId == player.GameObjectId && hp < hpThreshold)
                 return member;
 
-            // Otherwise find lowest HP member
             if (hp < hpThreshold && hp < lowestHp)
             {
                 lowestHp = hp;
@@ -74,13 +56,7 @@ public sealed class HephaestusPartyHelper : BasePartyHelper
         return lowestMember;
     }
 
-    /// <summary>
-    /// Finds a party member that could benefit from Heart of Corundum.
-    /// Prioritizes main tank swap targets, then lowest HP party members.
-    /// Returns null if no one needs protection.
-    /// </summary>
-    /// <param name="player">The player character.</param>
-    /// <param name="hpThreshold">HP threshold below which to consider using HoC.</param>
+    /// <summary>First injured self or co-tank in party order, else the lowest other member below the threshold.</summary>
     public IBattleChara? FindHeartOfCorundumTarget(IPlayerCharacter player, float hpThreshold = 0.80f)
     {
         IBattleChara? lowestMember = null;
@@ -90,16 +66,13 @@ public sealed class HephaestusPartyHelper : BasePartyHelper
         {
             var hp = GetHpPercent(member);
 
-            // Prioritize self if tanking and injured
             if (member.GameObjectId == player.GameObjectId && hp < hpThreshold)
                 return member;
 
-            // Prioritize co-tank if they're taking damage
             if (member.GameObjectId != player.GameObjectId &&
                 JobRegistry.IsTank(member.ClassJob.RowId) && hp < 0.80f)
                 return member;
 
-            // Otherwise find lowest HP member
             if (member.GameObjectId != player.GameObjectId && hp < hpThreshold && hp < lowestHp)
             {
                 lowestHp = hp;
@@ -110,11 +83,6 @@ public sealed class HephaestusPartyHelper : BasePartyHelper
         return lowestMember;
     }
 
-    /// <summary>
-    /// Counts how many party members are injured (below threshold).
-    /// </summary>
-    /// <param name="player">The player character.</param>
-    /// <param name="threshold">HP threshold to consider injured.</param>
     public int CountInjuredMembers(IPlayerCharacter player, float threshold = 0.80f)
     {
         var count = 0;

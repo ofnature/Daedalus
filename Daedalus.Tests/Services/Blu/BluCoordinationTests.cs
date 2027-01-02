@@ -6,15 +6,10 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Blu;
 
-/// <summary>
-/// BLU v3.1b: capability bitfield + deterministic owner election + coordination snapshot.
-/// Everything here is pure — the same inputs must produce the same owners on every machine.
-/// </summary>
+/// <summary>The same inputs must produce the same owners on every machine.</summary>
 public class BluCoordinationTests
 {
     private static BluPeerCapability Peer(string id, BluCapabilities caps) => new(id, caps);
-
-    // ── Capability bitfield ─────────────────────────────────────────────────
 
     [Fact]
     public void CapabilityMap_SetsBits_ForUsableSpells()
@@ -40,7 +35,7 @@ public class BluCoordinationTests
     [Fact]
     public void CapabilityMap_TankRole_NeverAdvertisesCactguardOrSting()
     {
-        // The tank is Cactguard's TARGET and must never Final Sting (someone holds the boss).
+        // The tank is Cactguard's target and must never Final Sting.
         var caps = BluCapabilityMap.Compute(_ => true, BluRole.Tank);
 
         Assert.False(caps.HasFlag(BluCapabilities.Cactguard));
@@ -58,8 +53,6 @@ public class BluCoordinationTests
         Assert.True(caps.HasFlag(BluCapabilities.Cactguard)); // healers may Cactguard
     }
 
-    // ── Election determinism ────────────────────────────────────────────────
-
     [Fact]
     public void Election_FiltersByCapability_SortsBySenderId()
     {
@@ -70,7 +63,7 @@ public class BluCoordinationTests
             Peer("Beta@World", BluCapabilities.MortalFlame | BluCapabilities.SongOfTorment),
         };
 
-        // Beta sorts after Alpha but is the FIRST MortalFlame-capable sender ordinally.
+        // Beta sorts after Alpha but is the first MortalFlame-capable sender ordinally.
         Assert.Equal("Beta@World", BluPartyElection.ElectOwner(roster, BluCapabilities.MortalFlame));
         Assert.Equal("Alpha@World", BluPartyElection.ElectOwner(roster, BluCapabilities.SongOfTorment));
         Assert.Null(BluPartyElection.ElectOwner(roster, BluCapabilities.Avail)); // nobody capable
@@ -90,7 +83,7 @@ public class BluCoordinationTests
         Assert.Equal(new[] { "A@W", "C@W" }, two);
 
         var three = BluPartyElection.ElectOwners(roster, BluCapabilities.StickyTongue, 3);
-        Assert.Equal(2, three.Count); // short — the checklist shows red, nothing blocks
+        Assert.Equal(2, three.Count); // short: the checklist shows red, nothing blocks
     }
 
     [Fact]
@@ -119,7 +112,7 @@ public class BluCoordinationTests
             Peer("D@W", BluCapabilities.MoonFlute),
             Peer("B@W", BluCapabilities.MoonFlute),
             Peer("A@W", BluCapabilities.MoonFlute),
-            Peer("C@W", BluCapabilities.None), // no Flute — never grouped
+            Peer("C@W", BluCapabilities.None), // no Flute, never grouped
         };
 
         Assert.Equal('A', BluPartyElection.StaggerGroupFor(roster, "A@W"));
@@ -140,7 +133,7 @@ public class BluCoordinationTests
         Assert.Equal("Z@W", BluPartyElection.ElectPreferredOwner(
             roster, BluCapabilities.Ultravibration, BluCapabilities.PreferredFreezeShatter));
 
-        // A pick that ISN'T capable can never be elected — normal election stands.
+        // A pick that is not capable is never elected; the normal election stands.
         var incapablePick = new[]
         {
             Peer("A@W", BluCapabilities.Ultravibration),
@@ -166,8 +159,6 @@ public class BluCoordinationTests
         Assert.False(onA.IsFreezeLead);
         Assert.False(onA.IsShatterOwner);
     }
-
-    // ── Snapshot computation ────────────────────────────────────────────────
 
     [Fact]
     public void Snapshot_SingleBlu_SelfOwnsEverything()
@@ -198,7 +189,7 @@ public class BluCoordinationTests
         var onB = BluCoordinationCalculator.Compute("B@W", roster, 0);
 
         Assert.True(onA.CoordinationActive);
-        // A is first ordinally → bleed owner; B is the only BoM-capable and the healer-mimic.
+        // A is first ordinally, so the bleed owner; B is the only BoM-capable one and the healer mimic.
         Assert.True(onA.IsBleedOwner);
         Assert.False(onB.IsBleedOwner);
         Assert.True(onA.IsMortalFlameOwner);
@@ -221,7 +212,7 @@ public class BluCoordinationTests
         };
 
         var snap = BluCoordinationCalculator.Compute("A@W", roster, 0);
-        Assert.False(snap.IsMortalFlameOwner); // nobody slots it — nobody casts it
+        Assert.False(snap.IsMortalFlameOwner); // nobody slots it, nobody casts it
         Assert.False(snap.IsBreathOfMagicOwner);
     }
 
@@ -245,17 +236,15 @@ public class BluCoordinationTests
         Assert.Equal(0, t9B.MoonFluteStaggerDelaySeconds); // stagger is T13-only
     }
 
-    // ── Coil duty assignments (v3.5) ────────────────────────────────────────
-
     [Fact]
     public void DutyAssignments_TerritoryIds_MatchGameSheets()
     {
-        // ContentFinderCondition → TerritoryType, XIVAPI-verified 2026-07-15.
+        // ContentFinderCondition to TerritoryType, ids from XIVAPI.
         Assert.Equal(245u, BluDutyAssignments.BindingCoilTurn5);
         Assert.Equal(358u, BluDutyAssignments.SecondCoilTurn4);
         Assert.Equal(196u, BluDutyAssignments.FinalCoilTurn4);
         Assert.True(BluDutyAssignments.HasRequirements(BluDutyAssignments.BindingCoilTurn5));
-        Assert.False(BluDutyAssignments.HasRequirements(1055)); // random dungeon → no checklist
+        Assert.False(BluDutyAssignments.HasRequirements(1055)); // random dungeon, no checklist
     }
 
     [Fact]
@@ -273,7 +262,7 @@ public class BluCoordinationTests
 
         Assert.True(avail.Satisfied); // needs 2, both capable
         Assert.Equal(new[] { "A@W", "B@W" }, avail.Assigned);
-        Assert.False(l5d.Satisfied);  // needs 2, only A capable → red pre-pull warning
+        Assert.False(l5d.Satisfied);  // needs 2, only A capable: red pre-pull warning
         Assert.Equal(new[] { "A@W" }, l5d.Assigned);
     }
 

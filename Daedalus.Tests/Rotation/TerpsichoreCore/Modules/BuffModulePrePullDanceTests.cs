@@ -11,13 +11,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.TerpsichoreCore.Modules;
 
-/// <summary>
-/// Field report 2026-07-26: an idle Dancer finisher-looped out of combat — the pre-pull
-/// Standard Step re-fired every time the 60s buff dropped, gated only by "not in a
-/// sanctuary". Contract now: out of combat, the dance only starts when a pull is
-/// imminent (a live enemy hard target — players target the boss pre-pull, automation
-/// bridges hard-target the mob before walking in).
-/// </summary>
+// Out of combat the pre-pull dance starts only with a live enemy hard target, which marks a pull as imminent.
 public class BuffModulePrePullDanceTests
 {
     private readonly BuffModule _module = new();

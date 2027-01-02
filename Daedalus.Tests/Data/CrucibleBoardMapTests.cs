@@ -7,7 +7,7 @@ using static Daedalus.Tests.Data.CrucibleBoardData;
 
 namespace Daedalus.Tests.Data;
 
-/// <summary>Walking a board along its own map (XBMContentStageEventMap), from the five boards' client data.</summary>
+/// <summary>Walking a board along its own map (XBMContentStageEventMap), from the client data.</summary>
 public class CrucibleBoardMapTests
 {
     private static IReadOnlyList<CrucibleStage> Mapped(
@@ -35,7 +35,7 @@ public class CrucibleBoardMapTests
     private static CrucibleStage Space(IReadOnlyList<CrucibleStage> route, int move, int side)
         => route.Single(s => s.Move == move && s.Side == side);
 
-    /// <summary>The map puts every space of boards 1-4 exactly where the strip layout (field-walked) does.</summary>
+    // The map puts every space of boards 1-4 where the strip layout does.
     [Theory]
     [MemberData(nameof(Boards1To4))]
     public void TheMapAgreesWithTheStripOnBoards1To4(
@@ -46,7 +46,7 @@ public class CrucibleBoardMapTests
         Assert.Equal(Strip(rows, battles, random, points).Select(s => s.At), mapped.Select(s => s.At));
     }
 
-    /// <summary>The strip layout cannot place the Second Master's Board (field: "0 placed"); the map places all 25.</summary>
+    // The strip layout cannot place the Second Master's Board; the map places all 25.
     [Fact]
     public void TheSecondMastersBoardIsPlacedFromItsMap()
     {
@@ -65,7 +65,7 @@ public class CrucibleBoardMapTests
     public void ThreeSpaceMovesReadLeftMiddleRight()
         => Assert.Equal(["3L", "3M", "3R"], Board5().Where(s => s.Move == 3).Select(s => $"{s.Move}{s.SideLabel}"));
 
-    /// <summary>Each lane reaches two of move 3's three spaces: from the Mindflayer, the campsite and the treasure.</summary>
+    // Each lane reaches two of move 3's three spaces.
     [Fact]
     public void FromTheMindflayerOnlyItsLaneIsOffered()
     {
@@ -79,7 +79,7 @@ public class CrucibleBoardMapTests
         Assert.Equal(["3L", "3M"], offered);
     }
 
-    /// <summary>The middle of move 12 (a campsite) goes straight to the final boss, skipping move 13.</summary>
+    // The middle of move 12 (a campsite) goes straight to the final boss, skipping move 13.
     [Fact]
     public void TheMiddleLaneSkipsMove13()
     {
@@ -99,7 +99,7 @@ public class CrucibleBoardMapTests
         Assert.Null(CrucibleWalkPlan.NextOnMap(route, route.Single(s => s.Type == CrucibleStageType.Boss), _ => 1));
     }
 
-    /// <summary>Move 2 is beside move 1, not north of it: standing on the shop is move 2 (by rows it read as 1).</summary>
+    // Move 2 is beside move 1, not north of it.
     [Fact]
     public void StandingOnASidewaysSpaceIsItsMove()
     {
@@ -123,7 +123,6 @@ public class CrucibleBoardMapTests
         Assert.Equal(0, CrucibleWalkPlan.CurrentMove(Board5(), P(-700, 0)));
     }
 
-    /// <summary>A reload mid-board (nothing reached yet, not at the start): the nearest space.</summary>
     [Fact]
     public void AfterAReloadTheNearestSpaceIsWhereYouAre()
         => Assert.Equal(5, CrucibleWalkPlan.CurrentSpace(Board5(), P(-700, -38), null)!.Move); // the Durga piece at z -36
@@ -131,8 +130,6 @@ public class CrucibleBoardMapTests
     [Fact]
     public void WithoutAMapNothingIsReachable()
         => Assert.Empty(CrucibleWalkPlan.Reachable(Strip(Rows1, Battles1, Random1, Points1), Strip(Rows1, Battles1, Random1, Points1)[0]));
-
-    // --- Legendary looks down the lane for its elites ---
 
     private static CrucibleEnemy Enemy(uint nameId, int battle) => new(nameId, $"#{nameId}", battle, false, CrucibleElement.None, [1, 1, 1, 1, 1], []);
 
@@ -146,10 +143,8 @@ public class CrucibleBoardMapTests
     private static IReadOnlyList<CrucibleStage> Fork(IReadOnlyList<CrucibleStage> route, CrucibleStage from)
         => route.Where(s => from.Next!.Contains(s.Node)).ToList();
 
-    /// <summary>
-    /// Move 7: a random space (left) against a shop (right). Legendary ranks the shop higher, but only the left lane
-    /// reaches the Chimera at 9L; with the map it goes left.
-    /// </summary>
+    // Move 7: a random space (left) against a shop (right). Legendary ranks the shop higher, but only the left lane
+    // reaches the Chimera at 9L.
     [Fact]
     public void LegendaryTakesTheLaneToTheChimera()
     {
@@ -160,7 +155,6 @@ public class CrucibleBoardMapTests
         Assert.Equal(1, CrucibleRoutePlan.SuggestedSide(Index(board), board, fork, _ => true, legendary: true, route));
     }
 
-    /// <summary>The look-ahead is Legendary's only: an easy clear keeps its own ranking.</summary>
     [Fact]
     public void ClearDoesNotLookDownTheLane()
     {
@@ -172,7 +166,7 @@ public class CrucibleBoardMapTests
             CrucibleRoutePlan.SuggestedSide(Index(board), board, fork, _ => true, route: route));
     }
 
-    /// <summary>The Mindflayer is on the fork itself (2L, over the shop).</summary>
+    // The Mindflayer is on the fork itself (2L, over the shop).
     [Fact]
     public void LegendaryTakesTheMindflayer()
     {
@@ -181,7 +175,7 @@ public class CrucibleBoardMapTests
         Assert.Equal(1, CrucibleRoutePlan.SuggestedSide(Index(board), board, Fork(route, Space(route, 1, 0)), _ => true, legendary: true, route));
     }
 
-    /// <summary>First Master's Board: whichever way Legendary goes on the way, it ends up at the Golem (7L).</summary>
+    // First Master's Board: whichever way Legendary goes, it ends up at the Golem (7L).
     [Fact]
     public void LegendaryWalksTheFirstMastersBoardToTheGolem()
     {
@@ -201,7 +195,6 @@ public class CrucibleBoardMapTests
         Assert.Equal(CrucibleStageType.Boss, walked[^1].Type);
     }
 
-    /// <summary>Second Master's Board end to end: Mindflayer, Chimera and King Ahriman all on the walk, and the boss last.</summary>
     [Fact]
     public void LegendaryWalksTheSecondMastersBoardPastAllThreeElites()
     {
@@ -223,7 +216,7 @@ public class CrucibleBoardMapTests
         Assert.Equal(CrucibleStageType.Boss, walked[^1].Type);
     }
 
-    /// <summary>Clear at move 9: the Chimera's elite over the Sphinx's riddles (an enemy, which Clear otherwise ranks higher).</summary>
+    // Clear at move 9: the Chimera over the Sphinx, an enemy Clear otherwise ranks higher.
     [Fact]
     public void ClearTakesTheChimeraOverTheSphinx()
     {
@@ -233,10 +226,8 @@ public class CrucibleBoardMapTests
         Assert.Equal(1, CrucibleRoutePlan.SuggestedSide(Index(board), board, nine, _ => true, route: route));
     }
 
-    /// <summary>
-    /// A Clear run of the Second Master's Board (research 2026-11-01): the Chimera over the Sphinx, never the Drake, and
-    /// at move 12 the campsite, whose lane goes straight to the boss — neither King Ahriman nor the Behemoth random.
-    /// </summary>
+    // Clear on the Second Master's Board: the Chimera over the Sphinx, never the Drake, and at move 12 the campsite,
+    // whose lane goes straight to the boss.
     [Fact]
     public void ClearWalksTheSecondMastersBoardRoundItsHardFights()
     {

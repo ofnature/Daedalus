@@ -6,10 +6,7 @@ using FFXIVClientStructs.FFXIV.Client.Game;
 
 namespace Daedalus.Services.Beastmaster;
 
-/// <summary>
-/// Food before a Crucible run (user, 2026-11-06): the meals in the bags for the setting's list, how much Well Fed is
-/// left, and eating one. The decision is <see cref="Daedalus.Data.CrucibleLoopRules.NextFood"/>.
-/// </summary>
+/// <summary>Food before a Crucible run. The decision is <see cref="Daedalus.Data.CrucibleLoopRules.NextFood"/>.</summary>
 public static unsafe class CrucibleFood
 {
     /// <summary>ItemUICategory "Meal".</summary>
@@ -18,7 +15,7 @@ public static unsafe class CrucibleFood
     private static readonly InventoryType[] Bags =
         [InventoryType.Inventory1, InventoryType.Inventory2, InventoryType.Inventory3, InventoryType.Inventory4];
 
-    /// <summary>The meals in the four bags, by name (one entry per item, HQ or not).</summary>
+    /// <summary>One entry per item, HQ or not, ordered by name.</summary>
     public static IReadOnlyList<(uint Id, string Name)> MealsInBags(IDataManager data)
     {
         var manager = InventoryManager.Instance();
@@ -45,14 +42,13 @@ public static unsafe class CrucibleFood
         return found.OrderBy(kv => kv.Value).Select(kv => (kv.Key, kv.Value)).ToList();
     }
 
-    /// <summary>How many of the item the bags hold, HQ or NQ.</summary>
     public static int Held(uint itemId, bool hq)
     {
         var manager = InventoryManager.Instance();
         return manager == null ? 0 : System.Math.Max(0, manager->GetInventoryItemCount(itemId, hq));
     }
 
-    /// <summary>Seconds of Well Fed left on the player, 0 without it.</summary>
+    /// <summary>0 without Well Fed.</summary>
     public static float WellFedSecondsLeft(IPlayerCharacter player)
     {
         foreach (var status in player.StatusList)
@@ -64,7 +60,7 @@ public static unsafe class CrucibleFood
         return 0f;
     }
 
-    /// <summary>Eat one (the hotbar's way: an item action on ourselves).</summary>
+    /// <summary>An item action on ourselves, as the hotbar does; HQ ids are offset by 1,000,000.</summary>
     public static bool Eat(uint itemId, bool hq)
     {
         var actions = ActionManager.Instance();

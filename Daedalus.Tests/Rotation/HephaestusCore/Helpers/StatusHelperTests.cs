@@ -6,9 +6,6 @@ using Daedalus.Tests.Mocks;
 
 namespace Daedalus.Tests.Rotation.HephaestusCore.Helpers;
 
-/// <summary>
-/// Tests for HephaestusStatusHelper utility methods.
-/// </summary>
 public class StatusHelperTests
 {
     private readonly HephaestusStatusHelper _helper;

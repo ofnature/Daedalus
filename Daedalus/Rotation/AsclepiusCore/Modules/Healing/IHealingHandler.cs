@@ -3,11 +3,7 @@ using Daedalus.Rotation.Common.Scheduling;
 
 namespace Daedalus.Rotation.AsclepiusCore.Modules.Healing;
 
-/// <summary>
-/// Interface for healing sub-handlers within the Asclepius HealingModule.
-/// Each handler pushes scheduler candidates instead of dispatching directly.
-/// Priority values are list-local (oGCD list and GCD list each have independent sequences).
-/// </summary>
+/// <summary>A Sage healing handler; priorities are per queue, oGCD and GCD numbered separately.</summary>
 public interface IHealingHandler
 {
     int Priority { get; }

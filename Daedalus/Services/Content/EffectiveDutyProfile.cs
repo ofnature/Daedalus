@@ -1,22 +1,20 @@
 namespace Daedalus.Services.Content;
 
-/// <summary>
-/// Runtime tuning profile applied on top of saved configuration when auto duty config is enabled.
-/// </summary>
+/// <summary>Tuning overlaid on the saved configuration when auto duty config is on.</summary>
 public enum EffectiveDutyProfile : byte
 {
-    /// <summary>No overlay — use saved configuration only.</summary>
+    /// <summary>No overlay.</summary>
     None = 0,
 
-    /// <summary>4-player dungeon / trust — aggressive DPS, reactive healing.</summary>
+    /// <summary>4-player dungeon or Trust.</summary>
     Dungeon,
 
-    /// <summary>8-player trial — raid-like with lighter preemptive healing.</summary>
+    /// <summary>8-player trial.</summary>
     Trial,
 
-    /// <summary>8-player raid — co-healer aware, burst coordination.</summary>
+    /// <summary>8-player raid.</summary>
     Raid,
 
-    /// <summary>Savage / extreme / ultimate — proactive timeline and party coordination.</summary>
+    /// <summary>Savage, extreme or ultimate.</summary>
     HighEndRaid,
 }

@@ -9,11 +9,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Network;
 
-/// <summary>
-/// LAN coordinator building blocks: message envelope round-trip, heartbeat/role payloads, and
-/// peer-info staleness. Socket-level behavior (bind, broadcast, receive loop) needs two machines
-/// and is covered by the live testing sequence in the spec, not unit tests.
-/// </summary>
+/// <summary>LAN coordinator building blocks; socket behaviour (bind, broadcast, receive loop) needs two machines.</summary>
 public class LanCoordinationTests
 {
     [Fact]
@@ -80,7 +76,7 @@ public class LanCoordinationTests
         Assert.Equal(0x4000_1234u, parsed!.TargetId);
         Assert.True(parsed.InCombat);
 
-        // Older clients omit the fields — must default (0 / false), never fail.
+        // Older clients omit the fields, which default to 0 and false.
         var legacy = LanHeartbeatPayload.FromJson("{\"n\":\"X\",\"hp\":1.0}");
         Assert.NotNull(legacy);
         Assert.Equal(0u, legacy!.TargetId);
@@ -90,13 +86,13 @@ public class LanCoordinationTests
     [Fact]
     public void HeartbeatPayload_EntityId_RoundTrips_AndDefaultsToZero()
     {
-        // eid feeds Charon's Heal Watch (object-table resolution without name collisions).
+        // eid lets Charon's Heal Watch resolve the object table without name collisions.
         var hb = new LanHeartbeatPayload { PlayerEntityId = 268503433u };
         var parsed = LanHeartbeatPayload.FromJson(hb.ToJson());
         Assert.NotNull(parsed);
         Assert.Equal(268503433u, parsed!.PlayerEntityId);
 
-        // Pre-eid clients omit the field — must default to 0, never fail.
+        // Pre-eid clients omit the field, which defaults to 0.
         var legacy = LanHeartbeatPayload.FromJson("{\"n\":\"X\",\"hp\":1.0}");
         Assert.NotNull(legacy);
         Assert.Equal(0u, legacy!.PlayerEntityId);
@@ -117,9 +113,8 @@ public class LanCoordinationTests
     [Fact]
     public void Heartbeat_SelfRegistration_CarriesVitalsIntoRoster()
     {
-        // The roster IPC serves hp/entityId straight from LanPeerInfo — the heartbeat must plumb
-        // both through UpsertRosterEntry (self-registration path exercises the same code remote
-        // heartbeats use).
+        // The roster IPC serves hp and entityId from LanPeerInfo; self-registration uses the same
+        // UpsertRosterEntry path as remote heartbeats.
         var bus = NewBus();
         bus.HeartbeatProvider = () => new LanHeartbeatPayload
         {
@@ -128,7 +123,7 @@ public class LanCoordinationTests
             PlayerEntityId = 268503433u,
         };
 
-        bus.Update(); // sends the heartbeat + self-registers
+        bus.Update(); // sends the heartbeat and self-registers
 
         var self = Assert.Single(bus.Roster);
         Assert.Equal(0.42f, self.HpPercent, 3);
@@ -140,7 +135,7 @@ public class LanCoordinationTests
     {
         var bus = NewBus();
         bus.PublishPluginRelay("", "{}");             // rejected silently
-        bus.PublishPluginRelay("charon.rally", "{}"); // coordinator not started → Send no-ops
+        bus.PublishPluginRelay("charon.rally", "{}"); // coordinator not started, so Send is a no-op
     }
 
     [Fact]
@@ -157,8 +152,7 @@ public class LanCoordinationTests
     [Fact]
     public void MachineId_IsPerMachine_NotPerInstance()
     {
-        // Regression (2026-07-03): a random per-config GUID gave each multibox game instance
-        // its own "machine", so two toons on one PC showed as Local + fake Remote machines.
+        // Two game instances on one PC must share a machine id.
         var a = new Daedalus.Config.PartyCoordinationConfig();
         var b = new Daedalus.Config.PartyCoordinationConfig();
         Assert.Equal(a.GetOrCreateMachineId(), b.GetOrCreateMachineId());
@@ -183,7 +177,7 @@ public class LanCoordinationTests
         Assert.NotNull(parsed);
         Assert.Equal(1800, parsed!.EchoHeldMs);
 
-        // Older clients don't send the field — must parse as 0, not fail.
+        // Older clients do not send the field, which parses as 0.
         var legacy = LanHeartbeatPayload.FromJson("{\"e\":123}");
         Assert.NotNull(legacy);
         Assert.Equal(0, legacy!.EchoHeldMs);
@@ -203,7 +197,7 @@ public class LanCoordinationTests
     private static CoordinationBus NewBus()
     {
         var log = new Mock<IPluginLog>().Object;
-        // Coordinator is never Start()ed, so Send() no-ops (no socket bind) — safe for unit tests.
+        // The coordinator is never started, so Send() is a no-op and no socket is bound.
         var lan = new LanCoordinator(log, "machine-A", 47200) { SenderId = "Self@World" };
         return new CoordinationBus(log, lan, partyService: null, localMachineId: "machine-A");
     }
@@ -220,7 +214,6 @@ public class LanCoordinationTests
 
         Assert.True(fired);
         Assert.True(bus.IsBurstFireActive);
-        // Force clears the readiness set, same as a normal fire.
         Assert.Empty(bus.BurstReadySenders);
     }
 
@@ -229,10 +222,9 @@ public class LanCoordinationTests
     {
         var bus = NewBus();
 
-        // Fresh bus: nothing ready.
         Assert.Empty(bus.BurstReadySenders);
 
-        // Snapshot must be a detached copy, not a live view that could mutate under the UI.
+        // The snapshot is a detached copy that cannot change under the UI.
         var snapshot = bus.BurstReadySenders;
         bus.ForceBurstFire();
         Assert.Empty(snapshot);
@@ -241,9 +233,8 @@ public class LanCoordinationTests
     [Fact]
     public void BroadcastBurstReady_Solo_FiresImmediately()
     {
-        // With a one-toon roster the local sender is both the coordinator and the only required
-        // ready signal, so readiness resolves to an immediate fire (and clears the ready set).
-        // The toon must bring an alignable raid buff (PCT here) — see the anyAlignable gate.
+        // A one-toon roster is its own coordinator and only ready signal, so it fires at once.
+        // It needs an alignable raid buff (PCT here) to pass the anyAlignable gate.
         var bus = NewGroupedBus("Self@World", groupId: 0, jobId: JobRegistry.Pictomancer);
         var fired = false;
         bus.OnBurstFire += () => fired = true;
@@ -258,8 +249,7 @@ public class LanCoordinationTests
     [Fact]
     public void BroadcastBurstReady_NoAlignableRaidBuffInGroup_NeverAutoFires()
     {
-        // A WAR-only "group" is permanently ready — auto-firing would cycle the window on a
-        // timer for nothing. The Force button remains the only trigger for such comps.
+        // A WAR-only group is always ready, so only the Force button fires for it.
         var bus = NewGroupedBus("Self@World", groupId: 0, jobId: JobRegistry.Warrior);
         var fired = false;
         bus.OnBurstFire += () => fired = true;
@@ -334,10 +324,10 @@ public class LanCoordinationTests
     [Fact]
     public void LanMessage_CompactJson_StaysSmall()
     {
-        // Combat signals must fit comfortably in one datagram; the envelope overhead should be tiny.
+        // Combat signals must fit comfortably in one datagram.
         var msg = new LanMessage
         {
-            SenderId = "Somecharacter Name@Behemoth",
+            SenderId = "Somecharacter Name@Siren",
             MachineId = Guid.NewGuid().ToString("N"),
             Type = LanMessageType.Heartbeat,
             Payload = new LanHeartbeatPayload
@@ -356,14 +346,10 @@ public class LanCoordinationTests
         Assert.True(msg.ToJson().Length < 512, $"heartbeat envelope was {msg.ToJson().Length} bytes");
     }
 
-    // ---------------------------------------------------------------------------------------------
-    // Group scoping (2026-07-19): burst/tank-swap signals are stamped with the sender's in-game
-    // party id so two parties on one LAN don't trip each other's bursts/swaps. 0 on either side
-    // matches everyone (solo toons, zone-in PartyId blips, pre-group clients).
-    // ---------------------------------------------------------------------------------------------
+    // Burst and tank-swap signals carry the sender's party id so two parties on one LAN stay apart.
+    // 0 on either side matches everyone (solo toons, zone-in PartyId blips, pre-group clients).
 
-    /// <summary>Bus whose local toon has self-registered with the given party group id and job.
-    /// Default job is PCT so the roster carries an alignable raid buff (the auto-fire gate).</summary>
+    /// <summary>Defaults to PCT so the roster carries an alignable raid buff for the auto-fire gate.</summary>
     private static CoordinationBus NewGroupedBus(string senderId, ulong groupId, uint jobId = JobRegistry.Pictomancer)
     {
         var log = new Mock<IPluginLog>().Object;
@@ -372,7 +358,7 @@ public class LanCoordinationTests
         {
             HeartbeatProvider = () => new LanHeartbeatPayload { CharacterName = senderId, PartyGroupId = groupId, JobId = jobId },
         };
-        bus.Update(); // sends the heartbeat + self-registers the group id
+        bus.Update(); // sends the heartbeat and self-registers the group id
         return bus;
     }
 
@@ -402,7 +388,7 @@ public class LanCoordinationTests
         Assert.NotNull(parsed);
         Assert.Equal(42UL, parsed!.PartyGroupId);
 
-        // Pre-group clients omit "g" — must parse as 0 (matches everyone), never fail.
+        // Pre-group clients omit "g", which parses as 0 (matches everyone).
         var legacy = LanMessage.FromJson("{\"s\":\"x\",\"m\":\"y\",\"t\":7,\"ts\":1,\"v\":1}");
         Assert.NotNull(legacy);
         Assert.Equal(0UL, legacy!.PartyGroupId);
@@ -429,13 +415,13 @@ public class LanCoordinationTests
     [Fact]
     public void BurstFire_ZeroGroup_KeepsLegacyAllLanReach_BothDirections()
     {
-        // Ungrouped/legacy SENDER (g omitted) reaches a grouped receiver...
+        // An ungrouped sender (g omitted) reaches a grouped receiver,
         var grouped = NewGroupedBus("A@World", groupId: 100);
         grouped.InjectForTest(Remote("X@World", LanMessageType.BurstFire, groupId: 0, ts: 1));
         grouped.Update();
         Assert.True(grouped.IsBurstFireActive);
 
-        // ...and an ungrouped RECEIVER (solo / zone-in PartyId blip) still acts on a stamped fire.
+        // and an ungrouped receiver (solo, or a zone-in PartyId blip) still acts on a stamped fire.
         var ungrouped = NewBus();
         ungrouped.InjectForTest(Remote("X@World", LanMessageType.BurstFire, groupId: 200, ts: 2));
         ungrouped.Update();
@@ -445,7 +431,7 @@ public class LanCoordinationTests
     [Fact]
     public void BurstReadiness_WaitsOnOwnPartyOnly()
     {
-        // Local A + same-party B, other-party C. "A@World" sorts first → local is the coordinator.
+        // Local A, same-party B, other-party C. "A@World" sorts first, so local is the coordinator.
         var bus = NewGroupedBus("A@World", groupId: 100);
         bus.InjectForTest(RemoteHeartbeat("B@World", groupId: 100, ts: 1));
         bus.InjectForTest(RemoteHeartbeat("C@World", groupId: 200, ts: 2));
@@ -454,11 +440,11 @@ public class LanCoordinationTests
         var fired = false;
         bus.OnBurstFire += () => fired = true;
 
-        bus.BroadcastBurstReady(); // local ready; B not yet → hold
+        bus.BroadcastBurstReady(); // local ready, B not yet: hold
         Assert.False(fired);
 
         bus.InjectForTest(Remote("B@World", LanMessageType.BurstReady, groupId: 100, ts: 3));
-        bus.Update(); // whole party ready — C's silence must not block the fire
+        bus.Update(); // whole party ready; C's silence must not block the fire
         Assert.True(fired);
         Assert.True(bus.IsBurstFireActive);
     }
@@ -477,7 +463,7 @@ public class LanCoordinationTests
         bus.InjectForTest(Remote("C@World", LanMessageType.BurstReady, groupId: 200, ts: 2));
         bus.Update();
 
-        Assert.False(fired); // B — OUR party — is still not ready
+        Assert.False(fired); // B, in our party, is still not ready
         Assert.False(bus.IsBurstFireActive);
     }
 
@@ -533,8 +519,6 @@ public class LanCoordinationTests
         bus.Update();
         Assert.Equal(1, activity);
     }
-
-    // ── FATE sync button (user, 2026-11-17) ──────────────────────────────────────────────
 
     [Fact]
     public void LevelSync_FromOurOwnGroup_IsRaised()

@@ -6,24 +6,18 @@ using Daedalus.Models;
 
 namespace Daedalus.Services.Analytics;
 
-/// <summary>
-/// Static analysis engine that produces post-fight coaching callouts.
-/// Examines GCD uptime, cooldown drift, burst alignment, role action usage,
-/// DoT uptime, deaths, and downtime gaps to generate prioritized feedback.
-/// </summary>
+/// <summary>Post-fight coaching callouts.</summary>
 public static class FightSummaryCalloutEngine
 {
-    /// <summary>Standard DoT tick duration in seconds.</summary>
+    /// <summary>Seconds of uptime assumed per DoT cast.</summary>
     private const float DotTickDuration = 30f;
 
-    /// <summary>Maximum callouts returned by Generate.</summary>
     private const int MaxCallouts = 5;
 
-    /// <summary>Minimum fight duration (seconds) before role action callouts apply.</summary>
+    /// <summary>Seconds.</summary>
     private const float MinFightDurationForRoleActions = 120f;
 
-    // Primary single-target DoT action IDs per job.
-    // Each array entry is a variant (level upgrade) of the same DoT — any hit counts.
+    // Primary single-target DoT action ids per job; each entry is a level upgrade of the same DoT.
     private static readonly Dictionary<uint, uint[]> PrimaryDotActions = new()
     {
         // WHM: Aero / Aero II / Dia
@@ -57,10 +51,8 @@ public static class FightSummaryCalloutEngine
     #region Grade Computation
 
     /// <summary>
-    /// Computes a letter grade from four performance components.
-    /// Score 0-100: GCD uptime (40), cooldown drift (25), burst alignment (20), deaths (15).
-    /// Bands: S (93+), A (85-92), B (73-84), C (60-72), D (0-59).
-    /// Suffix: "+" within 3 of upper bound, "-" within 3 of lower bound. S never gets a suffix.
+    /// Score 0-100: GCD uptime 40, cooldown drift 25, burst alignment 20, deaths 15.
+    /// Bands S 93+, A 85-92, B 73-84, C 60-72, D 0-59; "+" or "-" within 3 of a bound, never on S.
     /// </summary>
     public static string ComputeGrade(
         float gcdUptimePercent,
@@ -81,14 +73,13 @@ public static class FightSummaryCalloutEngine
 
     private static string ScoreToGrade(float score)
     {
-        // Determine base grade and band boundaries.
         string baseGrade;
         float lowerBound;
         float upperBound;
 
         if (score >= 93f)
         {
-            return "S"; // S never gets suffix
+            return "S";
         }
         else if (score >= 85f)
         {
@@ -115,7 +106,6 @@ public static class FightSummaryCalloutEngine
             upperBound = 59f;
         }
 
-        // Apply suffix.
         if (upperBound - score < 3f)
             return baseGrade + "+";
         if (score - lowerBound < 3f)
@@ -128,10 +118,7 @@ public static class FightSummaryCalloutEngine
 
     #region Callout Generators
 
-    /// <summary>
-    /// Flags cooldowns with >= 120s recast, used at least twice, where average drift exceeds 3s.
-    /// Drift > 6s = Critical, otherwise Warning.
-    /// </summary>
+    /// <summary>Cooldowns of 120s or more, used twice or more, with average drift over 3s (over 6s is critical).</summary>
     public static IReadOnlyList<FightCallout> GenerateDriftCallouts(IReadOnlyList<CooldownAnalysis> cooldowns)
     {
         if (cooldowns == null || cooldowns.Count == 0)
@@ -159,9 +146,6 @@ public static class FightSummaryCalloutEngine
         return results;
     }
 
-    /// <summary>
-    /// Flags cooldowns that had detected missed use opportunities.
-    /// </summary>
     public static IReadOnlyList<FightCallout> GenerateWasteCallouts(IReadOnlyList<CooldownAnalysis> cooldowns)
     {
         if (cooldowns == null || cooldowns.Count == 0)
@@ -188,9 +172,8 @@ public static class FightSummaryCalloutEngine
     }
 
     /// <summary>
-    /// Identifies the 3 largest GCD gaps (> 0.8s) in the action history.
-    /// Subtracts any time the player was incapacitated (Willful, Stun, etc.) from each gap.
-    /// Gap > 2s = Critical, otherwise Warning.
+    /// The 3 largest GCD gaps over 0.8s (over 2s is critical). Gaps that overlap an
+    /// incapacitation or death window are skipped.
     /// </summary>
     public static IReadOnlyList<FightCallout> GenerateDowntimeCallouts(
         IReadOnlyList<ActionAttempt> history,
@@ -206,9 +189,7 @@ public static class FightSummaryCalloutEngine
             if (entry.TimeSinceLastCast <= 0.8f)
                 continue;
 
-            // If this gap overlaps with ANY unable-to-act window (death, incapacitation),
-            // skip it entirely. Deaths already generate their own callout via
-            // GenerateDeathCallouts() — reporting "idle" on top double-counts.
+            // Deaths have their own callout, so a gap that overlaps one is not reported again.
             if (incapacitationWindows != null && incapacitationWindows.Count > 0)
             {
                 var gapEnd = entry.Timestamp;
@@ -262,10 +243,7 @@ public static class FightSummaryCalloutEngine
         return results;
     }
 
-    /// <summary>
-    /// Checks what percentage of actions fell inside burst windows.
-    /// If fewer than 70% of actions land inside burst windows, generates a Warning.
-    /// </summary>
+    /// <summary>Warns when under 70% of successful actions land inside burst windows.</summary>
     public static IReadOnlyList<FightCallout> GenerateBurstCallouts(
         IReadOnlyList<ActionAttempt> history,
         IReadOnlyList<(DateTime Start, DateTime End)> burstWindows,
@@ -315,10 +293,7 @@ public static class FightSummaryCalloutEngine
         };
     }
 
-    /// <summary>
-    /// Checks whether critical role actions were used during fights longer than 120s.
-    /// Healers: Swiftcast; Melee DPS: Feint; Casters: Addle; Tanks: Reprisal.
-    /// </summary>
+    /// <summary>Fights of 120s or more: healers Swiftcast, melee Feint, casters Addle, tanks Reprisal.</summary>
     public static IReadOnlyList<FightCallout> GenerateRoleActionCallouts(
         IReadOnlyList<ActionAttempt> history,
         uint jobId,
@@ -361,10 +336,6 @@ public static class FightSummaryCalloutEngine
         return results;
     }
 
-    /// <summary>
-    /// Generates death and near-death callouts.
-    /// Deaths produce Critical callouts with estimated DPS loss; near-deaths produce Warning callouts.
-    /// </summary>
     public static IReadOnlyList<FightCallout> GenerateDeathCallouts(
         int deathCount,
         int nearDeathCount,
@@ -402,11 +373,7 @@ public static class FightSummaryCalloutEngine
         return results;
     }
 
-    /// <summary>
-    /// Checks DoT uptime for jobs that have a primary DoT action.
-    /// If uptime falls below 95%, generates a Warning callout.
-    /// Each DoT cast is assumed to cover 30s of uptime.
-    /// </summary>
+    /// <summary>Warns below 95% estimated uptime, counting 30s per DoT cast.</summary>
     public static IReadOnlyList<FightCallout> GenerateDoTCallouts(
         IReadOnlyList<ActionAttempt> history,
         uint jobId,
@@ -465,11 +432,7 @@ public static class FightSummaryCalloutEngine
 
     #region Top-Level Entry Point
 
-    /// <summary>
-    /// Generates a prioritized list of post-fight coaching callouts.
-    /// Calls all 7 generators, ensures at least one Good callout exists,
-    /// sorts by severity descending then potency loss descending, and caps at 5.
-    /// </summary>
+    /// <summary>Adds a Good callout if none exists, sorts by severity then potency loss, caps at 5.</summary>
     public static IReadOnlyList<FightCallout> Generate(
         FightSession session,
         uint jobId,
@@ -494,7 +457,6 @@ public static class FightSummaryCalloutEngine
         allCallouts.AddRange(GenerateDeathCallouts(deaths, nearDeaths, fightDuration, estimatedDps));
         allCallouts.AddRange(GenerateDoTCallouts(actionHistory, jobId, fightDuration));
 
-        // Ensure at least one Good callout exists.
         var hasGood = false;
         foreach (var c in allCallouts)
         {
@@ -517,8 +479,6 @@ public static class FightSummaryCalloutEngine
             });
         }
 
-        // Sort: Critical first, then Warning, then Good.
-        // Within same severity, higher potency loss first.
         allCallouts.Sort((a, b) =>
         {
             var severityCompare = SeverityRank(b.Severity).CompareTo(SeverityRank(a.Severity));

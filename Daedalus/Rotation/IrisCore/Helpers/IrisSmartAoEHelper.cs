@@ -6,9 +6,6 @@ using Daedalus.Services;
 using Daedalus.Services.Targeting;
 namespace Daedalus.Rotation.IrisCore.Helpers;
 
-/// <summary>
-/// Smart AoE target resolution for scheduler-driven PCT GCD pushes.
-/// </summary>
 public static class IrisSmartAoEHelper
 {
     public static ulong ResolveGcdTargetId(
@@ -34,10 +31,7 @@ public static class IrisSmartAoEHelper
         return result.Target?.GameObjectId ?? defaultTarget.GameObjectId;
     }
 
-    /// <summary>
-    /// Refines raw enemy count using Smart AoE hit prediction for the primary AoE filler.
-    /// Never promotes single-target packs into AoE mode on smart prediction alone.
-    /// </summary>
+    /// <summary>Raises the raw enemy count to the Smart AoE hit count for Fire II, only when the pack is within one of the threshold.</summary>
     public static int RefineEnemyCountForAoE(
         ISmartAoEService? smartAoEService,
         IIrisContext context,
@@ -56,8 +50,7 @@ public static class IrisSmartAoEHelper
         if (player.Level < PCTActions.Fire2InRed.MinLevel)
             return rawEnemyCount;
 
-        // Only consult smart prediction when the raw pack is near breakeven.
-        // Avoids promoting a lone target into AoE when smart geometry over-counts.
+        // Smart geometry over-counts, so a pack far below the threshold keeps its raw count.
         var minTargets = configuration.Pictomancer.AoEMinTargets;
         if (rawEnemyCount + 1 < minTargets)
             return rawEnemyCount;

@@ -10,9 +10,6 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.AthenaCore.Modules;
 
-/// <summary>
-/// Scholar-specific damage module (scheduler-driven).
-/// </summary>
 public sealed class DamageModule : BaseDamageModule<IAthenaContext>, IAthenaModule
 {
     protected override bool IsDamageEnabled(IAthenaContext context) => context.Configuration.Scholar.EnableSingleTargetDamage;

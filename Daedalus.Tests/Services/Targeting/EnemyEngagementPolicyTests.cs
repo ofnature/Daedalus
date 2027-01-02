@@ -12,16 +12,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Targeting;
 
-/// <summary>
-/// Which hostiles are part of OUR fight, as opposed to merely being in one.
-/// <para>
-/// Field 2026-09-25, Bozja's Southern Front: a PCT pulled random mobs and ignored its party's target —
-/// only there. In a dungeon every nearby mob is fighting your party or nobody, so "has a target" or "is
-/// wounded" was a fine test. In an open zone full of strangers both are true of everyone else's fights,
-/// so the PCT (on Lowest HP) went for strangers' half-dead mobs and pulled untouched ones. The test is
-/// now "is it fighting our side" — us, our party, our alliance when opted in, a Trust ally, or a pet.
-/// </para>
-/// </summary>
 public sealed class EnemyEngagementPolicyTests
 {
     private const ulong Me = 7UL;
@@ -47,18 +37,11 @@ public sealed class EnemyEngagementPolicyTests
         Add(Pet(StrangerPet, ownerEntity: StrangerEntity));
     }
 
-    // The same resolver production uses — deliberately without the local player in the table, which is
-    // what caught our own id depending on a lookup it should never need.
+    // The local player is left out of the table on purpose: our own id must resolve without a lookup.
     private Func<ulong, bool> OurSide(bool includeAlliance = false)
         => EnemyEngagementPolicy.OurSideResolver(
             Me, includeAlliance, id => _byId.GetValueOrDefault(id), e => _byEntity.GetValueOrDefault(e));
 
-    // ── the Bozja case ─────────────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// THE regression. A mob a stranger is fighting — it has a target and it is wounded, which is
-    /// everything the old test asked for — must not be a candidate for our toons.
-    /// </summary>
     [Fact]
     public void AStrangersFight_IsNotOurFight()
     {
@@ -67,7 +50,6 @@ public sealed class EnemyEngagementPolicyTests
         Assert.False(EnemyEngagementPolicy.IsEnemyInTheFight(enemy.Object, OurSide()));
     }
 
-    /// <summary>A wound on its own proves nothing in a shared zone; strangers wound mobs constantly.</summary>
     [Fact]
     public void WoundedButFightingNobody_IsNotOurFight()
         => Assert.False(Include(Enemy(target: 0, wounded: true)));
@@ -75,8 +57,6 @@ public sealed class EnemyEngagementPolicyTests
     [Fact]
     public void AStrangersPet_DoesNotMakeItOurs()
         => Assert.False(Include(Enemy(target: StrangerPet)));
-
-    // ── what still counts ──────────────────────────────────────────────────────────────
 
     [Theory]
     [InlineData(Me)]
@@ -94,17 +74,10 @@ public sealed class EnemyEngagementPolicyTests
     public void ItsOwnCombatFlag_AlwaysCounts()
         => Assert.True(Include(Enemy(target: 0, inCombat: true), playerInCombat: false));
 
-    /// <summary>A hard target is a deliberate instruction — a manual pull must still work.</summary>
     [Fact]
     public void TheHardTargetIsAlwaysHonoured()
         => Assert.True(Include(Enemy(target: 0, id: 42), currentTargetId: 42, playerInCombat: false));
 
-    // ── the alliance setting ───────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// What the setting was added for: in an alliance raid another party tags a mob first. Scoped to
-    /// the alliance it covers that — and only that.
-    /// </summary>
     [Fact]
     public void AMobFightingTheAlliance_CountsOnlyWhenTheSettingIsOn()
     {
@@ -113,10 +86,6 @@ public sealed class EnemyEngagementPolicyTests
         Assert.True(Include(enemy, includeAlliance: true));
     }
 
-    /// <summary>
-    /// And it is no longer a blanket. A stranger is not in your alliance, so the setting being on —
-    /// as it was on all four boxes — must not bring their fights back in.
-    /// </summary>
     [Fact]
     public void TheSettingNeverAdmitsAStrangersFight()
         => Assert.False(Include(Enemy(target: Stranger, wounded: true), includeAlliance: true));
@@ -131,15 +100,9 @@ public sealed class EnemyEngagementPolicyTests
         Assert.True(EnemyEngagementPolicy.IncludesAlliance(config));
     }
 
-    /// <summary>
-    /// Restored contract: only while we are effectively fighting. A 2026-09-17 rewrite made the setting
-    /// apply out of combat too, against its own documentation.
-    /// </summary>
     [Fact]
     public void NothingIsAdmittedOnSideAloneWhileWeAreNotFighting()
         => Assert.False(Include(Enemy(target: AllianceMate), playerInCombat: false, includeAlliance: true));
-
-    // ── who is on our side ─────────────────────────────────────────────────────────────
 
     [Theory]
     [InlineData(Me, false, true)]
@@ -154,17 +117,13 @@ public sealed class EnemyEngagementPolicyTests
     public void OurSideIs(ulong id, bool includeAlliance, bool expected)
         => Assert.Equal(expected, OurSide(includeAlliance)(id));
 
-    /// <summary>"No target" in either encoding is nobody, never a match for a missing id.</summary>
+    // Both encodings of "no target" (0 and 0xE0000000) must never match.
     [Theory]
     [InlineData(0UL)]
     [InlineData(0xE0000000UL)]
     public void NoTarget_IsNeverFightingOurSide(ulong target)
         => Assert.False(EnemyEngagementPolicy.IsFightingOurSide(Enemy(target: target).Object, _ => true));
 
-    /// <summary>
-    /// The rotation still enters combat off a fighting tank — that signal is untouched; it just no
-    /// longer decides which enemies are fair game.
-    /// </summary>
     [Fact]
     public void AFightingTankStillPutsUsInCombat()
     {
@@ -192,18 +151,11 @@ public sealed class EnemyEngagementPolicyTests
             player.Object, config, partyList.Object, objectTable.Object));
     }
 
-    // ── helpers ────────────────────────────────────────────────────────────────────────
-
-    // ── strangers' mobs: the tank's ranged tags leave them alone ────────────────────────
-
     private bool OnAStranger(ulong target)
         => EnemyEngagementPolicy.IsFightingStranger(
             Enemy(target: target, inCombat: true).Object, OurSide(), id => _byId.GetValueOrDefault(id));
 
-    /// <summary>
-    /// Field 2026-12-09, Eureka: a stranger ran past the group with a mob behind them and the tank
-    /// threw its ranged GCD at it. The mob has a combat flag like ours do; only its target tells them apart.
-    /// </summary>
+    // The mob has a combat flag like ours do; only its target tells them apart.
     [Fact]
     public void AMobOnAStrangerPlayer_IsAStrangersMob()
         => Assert.True(OnAStranger(Stranger));
@@ -216,24 +168,19 @@ public sealed class EnemyEngagementPolicyTests
     public void AMobOnOurSide_IsNotAStrangersMob(ulong target)
         => Assert.False(OnAStranger(target));
 
-    /// <summary>An idle pack ahead of a wall-to-wall pull has no target, and stays taggable.</summary>
     [Theory]
     [InlineData(0UL)]
     [InlineData(0xE0000000UL)]
     public void AMobWithNoTarget_IsNotAStrangersMob(ulong target)
         => Assert.False(OnAStranger(target));
 
-    /// <summary>
-    /// Only players count: a mob on a friendly NPC in a quest battle is still ours to hit, and an
-    /// object we cannot resolve is not assumed to be a stranger.
-    /// </summary>
+    // Only players count as strangers; an unresolved id is not assumed to be one.
     [Theory]
     [InlineData(StrangerPet)]
     [InlineData(999UL)]
     public void AMobOnSomethingThatIsNotAPlayer_IsNotAStrangersMob(ulong target)
         => Assert.False(OnAStranger(target));
 
-    /// <summary>With the alliance setting on, an alliance member is on our side, so their mob is too.</summary>
     [Fact]
     public void AMobOnAnAllianceMember_IsAStrangersMobOnlyWithoutTheAllianceSetting()
     {
@@ -244,14 +191,11 @@ public sealed class EnemyEngagementPolicyTests
             enemy, OurSide(includeAlliance: true), id => _byId.GetValueOrDefault(id)));
     }
 
-    // ── loose mobs: on an ally who is not a tank ───────────────────────────────────────
-
     private const ulong CoTank = 700UL;
 
     private bool Loose(ulong target)
         => EnemyEngagementPolicy.IsLooseOnAlly(Enemy(target: target).Object, Me, OurSide(), id => id == CoTank);
 
-    /// <summary>Field 2026-12-07, Eureka Pyros: the mob on the healers behind the tank.</summary>
     [Fact]
     public void AMobOnAPartyMember_IsLoose()
         => Assert.True(Loose(PartyMate));
@@ -264,7 +208,6 @@ public sealed class EnemyEngagementPolicyTests
     public void AMobOnUs_IsNotLoose()
         => Assert.False(Loose(Me));
 
-    /// <summary>A co-tank holding it is the mob being tanked, not a mob to take.</summary>
     [Fact]
     public void AMobOnACoTank_IsNotLoose()
     {

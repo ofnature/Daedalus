@@ -4,12 +4,8 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.Phantom;
 
-/// <summary>
-/// Death-prevention tests for the Oracle card policy. Field death 2026-07-25: letting
-/// every prediction expire turns the prophecy into False Prediction (50,000 potency to
-/// self — always lethal). Past the force-commit point a card must ALWAYS be played,
-/// overriding config toggles and the Starfall safety gate.
-/// </summary>
+// A prophecy left to expire becomes False Prediction (50,000 potency to self), so past the
+// force-commit point a card is played whatever the config and the Starfall safety gate say.
 public class OracleCardPolicyTests
 {
     private static PhantomConfig Cfg() => new();
@@ -35,9 +31,7 @@ public class OracleCardPolicyTests
         cfg.OracleUseBlessing = false;
         cfg.OracleUseStarfall = false;
 
-        // Early in the window a disabled card waits…
         Assert.Equal(OracleDecision.Wait, Decide(OracleCardPolicy.JudgmentCard, cfg));
-        // …but on the last card / past force-commit it plays regardless of config.
         Assert.Equal(OracleDecision.PlayCard, Decide(OracleCardPolicy.JudgmentCard, cfg, lastCard: true));
         Assert.Equal(OracleDecision.PlayCard, Decide(OracleCardPolicy.CleansingCard, cfg, elapsed: 25f));
         Assert.Equal(OracleDecision.PlayCard, Decide(OracleCardPolicy.BlessingCard, cfg, elapsed: 25f));
@@ -63,7 +57,6 @@ public class OracleCardPolicyTests
     {
         Assert.Equal(OracleDecision.CastInvulnerability,
             Decide(OracleCardPolicy.StarfallCard, Cfg(), selfHp: 0.50f, invulnReady: true));
-        // Forced with invuln ready: still take the safe route.
         Assert.Equal(OracleDecision.CastInvulnerability,
             Decide(OracleCardPolicy.StarfallCard, Cfg(), selfHp: 0.50f, invulnReady: true, lastCard: true));
     }
@@ -75,7 +68,6 @@ public class OracleCardPolicyTests
             Decide(OracleCardPolicy.StarfallCard, Cfg(), selfHp: 0.30f, lastCard: true, invulnReady: false));
         Assert.Equal(OracleDecision.PlayCard,
             Decide(OracleCardPolicy.StarfallCard, Cfg(), selfHp: 0.30f, elapsed: 25f, invulnReady: false));
-        // Not forced yet: waiting for rotation is fine.
         Assert.Equal(OracleDecision.Wait,
             Decide(OracleCardPolicy.StarfallCard, Cfg(), selfHp: 0.30f, elapsed: 5f, invulnReady: false));
     }
@@ -83,11 +75,9 @@ public class OracleCardPolicyTests
     [Fact]
     public void ForceCommitPoint_LeavesLandingMargin()
     {
-        // 30s prophecy — committing at 20s leaves 10s to actually land the action.
+        // The prophecy lasts 30s, so committing by 25s leaves time to land the action.
         Assert.True(OracleCardPolicy.ForceCommitSeconds <= 25f);
     }
-
-    // ── A card to play goes ahead of the job's own weaves (False Prediction, Korha 2026-11-15 19:35) ──
 
     [Fact]
     public void ACardChosenForPlayTakesTheWeaveSlotBeforeTheJob()
@@ -101,7 +91,6 @@ public class OracleCardPolicyTests
     public void ACardBeingWaitedOutTakesNothingFromTheJob()
         => Assert.False(OracleCardPolicy.PreemptsJobWeaves(OracleDecision.Wait));
 
-    /// <summary>The recorded prophecy: Cleansing was the last card, 11 s in, with the Warrior weaving her burst.</summary>
     [Fact]
     public void TheLastCardOfTheRecordedProphecyIsOneThatPreempts()
     {

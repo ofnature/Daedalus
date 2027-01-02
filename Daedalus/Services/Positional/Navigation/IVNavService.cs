@@ -2,15 +2,12 @@ using System.Numerics;
 
 namespace Daedalus.Services.Positional.Navigation;
 
-/// <summary>
-/// vnavmesh IPC adapter. Executor only — no mechanic or job awareness.
-/// </summary>
+/// <summary>vnavmesh IPC adapter, with no mechanic or job awareness.</summary>
 public interface IVNavService
 {
-    /// <summary>vnavmesh plugin is installed and loaded.</summary>
     bool IsAvailable { get; }
 
-    /// <summary><c>vnavmesh.Nav.IsReady</c> — navmesh loaded for current zone.</summary>
+    /// <summary><c>vnavmesh.Nav.IsReady</c>: the navmesh for the current zone is loaded.</summary>
     bool IsNavReady { get; }
 
     /// <summary><c>vnavmesh.Path.IsRunning</c>.</summary>
@@ -32,10 +29,8 @@ public interface IVNavService
     Vector3 SnapToFloor(Vector3 position);
 
     /// <summary>
-    /// <c>vnavmesh.Query.Mesh.PointOnFloor</c> surfacing failure: false when vnavmesh is unavailable
-    /// or the point has no navmesh floor (off-mesh — an abyss, a wall, out of bounds). Unlike
-    /// <see cref="SnapToFloor"/>, which silently returns the input, this lets dash guards fail
-    /// closed instead of dashing into a hole.
+    /// Like <see cref="SnapToFloor"/> but false when vnavmesh is unavailable or the point is off-mesh,
+    /// so dash guards can fail closed.
     /// </summary>
     bool TryGetFloorPoint(Vector3 position, out Vector3 floor);
 }

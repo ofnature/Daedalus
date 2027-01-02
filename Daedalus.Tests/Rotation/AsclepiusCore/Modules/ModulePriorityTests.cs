@@ -2,11 +2,6 @@ using Daedalus.Rotation.AsclepiusCore.Modules;
 
 namespace Daedalus.Tests.Rotation.AsclepiusCore.Modules;
 
-/// <summary>
-/// Tests for Asclepius (Sage) module priority ordering.
-/// Ensures modules execute in the correct priority order:
-///   3 - Kardia, 5 - Resurrection, 10 - Healing, 20 - Defensive, 50 - Damage
-/// </summary>
 public class ModulePriorityTests
 {
     [Fact]
@@ -18,7 +13,6 @@ public class ModulePriorityTests
         var defensive = new DefensiveModule();
         var damage = new DamageModule();
 
-        // Kardia should have the lowest priority number (runs first)
         Assert.True(kardia.Priority < resurrection.Priority);
         Assert.True(kardia.Priority < healing.Priority);
         Assert.True(kardia.Priority < defensive.Priority);
@@ -64,7 +58,6 @@ public class ModulePriorityTests
         var defensive = new DefensiveModule();
         var damage = new DamageModule();
 
-        // Damage should have the highest priority number (runs last)
         Assert.True(damage.Priority > kardia.Priority);
         Assert.True(damage.Priority > resurrection.Priority);
         Assert.True(damage.Priority > healing.Priority);
@@ -136,7 +129,6 @@ public class ModulePriorityTests
             new KardiaModule()
         };
 
-        // Sort by priority (as Asclepius.cs does)
         modules.Sort((a, b) => a.Priority.CompareTo(b.Priority));
 
         var expectedOrder = new[]

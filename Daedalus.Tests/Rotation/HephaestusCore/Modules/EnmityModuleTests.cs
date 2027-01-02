@@ -144,8 +144,7 @@ public class EnmityModuleCollectCandidatesTests
     [Fact]
     public void CollectCandidates_AutoShirkEnabled_NoCoTank_NoShirkPushed()
     {
-        // AutoShirk enabled but party is empty so FindCoTank returns null.
-        // HasCoTankAggro must return true to reach the FindCoTank call.
+        // Empty party, so FindCoTank returns null; HasCoTankAggro must be true to reach it.
         var config = HephaestusTestContext.CreateDefaultGunbreakerConfiguration();
         config.Tank.AutoProvoke = false;
         config.Tank.AutoShirk = true;
@@ -174,7 +173,6 @@ public class EnmityModuleCollectCandidatesTests
 
         _module.CollectCandidates(context, scheduler, isMoving: false);
 
-        // No co-tank in empty party, so Shirk cannot be pushed
         Assert.Empty(scheduler.InspectOgcdQueue());
         Assert.Contains("No co-tank", context.Debug.EnmityState);
     }
@@ -198,7 +196,7 @@ public class EnmityModuleCollectCandidatesTests
         var enmityService = new Mock<IEnmityService>();
         enmityService.Setup(x => x.IsLosingAggro(It.IsAny<IBattleChara>(), It.IsAny<uint>(), It.IsAny<float>())).Returns(false);
         enmityService.Setup(x => x.GetEnmityPosition(It.IsAny<IBattleChara>(), It.IsAny<uint>())).Returns(1);
-        // Co-tank does NOT have aggro, so Shirk path short-circuits before FindCoTank
+        // No co-tank aggro, so the Shirk path stops before FindCoTank.
         enmityService.Setup(x => x.HasCoTankAggro(It.IsAny<IBattleChara>(), It.IsAny<uint>())).Returns(false);
 
         var scheduler = SchedulerFactory.CreateForTest();

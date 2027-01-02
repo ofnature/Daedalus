@@ -12,18 +12,9 @@ using Xunit;
 
 namespace Daedalus.Tests.Services;
 
-/// <summary>
-/// Unit tests for BurstWindowService.
-/// Update() requires a live Dalamud StatusList which cannot be mocked at test time;
-/// those paths are covered via the IPC branch or left to integration testing.
-/// All tests without IPC exercise only the pure-logic branches.
-/// </summary>
+// Update() needs a live Dalamud StatusList, which cannot be mocked, so only the pure-logic and IPC branches are covered.
 public class BurstWindowServiceTests
 {
-    // -------------------------------------------------------------------------
-    // Initial state
-    // -------------------------------------------------------------------------
-
     [Fact]
     public void IsInBurstWindow_AfterConstruction_ReturnsFalse()
     {
@@ -40,14 +31,10 @@ public class BurstWindowServiceTests
         Assert.Equal(0f, service.SecondsRemainingInBurst);
     }
 
-    // -------------------------------------------------------------------------
-    // No IPC, no timer data
-    // -------------------------------------------------------------------------
-
     [Fact]
     public void IsBurstImminent_WhenNoBurstAndNoTimer_ReturnsFalse()
     {
-        // No IPC, no _lastBurstWindowEnd → TimerBasedSecondsUntilBurst returns -1
+        // No IPC and no _lastBurstWindowEnd: TimerBasedSecondsUntilBurst returns -1
         var service = new BurstWindowService();
 
         Assert.False(service.IsBurstImminent());
@@ -61,98 +48,74 @@ public class BurstWindowServiceTests
         Assert.Equal(-1f, service.SecondsUntilNextBurst);
     }
 
-    // -------------------------------------------------------------------------
-    // IPC path — IsBurstImminent
-    // -------------------------------------------------------------------------
-
     [Fact]
     public void IsBurstImminent_WithIpcService_WhenBurstImminent_ReturnsTrue()
     {
-        // Arrange
         var partyCoord = new Mock<IPartyCoordinationService>();
         partyCoord.Setup(x => x.HasPendingRaidBuffIntent(It.IsAny<float>())).Returns(true);
 
         var service = new BurstWindowService(partyCoord.Object);
 
-        // Act
         var result = service.IsBurstImminent();
 
-        // Assert
         Assert.True(result);
     }
 
     [Fact]
     public void IsBurstImminent_WhenNotInBurst_IpcImminentIsChecked()
     {
-        // Arrange — service not in burst (initial state); HasPendingRaidBuffIntent returns true.
-        // Verifies IsBurstImminent() does NOT short-circuit to false before checking IPC.
+        // IsBurstImminent must check IPC even when not in a burst window.
         var partyCoord = new Mock<IPartyCoordinationService>();
         partyCoord.Setup(x => x.HasPendingRaidBuffIntent(It.IsAny<float>())).Returns(true);
 
         var service = new BurstWindowService(partyCoord.Object);
 
-        // Act — IsInBurstWindow is false (initial); IsBurstImminent proceeds to IPC check
         Assert.False(service.IsInBurstWindow);
         Assert.True(service.IsBurstImminent());
     }
 
-    // -------------------------------------------------------------------------
-    // IPC path — SecondsUntilNextBurst
-    // -------------------------------------------------------------------------
-
     [Fact]
     public void SecondsUntilNextBurst_WithIpcService_ReturnsIpcValue()
     {
-        // Arrange — IPC says 30 seconds until next burst
         var partyCoord = new Mock<IPartyCoordinationService>();
         partyCoord.Setup(x => x.GetSecondsUntilBurst()).Returns(30f);
 
         var service = new BurstWindowService(partyCoord.Object);
 
-        // Act
         var result = service.SecondsUntilNextBurst;
 
-        // Assert — IPC value is returned (30f >= 0, so it takes precedence over timer)
+        // An IPC value >= 0 takes precedence over the timer.
         Assert.Equal(30f, result);
     }
 
     [Fact]
     public void SecondsUntilNextBurst_WhenIpcReturnsZero_ReturnsZero()
     {
-        // Arrange — IPC says burst starts now (0 seconds away)
         var partyCoord = new Mock<IPartyCoordinationService>();
         partyCoord.Setup(x => x.GetSecondsUntilBurst()).Returns(0f);
 
         var service = new BurstWindowService(partyCoord.Object);
 
-        // Act — IPC returns 0 (>= 0), so SecondsUntilNextBurst returns 0
         Assert.Equal(0f, service.SecondsUntilNextBurst);
     }
 
     [Fact]
     public void SecondsUntilNextBurst_WhenIpcReturnsNegativeOne_ReturnsFallback()
     {
-        // Arrange — IPC returns -1 (no data); no timer either → -1
+        // IPC returns -1 (no data) and there is no timer either.
         var partyCoord = new Mock<IPartyCoordinationService>();
         partyCoord.Setup(x => x.GetSecondsUntilBurst()).Returns(-1f);
 
         var service = new BurstWindowService(partyCoord.Object);
 
-        // Act
         var result = service.SecondsUntilNextBurst;
 
-        // Assert — falls through to timer-based fallback, which also returns -1
         Assert.Equal(-1f, result);
     }
-
-    // -------------------------------------------------------------------------
-    // IsBurstImminent — GetBurstWindowState path
-    // -------------------------------------------------------------------------
 
     [Fact]
     public void IsBurstImminent_WhenIpcStateIsImminentAndWithinThreshold_ReturnsTrue()
     {
-        // Arrange — IPC GetBurstWindowState returns IsImminent=true, SecondsUntilBurst=3f
         var partyCoord = new Mock<IPartyCoordinationService>();
         partyCoord.Setup(x => x.HasPendingRaidBuffIntent(It.IsAny<float>())).Returns(false);
         partyCoord.Setup(x => x.GetBurstWindowState()).Returns(new BurstWindowState
@@ -165,14 +128,12 @@ public class BurstWindowServiceTests
 
         var service = new BurstWindowService(partyCoord.Object);
 
-        // Act — threshold 5s, burst in 3s → imminent
         Assert.True(service.IsBurstImminent(5f));
     }
 
     [Fact]
     public void IsBurstImminent_WhenIpcStateIsImminentButBeyondThreshold_ReturnsFalse()
     {
-        // Arrange — burst in 10s, threshold 5s → not imminent
         var partyCoord = new Mock<IPartyCoordinationService>();
         partyCoord.Setup(x => x.HasPendingRaidBuffIntent(It.IsAny<float>())).Returns(false);
         partyCoord.Setup(x => x.GetBurstWindowState()).Returns(new BurstWindowState
@@ -185,13 +146,8 @@ public class BurstWindowServiceTests
 
         var service = new BurstWindowService(partyCoord.Object);
 
-        // Act
         Assert.False(service.IsBurstImminent(5f));
     }
-
-    // -------------------------------------------------------------------------
-    // Cast-event subscription
-    // -------------------------------------------------------------------------
 
     private static (BurstWindowService service, Mock<ICombatEventService> combatEvents)
         BuildWithCastEvents(uint localPlayerEntityId = 100U)
@@ -240,7 +196,7 @@ public class BurstWindowServiceTests
     [Fact]
     public void CastEvent_RaidBuffFromUnknownCaster_IsIgnored()
     {
-        // Caster not local, no party list provided → cannot verify membership → reject.
+        // Without a party list a non-local caster cannot be verified, so it is rejected.
         var (service, combatEvents) = BuildWithCastEvents(localPlayerEntityId: 100U);
 
         combatEvents.Raise(
@@ -256,15 +212,15 @@ public class BurstWindowServiceTests
     {
         var (service, combatEvents) = BuildWithCastEvents();
 
-        // BattleVoice = 15s
+        // Battle Voice: 15s
         combatEvents.Raise(x => x.OnAbilityUsed += null, 100U, BRDActions.BattleVoice.ActionId);
         Assert.Equal(15f, service.SecondsRemainingInBurst);
 
-        // BattleLitany = 20s, longer → should extend
+        // Battle Litany: 20s, longer, extends the window
         combatEvents.Raise(x => x.OnAbilityUsed += null, 100U, DRGActions.BattleLitany.ActionId);
         Assert.Equal(20f, service.SecondsRemainingInBurst);
 
-        // BattleVoice again, shorter → should NOT shrink the window
+        // Battle Voice again: shorter, must not shrink the window
         combatEvents.Raise(x => x.OnAbilityUsed += null, 100U, BRDActions.BattleVoice.ActionId);
         Assert.Equal(20f, service.SecondsRemainingInBurst);
     }
@@ -279,7 +235,7 @@ public class BurstWindowServiceTests
         combatEvents.Raise(x => x.OnAbilityUsed += null, 100U, DRGActions.BattleLitany.ActionId);
 
         Assert.True(service.IsInBurstWindow);
-        // History only records on Update() once the window ends; cast event opens but doesn't close.
+        // History records only in Update() once the window ends; a cast event opens the window but does not close it.
     }
 
     [Fact]
@@ -289,7 +245,6 @@ public class BurstWindowServiceTests
 
         service.Dispose();
 
-        // After dispose, raising the event should have no effect on state.
         combatEvents.Raise(x => x.OnAbilityUsed += null, 100U, DRGActions.BattleLitany.ActionId);
 
         Assert.False(service.IsInBurstWindow);
@@ -298,17 +253,12 @@ public class BurstWindowServiceTests
     [Fact]
     public void NoCombatEventService_BehavesAsBefore()
     {
-        // When no ICombatEventService is provided, no subscription happens; Dispose() is safe.
         var service = new BurstWindowService(combatEventService: null);
 
         Assert.False(service.IsInBurstWindow);
 
-        service.Dispose(); // Should not throw.
+        service.Dispose();
     }
-
-    // -------------------------------------------------------------------------
-    // Solo burst fallback
-    // -------------------------------------------------------------------------
 
     private static void SetCombatStarted(BurstWindowService service, DateTime combatStartUtc)
     {
@@ -406,14 +356,8 @@ public class BurstWindowServiceTests
         Assert.True(service.IsBurstImminent());
     }
 
-    // -------------------------------------------------------------------------
-    // Event-opened window expiry (2026-07-19 field report): only the DPS base
-    // rotations and AST ever tick Update() — the ONLY place _isInBurstWindow was
-    // cleared — so on tanks and the other healers a party member's raid buff cast
-    // latched the window forever (roster showed a permanent "BURST" on WAR/SGE
-    // after the party PCT fired Starry Muse). Event-opened windows must close on
-    // their own once the buff duration elapses, with zero Update() ticks.
-    // -------------------------------------------------------------------------
+    // Only the DPS base rotations and AST tick Update(), so a window opened by a cast event must close
+    // on its own once the buff duration elapses.
 
     [Fact]
     public void CastEvent_WindowExpires_WithoutAnyUpdateTick()
@@ -426,12 +370,12 @@ public class BurstWindowServiceTests
         Assert.True(service.IsInBurstWindow);
         Assert.Equal(0f, service.SecondsSinceLastBurstStart);
 
-        // Buff duration (20s) elapses — no Update() ever runs (tank/healer jobs).
+        // The 20s buff elapses with no Update() tick.
         now = now.AddSeconds(25);
 
         Assert.False(service.IsInBurstWindow);
         Assert.Equal(0f, service.SecondsRemainingInBurst);
-        // The roster column must age out ("burst 25s ago"), not report BURST (0) or never (-1).
+        // Ages out: not 0 (in burst) and not -1 (never).
         Assert.Equal(25f, service.SecondsSinceLastBurstStart, 1);
     }
 
@@ -460,7 +404,7 @@ public class BurstWindowServiceTests
 
         combatEvents.Raise(x => x.OnAbilityUsed += null, 100U, DRGActions.BattleLitany.ActionId);
 
-        now = now.AddSeconds(15); // 20s buff — still live
+        now = now.AddSeconds(15); // 20s buff, still live
         Assert.True(service.IsInBurstWindow);
         Assert.Equal(0f, service.SecondsSinceLastBurstStart);
     }

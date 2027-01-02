@@ -4,17 +4,12 @@ using Xunit;
 
 namespace Daedalus.Tests.Data;
 
-/// <summary>
-/// A potion is kept when a campsite follows the battle (user, 2026-11-15). On the First Board Third Degree one of a
-/// run's two potions went in the Arch Demon fight at 36-40% HP, just before the camp that heals 90%; the Banemite's
-/// second Deadly Thrust then landed with nothing left to drink. With a potion there Korha cleared it; without, she
-/// died with the Banemite at 8%, twice.
-/// </summary>
+/// <summary>A potion is kept when a campsite follows the battle, for the next fight.</summary>
 public class CruciblePotionBeforeCampTests
 {
     private static readonly IReadOnlyList<CrucibleStageOption> None = [];
 
-    /// <summary>The First Board as the game lays it out: Bone, Arch Demon | Piscodemon, Camp | Treasure, Banemite, Treasure, Ogre.</summary>
+    // Bone, Arch Demon | Piscodemon, Camp | Treasure, Banemite, Treasure, Ogre.
     private static List<CrucibleStage> FirstBoard(bool withMap) =>
     [
         new(1, 0, CrucibleStageType.Enemy, 1, None, Node: 1, Next: withMap ? [2, 3] : null),
@@ -32,7 +27,7 @@ public class CruciblePotionBeforeCampTests
     [InlineData(false)]
     public void ACampFollowsTheArchDemon(bool withMap) => Assert.True(CrucibleAutoPilotRules.CampAfterBattle(FirstBoard(withMap), 2));
 
-    /// <summary>The other side of the fork leads to a treasure, and the Banemite to a treasure, then the Ogre.</summary>
+    // The other side of the fork leads to a treasure, and the Banemite to a treasure, then the Ogre.
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -42,7 +37,7 @@ public class CruciblePotionBeforeCampTests
         Assert.False(CrucibleAutoPilotRules.CampAfterBattle(FirstBoard(withMap), 4));
     }
 
-    /// <summary>The Bone pair leads to a fork of two battles; the Ogre here leads nowhere.</summary>
+    // The Bone pair leads to a fork of two battles; the Ogre here leads nowhere.
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -67,7 +62,7 @@ public class CruciblePotionBeforeCampTests
         Assert.Equal(CrucibleAutoPilotRules.PotionAtHpPct, CrucibleAutoPilotRules.DrinkLine(CrucibleAutoPilotRules.PotionAtHpPct, campNext: false));
     }
 
-    /// <summary>Korha drank at 36-40% in the Arch Demon fight: not any more. At 18% she still does.</summary>
+    // In the Arch Demon fight before the camp: no potion at 36-40%, still one at 18%.
     [Fact]
     public void AtFortyPercentBeforeACampNothingIsDrunkAndAtEighteenItIs()
     {
@@ -77,10 +72,7 @@ public class CruciblePotionBeforeCampTests
         Assert.Equal(0, CrucibleAutoPilotRules.PickPotion([G2Potion], 0.18f, line));
     }
 
-    /// <summary>
-    /// Korha, 2026-11-15 17:22: the Arch Demon dead, a potion went at 19% on the way to the camp — 144 HP, two seconds
-    /// before the camp healed 1,323. Out of the fight with a camp next, nothing is drunk whatever the HP.
-    /// </summary>
+    // Out of the fight with a camp next, nothing is drunk whatever the HP.
     [Theory]
     [InlineData(0.19f)]
     [InlineData(0.05f)]
@@ -91,10 +83,7 @@ public class CruciblePotionBeforeCampTests
         Assert.Equal(-1, CrucibleAutoPilotRules.PickPotion([G2Potion], hp, line));
     }
 
-    /// <summary>
-    /// Korha, 2026-11-15 17:28: the Ogre dead, the walk chose the campsite over the treasure and a potion went at 14%
-    /// a second later. A fork with a campsite on it counts once the fight is over; in the fight it does not.
-    /// </summary>
+    // A fork with a campsite on it counts once the fight is over; in the fight it does not.
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -112,19 +101,17 @@ public class CruciblePotionBeforeCampTests
         Assert.False(CrucibleAutoPilotRules.CampAfterBattle(route, 6, campWinsFork: true));
     }
 
-    /// <summary>With no camp ahead the usual line holds between battles too: HP carries into the next one.</summary>
+    // With no camp ahead HP carries into the next battle, so the usual line holds.
     [Fact]
     public void BetweenBattlesWithNoCampAheadTheUsualLineHolds()
         => Assert.Equal(CrucibleAutoPilotRules.PotionAtHpPct,
             CrucibleAutoPilotRules.DrinkLine(CrucibleAutoPilotRules.PotionAtHpPct, campNext: false, fighting: false));
 
-    /// <summary>Still in the fight before a camp, the 20% line stands.</summary>
     [Fact]
     public void InTheFightBeforeACampTheTwentyPercentLineStands()
         => Assert.Equal(CrucibleAutoPilotRules.PotionBeforeCampAtHpPct,
             CrucibleAutoPilotRules.DrinkLine(CrucibleAutoPilotRules.PotionAtHpPct, campNext: true, fighting: true));
 
-    /// <summary>A line already lower (Legendary's 20%) is not raised.</summary>
     [Fact]
     public void ALowerLineStaysAsItIs() => Assert.Equal(0.15f, CrucibleAutoPilotRules.DrinkLine(0.15f, campNext: true));
 }

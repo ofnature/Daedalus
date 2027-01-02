@@ -10,13 +10,7 @@ using Daedalus.Windows.Config;
 
 namespace Daedalus.Windows;
 
-/// <summary>
-/// Per-fight strategy panel. Lets the user override targeting behavior for the specific duty they're
-/// in (keyed by territory), so e.g. a split-boss fight can switch off unreachable targets while the
-/// rest of the game uses the global settings. Overrides are applied non-destructively onto the
-/// rotation's effective config (see DutyConfigurationService) — the global config is never mutated.
-/// MVP scope: targeting only.
-/// </summary>
+/// <summary>Per-duty targeting overrides keyed by territory, applied onto the effective config; the global config is never changed.</summary>
 public sealed class RaidWindow : Window
 {
     private static readonly string[] StrategyNames =
@@ -76,10 +70,7 @@ public sealed class RaidWindow : Window
         DrawBluDeathAllZones();
     }
 
-    /// <summary>
-    /// This duty's learned death-family verdicts (auto-recorded by BLU Missile probes): which of
-    /// its enemies are WEAK to Missile/Level 5 Death/Ultravibration and which are immune.
-    /// </summary>
+    /// <summary>This duty's death-family verdicts (Missile, Level 5 Death, Ultravibration) learned by BLU Missile probes.</summary>
     private void DrawBluDeathCurrentDuty(uint territory)
     {
         if (deathLedger == null) return;
@@ -106,7 +97,7 @@ public sealed class RaidWindow : Window
         }
     }
 
-    /// <summary>The full learned list, grouped by zone — the community list nobody published.</summary>
+    /// <summary>The full learned ledger, grouped by zone.</summary>
     private void DrawBluDeathAllZones()
     {
         if (deathLedger == null) return;

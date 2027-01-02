@@ -8,23 +8,20 @@ using Daedalus.Services.Targeting;
 
 namespace Daedalus.Ipc;
 
-/// <summary>
-/// Provides IPC interface for external plugins to interact with Daedalus.
-/// </summary>
 /// <remarks>
-/// Available IPC endpoints:
-/// - Daedalus.Test: Availability check (no args, no return)
-/// - Daedalus.IsEnabled: Check if rotation is enabled (returns bool)
-/// - Daedalus.SetEnabled: Enable/disable rotation (takes bool)
-/// - Daedalus.GetVersion: Get plugin version (returns string)
-/// - Daedalus.GetActiveRotation: Get active rotation name (returns string or empty)
-/// - Daedalus.GetSupportedJobs: Get array of supported job IDs (returns uint[])
-/// - Daedalus.Targeting.RecordExternalWrite: Attribute a hard-target write to automation (takes ulong)
-/// - Daedalus.HoldActions: Take/renew (true) or release (false) a short owned hold on every action
-///   (takes string owner, bool hold; returns false only when another plugin holds it). A lease:
-///   it lapses unless re-asserted — see <see cref="Daedalus.Services.ExternalActionHold"/>.
-/// - Daedalus.IsHoldingActions: Whether a hold is in force right now (returns bool)
-/// - Daedalus.OnStateChanged: Event fired when enabled state changes
+/// Endpoints:
+/// - Daedalus.Test: availability check, no args, no return
+/// - Daedalus.IsEnabled: bool
+/// - Daedalus.IsDisabledByUser: bool, true only when the user switched Daedalus off
+/// - Daedalus.SetEnabled: takes bool
+/// - Daedalus.GetVersion: string
+/// - Daedalus.GetActiveRotation: rotation name, or empty
+/// - Daedalus.GetSupportedJobs: uint[] of job ids
+/// - Daedalus.Targeting.RecordExternalWrite: takes the ulong GameObjectId about to be hard-targeted
+/// - Daedalus.HoldActions: takes string owner, bool hold; take or renew (true) or release (false) a
+///   lease on every action that lapses unless re-asserted. Returns false only when another owner holds it.
+/// - Daedalus.IsHoldingActions: bool
+/// - Daedalus.OnStateChanged: event with the new enabled state
 /// </remarks>
 public sealed class DaedalusIpc : IDisposable
 {
@@ -34,13 +31,11 @@ public sealed class DaedalusIpc : IDisposable
     private readonly Func<RotationManager?> _getRotationManager;
     private readonly string _version;
 
-    // Basic endpoints
     private readonly ICallGateProvider<object> _test;
     private readonly ICallGateProvider<bool, object> _setEnabled;
     private readonly ICallGateProvider<bool> _isEnabled;
     private readonly ICallGateProvider<bool> _isDisabledByUser;
 
-    // Extended endpoints
     private readonly ICallGateProvider<string> _getVersion;
     private readonly ICallGateProvider<string> _getActiveRotation;
     private readonly ICallGateProvider<uint[]> _getSupportedJobs;
@@ -48,7 +43,6 @@ public sealed class DaedalusIpc : IDisposable
     private readonly ICallGateProvider<string, bool, bool> _holdActions;
     private readonly ICallGateProvider<bool> _isHoldingActions;
 
-    // Events
     private readonly ICallGateProvider<bool, object> _onStateChanged;
 
     public DaedalusIpc(
@@ -65,8 +59,7 @@ public sealed class DaedalusIpc : IDisposable
         _version = string.IsNullOrEmpty(version) ? Plugin.PluginVersion : version;
         _getRotationManager = getRotationManager ?? (() => null);
 
-        // Basic endpoints
-        _test = pluginInterface.GetIpcProvider<object>("Daedalus.Test");
+        _test =pluginInterface.GetIpcProvider<object>("Daedalus.Test");
         _test.RegisterAction(Test);
 
         _setEnabled = pluginInterface.GetIpcProvider<bool, object>("Daedalus.SetEnabled");
@@ -78,7 +71,6 @@ public sealed class DaedalusIpc : IDisposable
         _isDisabledByUser = pluginInterface.GetIpcProvider<bool>("Daedalus.IsDisabledByUser");
         _isDisabledByUser.RegisterFunc(IsDisabledByUser);
 
-        // Extended endpoints
         _getVersion = pluginInterface.GetIpcProvider<string>("Daedalus.GetVersion");
         _getVersion.RegisterFunc(GetVersion);
 
@@ -91,7 +83,7 @@ public sealed class DaedalusIpc : IDisposable
         _recordExternalTargetWrite = pluginInterface.GetIpcProvider<ulong, object>("Daedalus.Targeting.RecordExternalWrite");
         _recordExternalTargetWrite.RegisterAction(RecordExternalTargetWrite);
 
-        // Never throws into a caller's poll: a failure reads as "not held", the safe answer.
+        // Never throws to the caller; a failure reads as not held.
         _holdActions = pluginInterface.GetIpcProvider<string, bool, bool>("Daedalus.HoldActions");
         _holdActions.RegisterFunc((owner, hold) =>
         {
@@ -106,7 +98,6 @@ public sealed class DaedalusIpc : IDisposable
             catch { return false; }
         });
 
-        // Event providers
         _onStateChanged = pluginInterface.GetIpcProvider<bool, object>("Daedalus.OnStateChanged");
 
         _log.Info("Daedalus IPC initialized (v{0})", _version);
@@ -114,19 +105,10 @@ public sealed class DaedalusIpc : IDisposable
 
     #region Basic Endpoints
 
-    /// <summary>
-    /// Test endpoint for availability checks. Does nothing but confirms IPC is working.
-    /// </summary>
     private void Test()
     {
-        // No-op - just validates IPC is callable
     }
 
-    /// <summary>
-    /// Enables or disables the Daedalus rotation.
-    /// Fires OnStateChanged event when state changes.
-    /// </summary>
-    /// <param name="enabled">True to enable, false to disable.</param>
     private void SetEnabled(bool enabled)
     {
         if (_configuration.Enabled != enabled)
@@ -134,7 +116,6 @@ public sealed class DaedalusIpc : IDisposable
             _configuration.SetEnabledByUser(enabled);
             _saveConfiguration();
 
-            // Fire state changed event
             try
             {
                 _onStateChanged.SendMessage(enabled);
@@ -149,24 +130,17 @@ public sealed class DaedalusIpc : IDisposable
         }
     }
 
-    /// <summary>
-    /// Returns whether Daedalus rotation is currently enabled.
-    /// </summary>
     private bool IsEnabled()
     {
         return _configuration.Enabled;
     }
 
     /// <summary>
-    /// True when the user explicitly switched Daedalus OFF, so it will not fight even for an automation
-    /// plugin. Different from <c>!IsEnabled</c>: the switch starts off on a fresh install and automation
-    /// still drives combat then. Odysseus reads this to stop pulling mobs no one is going to fight —
-    /// its pull re-targets every tick, which left a disabled healer unable to target anything
-    /// (reported 2026-09-26).
+    /// True when the user switched Daedalus off, so it will not fight even for an automation plugin.
+    /// Differs from <c>!IsEnabled</c>: the switch starts off on a fresh install, and automation still drives combat then.
     /// </summary>
     private bool IsDisabledByUser() => DisabledByUser(_configuration);
 
-    /// <summary>The rule behind <see cref="IsDisabledByUser"/>, testable without a plugin interface.</summary>
     internal static bool DisabledByUser(Configuration configuration)
         => !configuration.Enabled && configuration.AutomationSuppressedByDisable;
 
@@ -174,26 +148,17 @@ public sealed class DaedalusIpc : IDisposable
 
     #region Extended Endpoints
 
-    /// <summary>
-    /// Returns the current plugin version.
-    /// </summary>
     private string GetVersion()
     {
         return _version;
     }
 
-    /// <summary>
-    /// Returns the name of the currently active rotation, or empty string if none.
-    /// </summary>
     private string GetActiveRotation()
     {
         var manager = _getRotationManager();
         return manager?.ActiveRotation?.Name ?? string.Empty;
     }
 
-    /// <summary>
-    /// Returns an array of all supported job IDs.
-    /// </summary>
     private uint[] GetSupportedJobs()
     {
         var manager = _getRotationManager();
@@ -216,23 +181,9 @@ public sealed class DaedalusIpc : IDisposable
     #region Targeting
 
     /// <summary>
-    /// Lets a companion automation plugin claim a hard-target write it is about to make, so the
-    /// manual-control grace does not mistake it for the user clicking something.
+    /// Lets an automation plugin claim a hard-target write so the manual-control grace does not read it as a user click.
+    /// Call immediately before writing the target: the claim holds for one second.
     /// </summary>
-    /// <remarks>
-    /// <see cref="ManualControlGrace.RecordOwnWrite"/> is <c>public static</c> and therefore
-    /// in-process only: Dalamud call gates are per-process, so a plugin in another assembly — or
-    /// another game client on the same box — cannot reach it. Without this endpoint a target
-    /// written by Theseus (or anything else driving us) is classified as a user click and
-    /// suppresses our own movement pulses for the full four-second grace, which does not error and
-    /// does not log; it just makes automated movement mysteriously stutter.
-    ///
-    /// <para>
-    /// Callers must invoke this <b>immediately before</b> writing the target. Attribution only
-    /// holds for a second, deliberately, so a stale claim cannot launder a later genuine click.
-    /// </para>
-    /// </remarks>
-    /// <param name="targetId">GameObjectId the caller is about to write.</param>
     private void RecordExternalTargetWrite(ulong targetId)
     {
         ManualControlGrace.RecordOwnWrite(targetId);
@@ -240,10 +191,7 @@ public sealed class DaedalusIpc : IDisposable
 
     #endregion
 
-    /// <summary>
-    /// Notifies external plugins that the enabled state has changed.
-    /// Call this when state changes from sources other than IPC (e.g., UI, command).
-    /// </summary>
+    /// <summary>For enabled-state changes that did not come through IPC (UI, command).</summary>
     public void NotifyStateChanged(bool enabled)
     {
         try
@@ -269,11 +217,7 @@ public sealed class DaedalusIpc : IDisposable
         _holdActions.UnregisterFunc();
         _isHoldingActions.UnregisterFunc();
 
-        // _onStateChanged is a SendMessage-only provider (no RegisterAction/RegisterFunc was called on it).
-        // Dalamud cleans up all ICallGateProviders when the plugin interface is released on unload.
-        // Unsubscribing consumers is their responsibility; we have no subscriber handles to release here.
-        // The ICallGateProvider<bool, object> interface does not expose an explicit disposal method for
-        // send-only gates, so cleanup happens implicitly via plugin unload.
+        // _onStateChanged is send-only; Dalamud releases it on unload.
 
         _log.Info("Daedalus IPC disposed");
     }

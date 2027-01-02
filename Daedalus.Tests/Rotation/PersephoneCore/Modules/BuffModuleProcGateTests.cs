@@ -12,9 +12,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.PersephoneCore.Modules;
 
-/// <summary>
-/// Regression guards for SMN proc-gated oGCDs (Phase A parity with RSR).
-/// </summary>
 public class BuffModuleProcGateTests
 {
     private readonly BuffModule _module = new();

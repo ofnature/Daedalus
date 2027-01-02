@@ -10,9 +10,7 @@ internal readonly record struct TenChiJinStep(
     ActionDefinition DisplayAction,
     string DebugName);
 
-/// <summary>
-/// RSR DoTenChiJin — AdjustId(Ten/Chi/Jin) slot probes + IsLastAction de-dupe.
-/// </summary>
+/// <summary>RSR DoTenChiJin: picks the next press from the adjusted Ten/Chi/Jin slots, skipping the last action.</summary>
 internal static class HermesTenChiJinHelper
 {
     public const float BuffDurationSeconds = 6f;
@@ -33,10 +31,8 @@ internal static class HermesTenChiJinHelper
             && !WasLastAny(wasLastAction, NINActions.TenChiJinAdjusted.FumaShurikenSt,
                 NINActions.TenChiJinAdjusted.FumaShurikenAoE))
         {
-            // The AoE sequence's third press can ONLY be Doton (Jin→Ten→Chi — no other button left).
-            // If Doton is already ticking, entering the AoE sequence guarantees either a wasted
-            // refresh or a stall at step 3 — take the ST sequence (Fuma→Raiton→Suiton) instead.
-            // (Validated log 2026-07-01: TCJ stalled 4.7s at step 3 behind an active Doton.)
+            // The AoE sequence must end on Doton, so with Doton already ticking take the single-target
+            // sequence (Fuma, Raiton, Suiton) to avoid a stall or wasted refresh at step 3.
             if (enemyCount >= aoeMinTargets && !hasDotonActive)
             {
                 step = new TenChiJinStep(
@@ -88,10 +84,8 @@ internal static class HermesTenChiJinHelper
             return true;
         }
 
-        // NO hasDotonActive gate here: mid-sequence, Doton is the ONLY remaining press — refusing it
-        // stalls until the 6s TCJ buff expires (the 4.7s hole in the validation log). A refresh of an
-        // active Doton is a minor snapshot waste; a stall is a lost cast AND lost uptime. Doton-active
-        // avoidance belongs at sequence ENTRY (see the Fuma step above).
+        // No Doton-active gate here: mid-sequence Doton is the only press left, and refusing it stalls
+        // until the 6s TCJ buff expires. The Doton check belongs at sequence entry, above.
         if (chiAdjusted == NINActions.TenChiJinAdjusted.Doton
             && !wasLastAction(NINActions.TenChiJinAdjusted.Doton))
         {

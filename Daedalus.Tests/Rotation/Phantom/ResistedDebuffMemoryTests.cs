@@ -4,10 +4,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.Phantom;
 
-/// <summary>
-/// Occult Slowga on an enemy that resists or is immune: the "not already slowed" gate never closes, so
-/// without a memory of the resist it is recast every GCD for the enemy's whole life.
-/// </summary>
+// On an enemy that resists Slowga the "not already slowed" gate never closes, so the resist is remembered.
 public class ResistedDebuffMemoryTests
 {
     private const uint Slowga = 41621;
@@ -23,7 +20,6 @@ public class ResistedDebuffMemoryTests
         Assert.True(memory.HasResisted(Mob));
     }
 
-    /// <summary>A landed Slowga, or an unreadable packet, says nothing about immunity.</summary>
     [Theory]
     [InlineData(LocalActionOutcome.Unknown)]
     [InlineData(LocalActionOutcome.Missed)]
@@ -35,7 +31,6 @@ public class ResistedDebuffMemoryTests
         Assert.False(memory.HasResisted(Mob));
     }
 
-    /// <summary>Another action resisted by the same enemy says nothing about Slow.</summary>
     [Fact]
     public void OtherActions_AreIgnored()
     {
@@ -44,7 +39,6 @@ public class ResistedDebuffMemoryTests
         Assert.False(memory.HasResisted(Mob));
     }
 
-    /// <summary>Only the enemy that resisted; the rest of the pack still gets slowed.</summary>
     [Fact]
     public void OnlyThatEnemy()
     {
@@ -53,7 +47,7 @@ public class ResistedDebuffMemoryTests
         Assert.False(memory.HasResisted(Mob + 1));
     }
 
-    /// <summary>Mage Masher keeps its own memory: a Slowga resist says nothing about it.</summary>
+    // 41624 is Mage Masher.
     [Fact]
     public void EachActionHasItsOwnMemory()
     {
@@ -78,7 +72,6 @@ public class ResistedDebuffMemoryTests
     }
 }
 
-/// <summary>How one target's effect entries become a single outcome.</summary>
 public class LocalOutcomeClassificationTests
 {
     [Theory]

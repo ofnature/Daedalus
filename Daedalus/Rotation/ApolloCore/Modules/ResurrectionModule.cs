@@ -13,10 +13,6 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.ApolloCore.Modules;
 
-/// <summary>
-/// WHM-specific resurrection module (scheduler-driven).
-/// Extends base resurrection with Thin Air synergy for free raises.
-/// </summary>
 public sealed class ResurrectionModule : BaseResurrectionModule<IApolloContext>, IApolloModule
 {
     protected override ActionDefinition RaiseAction => RoleActions.Raise;
@@ -38,21 +34,17 @@ public sealed class ResurrectionModule : BaseResurrectionModule<IApolloContext>,
     protected override void SetPlannedAction(IApolloContext context, string action) => context.Debug.PlannedAction = action;
     protected override IPartyCoordinationService? GetPartyCoordinationService(IApolloContext context) => context.PartyCoordinationService;
 
-    /// <summary>
-    /// WHM should wait for Thin Air before raising if it's available and not already active.
-    /// This provides a free 2400 MP raise.
-    /// </summary>
+    /// <summary>Wait for Thin Air when it is ready, so the raise costs no MP.</summary>
     protected override bool ShouldWaitForPreRaiseBuff(IApolloContext context)
     {
         var config = context.Configuration;
         var player = context.Player;
 
-        // Out of combat Thin Air (an oGCD) is never cast — oGCD dispatch is combat-gated — so waiting for it
-        // leaves the corpse on the floor forever (same trap as the out-of-combat Swiftcast wait).
+        // oGCDs only dispatch in combat, so out of combat Thin Air would never come.
         if (!context.InCombat)
             return false;
 
-        // Quest-locked (Lv58) / synced out: IsActionReady reads true for an unlearned action.
+        // IsActionReady reads true for an unlearned action (Thin Air is a level 58 quest unlock).
         if (!config.Buffs.EnableThinAir
             || !ActionAvailability.MeetsLevelAndLearned(player.Level, context.ActionService, WHMActions.ThinAir))
             return false;
@@ -185,7 +177,7 @@ public sealed class ResurrectionModule : BaseResurrectionModule<IApolloContext>,
         var target = FindDeadPartyMemberNeedingRaise(context);
         if (target is null)
         {
-            // "No target" hides an out-of-range corpse, and nothing moves a healer to one.
+            // Tell an out-of-range or blocked corpse apart from no corpse.
             SetRaiseState(context, DescribeMissingRaiseTarget(
                 context.PartyHelper.DistanceToNearestDeadPartyMember(player), RaiseAction.Range,
                 context.PartyHelper.AnyDeadAllyResurrectionBlocked(player)));
@@ -229,16 +221,11 @@ public sealed class ResurrectionModule : BaseResurrectionModule<IApolloContext>,
         if (config.Resurrection.AllowHardcastRaise && !isMoving)
         {
             var swiftcastCooldown = context.ActionService.GetCooldownRemaining(SwiftcastAction.ActionId);
-            // Out of combat, Swiftcast can NEVER be cast — oGCD dispatch is combat-gated — so
-            // "wait for Swiftcast" waits for the impossible. Field 2026-08-02: battle ended and
-            // the toon was simply left dead, state frozen at "Waiting for Swiftcast (0.0s)".
+            // oGCDs only dispatch in combat, so out of combat Swiftcast cannot be waited for.
             var canWaitForSwiftcast = context.InCombat
                 && swiftcastCooldown <= RaiseModePolicy.SwiftcastWaitThresholdSeconds(config.Resurrection.RaiseMode);
-            // Committing to an 8s cast must not outrank staying alive: the hold pauses BMR's
-            // dodging for the whole cast, so starting a hardcast on unsafe ground is how the
-            // healer dies mid-raise (field 2026-08-02 — the raise finally fired, and the caster
-            // died casting it). Also skip while too hurt to survive unhealable chip damage.
-            // Fail-open: no BMR means QueryPositionSafety says Safe. OOC both checks pass.
+            // The 8s hardcast pauses BMR dodging for the whole cast: skip it on unsafe ground or
+            // below 40% HP. Without BMR the position reads as safe.
             if (!canWaitForSwiftcast && context.InCombat)
             {
                 var casterHpPct = player.MaxHp > 0 ? (float)player.CurrentHp / player.MaxHp : 1f;

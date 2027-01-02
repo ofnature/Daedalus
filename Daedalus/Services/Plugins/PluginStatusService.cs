@@ -4,9 +4,6 @@ using Dalamud.Plugin;
 
 namespace Daedalus.Services.Plugins;
 
-/// <summary>
-/// Install/load state of one companion plugin for the Settings → General plugin checklist.
-/// </summary>
 public sealed record PluginStatusEntry(
     string DisplayName,
     string Purpose,
@@ -16,16 +13,14 @@ public sealed record PluginStatusEntry(
     string Version);
 
 /// <summary>
-/// Scans Dalamud's installed-plugin list for the plugins Daedalus integrates with — the same
-/// internal names the IPC services probe (<c>vnavmesh</c>, <c>BossModReborn</c>/<c>BossMod</c>,
-/// the automation drivers, and the companion plugins). Snapshot is cached briefly; the settings
+/// Install and load state of the plugins Daedalus integrates with, cached because the settings
 /// window reads it every frame.
 /// </summary>
 public sealed class PluginStatusService
 {
     private static readonly TimeSpan CacheTtl = TimeSpan.FromSeconds(2);
 
-    /// <summary>(display, purpose, required, internal names accepted — first match wins).</summary>
+    // InternalNames must match the names the IPC services probe.
     private static readonly (string Display, string Purpose, bool Required, string[] InternalNames)[] KnownPlugins =
     [
         ("vnavmesh", "Navigation and movement — max-melee positioning, walk-to-target, Farm mode travel.",
@@ -53,7 +48,6 @@ public sealed class PluginStatusService
         _pluginInterface = pluginInterface;
     }
 
-    /// <summary>True when every required plugin is installed AND loaded.</summary>
     public bool AllRequiredLoaded
     {
         get
@@ -100,7 +94,7 @@ public sealed class PluginStatusService
                         continue;
 
                     installed = true;
-                    // A plugin can be installed multiple ways (dev + repo) — prefer a loaded copy.
+                    // A plugin can be installed twice (dev and repo): prefer the loaded copy.
                     if (plugin.IsLoaded)
                     {
                         loaded = true;
@@ -114,8 +108,7 @@ public sealed class PluginStatusService
             }
             catch
             {
-                // Dalamud may refuse the plugin list mid-load — report unknown as not installed
-                // this pass; the cache retries in 2s.
+                // Dalamud may refuse the plugin list mid-load; report not installed until the next refresh.
             }
 
             result.Add(new PluginStatusEntry(display, purpose, required, installed, loaded, version));

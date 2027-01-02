@@ -17,10 +17,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.ZeusCore.Modules;
 
-/// <summary>
-/// Smoke test: Zeus (DRG) DamageModule pushes Bloodbath via RoleActionPushers
-/// at oGCD priority 6 when HP is below the configured threshold and the action is ready.
-/// </summary>
 public class DamageModuleBloodbathTests
 {
     private readonly DamageModule _module = new();
@@ -107,24 +103,20 @@ public class DamageModuleBloodbathTests
         mock.Setup(x => x.StatusHelper).Returns(statusHelper);
         mock.Setup(x => x.PartyHelper).Returns(partyHelper);
         mock.Setup(x => x.PartyList).Returns(partyList.Object);
-        // Gauge defaults
         mock.Setup(x => x.FirstmindsFocus).Returns(0);
         mock.Setup(x => x.EyeCount).Returns(0);
         mock.Setup(x => x.IsLifeOfDragonActive).Returns(false);
         mock.Setup(x => x.LifeOfDragonRemaining).Returns(0f);
-        // Combo defaults
         mock.Setup(x => x.IsInVorpalCombo).Returns(false);
         mock.Setup(x => x.IsInDisembowelCombo).Returns(false);
         mock.Setup(x => x.IsInAoeCombo).Returns(false);
         mock.Setup(x => x.ComboStep).Returns(0);
         mock.Setup(x => x.LastComboAction).Returns(0u);
         mock.Setup(x => x.ComboTimeRemaining).Returns(0f);
-        // Positional defaults
         mock.Setup(x => x.IsAtRear).Returns(false);
         mock.Setup(x => x.IsAtFlank).Returns(false);
         mock.Setup(x => x.TargetHasPositionalImmunity).Returns(false);
         mock.Setup(x => x.HasTrueNorth).Returns(false);
-        // Buff defaults
         mock.Setup(x => x.HasPowerSurge).Returns(false);
         mock.Setup(x => x.PowerSurgeRemaining).Returns(0f);
         mock.Setup(x => x.HasLanceCharge).Returns(false);
@@ -133,7 +125,6 @@ public class DamageModuleBloodbathTests
         mock.Setup(x => x.HasBattleLitany).Returns(false);
         mock.Setup(x => x.BattleLitanyRemaining).Returns(0f);
         mock.Setup(x => x.HasRightEye).Returns(false);
-        // Proc defaults
         mock.Setup(x => x.HasDiveReady).Returns(false);
         mock.Setup(x => x.HasFangAndClawBared).Returns(false);
         mock.Setup(x => x.HasWheelInMotion).Returns(false);
@@ -141,7 +132,6 @@ public class DamageModuleBloodbathTests
         mock.Setup(x => x.HasNastrondReady).Returns(false);
         mock.Setup(x => x.HasDragonsFlight).Returns(false);
         mock.Setup(x => x.HasStarcrossReady).Returns(false);
-        // DoT defaults
         mock.Setup(x => x.HasDotOnTarget).Returns(false);
         mock.Setup(x => x.DotRemaining).Returns(0f);
         mock.Setup(x => x.Debug).Returns(debug);

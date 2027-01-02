@@ -8,12 +8,8 @@ using Daedalus.Config;
 using Daedalus.Localization;
 using Daedalus.Services.Training;
 
-/// <summary>
-/// Quizzes tab: skill quizzes to validate lesson understanding.
-/// </summary>
 public static class QuizzesTab
 {
-    // Colors
     private static readonly Vector4 GoodColor = new(0.3f, 0.9f, 0.3f, 1.0f);
     private static readonly Vector4 WarningColor = new(0.9f, 0.9f, 0.3f, 1.0f);
     private static readonly Vector4 ErrorColor = new(0.9f, 0.3f, 0.3f, 1.0f);
@@ -21,7 +17,6 @@ public static class QuizzesTab
     private static readonly Vector4 InfoColor = new(0.4f, 0.7f, 1.0f, 1.0f);
     private static readonly Vector4 LockedColor = new(0.5f, 0.5f, 0.5f, 1.0f);
 
-    // State
     private static string selectedJob = "whm";
     private static string? activeQuizId;
     private static int currentQuestionIndex;
@@ -31,7 +26,6 @@ public static class QuizzesTab
 
     public static void Draw(ITrainingService trainingService, TrainingConfig config)
     {
-        // Job tabs - organized by role
         if (ImGui.BeginTabBar("QuizRoleTabs"))
         {
             DrawQuizRoleTab("Healer", [("whm", "WHM"), ("sch", "SCH"), ("ast", "AST"), ("sge", "SGE")]);
@@ -44,7 +38,6 @@ public static class QuizzesTab
 
         ImGui.Spacing();
 
-        // Get quizzes for selected job
         var quizzes = trainingService.GetQuizzesForJob(selectedJob);
         if (quizzes.Count == 0)
         {
@@ -52,11 +45,9 @@ public static class QuizzesTab
             return;
         }
 
-        // Two-column layout
         var availableWidth = ImGui.GetContentRegionAvail().X;
         var listWidth = Math.Min(180f, availableWidth * 0.35f);
 
-        // Left panel: Quiz list
         if (ImGui.BeginChild("QuizList", new Vector2(listWidth, -1), true))
         {
             DrawQuizList(quizzes, trainingService, config);
@@ -66,7 +57,6 @@ public static class QuizzesTab
 
         ImGui.SameLine();
 
-        // Right panel: Quiz content
         if (ImGui.BeginChild("QuizContent", new Vector2(-1, -1), true))
         {
             if (activeQuizId != null)
@@ -128,7 +118,6 @@ public static class QuizzesTab
         ImGui.Separator();
         ImGui.Spacing();
 
-        // Calculate progress
         var passedCount = quizzes.Count(q => trainingService.IsQuizPassed(q.QuizId));
         var progressFraction = quizzes.Count > 0 ? (float)passedCount / quizzes.Count : 0f;
         ImGui.ProgressBar(progressFraction, new Vector2(-1, 0), $"{passedCount}/{quizzes.Count}");
@@ -141,7 +130,6 @@ public static class QuizzesTab
             var lessonComplete = trainingService.IsLessonComplete(quiz.LessonId);
             var isSelected = activeQuizId == quiz.QuizId;
 
-            // Status icon and color
             string statusIcon;
             Vector4 textColor;
             if (isPassed)
@@ -160,7 +148,7 @@ public static class QuizzesTab
                 textColor = NeutralColor;
             }
 
-            // Extract lesson number from quiz ID (e.g., "whm.lesson_1.quiz" -> "1")
+            // "whm.lesson_1" gives "1".
             var lessonNum = quiz.LessonId.Split('_').LastOrDefault()?.Split('.').FirstOrDefault() ?? "?";
             var displayText = $"{statusIcon} " + Loc.TFormat(LocalizedStrings.Training.LessonFormat, "Lesson {0}", lessonNum);
 
@@ -180,7 +168,6 @@ public static class QuizzesTab
 
             ImGui.PopStyleColor();
 
-            // Score tooltip
             if (bestAttempt != null && ImGui.IsItemHovered())
             {
                 ImGui.BeginTooltip();
@@ -203,7 +190,6 @@ public static class QuizzesTab
         ImGui.TextWrapped(Loc.T(LocalizedStrings.Training.QuizInstructions, "Complete quizzes to test your understanding of each lesson. Answer 4 out of 5 questions correctly to pass."));
         ImGui.Spacing();
 
-        // Show first unpassed quiz as recommendation
         var firstUnpassed = quizzes.FirstOrDefault(q => !trainingService.IsQuizPassed(q.QuizId));
         if (firstUnpassed != null)
         {
@@ -224,25 +210,21 @@ public static class QuizzesTab
     {
         var question = quiz.Questions[currentQuestionIndex];
 
-        // Header
         ImGui.TextColored(InfoColor, quiz.Title);
         ImGui.Text(Loc.TFormat(LocalizedStrings.Training.QuestionOfFormat, "Question {0} of {1}", (currentQuestionIndex + 1).ToString(), quiz.Questions.Length.ToString()));
         ImGui.Separator();
         ImGui.Spacing();
 
-        // Scenario
         ImGui.TextColored(WarningColor, Loc.T(LocalizedStrings.Training.Scenario, "SCENARIO:"));
         ImGui.TextWrapped(question.Scenario);
         ImGui.Spacing();
 
-        // Question
         ImGui.TextColored(InfoColor, Loc.T(LocalizedStrings.Training.Question, "QUESTION:"));
         ImGui.TextWrapped(question.Question);
         ImGui.Spacing();
         ImGui.Separator();
         ImGui.Spacing();
 
-        // Options
         var selected = selectedAnswers[currentQuestionIndex];
         for (var i = 0; i < question.Options.Length; i++)
         {
@@ -257,7 +239,6 @@ public static class QuizzesTab
         ImGui.Separator();
         ImGui.Spacing();
 
-        // Navigation
         if (currentQuestionIndex > 0)
         {
             if (ImGui.Button(Loc.T(LocalizedStrings.Training.Previous, "Previous")))
@@ -277,7 +258,6 @@ public static class QuizzesTab
         }
         else
         {
-            // Check if all questions answered
             var allAnswered = selectedAnswers.All(a => a >= 0);
 
             if (!allAnswered)
@@ -306,7 +286,6 @@ public static class QuizzesTab
             activeQuizId = null;
         }
 
-        // Progress indicator
         ImGui.Spacing();
         var answeredCount = selectedAnswers.Count(a => a >= 0);
         ImGui.TextColored(NeutralColor, Loc.TFormat(LocalizedStrings.Training.AnsweredFormat, "Answered: {0}/{1}", answeredCount.ToString(), quiz.Questions.Length.ToString()));
@@ -314,7 +293,6 @@ public static class QuizzesTab
 
     private static void DrawQuizResults(QuizDefinition quiz, ITrainingService trainingService, TrainingConfig config)
     {
-        // Calculate score
         var score = 0;
         for (var i = 0; i < quiz.Questions.Length; i++)
         {
@@ -326,22 +304,18 @@ public static class QuizzesTab
 
         var passed = score >= quiz.PassingScore;
 
-        // Header
         ImGui.TextColored(passed ? GoodColor : ErrorColor, passed ? Loc.T(LocalizedStrings.Training.QuizPassed, "QUIZ PASSED!") : Loc.T(LocalizedStrings.Training.QuizNotPassed, "QUIZ NOT PASSED"));
         ImGui.Separator();
         ImGui.Spacing();
 
-        // Score
         ImGui.Text(Loc.TFormat(LocalizedStrings.Training.ScoreFormat, "Score: {0}/{1}", score.ToString(), quiz.Questions.Length.ToString()));
         ImGui.Text(Loc.TFormat(LocalizedStrings.Training.RequiredFormat, "Required: {0}/{1}", quiz.PassingScore.ToString(), quiz.Questions.Length.ToString()));
         ImGui.Spacing();
 
-        // Progress bar
         var fraction = (float)score / quiz.Questions.Length;
         ImGui.ProgressBar(fraction, new Vector2(-1, 0), $"{score}/{quiz.Questions.Length}");
         ImGui.Spacing();
 
-        // Question breakdown
         ImGui.TextColored(InfoColor, Loc.T(LocalizedStrings.Training.Results, "Results:"));
         ImGui.Separator();
         for (var i = 0; i < quiz.Questions.Length; i++)
@@ -356,7 +330,6 @@ public static class QuizzesTab
         ImGui.Separator();
         ImGui.Spacing();
 
-        // Actions
         if (ImGui.Button(Loc.T(LocalizedStrings.Training.ReviewAnswers, "Review Answers")))
         {
             showResults = false;
@@ -383,7 +356,6 @@ public static class QuizzesTab
             reviewMode = false;
         }
 
-        // Record attempt
         var attempt = new QuizAttempt
         {
             QuizId = quiz.QuizId,
@@ -401,7 +373,6 @@ public static class QuizzesTab
         var userAnswer = selectedAnswers[currentQuestionIndex];
         var isCorrect = userAnswer == question.CorrectIndex;
 
-        // Header
         ImGui.TextColored(InfoColor, Loc.TFormat(LocalizedStrings.Training.ReviewFormat, "Review: {0}", quiz.Title));
         ImGui.Text(Loc.TFormat(LocalizedStrings.Training.QuestionOfFormat, "Question {0} of {1}", (currentQuestionIndex + 1).ToString(), quiz.Questions.Length.ToString()));
         ImGui.SameLine();
@@ -409,19 +380,16 @@ public static class QuizzesTab
         ImGui.Separator();
         ImGui.Spacing();
 
-        // Scenario
         ImGui.TextColored(WarningColor, Loc.T(LocalizedStrings.Training.Scenario, "SCENARIO:"));
         ImGui.TextWrapped(question.Scenario);
         ImGui.Spacing();
 
-        // Question
         ImGui.TextColored(InfoColor, Loc.T(LocalizedStrings.Training.Question, "QUESTION:"));
         ImGui.TextWrapped(question.Question);
         ImGui.Spacing();
         ImGui.Separator();
         ImGui.Spacing();
 
-        // Options with correct/incorrect indicators
         for (var i = 0; i < question.Options.Length; i++)
         {
             var isUserAnswer = userAnswer == i;
@@ -450,7 +418,6 @@ public static class QuizzesTab
 
         ImGui.Spacing();
 
-        // Explanation
         ImGui.TextColored(InfoColor, Loc.T(LocalizedStrings.Training.Explanation, "EXPLANATION:"));
         ImGui.TextWrapped(question.Explanation);
 
@@ -458,7 +425,6 @@ public static class QuizzesTab
         ImGui.Separator();
         ImGui.Spacing();
 
-        // Navigation
         if (currentQuestionIndex > 0)
         {
             if (ImGui.Button(Loc.T(LocalizedStrings.Training.Previous, "Previous")))

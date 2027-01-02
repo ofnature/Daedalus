@@ -7,17 +7,10 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Healing;
 
-/// <summary>
-/// Tests for SpellCandidateEvaluator.
-/// Uses mock implementations to test evaluation logic without Dalamud runtime.
-/// </summary>
 public class SpellCandidateEvaluatorTests
 {
     #region Test Helpers
 
-    /// <summary>
-    /// Mock action service for testing.
-    /// </summary>
     private class MockActionService : IActionService
     {
         public void FaceTarget(ulong targetId) { }
@@ -103,9 +96,6 @@ public class SpellCandidateEvaluatorTests
         public bool CanWeaveNow(float animationLock = 0.6f) => true;
     }
 
-    /// <summary>
-    /// Mock enablement service for testing.
-    /// </summary>
     private class MockEnablementService : ISpellEnablementService
     {
         private readonly HashSet<uint> enabledSpells = [];
@@ -126,10 +116,8 @@ public class SpellCandidateEvaluatorTests
 
         public bool IsSpellEnabled(uint actionId)
         {
-            // If explicitly set, use that value
             if (enabledSpells.Contains(actionId))
                 return true;
-            // Otherwise use default
             return defaultEnabled;
         }
     }
@@ -143,7 +131,6 @@ public class SpellCandidateEvaluatorTests
         return new SpellCandidateEvaluator(actionService, enablementService);
     }
 
-    // Standard test stats
     private const int TestMind = 3000;
     private const int TestDet = 2000;
     private const int TestWd = 130;
@@ -177,7 +164,6 @@ public class SpellCandidateEvaluatorTests
         actionService.SetActionReady(WHMActions.CureII.ActionId);
         enablementService.SetSpellEnabled(WHMActions.CureII.ActionId, true);
 
-        // Cure II requires level 30
         var result = evaluator.EvaluateSingleTarget(
             WHMActions.CureII,
             playerLevel: 20,
@@ -226,7 +212,6 @@ public class SpellCandidateEvaluatorTests
         actionService.SetActionReady(WHMActions.CureII.ActionId);
         enablementService.SetSpellEnabled(WHMActions.CureII.ActionId, true);
 
-        // Cure II heals for ~800 potency worth, we'll say only 100 HP missing
         var result = evaluator.EvaluateSingleTarget(
             WHMActions.CureII,
             playerLevel: 50,
@@ -244,7 +229,7 @@ public class SpellCandidateEvaluatorTests
         actionService.SetActionReady(WHMActions.CureII.ActionId);
         enablementService.SetSpellEnabled(WHMActions.CureII.ActionId, true);
 
-        // MissingHp = 0 means skip overheal check
+        // MissingHp 0 skips the overheal check.
         var result = evaluator.EvaluateSingleTarget(
             WHMActions.CureII,
             playerLevel: 50,
@@ -261,14 +246,13 @@ public class SpellCandidateEvaluatorTests
         actionService.SetActionReady(WHMActions.Benediction.ActionId);
         enablementService.SetSpellEnabled(WHMActions.Benediction.ActionId, true);
 
-        // Benediction has 0 potency (heals to full) so overheal check should be skipped
+        // Benediction has 0 potency (heals to full), so the overheal check is skipped.
         var result = evaluator.EvaluateSingleTarget(
             WHMActions.Benediction,
             playerLevel: 50,
             mind: TestMind, det: TestDet, wd: TestWd,
             missingHp: 100);
 
-        // Should pass because Benediction has HealPotency = 0
         Assert.True(result.IsValid);
     }
 
@@ -334,7 +318,6 @@ public class SpellCandidateEvaluatorTests
         actionService.SetActionReady(WHMActions.MedicaII.ActionId);
         enablementService.SetSpellEnabled(WHMActions.MedicaII.ActionId, true);
 
-        // Medica II requires level 50
         var result = evaluator.EvaluateAoE(
             WHMActions.MedicaII,
             playerLevel: 40,
@@ -383,7 +366,6 @@ public class SpellCandidateEvaluatorTests
         actionService.SetActionReady(WHMActions.Medica.ActionId);
         enablementService.SetSpellEnabled(WHMActions.Medica.ActionId, true);
 
-        // AoE heals don't check overheal
         var result = evaluator.EvaluateAoE(
             WHMActions.Medica,
             playerLevel: 50,
@@ -395,14 +377,11 @@ public class SpellCandidateEvaluatorTests
     [Fact]
     public void EvaluateAoE_OverhealCheckEnabled_RejectsWhenHealExceedsThreshold()
     {
-        // Reproduces the dead zone bug: at level 100, Medica (~34k heal) far exceeds
-        // average missing HP (~18k) for members at 82% HP, triggering rejection.
         var evaluator = CreateEvaluator(out var actionService, out var enablementService);
         actionService.SetActionReady(WHMActions.Medica.ActionId);
         enablementService.SetSpellEnabled(WHMActions.Medica.ActionId, true);
 
-        // averageMissingHp small relative to Medica heal at level 100
-        // Medica at these stats heals ~6500 HP; set missingHp to 1000 to guarantee overheal
+        // Medica heals ~6500 at these stats, far above 1000 * 1.15.
         const int smallMissingHp = 1000;
         const float tolerance = 0.15f;
 
@@ -414,7 +393,6 @@ public class SpellCandidateEvaluatorTests
             enableOverhealCheck: true,
             overhealTolerancePercent: tolerance);
 
-        // Heal amount >> missingHp * 1.15, so it must be rejected
         Assert.False(result.IsValid);
         Assert.Contains("Would overheal AoE", result.RejectionReason);
     }
@@ -422,8 +400,6 @@ public class SpellCandidateEvaluatorTests
     [Fact]
     public void EvaluateAoE_OverhealCheckDisabled_AcceptsEvenWhenHealExceedsMissingHp()
     {
-        // With EnableAoEOverhealCheck = false (the new default), Medica fires even if
-        // heal amount would exceed average missing HP — the threshold is the gate, not this check.
         var evaluator = CreateEvaluator(out var actionService, out var enablementService);
         actionService.SetActionReady(WHMActions.Medica.ActionId);
         enablementService.SetSpellEnabled(WHMActions.Medica.ActionId, true);
@@ -512,7 +488,6 @@ public class SpellCandidateEvaluatorTests
 
         evaluator.EvaluateSingleTarget(WHMActions.Cure, 50, TestMind, TestDet, TestWd);
 
-        // Should not throw
         evaluator.MarkAsSelected(99999);
 
         Assert.False(evaluator.Candidates[0].WasSelected);
@@ -536,7 +511,6 @@ public class SpellCandidateEvaluatorTests
 
         evaluator.ClearCandidates();
 
-        // Copy should still have the item
         Assert.Single(copy);
         Assert.Empty(evaluator.Candidates);
     }
@@ -582,16 +556,15 @@ public class SpellCandidateEvaluatorTests
     [Fact]
     public void EvaluationOrder_RespectsCheckPriority()
     {
-        // Verify that level is checked before config, config before cooldown
         var evaluator = CreateEvaluator(out var actionService, out var enablementService);
 
-        // Spell is disabled and on cooldown, but level too low should be first rejection
+        // Disabled and on cooldown too, but the level check comes first.
         actionService.SetCooldown(WHMActions.CureII.ActionId, 5f);
         enablementService.SetDefaultEnabled(false);
 
         var result = evaluator.EvaluateSingleTarget(
             WHMActions.CureII,
-            playerLevel: 10, // Too low for Cure II (requires 30)
+            playerLevel: 10, // Cure II needs 30
             mind: TestMind, det: TestDet, wd: TestWd);
 
         Assert.False(result.IsValid);

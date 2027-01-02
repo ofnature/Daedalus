@@ -4,27 +4,24 @@ using Daedalus.Services.Action;
 
 namespace Daedalus.Rotation.HermesCore.Helpers;
 
-/// <summary>
-/// Live Ten mudra charge state from ActionManager (RSR usedUp parity).
-/// </summary>
+/// <summary>Live Ten mudra charge state from ActionManager.</summary>
 internal readonly struct TenMudraChargeSnapshot
 {
     public uint AdjustedActionId { get; init; }
     public uint CurrentCharges { get; init; }
     public ushort MaxCharges { get; init; }
-    /// <summary>Time until the next charge finishes recharging (0 when fully stocked).</summary>
+    /// <summary>Seconds until the next charge is back, 0 when full.</summary>
     public float NextChargeRemaining { get; init; }
-    /// <summary>Full per-charge recast duration from the game (when a recharge is active).</summary>
+    /// <summary>Per-charge recast in seconds while a recharge is running.</summary>
     public float ChargeRecastTotal { get; init; }
-    /// <summary>RSR CanUse(usedUp: true) — charge available or CD will clear before GCD ends.</summary>
+    /// <summary>RSR CanUse(usedUp: true): a charge is available or comes back before the GCD ends.</summary>
     public bool IsPressable { get; init; }
-    /// <summary>Estimated seconds until <see cref="IsPressable"/> becomes true (0 if already pressable).</summary>
     public float SecondsUntilPressable { get; init; }
 }
 
 internal static class TenMudraChargeTracker
 {
-    /// <summary>Per-charge recharge at max level (Patch 7.5). ActionManager is authoritative; this labels debug UI.</summary>
+    /// <summary>Per-charge recharge in seconds at max level; a fallback for the debug label only.</summary>
     public const float KnownChargeRecastSeconds = 20f;
 
     public static TenMudraChargeSnapshot GetSnapshot(IActionService actionService, byte playerLevel)

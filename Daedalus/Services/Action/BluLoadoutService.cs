@@ -7,24 +7,17 @@ using Daedalus.Data;
 namespace Daedalus.Services.Action;
 
 /// <summary>
-/// Reads the BLU active spell set via <c>ActionManager.GetActiveBlueMageActionInSlot</c>
-/// (returns normal Action sheet ids; 0 = empty slot — same read RSR uses). Refreshes at
-/// most once per second; the set only changes out of combat via the spellbook UI.
-/// Also owns the loadout APPLY state machine: the game refuses <c>SetBlueMageActions</c> while
-/// Aetheric Mimicry is active. Status-off paths don't work on it — the ONLY removal is the
-/// targetless-cast trick (user-discovered 2026-07-12: casting Aetheric Mimicry with no target
-/// strips the buff, since it cannot target self). A requested apply fires that removal, waits
-/// for the strip, then applies; the rotation's auto-mimicry recasts afterwards.
+/// Reads the BLU active spell set (<c>GetActiveBlueMageActionInSlot</c> returns Action sheet ids, 0 for an empty
+/// slot) and applies loadouts. The game refuses <c>SetBlueMageActions</c> while Aetheric Mimicry is up, and
+/// status-off does not remove it; casting Aetheric Mimicry with no target does, so an apply does that first.
 /// </summary>
 public sealed unsafe class BluLoadoutService : IBluLoadoutService
 {
-    /// <summary>The active BLU spell set is always 24 slots.</summary>
     public const int SlotCount = 24;
 
     private const double RefreshIntervalSeconds = 1.0;
     private const double ApplyTimeoutSeconds = 5.0;
 
-    /// <summary>How long a pending apply waits for the user to drop Aetheric Mimicry.</summary>
     private const double MimicryWaitTimeoutSeconds = 30.0;
 
     private readonly Func<uint> jobIdProvider;
@@ -37,7 +30,7 @@ public sealed unsafe class BluLoadoutService : IBluLoadoutService
     private uint[]? pendingApply;
     private DateTime pendingSinceUtc;
     private DateTime lastRemovalAttemptUtc = DateTime.MinValue;
-    private const double RemovalRetrySeconds = 1.5; // the removal is a 1.0s cast — give it room
+    private const double RemovalRetrySeconds = 1.5; // the removal is a 1.0s cast
 
     public BluLoadoutService(
         Func<uint> jobIdProvider,
@@ -66,7 +59,6 @@ public sealed unsafe class BluLoadoutService : IBluLoadoutService
 
     public string? LastApplyResult { get; private set; }
 
-    /// <inheritdoc />
     public void RequestApplyLoadout(uint[] slots)
     {
         if (slots.Length != SlotCount)
@@ -84,7 +76,7 @@ public sealed unsafe class BluLoadoutService : IBluLoadoutService
 
     public void Update()
     {
-        ProcessPendingApply(); // every frame — the apply handshake can't wait for the 1s throttle
+        ProcessPendingApply(); // every frame, outside the 1s throttle
 
         var now = DateTime.UtcNow;
         if ((now - lastRefreshUtc).TotalSeconds < RefreshIntervalSeconds)
@@ -119,19 +111,15 @@ public sealed unsafe class BluLoadoutService : IBluLoadoutService
         }
         catch
         {
-            // Fail-open — rotation falls back to learned-only gating.
+            // Fail open: the rotation falls back to learned-only gating.
             HasSlotData = false;
             slotted.Clear();
         }
     }
 
     /// <summary>
-    /// Drives a requested apply to completion. FIELD-VERIFIED 2026-07-11: Aetheric Mimicry CANNOT
-    /// be cancelled programmatically — <c>StatusManager.ExecuteStatusOff</c> returns false and the
-    /// game's own <c>/statusoff</c> silently no-ops on it (despite the Status sheet's
-    /// CanStatusOff=true), and the game refuses <c>SetBlueMageActions</c> while it's active. Only
-    /// a job change drops the buff. So: while mimicry is up we WAIT (30s window, clearly reported)
-    /// for the user to drop it, then apply immediately; the rotation re-buffs afterwards.
+    /// <c>ExecuteStatusOff</c> and <c>/statusoff</c> do nothing on Aetheric Mimicry despite CanStatusOff. While it
+    /// is up the apply retries the targetless cast for up to 30s, then applies.
     /// </summary>
     private void ProcessPendingApply()
     {
@@ -150,9 +138,7 @@ public sealed unsafe class BluLoadoutService : IBluLoadoutService
         var mimicry = onBlu ? activeMimicryProvider?.Invoke() : null;
         if (!onBlu || mimicry is { Count: > 0 })
         {
-            // Blocked by mimicry (or mid-job-swap). Remove it ourselves via the targetless-cast
-            // trick (user-discovered: Aetheric Mimicry cast with NO target strips the buff since
-            // it cannot target self), retrying until it strips; the 30s wait bounds everything.
+            // Blocked by mimicry or mid job swap.
             if (!WaitingOnMimicry)
             {
                 WaitingOnMimicry = true;
@@ -180,7 +166,7 @@ public sealed unsafe class BluLoadoutService : IBluLoadoutService
 
         if (WaitingOnMimicry)
         {
-            // Mimicry just dropped and we're back on BLU — restart the apply window from here.
+            // Mimicry just dropped: the apply window starts now.
             WaitingOnMimicry = false;
             pendingSinceUtc = now;
         }
@@ -201,10 +187,9 @@ public sealed unsafe class BluLoadoutService : IBluLoadoutService
             log?.Information($"[BLU] Loadout applied ({filled}/24 slots); auto-mimicry will recast if enabled");
             pendingApply = null;
         }
-        // else: retry until the timeout (transient refusals right after a job swap settle fast).
+        // Otherwise retry until the timeout; refusals right after a job swap are transient.
     }
 
-    /// <inheritdoc />
     public bool TryApplyLoadout(uint[] slots)
     {
         if (slots.Length != SlotCount) return false;

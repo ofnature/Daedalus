@@ -3,10 +3,6 @@ using Daedalus.Services.Action;
 
 namespace Daedalus.Data;
 
-/// <summary>
-/// White Mage (WHM) and Conjurer (CNJ) action definitions.
-/// Action IDs and data sourced from FFXIV game data.
-/// </summary>
 public static class WHMActions
 {
     #region GCD Heals
@@ -65,7 +61,7 @@ public static class WHMActions
         Category = ActionCategory.GCD,
         TargetType = ActionTargetType.SingleAlly,
         EffectTypes = ActionEffectType.HoT,
-        CastTime = 0f, // Instant
+        CastTime = 0f,
         RecastTime = 2.5f,
         Range = 30f,
         MpCost = 400,
@@ -134,7 +130,7 @@ public static class WHMActions
         Category = ActionCategory.GCD,
         TargetType = ActionTargetType.SingleAlly,
         EffectTypes = ActionEffectType.Heal,
-        CastTime = 0f, // Instant
+        CastTime = 0f,
         RecastTime = 2.5f,
         Range = 30f,
         MpCost = 0,
@@ -149,7 +145,7 @@ public static class WHMActions
         Category = ActionCategory.GCD,
         TargetType = ActionTargetType.PartyAoE,
         EffectTypes = ActionEffectType.Heal,
-        CastTime = 0f, // Instant
+        CastTime = 0f,
         RecastTime = 2.5f,
         Range = 0f,
         Radius = 20f,
@@ -251,11 +247,7 @@ public static class WHMActions
         DamagePotency = 310
     };
 
-    /// <summary>
-    /// Glare IV - Targeted AoE damage spell. Requires Sacred Sight (from Presence of Mind).
-    /// Deals 640 potency to primary target and 40% (256p) to all enemies within 5y radius.
-    /// Sacred Sight makes this spell instant cast, providing a full double-weave window.
-    /// </summary>
+    /// <summary>Needs Sacred Sight (from Presence of Mind), which also makes it instant.</summary>
     public static readonly ActionDefinition GlareIV = new()
     {
         ActionId = 37009,
@@ -267,7 +259,7 @@ public static class WHMActions
         CastTime = 1.5f, // Instant when Sacred Sight active
         RecastTime = 2.5f,
         Range = 25f,
-        Radius = 5f, // AoE radius around target
+        Radius = 5f,
         MpCost = 400,
         DamagePotency = 640
     };
@@ -278,9 +270,9 @@ public static class WHMActions
         Name = "Holy",
         MinLevel = 45,
         Category = ActionCategory.GCD,
-        TargetType = ActionTargetType.Self, // Self-centered AoE
+        TargetType = ActionTargetType.Self,
         EffectTypes = ActionEffectType.Damage,
-        CastTime = 1.5f, // Reduced from 2.5s in Patch 7.1
+        CastTime = 1.5f,
         RecastTime = 2.5f,
         Range = 0f,
         Radius = 8f,
@@ -296,7 +288,7 @@ public static class WHMActions
         Category = ActionCategory.GCD,
         TargetType = ActionTargetType.Self,
         EffectTypes = ActionEffectType.Damage,
-        CastTime = 1.5f, // Reduced from 2.5s in Patch 7.1
+        CastTime = 1.5f,
         RecastTime = 2.5f,
         Range = 0f,
         Radius = 8f,
@@ -312,10 +304,10 @@ public static class WHMActions
         Category = ActionCategory.GCD,
         TargetType = ActionTargetType.SingleEnemy,
         EffectTypes = ActionEffectType.Damage,
-        CastTime = 0f, // Instant
+        CastTime = 0f,
         RecastTime = 2.5f,
         Range = 25f,
-        Radius = 5f, // AoE around target
+        Radius = 5f,
         MpCost = 0,
         DamagePotency = 1240
     };
@@ -332,7 +324,7 @@ public static class WHMActions
         Category = ActionCategory.GCD,
         TargetType = ActionTargetType.SingleEnemy,
         EffectTypes = ActionEffectType.Damage | ActionEffectType.DoT,
-        CastTime = 0f, // Instant
+        CastTime = 0f,
         RecastTime = 2.5f,
         Range = 25f,
         MpCost = 200,
@@ -349,7 +341,7 @@ public static class WHMActions
         Category = ActionCategory.GCD,
         TargetType = ActionTargetType.SingleEnemy,
         EffectTypes = ActionEffectType.Damage | ActionEffectType.DoT,
-        CastTime = 0f, // Instant
+        CastTime = 0f,
         RecastTime = 2.5f,
         Range = 25f,
         MpCost = 200,
@@ -366,7 +358,7 @@ public static class WHMActions
         Category = ActionCategory.GCD,
         TargetType = ActionTargetType.SingleEnemy,
         EffectTypes = ActionEffectType.Damage | ActionEffectType.DoT,
-        CastTime = 0f, // Instant
+        CastTime = 0f,
         RecastTime = 2.5f,
         Range = 25f,
         MpCost = 400,
@@ -388,7 +380,7 @@ public static class WHMActions
         TargetType = ActionTargetType.SingleAlly,
         EffectTypes = ActionEffectType.Heal,
         CastTime = 0f,
-        RecastTime = 180f, // 3 minute cooldown
+        RecastTime = 180f,
         Range = 30f,
         MpCost = 0,
         HealPotency = 0 // Special: heals to full HP
@@ -465,7 +457,7 @@ public static class WHMActions
         Name = "Assize",
         MinLevel = 56,
         Category = ActionCategory.oGCD,
-        TargetType = ActionTargetType.Self, // Self-centered AoE
+        TargetType = ActionTargetType.Self,
         EffectTypes = ActionEffectType.Damage | ActionEffectType.Heal | ActionEffectType.MpRestore,
         CastTime = 0f,
         RecastTime = 40f,
@@ -602,92 +594,54 @@ public static class WHMActions
 
     #region Lookup Helpers
 
-    /// <summary>
-    /// All WHM GCD damage spells in level order (highest first).
-    /// Note: GlareIV is excluded because it requires Sacred Sight stacks (from Presence of Mind).
-    /// GlareIV is handled separately as a proc-based spell in the rotation.
-    /// </summary>
+    /// <summary>Highest level first. Glare IV is left out: it needs Sacred Sight and is handled as a proc.</summary>
     public static readonly ActionDefinition[] DamageGcds =
     {
         GlareIII, Glare, StoneIV, StoneIII, StoneII, Stone
     };
 
-    /// <summary>
-    /// All WHM GCD DoT spells in level order (highest first).
-    /// </summary>
     public static readonly ActionDefinition[] DotGcds =
     {
         Dia, AeroII, Aero
     };
 
-    /// <summary>
-    /// All WHM GCD single-target heals in level order (highest first).
-    /// </summary>
     public static readonly ActionDefinition[] SingleHealGcds =
     {
         AfflatusSolace, CureII, Cure
     };
 
-    /// <summary>
-    /// All WHM GCD AoE heals in level order (highest first).
-    /// </summary>
     public static readonly ActionDefinition[] AoEHealGcds =
     {
         AfflatusRapture, MedicaIII, MedicaII, Medica
     };
 
-    /// <summary>
-    /// All WHM oGCD single-target heals in level order (highest first).
-    /// </summary>
     public static readonly ActionDefinition[] SingleHealOgcds =
     {
         Tetragrammaton, Benediction
     };
 
-    /// <summary>
-    /// All WHM oGCD AoE heals/utility in level order (highest first).
-    /// </summary>
     public static readonly ActionDefinition[] AoEHealOgcds =
     {
         LiturgyOfTheBell, Asylum, Assize
     };
 
-    /// <summary>
-    /// Gets the appropriate damage GCD for the player's level.
-    /// </summary>
     public static ActionDefinition GetDamageGcdForLevel(byte level, IActionService? actionService = null)
         => ActionAvailability.FirstAvailable(level, actionService, DamageGcds, Stone);
 
-    /// <summary>
-    /// Gets the appropriate DoT for the player's level.
-    /// </summary>
     public static ActionDefinition GetDotForLevel(byte level, IActionService? actionService = null)
         => ActionAvailability.FirstAvailable(level, actionService, DotGcds, Aero);
 
-    /// <summary>
-    /// Gets the appropriate single-target heal GCD for the player's level.
-    /// </summary>
     public static ActionDefinition GetSingleHealGcdForLevel(byte level, IActionService? actionService = null)
         => ActionAvailability.FirstAvailable(level, actionService, SingleHealGcds, Cure);
 
-    /// <summary>
-    /// Gets the appropriate AoE heal GCD for the player's level.
-    /// </summary>
     public static ActionDefinition GetAoEHealGcdForLevel(byte level, IActionService? actionService = null)
         => ActionAvailability.FirstAvailable(level, actionService, AoEHealGcds, Medica);
 
-    /// <summary>
-    /// All WHM GCD AoE damage spells in level order (highest first).
-    /// </summary>
     public static readonly ActionDefinition[] AoEDamageGcds =
     {
         HolyIII, Holy
     };
 
-    /// <summary>
-    /// Gets the appropriate AoE damage GCD for the player's level.
-    /// Returns null if player level is below Holy (level 45).
-    /// </summary>
     public static ActionDefinition? GetAoEDamageGcdForLevel(byte level, IActionService? actionService = null)
         => ActionAvailability.FirstAvailableOrNull(level, actionService, AoEDamageGcds);
 

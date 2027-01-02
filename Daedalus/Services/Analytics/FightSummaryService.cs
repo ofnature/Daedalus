@@ -6,10 +6,7 @@ using Daedalus.Services.FFLogs;
 
 namespace Daedalus.Services.Analytics;
 
-/// <summary>
-/// Orchestrator that listens for completed fight sessions and produces
-/// post-fight coaching summaries with callouts, grades, and metrics.
-/// </summary>
+/// <summary>Builds a post-fight summary with callouts and a grade when a fight session completes.</summary>
 public sealed class FightSummaryService : IFightSummaryService, IDisposable
 {
     private readonly IPerformanceTracker _performanceTracker;
@@ -49,18 +46,16 @@ public sealed class FightSummaryService : IFightSummaryService, IDisposable
         if (session.Duration < _configuration.Analytics.SummaryMinimumDurationSeconds)
             return;
 
-        // Snapshot data from existing services.
         var history = _actionTracker.GetHistory();
         var cooldowns = _performanceTracker.GetCooldownAnalysis();
         var burstWindows = _burstWindowService.BurstWindowHistory;
         var gcdUptime = _actionTracker.GetGcdUptime();
         var unableToActWindows = _performanceTracker.GetUnableToActWindows();
 
-        // Generate callouts.
         var callouts = FightSummaryCalloutEngine.Generate(
             session, session.JobId, history, cooldowns, burstWindows, gcdUptime, unableToActWindows);
 
-        // Compute average major cooldown drift (120s+ recast, used >= 2 times).
+        // Major cooldowns: 120s+ recast, used twice or more.
         var majorCooldowns = cooldowns
             .Where(cd => cd.CooldownDuration >= 120f && cd.TimesUsed >= 2)
             .ToList();
@@ -69,14 +64,12 @@ public sealed class FightSummaryService : IFightSummaryService, IDisposable
             ? majorCooldowns.Average(cd => cd.AverageDrift)
             : 0f;
 
-        // Compute grade.
         var deaths = session.FinalMetrics?.Deaths ?? 0;
         var grade = FightSummaryCalloutEngine.ComputeGrade(gcdUptime, avgDrift, 100f, deaths);
 
-        // Use already-computed DPS from the session.
         var estimatedDps = session.FinalMetrics?.PersonalDps ?? 0f;
 
-        // FFLogs percentile: deferred (zone-to-encounter mapping not yet implemented).
+        // TODO: FFLogs percentile needs a zone-to-encounter mapping.
         int? fflogsPercentile = null;
 
         var record = new FightSummaryRecord

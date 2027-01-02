@@ -5,9 +5,7 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.Common.Helpers;
 
 /// <summary>
-/// The tank-swap choreography state machine. Verifies the two-sided handshake — taker waits for the
-/// giver's confirm before Provoking; giver holds Shirk until the aggro flip — plus the taker tiebreak
-/// and the guards that stop a swap from starting.
+/// The taker waits for the giver's confirm before Provoking; the giver holds Shirk until aggro flips.
 /// </summary>
 public class TankSwapSequencerTests
 {
@@ -24,8 +22,6 @@ public class TankSwapSequencerTests
         ShirkReady = true,
     };
 
-    // ---- Taker path ----
-
     [Fact]
     public void Taker_Triggered_WithCoTankAggro_RequestsThenWaitsForConfirm()
     {
@@ -36,7 +32,6 @@ public class TankSwapSequencerTests
         seq.NotifyRequested(Boss, T0);
         Assert.Equal(TankSwapPhase.AwaitingConfirm, seq.Phase);
 
-        // No confirmation yet, still inside the timeout → hold, do NOT Provoke next frame.
         var justAfter = T0.AddSeconds(0.5);
         Assert.Equal(TankSwapDecision.None, seq.Evaluate(x, justAfter));
     }
@@ -79,8 +74,6 @@ public class TankSwapSequencerTests
         Assert.Equal(TankSwapDecision.None, seq.Evaluate(confirmedNotReady, T0.AddSeconds(0.3)));
     }
 
-    // ---- Giver path ----
-
     [Fact]
     public void Giver_ConfirmsTakeRequest_ThenHoldsShirkUntilFlip()
     {
@@ -91,10 +84,8 @@ public class TankSwapSequencerTests
         seq.NotifyConfirmed(Boss, T0);
         Assert.Equal(TankSwapPhase.AwaitingFlip, seq.Phase);
 
-        // Boss hasn't flipped to the co-tank yet → hold Shirk.
         Assert.Equal(TankSwapDecision.None, seq.Evaluate(x, T0.AddSeconds(0.5)));
 
-        // Flip observed (boss now on the co-tank) → Shirk.
         var flipped = x with { CoTankHoldsAggro = true };
         Assert.Equal(TankSwapDecision.Shirk, seq.Evaluate(flipped, T0.AddSeconds(0.8)));
         seq.NotifyShirked();
@@ -113,17 +104,14 @@ public class TankSwapSequencerTests
         Assert.Equal(TankSwapDecision.Shirk, seq.Evaluate(x, afterTimeout));
     }
 
-    // ---- Taker tiebreak + guards ----
-
     [Fact]
     public void AmbiguousAggro_OnlyDesignatedOffTankInitiates()
     {
-        // Neither tank holds the boss (messy pull). The designated off-tank is the taker...
+        // Neither tank holds the boss: only the designated off-tank takes, so they cannot cross-Provoke.
         var otSeq = new TankSwapSequencer();
         var ot = Base() with { ManualTriggerActive = true, IsDesignatedOffTank = true };
         Assert.Equal(TankSwapDecision.PreMitigateAndRequest, otSeq.Evaluate(ot, T0));
 
-        // ...the other tank does not initiate, so they can't cross-Provoke.
         var mtSeq = new TankSwapSequencer();
         var mt = Base() with { ManualTriggerActive = true, IsDesignatedOffTank = false };
         Assert.Equal(TankSwapDecision.None, mtSeq.Evaluate(mt, T0));
@@ -132,9 +120,8 @@ public class TankSwapSequencerTests
     [Fact]
     public void RecentGiver_ManualTriggerBypassesHold_SwapBackWorks()
     {
-        // The operator pressing "Swap tanks" is explicit intent — a fresh press right after a swap
-        // must reverse it even though this tank just gave aggro away. (The arm is consumed on swap
-        // completion service-side, so a LINGERING press can't bounce; only a new press re-arms.)
+        // A manual press overrides the recent-giver hold. The service consumes the press on swap
+        // completion, so only a new press re-arms.
         var seq = new TankSwapSequencer();
         var x = Base() with { CoTankHoldsAggro = true, ManualTriggerActive = true, WasRecentGiver = true };
         Assert.Equal(TankSwapDecision.PreMitigateAndRequest, seq.Evaluate(x, T0));
@@ -143,12 +130,10 @@ public class TankSwapSequencerTests
     [Fact]
     public void RecentGiver_AutoTriggerRespectsHold()
     {
-        // Automation (buster stacks) must never ping-pong: the recent-giver hold blocks auto takes.
         var seq = new TankSwapSequencer();
         var x = Base() with { CoTankHoldsAggro = true, AutoTriggerActive = true, WasRecentGiver = true };
         Assert.Equal(TankSwapDecision.None, seq.Evaluate(x, T0));
 
-        // Once the hold expires, the same auto trigger initiates normally.
         var released = x with { WasRecentGiver = false };
         Assert.Equal(TankSwapDecision.PreMitigateAndRequest, seq.Evaluate(released, T0));
     }
@@ -170,7 +155,6 @@ public class TankSwapSequencerTests
         seq.NotifyRequested(Boss, T0);
         Assert.True(seq.IsActive);
 
-        // Config turned off mid-swap → sequence resets, nothing to do.
         Assert.Equal(TankSwapDecision.None, seq.Evaluate(x with { SwapEnabled = false }, T0.AddSeconds(0.2)));
         Assert.False(seq.IsActive);
 
@@ -185,8 +169,6 @@ public class TankSwapSequencerTests
         seq.Evaluate(x, T0);
         seq.NotifyRequested(Boss, T0);
 
-        // Never confirmed, never provoked (e.g. Provoke stuck not-ready) → past the hard expiry it
-        // abandons the swap instead of wedging.
         var wayLater = T0 + TankSwapSequencer.PhaseExpiry + TimeSpan.FromSeconds(0.1);
         seq.Evaluate(x with { ProvokeReady = false }, wayLater);
         Assert.False(seq.IsActive);

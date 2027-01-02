@@ -164,10 +164,8 @@ public class PositionalMovementServiceTests
         Assert.Equal("already at positional", service.State.SkipReason);
     }
 
-    // ── Anchor persistence (positional-anchor-plan P1, 2026-07-20) ──────────────────────────────
-    // With boundary camping active (bias > 0), being inside the correct arc is not enough: after a
-    // knockback/dodge dumps the toon at arc center, it must drift back to the boundary-biased
-    // anchor during filler GCDs so the next flank/rear swap stays a short boundary hop.
+    // With a boundary bias above 0, being in the right arc is not enough: the player drifts back
+    // to the biased anchor so the next flank/rear swap stays a short hop.
 
     private const float TenDegreesRadians = 10f * System.MathF.PI / 180f;
 
@@ -177,8 +175,7 @@ public class PositionalMovementServiceTests
         var service = CreateService();
         _anticipation.Next = new PositionalAnticipation(PositionalType.Rear, 7481, PositionalAnticipationReason.ComboSetup);
 
-        // Target faces +Z; player parked at rear arc CENTER (0,0,-5) — ~3y off the boundary-biased
-        // anchor (boundary at ±135° biased 10° into rear). Correct arc, wrong spot → drift.
+        // Target faces +Z; (0,0,-5) is the rear arc center, about 3y off the anchor at 145 degrees.
         var ctx = BaseAnticipationContext with { IsAtRear = true };
         var request = CreateRequest(anticipationContext: ctx) with
         {
@@ -197,8 +194,7 @@ public class PositionalMovementServiceTests
         var service = CreateService();
         _anticipation.Next = new PositionalAnticipation(PositionalType.Rear, 7481, PositionalAnticipationReason.ComboSetup);
 
-        // Player exactly at the rear-biased anchor: boundary base +135° (player on +X side),
-        // biased +10° into rear = 145°; stand ring = hitbox 2 + offset 3 = 5y.
+        // The anchor: boundary 135 degrees plus 10 of bias on the 5y stand ring (hitbox 2 + offset 3).
         var anchorAngle = (135f + 10f) * System.MathF.PI / 180f;
         var anchor = new Vector3(System.MathF.Sin(anchorAngle) * 5f, 0f, System.MathF.Cos(anchorAngle) * 5f);
 
@@ -221,7 +217,7 @@ public class PositionalMovementServiceTests
         var service = CreateService();
         _anticipation.Next = new PositionalAnticipation(PositionalType.Rear, 7481, PositionalAnticipationReason.ComboSetup);
 
-        // Bias 0 (camping off): in-arc means idle, exactly the pre-anchor behavior — no drift.
+        // With bias 0, being in the arc is enough.
         var ctx = BaseAnticipationContext with { IsAtRear = true };
         var request = CreateRequest(anticipationContext: ctx) with
         {
@@ -274,11 +270,6 @@ public class PositionalMovementServiceTests
         _vNav.Verify(x => x.PathfindAndMoveCloseTo(It.IsAny<Vector3>(), It.IsAny<float>(), It.IsAny<MovementIntent>(), It.IsAny<bool>()), Times.Never);
     }
 
-    // ── Anchor stutter fixes (field report 2026-07-20, first live SAM anchor run) ────────────────
-    // "Stutter stepping": (1) the clip gate stopped an in-flight drift mid-hop every time the GCD
-    // timer ran down, then resumed it after the GCD fired; (2) the 0.5y hold tolerance re-pathed on
-    // ~6° of target rotation; (3) cooldown-less drift chased the anchor around a turning mob.
-
     [Fact]
     public void Update_InFlightArcPathHeldThroughClipGate_NoMidHopStop()
     {
@@ -294,8 +285,7 @@ public class PositionalMovementServiceTests
         service.Update(request);
         Assert.Equal(PositionalMovementPhase.Moving, service.State.Phase);
 
-        // Path now running; the GCD timer has run down so a FRESH drift would clip. The in-flight
-        // path must run to completion instead of stop-resume every GCD cycle (the field stutter).
+        // A new drift would clip the GCD now, but a running path is kept to completion.
         _vNav.Setup(x => x.IsPathRunning).Returns(true);
         _action.Setup(x => x.GcdRemaining).Returns(0.10005f);
         service.Update(request);
@@ -315,9 +305,7 @@ public class PositionalMovementServiceTests
         service.Update(request);
         Assert.Equal(PositionalMovementPhase.Moving, service.State.Phase);
 
-        // Target turns ~8.6° (0.15 rad): destination shifts ~0.75y on the 5y ring — inside the 1.0y
-        // hold tolerance, so the running hop is kept, not stopped-and-reissued (which the arbiter's
-        // 0.75y destination-delta rule could then suppress, halting the toon mid-hop).
+        // A 0.15 rad turn moves the destination about 0.75y on the 5y ring, inside the 1.0y hold tolerance.
         _vNav.Setup(x => x.IsPathRunning).Returns(true);
         var turned = request with
         {
@@ -348,24 +336,19 @@ public class PositionalMovementServiceTests
         service.Update(request);
         Assert.Equal(PositionalMovementPhase.Moving, service.State.Phase);
 
-        // Path completed, target turned, anchor moved again — 1s later. Still cooling down: a
-        // turning mob must not be chased step-by-step around the ring.
+        // 1s later the drift is still on cooldown.
         now = now.AddSeconds(1);
         service.Update(request);
         Assert.Equal(PositionalMovementPhase.Skipped, service.State.Phase);
         Assert.Equal("at anchor", service.State.SkipReason);
 
-        // After the cooldown a genuine off-anchor state drifts home again.
         now = now.AddSeconds(2);
         service.Update(request);
         Assert.Equal(PositionalMovementPhase.Moving, service.State.Phase);
         _vNav.Verify(x => x.PathfindAndMoveCloseTo(It.IsAny<Vector3>(), It.IsAny<float>(), It.IsAny<MovementIntent>(), It.IsAny<bool>()), Times.Exactly(2));
     }
 
-    // ── Cast guard (field report 2026-07-20 #2): SAM anchor walked through Midare/Ogi casts ─────
-    // AllowMovementDuringActionLock is about animation lock on instant-GCD jobs; it must never
-    // authorize movement during a real cast bar, and the run-to-completion hold must not carry a
-    // path into one.
+    // AllowMovementDuringActionLock covers animation lock only, never a cast bar.
 
     [Fact]
     public void Update_WhileCasting_NeverQueuesMovement()
@@ -374,7 +357,6 @@ public class PositionalMovementServiceTests
         _anticipation.Next = new PositionalAnticipation(PositionalType.Rear, 7481, PositionalAnticipationReason.ComboSetup);
         _action.Setup(x => x.IsCasting).Returns(true);
 
-        // Off-anchor drift scenario that would otherwise move — and lock override is on.
         var ctx = BaseAnticipationContext with { IsAtRear = true };
         var request = CreateRequest(anticipationContext: ctx, allowMovementDuringActionLock: true) with
         {
@@ -398,8 +380,7 @@ public class PositionalMovementServiceTests
         service.Update(request);
         Assert.Equal(PositionalMovementPhase.Moving, service.State.Phase);
 
-        // Iaijutsu cast begins while the hop is running: stop moving IMMEDIATELY so the cast
-        // isn't cancelled — the run-to-completion hold must not outrank the cast bar.
+        // A cast starting mid-hop stops the path, or moving would cancel the cast.
         _vNav.Setup(x => x.IsPathRunning).Returns(true);
         _action.Setup(x => x.IsCasting).Returns(true);
         service.Update(request);
@@ -409,10 +390,7 @@ public class PositionalMovementServiceTests
         _vNav.Verify(x => x.Stop(), Times.Once);
     }
 
-    // ── Hazard fallback (field report 2026-07-20 #3) ────────────────────────────────────────────
-    // The primary anchor sat inside an arena hazard: the toon walked to the hazard's edge and
-    // parked ("skipped movement cause the hazard"). The arc has more than one valid spot — try the
-    // mirror-side boundary anchor and the arc center before giving up.
+    // A hazarded anchor falls back to the mirror-side anchor, then the arc center.
 
     [Fact]
     public void Update_PrimaryAnchorHazarded_FallsBackToMirrorAnchor()
@@ -422,7 +400,7 @@ public class PositionalMovementServiceTests
             .Callback<Vector3, float, MovementIntent, bool>((d, _, _, _) => queued = d)
             .Returns(VNavMoveResult.Queued);
 
-        // Hazard covers the +X half of the arena — the player-side (right) boundary anchor is in it.
+        // The hazard covers the +X half, which holds the player-side anchor.
         _bossMod.Setup(x => x.QueryPositionSafety(It.Is<Vector3>(v => v.X > 0.5f), It.IsAny<float>()))
             .Returns(PositionSafety.Unsafe);
 
@@ -435,7 +413,7 @@ public class PositionalMovementServiceTests
         };
         service.Update(request);
 
-        // Mirror-side rear anchor (−145°, X < 0) instead of skipping.
+        // The mirror-side anchor is at -145 degrees, X < 0.
         Assert.Equal(PositionalMovementPhase.Moving, service.State.Phase);
         Assert.NotNull(queued);
         Assert.True(queued!.Value.X < 0f, $"expected mirror-side (X<0) destination, got {queued}");
@@ -467,8 +445,7 @@ public class PositionalMovementServiceTests
         var service = CreateService();
         _anticipation.Next = new PositionalAnticipation(PositionalType.Rear, 7481, PositionalAnticipationReason.ComboSetup);
 
-        // Toon settled on the MIRROR rear anchor (−145° on the 5y ring) because the primary side
-        // was hazarded earlier. It is home — it must not re-drift toward the hazard every cooldown.
+        // Parked on the mirror anchor (-145 degrees on the 5y ring), which counts as home.
         var mirrorAngle = -(135f + 10f) * System.MathF.PI / 180f;
         var mirror = new Vector3(System.MathF.Sin(mirrorAngle) * 5f, 0f, System.MathF.Cos(mirrorAngle) * 5f);
 
@@ -488,8 +465,7 @@ public class PositionalMovementServiceTests
     [Fact]
     public void AnchorGeometry_FlankRearSwapIsAShortHop()
     {
-        // The plan's core promise: with 10° bias the rear-anchor and flank-anchor sit 20° apart on
-        // the stand ring — a chord of 2·r·sin(10°) ≈ 1.74y at r=5, NOT an arc-center round trip.
+        // With 10 degrees of bias the two anchors sit 20 degrees apart: 2 * 5 * sin(10) = 1.74y.
         var common = new PositionalStandRequest(
             PlayerPosition: new Vector3(3.5f, 0f, -3.5f), // near the +X boundary
             PlayerHitboxRadius: 0.5f,
@@ -513,7 +489,7 @@ public class PositionalMovementServiceTests
         var service = CreateService();
         _anticipation.Next = null;
 
-        // Player at z=1 is inside the max-melee ring. One-directional: never back off, only approach.
+        // z=1 is inside the max-melee ring; maintenance only ever moves in.
         var request = CreateRequest() with { MaintainMaxMelee = true, PlayerPosition = new Vector3(0f, 0f, 1f) };
         service.Update(request);
 
@@ -527,7 +503,7 @@ public class PositionalMovementServiceTests
         var service = CreateService();
         _anticipation.Next = null;
 
-        // Default player position (z=5) is at the max-melee ring for a 2y-hitbox target → no back-off.
+        // The default z=5 is on the max-melee ring for a 2y-hitbox target.
         var request = CreateRequest() with { MaintainMaxMelee = true };
         service.Update(request);
 
@@ -541,7 +517,7 @@ public class PositionalMovementServiceTests
         var service = CreateService();
         _anticipation.Next = null; // no positional arc — maintenance only
 
-        // Player at z=8 (target hitbox 2, edge 5.5, approach trigger 6.0) has lost uptime → walk back in.
+        // z=8 is past the 5.5 band edge and the 6.0 approach trigger.
         var request = CreateRequest() with { MaintainMaxMelee = true, PlayerPosition = new Vector3(0f, 0f, 8f) };
         service.Update(request);
 
@@ -555,8 +531,7 @@ public class PositionalMovementServiceTests
         var service = CreateService();
         _anticipation.Next = null;
 
-        // Player at z=5.3 is past the stand ring (5.0) but still inside the vNav Flex grace band
-        // (5.0 ± 0.5 = [4.5, 5.5]) → suppress the vNav call, no move.
+        // z=5.3 is past the 5.0 ring but inside the vNav Flex band [4.5, 5.5].
         var request = CreateRequest() with { MaintainMaxMelee = true, PlayerPosition = new Vector3(0f, 0f, 5.3f) };
         service.Update(request);
 
@@ -583,7 +558,6 @@ public class PositionalMovementServiceTests
         var service = CreateService();
         _anticipation.Next = new PositionalAnticipation(PositionalType.Rear, 7481, PositionalAnticipationReason.ComboSetup);
 
-        // EnableMovement off (e.g. job without positionals / solo) must not block range-keeping.
         var request = CreateRequest() with
         {
             EnableMovement = false,
@@ -602,7 +576,6 @@ public class PositionalMovementServiceTests
         var service = CreateService();
         _anticipation.Next = null;
 
-        // Hugging a mob that targets us (solo / self-tanked) must NOT back off — it would only kite-bounce.
         var request = CreateRequest() with
         {
             MaintainMaxMelee = true,
@@ -622,7 +595,6 @@ public class PositionalMovementServiceTests
         var service = CreateService();
         _anticipation.Next = null;
 
-        // Suppression only covers the back-off; if knocked out of range we still walk back in.
         var request = CreateRequest() with
         {
             MaintainMaxMelee = true,
@@ -642,9 +614,7 @@ public class PositionalMovementServiceTests
         var service = CreateService();
         _anticipation.Next = null;
 
-        // Positional target sits right next to the player (would trigger a back-off if maintenance used it),
-        // but the current (max-melee) target is at the ring → maintenance must stay put, proving it follows
-        // the current target, not the strategy/positional one.
+        // The positional target is next to the player, but the max-melee target is on the ring.
         var request = CreateRequest() with
         {
             MaintainMaxMelee = true,
@@ -663,7 +633,6 @@ public class PositionalMovementServiceTests
         var service = CreateService();
         _anticipation.Next = null;
 
-        // Hugging the current target — one-directional means no back-off, just skip.
         var request = CreateRequest() with
         {
             MaintainMaxMelee = true,
@@ -682,12 +651,10 @@ public class PositionalMovementServiceTests
         var service = CreateService();
         _anticipation.Next = null;
 
-        // Start a maintenance approach from too far → one PathfindAndMoveCloseTo call.
         service.Update(CreateRequest() with { MaintainMaxMelee = true, PlayerPosition = new Vector3(0f, 0f, 8f) });
         Assert.Equal(PositionalMovementPhase.Moving, service.State.Phase);
 
-        // vNav is still computing the path (async): IsPathRunning false but IsPathfindInProgress true.
-        // We must NOT re-issue the move every frame (that is the vNav spam) — hold instead.
+        // vNav is still pathfinding: the path is not running yet, but the move must not be reissued.
         _vNav.Setup(x => x.IsPathRunning).Returns(false);
         _vNav.Setup(x => x.IsPathfindInProgress).Returns(true);
         service.Update(CreateRequest() with { MaintainMaxMelee = true, PlayerPosition = new Vector3(0f, 0f, 8f) });
@@ -702,8 +669,7 @@ public class PositionalMovementServiceTests
         var service = CreateService();
         _anticipation.Next = null;
 
-        // At z=6.5 with flex 0.5 the player is past the band (>5.5) → would move. With flex 2.0 the band is
-        // [3.0, 7.0], so z=6.5 is inside → suppressed. Confirms vNav Flex tunes the grace band.
+        // z=6.5 is outside the band [4.5, 5.5] at flex 0.5 and inside [3.0, 7.0] at flex 2.0.
         var moved = CreateRequest() with { MaintainMaxMelee = true, PlayerPosition = new Vector3(0f, 0f, 6.5f), VNavFlex = 0.5f };
         service.Update(moved);
         Assert.Equal(PositionalMovementPhase.Moving, service.State.Phase);
@@ -719,12 +685,10 @@ public class PositionalMovementServiceTests
         var service = CreateService();
         _anticipation.Next = null;
 
-        // Start an approach from too far.
         service.Update(CreateRequest() with { MaintainMaxMelee = true, PlayerPosition = new Vector3(0f, 0f, 8f) });
         Assert.Equal(PositionalMovementPhase.Moving, service.State.Phase);
 
-        // Path now running; player has entered the grace band but not yet reached the ring.
-        // It must keep the path alive (no Stop) so it settles at max melee instead of twitching.
+        // Inside the band but short of the ring: the running path is kept.
         _vNav.Setup(x => x.IsPathRunning).Returns(true);
         service.Update(CreateRequest() with { MaintainMaxMelee = true, PlayerPosition = new Vector3(0f, 0f, 5.3f) });
 
@@ -738,8 +702,6 @@ public class PositionalMovementServiceTests
         var service = CreateService();
         _anticipation.Next = null;
 
-        // Arbiter yields to BMR: the submission is denied. The service must mark Skipped with the yield
-        // reason and NOT call Stop() — stopping would churn against whatever the arbiter is protecting.
         _vNav.Setup(x => x.PathfindAndMoveCloseTo(It.IsAny<Vector3>(), It.IsAny<float>(), It.IsAny<bool>()))
             .Returns(VNavMoveResult.Suppressed);
 
@@ -757,14 +719,11 @@ public class PositionalMovementServiceTests
         _anticipation.Next = null;
         var request = CreateRequest() with { MaintainMaxMelee = true, PlayerPosition = new Vector3(0f, 0f, 8f) };
 
-        // Frame 1: arbiter denies (yielded).
         _vNav.Setup(x => x.PathfindAndMoveCloseTo(It.IsAny<Vector3>(), It.IsAny<float>(), It.IsAny<bool>()))
             .Returns(VNavMoveResult.Suppressed);
         service.Update(request);
         Assert.Equal(PositionalMovementPhase.Skipped, service.State.Phase);
 
-        // Frame 2: danger cleared, arbiter grants — the walk-in resumes normally (the NIN Kunai's Bane
-        // scenario: closing from 8y through the shared max-melee maintenance path).
         _vNav.Setup(x => x.PathfindAndMoveCloseTo(It.IsAny<Vector3>(), It.IsAny<float>(), It.IsAny<bool>()))
             .Returns(VNavMoveResult.Queued);
         service.Update(request);
@@ -817,9 +776,7 @@ public class PositionalMovementServiceTests
     [Fact]
     public void Update_ArcDestination_MatchesMaxMeleeRing()
     {
-        // Ring reconciliation: the arc stand ring must equal the max-melee maintenance ring
-        // (targetHitbox + playerHitbox + reach − buffer = 5.0y here), or every completed hop would
-        // immediately trigger a max-melee walk-in at small vNav Flex.
+        // The arc ring must equal the max-melee ring (5.0y here), or each finished hop triggers a walk-in.
         Vector3? queued = null;
         _vNav.Setup(x => x.PathfindAndMoveCloseTo(It.IsAny<Vector3>(), It.IsAny<float>(), It.IsAny<MovementIntent>(), It.IsAny<bool>()))
             .Callback<Vector3, float, MovementIntent, bool>((d, _, _, _) => queued = d)
@@ -839,7 +796,7 @@ public class PositionalMovementServiceTests
     [Fact]
     public void Update_WithBoundaryBias_ArcDestinationNearBoundary()
     {
-        // 10° bias, player on the target's right (+X): rear stand lands at 145° off facing, not 180°.
+        // 10 degrees of bias with the player on +X puts the rear stand at 145 degrees off facing.
         Vector3? queued = null;
         _vNav.Setup(x => x.PathfindAndMoveCloseTo(It.IsAny<Vector3>(), It.IsAny<float>(), It.IsAny<MovementIntent>(), It.IsAny<bool>()))
             .Callback<Vector3, float, MovementIntent, bool>((d, _, _, _) => queued = d)
@@ -867,22 +824,14 @@ public class PositionalMovementServiceTests
         public PositionalAnticipation? GetAnticipatedPositional(in PositionalAnticipationContext context) => Next;
     }
 
-    /// <summary>
-    /// Frozen clock. The service's anchor-drift re-trigger compares <c>UtcNow()</c> against the
-    /// last arc queue time, so with the live clock every test that calls <c>Update</c> twice was
-    /// silently depending on both calls landing inside AnchorDriftMinIntervalSeconds — true in
-    /// isolation, not under a loaded parallel suite. A stretched gap let an extra drift path
-    /// queue and failed a DIFFERENT test each run, which is what made it look like a static-state
-    /// race rather than a clock dependency. Tests that need time to pass reassign UtcNow.
-    /// </summary>
+    // The clock is frozen because the drift cooldown reads UtcNow: with a live clock, two Update
+    // calls could land past AnchorDriftMinIntervalSeconds under a loaded suite and queue an extra path.
     private PositionalMovementService CreateService()
         => new(_vNav.Object, _bossMod.Object) { UtcNow = () => FrozenNow };
 
     private static readonly DateTime FrozenNow = new(2026, 7, 20, 12, 0, 0, DateTimeKind.Utc);
 
-    // ── Shukuchi return (field request 2026-07-26): teleport back after a dodge parks the
-    //    melee far outside the ring; short hops and unsafe landings still walk/skip. ──
-    // Harness numbers: standDistance = 2 + 0.5 + 3 − 0.5 = 5.0y.
+    // Stand distance here: 2 + 0.5 + 3 - 0.5 = 5.0y.
 
     private void SetupGapCloser(uint charges = 1)
     {

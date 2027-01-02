@@ -2,86 +2,43 @@ using System;
 
 namespace Daedalus.Config.DPS;
 
-/// <summary>
-/// Black Mage (Hecate) configuration options.
-/// Controls Fire/Ice phases, movement handling, and burst windows.
-/// </summary>
 public sealed class BlackMageConfig
 {
     #region Damage Toggles
 
-    /// <summary>
-    /// Whether to use AoE rotation.
-    /// </summary>
     public bool EnableAoERotation { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Despair.
-    /// </summary>
     public bool EnableDespair { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Xenoglossy (Polyglot spender).
-    /// </summary>
     public bool EnableXenoglossy { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Foul (AoE Polyglot spender).
-    /// </summary>
     public bool EnableFoul { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Paradox.
-    /// </summary>
     public bool EnableParadox { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Flare Star.
-    /// </summary>
     public bool EnableFlareStar { get; set; } = true;
 
     #endregion
 
     #region Buff Toggles
 
-    /// <summary>
-    /// Whether to use Ley Lines.
-    /// </summary>
     public bool EnableLeyLines { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Retrace (Lv96) to bring the circle back after a mechanic moved you out of it.
-    /// It does not reset the Ley Lines duration, so it costs only Retrace-s own 40s recast.
-    /// </summary>
+    /// <summary>Retrace (Lv96) brings the circle back after a mechanic moved you out; it does not reset the Ley Lines duration.</summary>
     public bool EnableRetrace { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Triplecast.
-    /// </summary>
     public bool EnableTriplecast { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Amplifier.
-    /// </summary>
     public bool EnableAmplifier { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Manafont.
-    /// </summary>
     public bool EnableManafont { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Addle for enemy magic damage reduction.
-    /// </summary>
     public bool EnableAddle { get; set; } = true;
 
     #endregion
 
     #region Phase Settings
 
-    /// <summary>
-    /// Number of Fire IV casts before Despair.
-    /// </summary>
     private int _fireIVsBeforeDespair = 4;
     public int FireIVsBeforeDespair
     {
@@ -89,9 +46,6 @@ public sealed class BlackMageConfig
         set => _fireIVsBeforeDespair = Math.Clamp(value, 2, 6);
     }
 
-    /// <summary>
-    /// Minimum MP to cast Fire IV in Astral Fire.
-    /// </summary>
     private int _fireIVMinMp = 800;
     public int FireIVMinMp
     {
@@ -99,23 +53,14 @@ public sealed class BlackMageConfig
         set => _fireIVMinMp = Math.Clamp(value, 400, 2000);
     }
 
-    /// <summary>
-    /// Use Fire III to enter Astral Fire from Umbral Ice.
-    /// </summary>
     public bool UseFireIIITransition { get; set; } = true;
 
-    /// <summary>
-    /// Use Blizzard III to enter Umbral Ice from Astral Fire.
-    /// </summary>
     public bool UseBlizzardIIITransition { get; set; } = true;
 
     #endregion
 
     #region Polyglot Settings
 
-    /// <summary>
-    /// Minimum Polyglot stacks to use Xenoglossy/Foul.
-    /// </summary>
     private int _polyglotMinStacks = 1;
     public int PolyglotMinStacks
     {
@@ -123,14 +68,8 @@ public sealed class BlackMageConfig
         set => _polyglotMinStacks = Math.Clamp(value, 1, 2);
     }
 
-    /// <summary>
-    /// Save Polyglot for movement.
-    /// </summary>
     public bool SavePolyglotForMovement { get; set; } = true;
 
-    /// <summary>
-    /// Polyglot stacks to reserve for movement.
-    /// </summary>
     private int _polyglotMovementReserve = 1;
     public int PolyglotMovementReserve
     {
@@ -142,23 +81,16 @@ public sealed class BlackMageConfig
 
     #region Movement Settings
 
-    /// <summary>
-    /// Whether to use Scathe as a last resort while moving.
-    /// </summary>
+    /// <summary>Scathe as a last resort while moving.</summary>
     public bool UseScatheForMovement { get; set; } = false;
 
     #endregion
 
     #region Ley Lines Settings
 
-    /// <summary>
-    /// Use Ley Lines during burst windows.
-    /// </summary>
     public bool UseLeyLinesDuringBurst { get; set; } = true;
 
-    /// <summary>
-    /// Hold Ley Lines for upcoming burst.
-    /// </summary>
+    /// <summary>Seconds Ley Lines may be held for an upcoming burst.</summary>
     private float _leyLinesHoldTime = 5.0f;
     public float LeyLinesHoldTime
     {
@@ -170,14 +102,9 @@ public sealed class BlackMageConfig
 
     #region Thunder Settings
 
-    /// <summary>
-    /// Whether to maintain Thunder DoT.
-    /// </summary>
     public bool MaintainThunder { get; set; } = true;
 
-    /// <summary>
-    /// Seconds remaining on Thunder before refreshing.
-    /// </summary>
+    /// <summary>Seconds left on Thunder at which it is refreshed.</summary>
     private float _thunderRefreshThreshold = 6.0f;
     public float ThunderRefreshThreshold
     {
@@ -185,9 +112,7 @@ public sealed class BlackMageConfig
         set => _thunderRefreshThreshold = Math.Clamp(value, 0f, 15f);
     }
 
-    /// <summary>
-    /// Minimum target HP percentage to apply Thunder.
-    /// </summary>
+    /// <summary>Target HP fraction below which Thunder is not applied.</summary>
     private float _thunderMinTargetHp = 0.10f;
     public float ThunderMinTargetHp
     {
@@ -195,18 +120,12 @@ public sealed class BlackMageConfig
         set => _thunderMinTargetHp = Math.Clamp(value, 0f, 1f);
     }
 
-    /// <summary>
-    /// Whether to use Thunderhead procs immediately.
-    /// </summary>
     public bool UseThunderheadImmediately { get; set; } = true;
 
     #endregion
 
     #region AoE Settings
 
-    /// <summary>
-    /// Minimum enemies for AoE rotation.
-    /// </summary>
     private int _aoEMinTargets = 3;
     public int AoEMinTargets
     {
@@ -218,10 +137,7 @@ public sealed class BlackMageConfig
 
     #region Burst Window Settings
 
-    /// <summary>
-    /// Pool Polyglot stacks for raid buff burst windows.
-    /// When enabled, holds Xenoglossy/Foul within 8s of an imminent burst.
-    /// </summary>
+    /// <summary>Hold Xenoglossy/Foul when a raid buff window is under 8s away.</summary>
     public bool EnableBurstPooling { get; set; } = true;
 
     #endregion

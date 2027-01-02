@@ -220,9 +220,7 @@ public class SamuraiPositionalAnticipationProviderTests
         Assert.Null(_provider.GetAnticipatedPositional(ctx));
     }
 
-    // After any Iaijutsu the Sen are spent and Meikyo starts with both Getsu and Ka missing. This used to
-    // anticipate nothing while the rotation fired Gekko, so the mover was never told to go behind: 16 of Saar's
-    // 22 missed positionals on 2026-09-25 were that Gekko, thrown from the flank.
+    // After an Iaijutsu the Sen are spent, so Meikyo starts with Getsu and Ka both missing and fires Gekko.
     [Fact]
     public void GetAnticipatedPositional_MeikyoNeitherSen_NotAtFlank_ReturnsRearGekko()
     {
@@ -274,8 +272,7 @@ public class SamuraiPositionalAnticipationProviderTests
         Assert.Equal(PositionalType.Rear, _provider.GetAnticipatedPositional(ctx)!.Value.Required);
     }
 
-    // The recorded case exactly: Gyofu, then Meikyo with no Sen, on the flank, Fugetsu low. The Hakaze/Gyofu
-    // stage said Rear (Jinpu next), but the Meikyo stack goes first and it is Kasha from here.
+    // After Gyofu the combo would say Rear (Jinpu next), but the Meikyo stack goes first and Fugetsu low means Kasha.
     [Fact]
     public void GetAnticipatedPositional_MeikyoAfterGyofu_FollowsMeikyoNotEarlyRear()
     {

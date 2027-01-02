@@ -7,9 +7,8 @@ using FFXIVClientStructs.FFXIV.Component.GUI;
 namespace Daedalus.Services.Beastmaster;
 
 /// <summary>
-/// Live game reads and clicks for <see cref="BattlehornAssigner"/>: the horns off
-/// <c>ActionManager.BeastmasterPets</c> (Bestiary numbers, verified 2026-09-29), and the Bestiary's
-/// and the context menu's own callbacks (docs/battlehorn-assignment.md §4).
+/// Reads the horns off <c>ActionManager.BeastmasterPets</c> (Bestiary numbers) and fires the
+/// Bestiary's and the context menu's own callbacks.
 /// </summary>
 public sealed unsafe class BattlehornGame : IBattlehornGame
 {
@@ -84,10 +83,7 @@ public sealed unsafe class BattlehornGame : IBattlehornGame
 
     private static uint _bestiaryMainCommand;
 
-    /// <summary>
-    /// The MainCommand row behind the Character menu's "Master's Bestiary", looked up by its English
-    /// name (whatever the client language) rather than hard-coding a row id a patch could move.
-    /// </summary>
+    /// <summary>MainCommand row for "Master's Bestiary", found by its English name whatever the client language.</summary>
     private static uint BestiaryMainCommand()
     {
         if (_bestiaryMainCommand != 0)

@@ -84,7 +84,7 @@ public sealed class Plugin : IDalamudPlugin
     private Func<Daedalus.Data.CrucibleBoard, System.Collections.Generic.IReadOnlyList<int>>? crucibleRosterFor;
     private Daedalus.Services.Beastmaster.CrucibleBonusWatcher? crucibleBonusWatcher;
 
-    // Auto-face: original AutoFaceTargetOnAction value captured before we override it (restored on unload).
+    // Original AutoFaceTargetOnAction value, restored on unload.
     private bool? _originalAutoFaceTarget;
 
     private readonly Configuration configuration;
@@ -112,11 +112,9 @@ public sealed class Plugin : IDalamudPlugin
     private readonly ServiceContainer serviceContainer;
     private readonly RotationFactory rotationFactory;
 
-    // Tank services
     private readonly EnmityService enmityService;
     private readonly TankCooldownService tankCooldownService;
 
-    // Melee DPS services
     private readonly PositionalService positionalService;
     private readonly VNavService vNavService;
     private readonly MovementArbiter movementArbiter;
@@ -130,16 +128,13 @@ public sealed class Plugin : IDalamudPlugin
     private readonly SamuraiPositionalAnticipationProvider samuraiPositionalAnticipationProvider;
     private readonly NinjaPositionalAnticipationProvider ninjaPositionalAnticipationProvider;
 
-    // Burst window tracking for DPS rotations
     private readonly BurstWindowService burstWindowService;
 
-    // Player-intent overrides (Shift = burst now, Ctrl = conservative)
+    // Shift = burst now, Ctrl = conservative.
     private readonly ModifierKeyService modifierKeyService;
 
-    // Timeline service
     private readonly TimelineService timelineService;
 
-    // Party coordination (multi-Daedalus IPC)
     private readonly PartyCoordinationService? partyCoordinationService;
     private readonly PartyCoordinationIpc? partyCoordinationIpc;
     private readonly Daedalus.Services.Network.LanCoordinator? lanCoordinator;
@@ -147,26 +142,21 @@ public sealed class Plugin : IDalamudPlugin
     private readonly Daedalus.Services.Targeting.PartyTargetingCoordinator? partyTargetingCoordinator;
     private readonly LanPartyWindow? lanPartyWindow;
 
-    // Performance analytics
     private readonly PerformanceTracker performanceTracker;
     private readonly DpsMeterService dpsMeterService;
     private readonly BluLoadoutService bluLoadoutService;
     private readonly Daedalus.Services.Blu.DeathImmunityLedger deathImmunityLedger;
 
-    // FFLogs integration
     private readonly FFlogsService? fflogsService;
 
-    // Post-combat coaching summaries
     private readonly FightSummaryService? fightSummaryService;
 
-    // Training mode
     private readonly TrainingDataRegistry trainingDataRegistry;
     private readonly TrainingService trainingService;
     private readonly RealTimeCoachingService realTimeCoachingService;
     private readonly DecisionValidationService decisionValidationService;
     private readonly SpacedRepetitionService spacedRepetitionService;
 
-    // Localization
     private readonly DaedalusLocalization localization;
     private readonly GameDataLocalizer gameDataLocalizer;
 
@@ -210,7 +200,6 @@ public sealed class Plugin : IDalamudPlugin
     private readonly OccultWindow occultWindow;
     private readonly UpdateCheckerService updateCheckerService;
 
-    // Pull-intent state machine + consumable services (tincture automation)
     private readonly Daedalus.Services.Pull.PullIntentService pullIntentService;
     private readonly Daedalus.Services.Content.HighEndContentService highEndContentService;
     private readonly Daedalus.Services.Pull.CountdownService countdownService;
@@ -235,10 +224,9 @@ public sealed class Plugin : IDalamudPlugin
     private readonly Daedalus.Services.Consumables.EtherService etherService;
     private readonly Daedalus.Services.Consumables.DeepDungeonPotionService deepDungeonPotionService;
 
-    // Error metrics
     private readonly ErrorMetricsService errorMetricsService;
 
-    // Stored event handler delegates to allow removal in Dispose
+    // Stored so Dispose can unsubscribe them.
     private readonly Action<uint, uint> onAbilityUsedHandler;
     private readonly Action<FightSession> onSessionCompletedHandler;
     public Plugin(
@@ -282,10 +270,8 @@ public sealed class Plugin : IDalamudPlugin
 
         this.configuration = pluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
 
-        // One-time migration for changed defaults (Version 2 -> 3). Seraph "on cooldown" was the
-        // old shipped default that nobody chose deliberately — it burns a 120s healing cooldown at
-        // full party HP seconds into every pull (caught in SCH field logs). Users who re-pick
-        // OnCooldown after this migration keep their choice (Version stays 3).
+        // Version 2 -> 3: move Seraph off the old "on cooldown" default, which burns a 120s heal at
+        // full HP. A later re-pick is kept.
         if (configuration.Version < 3)
         {
             if (configuration.Scholar.SeraphStrategy == Daedalus.Config.SeraphUsageStrategy.OnCooldown)
@@ -294,13 +280,8 @@ public sealed class Plugin : IDalamudPlugin
             pluginInterface.SavePluginConfig(configuration);
         }
 
-        // Version 3 -> 4: SaveDamageForBurst was the old shipped default and nobody chose it
-        // deliberately. Measured 2026-07-31: phantom nukes land 75,000-120,000 against a 57,000
-        // maximum from the character's own skills, so holding them for a burst window simply
-        // leaves that damage unspent. Changing the DEFAULT did nothing for configs that had
-        // already persisted true — field 2026-08-01, a Lv4 Phantom Red Mage cast nothing but
-        // Cure II for a whole fight because damage was held all the way through.
-        // Anyone who re-enables it afterwards keeps their choice (Version stays 4).
+        // Version 3 -> 4: turn off SaveDamageForBurst, the old default. Phantom nukes outhit the
+        // job's own skills, so holding them leaves damage unspent. A later re-enable is kept.
         if (configuration.Version < 4)
         {
             configuration.Occult.SaveDamageForBurst = false;
@@ -308,22 +289,14 @@ public sealed class Plugin : IDalamudPlugin
             pluginInterface.SavePluginConfig(configuration);
         }
 
-        // Version 4 -> 5: the pot hunt calibration collected before 2026-08-02 is invalid, not
-        // merely noisy. OnCofferFound ran every tick a coffer stayed visible, so activation
-        // radii were the player's distance each FRAME (500 samples spanning 3y to 126y, none of
-        // them the trigger distance), and readings were matched against any nearby coffer
-        // including ordinary world chests — which produced 159-degree angular errors and a
-        // "VeryFar" reading measured at 6y. Averaging that into the arc suggestion would give a
-        // confident, wrong number, so it is cleared rather than kept. (The pot hunt and its calibration
-        // have since moved to Mercury; the bump stays so the later migrations still run in order.)
+        // Version 4 -> 5: no-op. The step it held moved to Mercury; the bump keeps later migrations in order.
         if (configuration.Version < 5)
         {
             configuration.Version = 5;
             pluginInterface.SavePluginConfig(configuration);
         }
 
-        // Version 5 -> 6: Astrologian heals free-heal-first (see MigrateToOgcdFirstHealDefaults). Only values
-        // still at the old shipped defaults move; a threshold the player set is kept.
+        // Version 5 -> 6: Astrologian heals oGCD first. Only values still at the old defaults move.
         if (configuration.Version < 6)
         {
             configuration.Astrologian.MigrateToOgcdFirstHealDefaults();
@@ -331,10 +304,8 @@ public sealed class Plugin : IDalamudPlugin
             pluginInterface.SavePluginConfig(configuration);
         }
 
-        // Version 6 -> 7: "Keep area attacks off unpulled mobs" is on by default. Changing the default
-        // alone does nothing for a saved config, which already holds false - and off was only ever the
-        // shipped default (the option is nine days old). Eureka Pyros, 2026-12-07: the toons that had it
-        // off kept pulling the mob next to the fight. Anyone who turns it off afterwards keeps that.
+        // Version 6 -> 7: turn on AvoidSplashOnIdleEnemies, since saved configs hold the old false
+        // default. A later opt-out is kept.
         if (configuration.Version < 7)
         {
             configuration.Targeting.AvoidSplashOnIdleEnemies = true;
@@ -342,11 +313,10 @@ public sealed class Plugin : IDalamudPlugin
             pluginInterface.SavePluginConfig(configuration);
         }
 
-        // Initialize localization (must be early, before UI construction)
+        // Must exist before any UI is built.
         this.localization = new DaedalusLocalization(clientState, configuration, log);
         this.gameDataLocalizer = new GameDataLocalizer(dataManager);
 
-        // Load persisted calibration data for healing calculations
         HealingCalculator.LoadCalibration(configuration.Calibration);
 
         this.actionTracker = new ActionTracker(dataManager, configuration);
@@ -358,11 +328,8 @@ public sealed class Plugin : IDalamudPlugin
         this.cooldownPlanner = new CooldownPlanner(damageIntakeService, damageTrendService, configuration);
         this.gapCloserSafetyService = new GapCloserSafetyService(configuration, targetManager);
 
-        // Content classifiers + the non-destructive runtime config overlay must be built before any
-        // service that reads the effective (overlaid) config — TargetingService reads it so per-fight
-        // strategy overrides (Raid window) and the auto-duty profile take effect. Primed for the
-        // current zone in case the plugin loads while already in a duty, then refreshed once so the
-        // overlay reflects that zone immediately.
+        // The content classifiers and runtime config overlay must exist before TargetingService, which
+        // reads the overlaid config. Primed for the current zone in case the plugin loads inside a duty.
         this.highEndContentService = new Daedalus.Services.Content.HighEndContentService(dataManager);
         this.highEndContentService.OnTerritoryChanged((ushort)clientState.TerritoryType);
         this.dutyContentService = new Daedalus.Services.Content.DutyContentService(dataManager);
@@ -377,7 +344,6 @@ public sealed class Plugin : IDalamudPlugin
         this.targetingService = new TargetingService(objectTable, partyList, targetManager, dutyConfigurationService.RotationConfiguration, gapCloserSafetyService, timeToKillService);
         this.shieldTrackingService = new ShieldTrackingService(objectTable, partyList, log);
 
-        // New action system services
         this.hpPredictionService = new HpPredictionService(
             combatEventService,
             configuration,
@@ -386,14 +352,11 @@ public sealed class Plugin : IDalamudPlugin
         this.debugLogService = new Daedalus.Services.Debug.DebugLogService(
             configuration, pluginInterface.ConfigDirectory.FullName, log);
         combatEventService.AttachDebugLog(debugLogService);
-        // Error-toast capture (field 2026-07-28: "Cannot use yet." toasts with NOTHING in the
-        // refusal log — either an unlogged path or another plugin pressing). Recording every
-        // client error toast beside the [Action] stream settles whose press it was.
+        // Logs every client error toast beside the [Action] stream, to tell whose press caused it.
         toastGui.ErrorToast += OnErrorToast;
         this.actionService = new ActionService(actionTracker, objectTable: objectTable, dataManager: dataManager,
             debugLog: debugLogService);
-        // Refusal-line state snapshot (the Midare 572 hunt): job + cast + the gauge that gates
-        // the dropped action, read AT DROP TIME. SAM first — extend per job as hunts need it.
+        // Refusal-line snapshot: job, cast and the gauge that gates the dropped action, read at drop time.
         this.actionService.DebugStateProbe = () =>
         {
             var p = objectTable.LocalPlayer;
@@ -411,7 +374,6 @@ public sealed class Plugin : IDalamudPlugin
         };
         this.playerStatsService = new PlayerStatsService(log, dataManager);
 
-        // Healing spell selector (evaluates all heals and picks the best)
         this.healingSpellSelector = new HealingSpellSelector(
             actionService,
             playerStatsService,
@@ -420,52 +382,45 @@ public sealed class Plugin : IDalamudPlugin
             configuration,
             damageTrendService);
 
-        // Spell status service (provides real-time status of all WHM spells)
         this.spellStatusService = new SpellStatusService(actionService);
 
-        // Debuff detection service for Esuna
         this.debuffDetectionService = new DebuffDetectionService(dataManager);
 
-        // Timeline service for fight-aware predictions (must precede TankCooldownService)
+        // Must precede TankCooldownService.
         this.timelineService = new TimelineService(log, combatEventService);
         this.onAbilityUsedHandler = (sourceId, actionId) => timelineService.OnAbilityUsed(sourceId, actionId);
         combatEventService.OnAbilityUsed += this.onAbilityUsedHandler;
 
-        // Wire timeline into damage prediction service
         this.damageIntakeService.SetTimelineService(this.timelineService);
 
-        // Tank services
         this.enmityService = new EnmityService(objectTable, partyList);
         this.tankCooldownService = new TankCooldownService(configuration.Tank, this.timelineService);
 
-        // Melee DPS services
         this.positionalService = new PositionalService();
         this.vNavService = new VNavService(pluginInterface, log, () => configuration.Nav.NavmeshPlugin);
-        // Boss handling: one engine drives, chosen in Settings > General. The router is what
-        // every consumer sees, so adding Minerva did not mean editing eight call sites — and no
-        // call site can end up talking to the plugin that is not in charge.
+        // One boss engine drives, chosen in Settings > General. Consumers see only the router, so none
+        // can talk to the engine that is not in charge.
         var bossModEngine = new BossModSafetyService(pluginInterface, log);
         var minervaEngine = new MinervaSafetyService(pluginInterface, log);
         this.minervaSafetyService = minervaEngine;
-        // Minerva knows which casts are gazes; the look-away latch (EnsureAutoFaceTarget) and the pre-face
-        // retry both ask PlayerSafetyHelper, so they learn it from here without either being changed.
+        // Minerva knows which casts are gazes; the look-away latch and the pre-face retry read it through PlayerSafetyHelper.
         Daedalus.Rotation.Common.Helpers.PlayerSafetyHelper.ExternalLookAway = minervaEngine.MustNotTurnReader();
-        // And which mechanics punish any action, before the status that says so is on the character.
+        // Mechanics that punish any action, known before their status is on the character.
         Daedalus.Rotation.Common.Helpers.PlayerSafetyHelper.ExternalStandStill = minervaEngine.MustNotActReader();
         this.bossModSafetyService = new BossHandlingRouter(
             bossModEngine, minervaEngine, () => configuration.BossHandling, () => configuration.MovementPolling);
         // Onslaught during a dodge dashes the character back into the AOE; the router says who is steering.
         this.gapCloserSafetyService.ExternalSteering = () => this.bossModSafetyService.IsBmrNavigating;
-        // ... and a dash must not be started on ground that stops being safe before the dash ends.
+        // A dash must not start on ground that stops being safe before the dash ends.
         this.gapCloserSafetyService.SecondsSafeHere = () => this.bossModSafetyService.NextDamageInSeconds;
-        // ... and it must not land on ground about to go off. A gap closer ends on its target, so this is Phantom
-        // Kick's leap check with the dash run the whole way there.
+        // Nor land on ground about to go off. A gap closer ends on its target, so this is Phantom Kick's
+        // leap check run over the whole dash.
         this.gapCloserSafetyService.LandingSafe = (from, to) =>
             Daedalus.Rotation.Common.Helpers.TargetedDashGuard.IsTargetedDashSafe(
                 from, to, new System.Numerics.Vector2(to.X - from.X, to.Z - from.Z).Length(),
                 this.vNavService, this.bossModSafetyService);
-        // The fight's targeting opinion: never an invincible boss or the wrong floor's half, adds first when
-        // the module raises them. Minerva publishes both lists; BossMod publishes neither, so under it these are empty.
+        // Never an invincible boss or the wrong floor's half; adds first when the module raises them.
+        // Only Minerva publishes these lists; under BossMod they are empty.
         this.targetingService.ForbiddenTargets = () => this.bossModSafetyService.ForbiddenTargets;
         this.targetingService.PriorityTargets = () => this.bossModSafetyService.PriorityTargets;
         this.targetingService.FightModuleName = () => this.bossModSafetyService.FightModuleName;
@@ -479,10 +434,8 @@ public sealed class Plugin : IDalamudPlugin
         this.bossModForecastService = new BossModForecastService(pluginInterface, log);
         this.positionalMovementService = new PositionalMovementService(movementArbiter, bossModSafetyService);
 
-        // BMR's AI preset is BossMod-specific management, not a safety question, so it gets the
-        // RAW BossMod engine rather than the router — and nothing at all when Minerva is driving.
-        // Handing it the router would have it creating and applying a BossMod autorotation preset
-        // while Minerva does the dodging, which is the two-engines-fighting case exactly.
+        // BMR's AI preset gets the raw BossMod engine, and nothing while Minerva drives, so a BossMod
+        // preset is never applied while Minerva does the dodging.
         this.bmrAiConfigService = new BmrAiConfigService(
             pluginInterface,
             new BossHandlingRouter(bossModEngine, InactiveSafetyService.Instance,
@@ -496,23 +449,21 @@ public sealed class Plugin : IDalamudPlugin
         this.samuraiPositionalAnticipationProvider = new SamuraiPositionalAnticipationProvider();
         this.ninjaPositionalAnticipationProvider = new NinjaPositionalAnticipationProvider();
 
-        // Party coordination service (multi-Daedalus IPC)
         if (configuration.PartyCoordination.EnablePartyCoordination)
         {
             this.partyCoordinationService = new PartyCoordinationService(configuration.PartyCoordination, log);
             this.partyCoordinationIpc = new PartyCoordinationIpc(pluginInterface, partyCoordinationService, log);
         }
 
-        // LAN Phase 2: the shared pull T0 — read locally from the countdown agent, mirrored onto
-        // the LAN for fleet toons outside the party. Constructed before the LAN block so the bus
-        // subscription below can target it; the broadcast lambda resolves the bus at call time.
+        // The shared pull T0, read from the countdown agent and mirrored on the LAN for fleet toons outside
+        // the party. Built before the LAN block; the broadcast lambda resolves the bus at call time.
         this.countdownService = new Daedalus.Services.Pull.CountdownService(
             log,
             t0Ticks => this.coordinationBus?.BroadcastCountdownStart(
                 new Daedalus.Services.Network.LanCountdownPayload { T0Ticks = t0Ticks }));
 
-        // LAN coordinator (cross-machine UDP broadcast on the local VLAN). Opt-in; same-machine
-        // toons keep Dalamud IPC, the CoordinationBus mirrors + dedups between the transports.
+        // Opt-in cross-machine UDP. Same-machine toons keep Dalamud IPC; the CoordinationBus mirrors and
+        // dedups between the two transports.
         if (configuration.PartyCoordination.LanCoordinatorEnabled)
         {
             var machineId = configuration.PartyCoordination.GetOrCreateMachineId();
@@ -524,30 +475,29 @@ public sealed class Plugin : IDalamudPlugin
             this.coordinationBus.HeartbeatProvider = BuildLanHeartbeat;
             // The tank's loose-mob pickup acts for roster toons and nobody else.
             this.targetingService.FleetToonResolver = this.coordinationBus.IsFleetToon;
-            // BLU v3 bridges: the burst signal is the synced Moon Flute start, and readiness
-            // announcements ride the existing BurstReady channel (static-backed — rotations
-            // can't see the bus).
+            // BLU: the burst signal is the synced Moon Flute start; readiness rides the BurstReady channel.
+            // Static-backed because rotations cannot see the bus.
             this.coordinationBus.OnBurstFire +=
                 () => Daedalus.Services.Blu.BluCoordinationState.NotifyBurstFire(DateTime.UtcNow);
             Daedalus.Services.Blu.BluCoordinationState.SignalBurstReady =
                 () => this.coordinationBus?.BroadcastBurstReady();
 
-            // v3.4 fleet Final Sting: arm the static order; the pump refreshes this toon's slot
-            // and the DamageModule executes at its stagger time.
+            // Fleet Final Sting: arm the static order; the pump refreshes this toon's slot and the
+            // DamageModule fires at its stagger time.
             this.coordinationBus.OnExecuteSting += payload =>
                 Daedalus.Services.Blu.BluFleetStingCommand.Arm(payload.TargetId, payload.Stingers, DateTime.UtcNow);
 
-            // Phase 2 countdown mirror: adopt a remote T0 when no local countdown is visible.
+            // Adopt a remote T0 when no local countdown is visible.
             this.coordinationBus.OnCountdownStart += payload =>
                 this.countdownService.OnRemoteCountdown(payload.T0Ticks);
 
-            // Freeze/shatter pick: each box flags ITSELF when it is the chosen toon; the flag
-            // rides its heartbeat, so every box's election converges on the pick within ~2s.
+            // Freeze/shatter pick: each box flags itself when it is the chosen toon; the flag rides its
+            // heartbeat, so every box's election converges within about 2s.
             this.coordinationBus.OnBluPreferShatter += payload =>
                 Daedalus.Services.Blu.BluFleetPreference.PreferFreezeShatter =
                     payload.SenderId.Length > 0 && payload.SenderId == this.coordinationBus?.LocalSenderId;
 
-            // Fleet mimicry command (LAN window buttons): every BLU box applies it locally.
+            // Fleet mimicry command from the LAN window: every BLU box applies it locally.
             this.coordinationBus.OnBluMimicry += payload =>
             {
                 if (objectTable.LocalPlayer?.ClassJob.RowId != JobRegistry.BlueMage) return;
@@ -562,7 +512,7 @@ public sealed class Plugin : IDalamudPlugin
                         (Daedalus.Config.DPS.BluRole)payload.Role);
                 }
             };
-            this.lanCoordinator.Start(); // bind failure logs + falls back to IPC-only (Status=Error)
+            this.lanCoordinator.Start(); // a bind failure logs and falls back to IPC-only (Status=Error)
             this.clientState.TerritoryChanged += OnLanTerritoryChanged;
             Windows.Config.Shared.PartyCoordinationSection.LanStatusSource = () =>
             {
@@ -576,24 +526,18 @@ public sealed class Plugin : IDalamudPlugin
             };
         }
 
-        // Burst window service (DPS resource pooling during raid buffs)
-        // Created after partyCoordinationService so it can use IPC data when available.
-        // Wired to CombatEventService for low-latency cast-event burst detection: when
-        // a party member casts a known raid buff, the window opens immediately rather
-        // than waiting for the per-frame status scan to see the buff land.
+        // Built after partyCoordinationService so it can use IPC data. Cast events open the window as soon
+        // as a party member casts a known raid buff, before the status scan sees it land.
         this.burstWindowService = new BurstWindowService(
             this.partyCoordinationService,
             this.combatEventService,
             partyList,
             objectTable);
 
-        // Modifier-key overrides (Shift = burst, Ctrl = conservative). Static accessor
-        // on BurstHoldHelper means all 30+ pooling decision sites pick up the override
-        // automatically without threading the service through every constructor.
+        // Exposed statically on BurstHoldHelper so every pooling decision reads the override.
         this.modifierKeyService = new ModifierKeyService(keyState, configuration);
         BurstHoldHelper.ModifierKeys = this.modifierKeyService;
 
-        // Performance analytics
         this.performanceTracker = new PerformanceTracker(
             configuration.Analytics,
             actionTracker,
@@ -605,9 +549,8 @@ public sealed class Plugin : IDalamudPlugin
             partyCoordinationService,
             pluginInterface.ConfigDirectory.FullName);
 
-        // BLU active spell-set reader (learned+slotted availability for Proteus + Missing window)
-        // + loadout apply handshake (needs the active mimicry statuses — the game refuses
-        // SetBlueMageActions while Aetheric Mimicry is up, so the apply cancels it first).
+        // BLU spell set and loadout apply. The game refuses SetBlueMageActions while Aetheric Mimicry is
+        // up, so the apply reads the active mimicry statuses and cancels them first.
         this.bluLoadoutService = new BluLoadoutService(
             () => objectTable.LocalPlayer?.ClassJob.RowId ?? 0,
             () =>
@@ -627,7 +570,7 @@ public sealed class Plugin : IDalamudPlugin
             log,
             TryRemoveMimicryByTargetlessCast);
 
-        // Auto-learned death-family susceptibility (Missile chain gate + BLU window ledger view).
+        // Learned death-family susceptibility, read by the Missile chain gate and the BLU window.
         this.deathImmunityLedger = new Daedalus.Services.Blu.DeathImmunityLedger(
             pluginInterface.ConfigDirectory.FullName,
             objectTable,
@@ -644,13 +587,9 @@ public sealed class Plugin : IDalamudPlugin
             log,
             () => (ushort)clientState.TerritoryType);
 
-        // Manual-play feed: the ledger's rotation path only sees casts Daedalus dispatches, so a
-        // hand-played Missile taught it nothing. The action-effect hook fires for the local
-        // player's casts regardless of outcome, and the packet's effect TYPE is authoritative:
-        // damage landed = Weak, full resist/invulnerable = Immune evidence, and a MISSED accuracy
-        // roll = no information at all (it also cancels the dispatch path's pending HP probe,
-        // which would otherwise misread the untouched HP bar as Immune). Unknown packet shapes
-        // leave the 3s HP-inference fallback in place.
+        // Hand-played Missiles feed the ledger too. The effect type decides: damage = Weak, full resist =
+        // Immune evidence, a miss = no information (and it cancels the pending HP probe, which would read
+        // the untouched HP as Immune).
         this.combatEventService.OnLocalActionOnTarget += (actionId, targetId, outcome) =>
         {
             if (actionId != Daedalus.Data.BLUActions.Missile.ActionId) return;
@@ -665,8 +604,7 @@ public sealed class Plugin : IDalamudPlugin
             };
             if (observation == null)
             {
-                // Unrecognized packet shape — fall back to the 3s HP-inference probe (dedups
-                // against the dispatch path's own probe when the rotation cast this).
+                // Unknown packet shape: fall back to the 3s HP probe, which dedups against the dispatch path's own.
                 this.deathImmunityLedger?.NotifyProbeCast(
                     npc.GameObjectId, npc.NameId, npc.Name?.TextValue ?? "", npc.MaxHp, npc.CurrentHp);
                 return;
@@ -675,16 +613,14 @@ public sealed class Plugin : IDalamudPlugin
                 npc.GameObjectId, npc.NameId, npc.Name?.TextValue ?? "", npc.MaxHp, observation.Value);
         };
 
-        // Full-party DPS parser; the bus (when LAN is enabled) adds cross-toon self-reporting
+        // With LAN on, the bus adds cross-toon self-reporting.
         this.dpsMeterService = new DpsMeterService(
             combatEventService, objectTable, configuration.Parser,
             partyList, () => (ushort)clientState.TerritoryType);
         if (this.coordinationBus != null)
             this.dpsMeterService.AttachCoordinationBus(this.coordinationBus);
 
-        // Party-wide target-mode enforcement (Focus / Split / Kill Adds). Reads mode/focus/off-tank
-        // from the bus; MT-invariant role gating lives in the coordinator. The overlay reapplies the
-        // effective targeting config, re-run whenever the mode changes.
+        // Party-wide target mode (Focus / Split / Kill Adds). The overlay is rebuilt whenever the mode changes.
         if (this.coordinationBus != null)
         {
             this.partyTargetingCoordinator = new Daedalus.Services.Targeting.PartyTargetingCoordinator(
@@ -692,63 +628,48 @@ public sealed class Plugin : IDalamudPlugin
             this.dutyConfigurationService.PartyModeOverlayProvider =
                 this.partyTargetingCoordinator.BuildTargetingOverlay;
             this.coordinationBus.OnTargetModeChanged += () => this.dutyConfigurationService.Refresh();
-            // Also refresh on eligibility flips (job change mid-mode, login) — mode alone isn't
-            // enough to keep the overlay honest.
+            // Also on eligibility flips (job change mid-mode, login).
             this.partyTargetingCoordinator.OnEnforcementStateChanged += () => this.dutyConfigurationService.Refresh();
         }
 
-        // FFLogs integration
         this.fflogsService = new FFlogsService(configuration.FFLogs, log);
 
-        // Post-combat coaching summaries
         this.fightSummaryService = new FightSummaryService(
             performanceTracker, actionTracker, burstWindowService, fflogsService, configuration);
 
-        // Training mode
         this.trainingDataRegistry = new TrainingDataRegistry(log);
         this.trainingService = new TrainingService(configuration.Training, objectTable, trainingDataRegistry, log);
 
-        // Real-time coaching hints (v3.49.0)
         this.realTimeCoachingService = new RealTimeCoachingService(
             configuration.Training,
             trainingService,
             log);
 
-        // Decision validation (v3.50.0)
         this.decisionValidationService = new DecisionValidationService(
             configuration.Training,
             log);
 
-        // Spaced repetition (v3.52.0)
         this.spacedRepetitionService = new SpacedRepetitionService(
             configuration.Training,
             trainingService,
             log);
 
-        // Connect spaced repetition to training service for retention tracking (v4.0.0)
         this.trainingService.SetSpacedRepetitionService(this.spacedRepetitionService);
 
-        // Connect analytics to training recommendations (v3.10.0)
         this.onSessionCompletedHandler = session => this.trainingService.UpdateRecommendations(session);
         this.performanceTracker.OnSessionCompleted += this.onSessionCompletedHandler;
 
-        // Error metrics service (aggregates suppressed errors for debugging)
         this.errorMetricsService = new ErrorMetricsService();
 
-        // Pull-intent state machine. Driven each frame by Plugin.Update from
-        // LocalPlayer.IsCasting + ActionManager.QueuedActionId + InCombat.
+        // Driven each frame by Update from IsCasting, QueuedActionId and InCombat.
         this.pullIntentService = new Daedalus.Services.Pull.PullIntentService();
 
-        // Inventory and tincture-cooldown probes (production-side wrappers).
         this.inventoryProbe = new Daedalus.Services.Consumables.DalamudInventoryProbe(errorMetricsService);
         this.tinctureCooldownProbe = new Daedalus.Services.Consumables.DalamudTinctureCooldownProbe(errorMetricsService);
 
-        // Occult Crescent phantom-job detection (Phase 1: read-only, feeds the Debug Occult tab).
         this.phantomJobService = new Daedalus.Services.Occult.PhantomJobService(
             clientState, objectTable, dataManager, inventoryProbe, gameGui, log);
 
-        // Learns which Occult enemies are weak to which element (statuses 5322-5325, revealed
-        // by Occult Libra etc.) and persists the table — the ice list feeds Deep Freeze value.
         this.potFateTracker = new Daedalus.Services.Occult.PotFateTracker(fateTable, clientState, gameGui, dataManager,
             configuration.Occult, SaveConfiguration);
         this.chestLedger = new Daedalus.Services.Occult.ChestLedger(
@@ -757,11 +678,12 @@ public sealed class Plugin : IDalamudPlugin
         this.treasuresightLog = new Daedalus.Services.Occult.TreasuresightLog(chatGui, clientState, log);
         this.deathReleaseWatch = new Daedalus.Services.Debug.DeathReleaseWatch(objectTable, debugLogService);
         Daedalus.Rotation.Base.RotationServices.DebugLog = debugLogService;
+        // Learns Occult enemies' elemental weaknesses (statuses 5322-5325, revealed by Occult Libra) and
+        // persists them; the ice list feeds Deep Freeze value.
         this.elementalWeaknessLog = new Daedalus.Services.Occult.ElementalWeaknessLog(
             objectTable, clientState, log, pluginInterface.ConfigDirectory.FullName, debugLogService, fateTable);
 
-        // Beastmaster capture ledger. NOT debug-gated: the shipped auto-capture rule reads it.
-        // Only its collection tooling (GaugeScanWatcher, below) is compiled out of Release.
+        // Not Debug-only: the shipped auto-capture rule reads it. Only GaugeScanWatcher is Debug-only.
         this.beastCaptureLedger = new Daedalus.Services.Beastmaster.BeastCaptureLedger(
             pluginInterface.ConfigDirectory.FullName, log);
 #if DEBUG
@@ -770,8 +692,7 @@ public sealed class Plugin : IDalamudPlugin
             () => configuration.Beastmaster.EnableScanLogging, log);
 #endif
 
-        // Phantom duty-action executor (Phase 3 utility bands + Phase 4 damage band):
-        // pre/post hooks around every job's modules via BaseRotation. Inert outside
+        // Phantom duty actions, run before and after every job's modules via BaseRotation. Inert outside
         // Occult Crescent.
         var phantomLayer = new Daedalus.Rotation.Phantom.PhantomActionLayer(
             actionService, jobGauges, configuration, phantomJobService, timelineService, errorMetricsService, log,
@@ -779,11 +700,9 @@ public sealed class Plugin : IDalamudPlugin
         phantomLayer.DebugLog = debugLogService;
         phantomLayer.TimeToKill = timeToKillService;
         Rotation.Base.RotationServices.TimeToKill = timeToKillService;
-        // A healer mid-way through an 8-second Comet can't answer a Deep Freeze top-off call; the
-        // layer cancels the cast the way BossMod does.
+        // A healer mid-Comet cannot answer a Deep Freeze top-off call, so the layer cancels the cast.
         phantomLayer.CancelCast = CancelCurrentCast;
-        // The game's verdict on each of our casts, so a debuff the enemy resisted (Occult Slowga's
-        // "Resist" / "Immune") is not recast at it for the rest of its life.
+        // A debuff the enemy resisted or is immune to is not recast at it.
         combatEventService.OnLocalActionOnTarget += phantomLayer.NotifyLocalActionOutcome;
         phantomLayer.PartyCoordination = partyCoordinationService;
         // Oracle's Recuperation cleanses what Esuna would, so it asks the same detection.
@@ -792,37 +711,28 @@ public sealed class Plugin : IDalamudPlugin
             var (_, priority, remaining) = debuffDetectionService.FindHighestPriorityDebuff(chara);
             return priority == Services.Debuff.DebuffPriority.None ? null : remaining;
         };
-        // The NAME matters as much as the id: the game gives one creature several NameIds
-        // (Crescent Void Viper 13896/13907, Animated Doll 13893/13894), and KnownWeakness can only
-        // reach its same-name fallback if it is handed one. Passing the id alone left that
-        // fallback unreachable from every consumer since the day it was written.
+        // Pass the name too: one creature can have several NameIds (Crescent Void Viper 13896/13907,
+        // Animated Doll 13893/13894), and KnownWeakness falls back on the name.
         phantomLayer.TargetWeakness = (nameId, name) => elementalWeaknessLog.KnownWeakness(nameId, name);
-        // Safe to stand still here for the whole cast? Only Safe counts — Imminent means
-        // something lands inside the window, and Unsafe means we are already in it. BMR absent
-        // reports Safe (fail-open), which is right: with no module there are no telegraphs to
-        // dodge, and the Plugin-side watcher still releases the hold if that changes.
+        // Only Safe counts: Imminent means something lands inside the window, Unsafe that we are already
+        // in it. With BMR absent it reports Safe, and the hold watcher still releases if that changes.
         phantomLayer.CastSafety = (position, window) =>
             bossModSafetyService.QueryPositionSafety(position, window)
                 == Daedalus.Services.Positional.Navigation.PositionSafety.Safe;
 
-        // The same question for every ordinary hard cast — Fire IV, Glare, Broil, Verthunder — which
-        // until now only ever checked the fight timeline and whether the toon was moving, never the
-        // ground it was standing on. Routed through BossHandlingRouter, so BossMod answers from its
-        // forbidden zones and Minerva from MaxCastTime, whichever the user picked.
+        // The same check for every ordinary hard cast. BossMod answers from its forbidden zones, Minerva
+        // from MaxCastTime.
         Daedalus.Rotation.Common.Helpers.MechanicCastGate.CastSpotSafety = (position, window) =>
             bossModSafetyService.QueryPositionSafety(position, window)
                 == Daedalus.Services.Positional.Navigation.PositionSafety.Safe;
-        // Phantom Kick is a leap. The navmesh answers "is there floor where it lands", BossMod
-        // answers "is the flight path clear" — routed through BossHandlingRouter, so the answer
-        // comes from whichever engine the user picked.
+        // Phantom Kick is a leap: the navmesh checks for floor where it lands, the boss engine checks the path.
         phantomLayer.DashSafety = (from, to) =>
             Daedalus.Rotation.Common.Helpers.TargetedDashGuard.IsTargetedDashSafe(
                 from, to,
                 Daedalus.Rotation.Common.Helpers.TargetedDashGuard.PhantomKickDashYalms,
                 vNavService, bossModSafetyService);
-        // Necromancer Deep Freeze Dooms its caster (cleared only by a heal to FULL) — it may
-        // only fire with a healer who can top us off: a live party healer, or a LAN fleet
-        // healer that is alive and in combat with us.
+        // Necromancer Deep Freeze Dooms its caster until a heal to full, so it fires only with a live
+        // party healer or a live, non-stale LAN fleet healer.
         phantomLayer.HealerAvailable = () =>
         {
             foreach (var member in partyList)
@@ -848,8 +758,8 @@ public sealed class Plugin : IDalamudPlugin
         };
         Daedalus.Rotation.Base.RotationServices.PhantomLayer = phantomLayer;
 
-        // Doom top-off board: announce over LAN so healers on other boxes prioritise the
-        // Doomed toon even when they cannot read its status list from where they stand.
+        // Announced over LAN so healers on other boxes prioritise the Doomed toon even when they cannot
+        // read its status list.
         Daedalus.Services.Occult.DoomTopOffWatch.OnLocalRequest = (name, reason) =>
         {
             chatGui.Print($"Daedalus: {reason} on {name}, healers topping to full.");
@@ -874,14 +784,13 @@ public sealed class Plugin : IDalamudPlugin
             };
         }
 
-        // Variant dungeon duty-action executor: Cure pre-empt, Spirit Dart DoT upkeep,
-        // Eagle Eye, Rampart, coordinated Raise (healers-first + shared raise buffer).
+        // Variant dungeon duty actions: Cure pre-empt, Spirit Dart upkeep, Eagle Eye, Rampart, coordinated Raise.
         Daedalus.Rotation.Base.RotationServices.VariantLayer = new Daedalus.Rotation.Phantom.VariantActionLayer(
             actionService, jobGauges, configuration, phantomJobService, timelineService, errorMetricsService, log,
             partyCoordinationService, timeToKillService);
 
-        // Role-play quest battles: Minerva's module runs the kit of the character you play (Minerva.Hints.RoleplayActions)
-        // and this presses it, standing the job rotation down meanwhile. Minerva only.
+        // Role-play quest battles: Minerva names the played character's kit (Minerva.Hints.RoleplayActions) and
+        // this presses it, standing the job rotation down. Minerva only.
         Daedalus.Rotation.Base.RotationServices.RoleplayLayer = new Daedalus.Rotation.Roleplay.RoleplayActionLayer(
             actionService, jobGauges, configuration, phantomJobService, timelineService, errorMetricsService, log,
             () => configuration.Nav.PlayRoleplayKits && configuration.BossHandling == Daedalus.Config.BossHandling.Minerva,
@@ -891,9 +800,8 @@ public sealed class Plugin : IDalamudPlugin
         Daedalus.Rotation.Base.RotationServices.TransformLayer = new Daedalus.Rotation.Transform.TransformActionLayer(
             actionService, jobGauges, configuration, timelineService, errorMetricsService, log);
 
-        // Bozja Lost Actions: the set RSR's Bozja rotation uses — raises, heals, barriers, party buffs,
-        // forges, AoE damage and combat self buffs. Lost Seraph Strike leaps onto its target, so it gets the
-        // gap closers' landing check, run the whole way there.
+        // Bozja Lost Actions, the set from RSR's Bozja rotation. Lost Seraph Strike leaps onto its target, so it
+        // gets the gap closers' landing check.
         var bozjaLayer = new Daedalus.Rotation.Phantom.BozjaActionLayer(
             actionService, jobGauges, configuration, phantomJobService, timelineService, errorMetricsService, log,
             partyCoordinationService);
@@ -911,8 +819,7 @@ public sealed class Plugin : IDalamudPlugin
         // Eureka: the Magia Board (the game's /magiaauto) and elemental levels.
         this.eurekaService = new Daedalus.Services.Eureka.EurekaService(configuration, clientState, condition, objectTable, log, chatGui);
 
-        // Consumable service: inventory probing + recast cooldown + ShouldUseTinctureNow gate.
-        // Per-fight inventory-empty warning routed through chatGui.
+        // The per-fight inventory-empty warning goes to chat.
         this.consumableService = new Daedalus.Services.Consumables.ConsumableService(
             configuration.Consumables,
             pullIntentService,
@@ -921,17 +828,15 @@ public sealed class Plugin : IDalamudPlugin
             tinctureCooldownProbe,
             chatGui);
 
-        // Tincture dispatcher: shared by Path 1 (TinctureCandidate in PrePullModule)
-        // and Path 2 (in-combat re-pot push from BaseRotation).
+        // Shared by the pre-pull TinctureCandidate (PrePullModule) and the in-combat re-pot (BaseRotation).
         this.tinctureDispatcher = new Daedalus.Services.Consumables.TinctureDispatcher(
             consumableService,
             burstWindowService,
             actionService,
             objectTable);
 
-        // Phoenix Down safety net (lan-ipc-plan Phase 3): all healers dead -> a non-tank
-        // toon hardcasts item 4570 on the nearest dead healer. Ships dark (config default
-        // off); the bus wiring below only adds the one-caster-per-corpse claim.
+        // All healers dead: a non-tank toon hardcasts Phoenix Down (item 4570) on the nearest dead healer.
+        // Off by default; the bus adds the one-caster-per-corpse claim.
         this.phoenixDownService = new Daedalus.Services.Consumables.PhoenixDownService(
             actionService,
             inventoryProbe,
@@ -978,9 +883,8 @@ public sealed class Plugin : IDalamudPlugin
             () => condition[Dalamud.Game.ClientState.Conditions.ConditionFlag.Mounted],
             log);
 
-        // Cascading ether use — strongest grade in the bag first, stepping down as stock runs
-        // out. Built for raise-heavy field content where repeated raises outrun Lucid Dreaming.
-        // Ships dark (Consumables ▸ EnableEthers, default off) since it spends real items.
+        // Strongest ether grade in the bag first, stepping down as stock runs out. Off by default
+        // (Consumables ▸ EnableEthers) since it spends real items.
         this.etherService = new Daedalus.Services.Consumables.EtherService(
             actionService,
             inventoryProbe,
@@ -995,21 +899,18 @@ public sealed class Plugin : IDalamudPlugin
             configuration,
             log);
 
-        // Smart AoE service (must be created before service container)
+        // Must exist before the service container.
         this.aoeTracker = new AoETracker();
         this.smartAoEService = new SmartAoEService(targetingService, dataManager, aoeTracker, log);
         this.smartAoEService.SubscribeToCombatEvents(combatEventService);
 
-        // Create service container for rotation dependency injection
         this.serviceContainer = CreateServiceContainer();
 
-        // Create rotation manager and factory, then auto-discover rotations
         this.rotationManager = new RotationManager();
         this.rotationFactory = new RotationFactory(serviceContainer, log);
         var rotationCount = rotationFactory.DiscoverAndRegisterFactories(rotationManager);
         log.Information("Registered {Count} rotation modules via auto-discovery", rotationCount);
 
-        // Debug service aggregates all debug data
         this.debugService = new DebugService(
             actionTracker,
             actionService,
@@ -1054,10 +955,8 @@ public sealed class Plugin : IDalamudPlugin
             coordinationBus.OnLimitBreakFailed += (role, who, why) =>
                 this.limitBreakService.NoteRemoteFailure(role, who, why);
 
-            // The acting toon reports back either way, so the operator's window can say what
-            // happened even when its own toon was never the one meant to act. Reporting the
-            // FAILURE matters as much as the success: without it "nobody answered" covers both
-            // "the call never arrived" and "it arrived and the cast was refused".
+            // The acting toon reports success and failure, so the operator's window can tell a call that
+            // never arrived from a cast that was refused.
             this.limitBreakService.OnFired = role => coordinationBus.BroadcastLimitBreakFired(
                 role, objectTable.LocalPlayer?.Name.TextValue ?? "");
             this.limitBreakService.OnFailed = (role, why) => coordinationBus.BroadcastLimitBreakFailed(
@@ -1094,7 +993,7 @@ public sealed class Plugin : IDalamudPlugin
         this.mainWindow.OpenParser = () => this.dpsMeterWindow.Toggle();
         this.mainWindow.ParserActive = () => this.dpsMeterService.Current != null;
 
-        // Farm mode: Daedalus-driven grinding (kill profile mobs at spots until X items in bag).
+        // Farm mode: kill profile mobs at spots until X items are in the bag.
         var farmMountHelper = new Daedalus.Services.Farm.FarmMountHelper(condition, dataManager, clientState, log);
         this.farmModeService = new Daedalus.Services.Farm.FarmModeService(
             configuration, objectTable, targetManager, targetingService, movementArbiter,
@@ -1116,7 +1015,6 @@ public sealed class Plugin : IDalamudPlugin
         this.mainWindow.DummyResetHolding = () => this.strikingDummyReset.Holding;
         this.mainWindow.ResetDummy = () => ResetStrikingDummies();
 
-        // IPC interface for external plugin integration
         this.DaedalusIpc = new DaedalusIpc(
             pluginInterface,
             configuration,
@@ -1125,9 +1023,8 @@ public sealed class Plugin : IDalamudPlugin
             PluginVersion,
             () => rotationManager);
 
-        // LAN roster read-only IPC for companion plugins (Charon). Registered unconditionally —
-        // returns "[]" while the LAN coordinator is disabled so consumers can tell "no roster"
-        // apart from "Daedalus absent".
+        // Read-only LAN roster IPC for companion plugins (Charon). Always registered: it returns "[]" while
+        // LAN is off, so consumers can tell no roster from Daedalus absent.
         this.lanRosterIpc = new LanRosterIpc(pluginInterface, () => coordinationBus, log);
         this.pluginRelayIpc = new PluginRelayIpc(pluginInterface, () => coordinationBus, log);
         this.pluginRelayIpc.WireBusEvents(); // no-op when the LAN coordinator is disabled (bus null)
@@ -1135,15 +1032,13 @@ public sealed class Plugin : IDalamudPlugin
         // Receive half of one-click grouping: auto-accept invites from rostered toons (opt-in).
         this.partyInviteAcceptService = new Daedalus.Services.Party.PartyInviteAcceptService(gameGui, log);
 
-        // Auto-tank-swap stack trigger watchlist: damage-taken-up stack debuffs from the Status
-        // sheet (detrimental + stackable + "damage taken is increased" description — the sheet has
-        // no mechanical modifier data). Per-content overrides go through RegisterContentOverride.
+        // Tank-swap triggers: detrimental, stackable Status rows whose description says damage taken is
+        // increased (the sheet has no modifier data). Per-content overrides go through RegisterContentOverride.
         Daedalus.Rotation.Common.Helpers.TankSwapDebuffWatch.Initialize(
             dataManager, () => (ushort)clientState.TerritoryType, log);
 
-        // Two-tank disambiguation for buff/heal anchors (Kardia etc.): expose the LAN window's
-        // designated off-tank NAME so FindTankInParty can prefer the main tank pre-pull.
-        // SenderId format is "Name@World" — strip the world.
+        // The LAN window's designated off-tank name, so FindTankInParty can prefer the main tank pre-pull
+        // (Kardia and other anchors). SenderId is "Name@World".
         Daedalus.Rotation.Common.Helpers.TrustPartyRoleHelper.DesignatedOffTankNameSource = () =>
         {
             var senderId = coordinationBus?.OffTankSenderId;
@@ -1154,26 +1049,15 @@ public sealed class Plugin : IDalamudPlugin
             return at > 0 ? senderId[..at] : senderId;
         };
 
-        // RSR-compat gates: lets Questionable's kill-quest combat module (configured to
-        // "Rotation Solver Reborn") start/stop Daedalus around quest fights. Questionable
-        // targets the kill mobs itself; we just run while the transient override is on.
+        // RSR-compat gates let Questionable's kill-quest module (set to "Rotation Solver Reborn") start and
+        // stop Daedalus. Questionable targets the mobs itself.
         this.rsrCompatIpc = new RsrCompatIpc(pluginInterface, configuration, log);
         this.rsrCompatIpc.OverrideChanged += enabled =>
             chatGui.Print($"Daedalus rotation {(enabled ? "started" : "stopped")} by quest plugin.");
         Daedalus.Rotation.Base.RotationServices.RsrCompat = rsrCompatIpc;
 
-        // Automation bridges: Henchman and AutoDuty select their rotation plugin by installed
-        // internal name, so the RSR-compat gates can't hook them — instead we run while their
-        // state IPC reports a task active. Henchman covers overworld hunt farming (it targets
-        // each mark itself); AutoDuty covers duty runs, including the dungeons Henchman delegates
-        // to it for duty hunt-log marks. Theseus is the fleet's AutoDuty replacement and asks for
-        // the override deliberately rather than by convention — it owns movement and the route and
-        // leaves every kill to us. Odysseus (MSQ questing) publishes the same gate for the same
-        // reason: it owns the quest and the walk, and hands quest combat to us. Parcae (overworld
-        // FATE farming) is the same contract again: it picks the FATE, travels, holds the target,
-        // and we fight it. Demeter (gathering) too: it owns the node circuit and waits while we kill
-        // whatever attacks on the way. Orion (mob farming and hunt logs, a copy of the farm mode
-        // here) picks the mob and walks to it, and we kill it.
+        // These plugins pick their rotation plugin by internal name, so the RSR-compat gates cannot hook
+        // them; Daedalus fights while their busy IPC reports a task. Each owns movement and targeting.
         this.automationBridges =
         [
             new AutomationBusyBridge(pluginInterface, configuration, log, "Henchman", "Henchman.IsBusy", busyGateValue: true),
@@ -1195,10 +1079,8 @@ public sealed class Plugin : IDalamudPlugin
                     : $"Daedalus rotation stopped — {name} finished.");
         }
 
-        // Questionable kill-step bridge: without a combat module configured, Questionable never
-        // targets kill mobs itself — this reads its step IPC and does Henchman-style targeting
-        // (nearest attackable enemy) while a Combat step is active. Coexists with the RSR-compat
-        // path when the user configures Questionable's combat module instead.
+        // Without a combat module configured Questionable never targets kill mobs, so this reads its step
+        // IPC and targets the nearest attackable enemy during a Combat step. Coexists with the RSR-compat path.
         this.questionableIpc = new QuestionableIpc(
             pluginInterface, configuration, log, targetManager, targetingService, objectTable);
         this.questionableIpc.OverrideChanged += enabled =>
@@ -1221,10 +1103,8 @@ public sealed class Plugin : IDalamudPlugin
         windowSystem.AddWindow(configWindow);
         windowSystem.AddWindow(mainWindow);
 
-        // The edge dock (trial): each tab draws its window's own body in its pop-out, so the two cannot drift
-        // apart. Each tab has its own edge and spot along it; dragging a tab stores the new ones. The layout is
-        // shared with Charon's tabs so none cover each other; tabs wanting the same spot put Daedalus's first
-        // (order 10, Charon 20).
+        // Each dock tab draws its window's own body. The layout is shared with Charon's tabs; on the same
+        // spot Daedalus (order 10) goes before Charon (20).
         if (configuration.MigrateEdgeDock())
             pluginInterface.SavePluginConfig(configuration);
 
@@ -1239,8 +1119,8 @@ public sealed class Plugin : IDalamudPlugin
                 () => configuration.EdgeDockOccultTab
                       && Daedalus.Data.PhantomJobData.OccultTerritoryIds.Contains((ushort)clientState.TerritoryType),
                 () => occultWindow?.Draw()), // built further down; the tab only draws after that
-            // The Crucible run controls (autopilot, loop runs, end after this run, start, record): on a board, with
-            // its screens open, at Lauda in the Central Shroud, or while a loop has runs left. Sizes to its content.
+            // Crucible run controls: on a board, with its screens open, at Lauda in the Central Shroud, or while a
+            // loop has runs left. Sizes to its content.
             new Daedalus.Windows.Dock.EdgeDockWindow.Tab("crucible", "Crucible",
                 () => configuration.EdgeDockCrucibleTab
                       && (Daedalus.Services.Beastmaster.CrucibleTracker.Current.OnBoard
@@ -1248,7 +1128,7 @@ public sealed class Plugin : IDalamudPlugin
                           || clientState.TerritoryType == Daedalus.Data.CrucibleLoopRules.LaudaTerritoryId
                           || configuration.Beastmaster.CrucibleLoopRuns > 0),
                 () => crucibleTeamWindow?.DrawControls()), // built further down; the tab only draws after that
-            // Eureka: the readout, Magia Board, Farm level limit and slotted Logos toggles. Sizes to its content.
+            // Sizes to its content.
             new Daedalus.Windows.Dock.EdgeDockWindow.Tab("eureka", "Eureka",
                 () => configuration.EdgeDockEurekaTab && eurekaService.InEureka,
                 () => eurekaDockSection.DrawDock()),
@@ -1256,13 +1136,12 @@ public sealed class Plugin : IDalamudPlugin
             new Daedalus.Windows.Dock.EdgeDockWindow.Tab("party", "Party",
                 () => configuration.EdgeDockPartyTab && lanPartyWindow != null
                       && configuration.PartyCoordination.LanCoordinatorEnabled,
-                () => lanPartyWindow?.Draw(), 680f), // 560 cut off the off-tank picker, the burst column and the footer
+                () => lanPartyWindow?.Draw(), 680f), // narrower cuts off the off-tank picker, burst column and footer
             // Fixed width (the Parser window's own default): its bars fill whatever width they are given.
             new Daedalus.Windows.Dock.EdgeDockWindow.Tab("parser", "Parser",
                 () => configuration.EdgeDockParserTab,
                 () => dpsMeterWindow.Draw(), 360f),
-            // The Control window's quick toggles. Fixed width with wrapping: its option descriptions are single
-            // long lines, which the fixed width alone cut off.
+            // Fixed width with wrapping: the option descriptions are single long lines.
             new Daedalus.Windows.Dock.EdgeDockWindow.Tab("control", "Control",
                 () => configuration.EdgeDockControlTab,
                 () =>
@@ -1316,15 +1195,14 @@ public sealed class Plugin : IDalamudPlugin
         windowSystem.AddWindow(dpsMeterWindow);
         windowSystem.AddWindow(farmWindow);
 
-        // Phantom buff cycle: switches support jobs to collect their 30-minute self-buffs and
-        // always switches back. Beside a Knowledge Crystal the buffs reach the whole party in
-        // the zone, so one toon covers the fleet (docs/occult-buff-cycle.md).
+        // Switches support jobs to collect their 30-minute self-buffs and always switches back. Beside a
+        // Knowledge Crystal the buffs reach the whole party in the zone.
         this.phantomBuffCycle = new Daedalus.Services.Occult.PhantomBuffCycleService(
             new Daedalus.Services.Occult.GamePhantomBuffWorld(
                 phantomJobService, actionService, objectTable, condition, message => log.Info(message)),
             message => log.Info(message));
 
-        // Occult zone HUD: auto-open on entering Occult Crescent, close on leaving.
+        // Opens on entering Occult Crescent, closes on leaving.
         this.occultWindow = new OccultWindow(
             phantomJobService, potFateTracker, phantomBuffCycle, configuration.Occult, treasuresightLog);
         windowSystem.AddWindow(occultWindow);
@@ -1363,8 +1241,8 @@ public sealed class Plugin : IDalamudPlugin
         };
         this.crucibleRosterLoader = new Daedalus.Services.Beastmaster.CrucibleRosterLoader(m => log.Info(m), (no, rank) =>
         {
-            // Ranks only rise: a lower reading is the board's sync (board 1 shows everyone at 5 or under — field
-            // 2026-10-25, it overwrote Damselfly's 9 and dropped her from the roster), so keep the highest seen.
+            // Ranks only rise: a lower reading is the board's sync (board 1 shows everyone at 5 or under), so
+            // keep the highest seen.
             if (configuration.Beastmaster.CrucibleRanks.TryGetValue(no, out var known) && known >= rank)
                 return;
             configuration.Beastmaster.CrucibleRanks[no] = rank;
@@ -1374,8 +1252,8 @@ public sealed class Plugin : IDalamudPlugin
             m => log.Info(m), id => crucibleTracker.Index.BeastGear.Contains(id), id => crucibleTracker.Index.ItemName(id),
             id => crucibleTracker.Index.ItemEffect(id), id => crucibleTracker.Index.CrucibleItems.Contains(id));
         this.crucibleLoop = new Daedalus.Services.Beastmaster.CrucibleLoop(m => log.Info(m));
-        // The Bestiary's rank is synced to the board too (a Sync-10 board showed everyone at 10 and overwrote Cu Sith's
-        // 19, Korha 2026-10-31), but its EXP is true: the rank only rises, and EXP falling is a rank-up.
+        // The Bestiary's rank is synced to the board too, but its EXP is true: the rank only rises, and EXP
+        // falling is a rank-up.
         this.crucibleBestiaryScanner = new Daedalus.Services.Beastmaster.CrucibleBestiaryScanner(m => log.Info(m), (no, rank, exp) =>
         {
             var bst = configuration.Beastmaster;
@@ -1412,8 +1290,8 @@ public sealed class Plugin : IDalamudPlugin
                     Daedalus.Data.CrucibleDegreeTeams.Roster(Daedalus.Services.Beastmaster.CrucibleLoop.SelectedDegree() ?? 0,
                         board.Index, no => captured.Contains(no)));
         };
-        // The live bonus tracker: English status names (it matches "Damage Down" / "Vulnerability Up"), and the roster
-        // the board was entered with — the team the loader set, else the one the goal asks for.
+        // English status names (it matches "Damage Down" / "Vulnerability Up"), and the roster the board was
+        // entered with: the loader's team, else the goal's.
         var englishStatus = dataManager.GetExcelSheet<Lumina.Excel.Sheets.Status>(Dalamud.Game.ClientLanguage.English);
         var statusNames = new System.Collections.Generic.Dictionary<uint, string>();
         this.crucibleBonusWatcher = new Daedalus.Services.Beastmaster.CrucibleBonusWatcher(
@@ -1443,12 +1321,11 @@ public sealed class Plugin : IDalamudPlugin
         windowSystem.AddWindow(crucibleWindow);
         windowSystem.AddWindow(crucibleTeamWindow);
         windowSystem.AddWindow(crucibleResultWindow);
-        // The points of a Clear or Legendary run, kept up after the game's result screen closes (user, 2026-10-27).
+        // Keeps a Clear or Legendary run's points up after the game's result screen closes.
         crucibleResultWatcher.ResultRead += result =>
         {
             crucibleBonusWatcher?.Finished();
-            // Every run is written down, so how often a setup reaches Legendary is counted, not remembered (user,
-            // 2026-11-25: Legendary on more than four runs in five).
+            // Every run goes to the ledger, so how often a setup reaches Legendary can be counted.
             if (Daedalus.Services.Beastmaster.CrucibleBonusWatcher.Tracker is { } run && crucibleRunLedger != null)
             {
                 crucibleRunLedger.Record(new Daedalus.Data.CrucibleLedgerEntry(
@@ -1463,10 +1340,10 @@ public sealed class Plugin : IDalamudPlugin
                     crucibleRunLedger.LastEnemy));
             }
 
-            // The remaining-HP points against max HP, to work out the game's formula (user, 2026-11-06).
+            // Remaining-HP points against max HP, logged to work out the game's formula.
             log.Info($"Crucible: remaining HP {result.RemainingHp:N0} of {objectTable.LocalPlayer?.MaxHp ?? 0:N0} max"
                      + $" scored {result.HpPoints:N0} ({result.Board}, {result.Mode}).");
-            // Only Legendary and Third Degree attempts (one-shot runs) get the result window (user, 2026-11-06).
+            // Only one-shot runs (Legendary, Third Degree) get the result window.
             var goal = configuration.Beastmaster.CrucibleGoal;
             if (Daedalus.Data.CrucibleLoopRules.IsOneShot(goal))
                 crucibleResultWindow.Show(result, Daedalus.Services.Beastmaster.CrucibleTracker.Current.Board, legendary: true);
@@ -1475,15 +1352,13 @@ public sealed class Plugin : IDalamudPlugin
         OnCrucibleTerritoryChanged(clientState.TerritoryType); // plugin may load mid-board
         overlayWindow.IsOpen = configuration.Overlay.IsVisible;
         windowSystem.AddWindow(actionFeedWindow);
-        // Visibility is gated by DrawConditions via ActionFeed.IsVisible; keep the window open
-        // so the config toggle takes effect without needing to reopen the window.
+        // Visibility is gated by DrawConditions via ActionFeed.IsVisible, so the window stays open.
         actionFeedWindow.IsOpen = true;
 
         windowSystem.AddWindow(drawCanvas);
 
         mainWindow.IsOpen = configuration.MainWindowVisible;
         mainWindow.RespectCloseHotkey = !configuration.PreventEscapeClose;
-        // Debug window always starts closed - user must explicitly open it
         debugWindow.IsOpen = false;
 
         pluginInterface.UiBuilder.Draw += DrawUI;
@@ -1502,21 +1377,17 @@ public sealed class Plugin : IDalamudPlugin
 
         this.framework.Update += OnFrameworkUpdate;
 
-        // Hook territory changed to load timelines for the current zone
         clientState.TerritoryChanged += OnTerritoryChanged;
 
-        // Load timeline for current zone if already in one
         if (clientState.TerritoryType != 0)
         {
             timelineService.LoadForZone(clientState.TerritoryType);
         }
 
-        // Check for updates in the background (delayed 15s)
+        // Runs in the background after 15s.
         updateCheckerService.StartupCheck();
     }
 
-    // Two overloads so the method-group conversion picks the matching delegate
-    // signature on either old (Action<ushort>) or new (Action<uint>) Dalamud SDKs.
     private void OnTerritoryChanged(uint zoneId) => OnTerritoryChanged((ushort)zoneId);
 
     private void OnTerritoryChanged(ushort zoneId)
@@ -1535,14 +1406,10 @@ public sealed class Plugin : IDalamudPlugin
         healingIntakeService.CleanupExpiredEntries();
     }
 
-    /// <summary>
-    /// Creates and populates the service container for rotation dependency injection.
-    /// </summary>
     private ServiceContainer CreateServiceContainer()
     {
         var container = new ServiceContainer();
 
-        // Dalamud services
         container.Register<IPluginLog>(log);
         container.Register<Daedalus.Services.Beastmaster.BeastCaptureLedger>(this.beastCaptureLedger);
         container.Register<IObjectTable>(objectTable);
@@ -1565,15 +1432,12 @@ public sealed class Plugin : IDalamudPlugin
         container.Register<IPlayerStatsService, PlayerStatsService>(playerStatsService);
         container.Register<IDebuffDetectionService, DebuffDetectionService>(debuffDetectionService);
 
-        // Healer services
         container.Register(healingSpellSelector);
         container.Register<ICooldownPlanner, CooldownPlanner>(cooldownPlanner);
         container.Register<IShieldTrackingService, ShieldTrackingService>(shieldTrackingService);
 
-        // Tank services
         container.Register<IEnmityService, EnmityService>(enmityService);
         container.Register<ITankCooldownService, TankCooldownService>(tankCooldownService);
-        // Melee DPS services
         container.Register<IPositionalService, PositionalService>(positionalService);
         container.Register<IVNavService, MovementArbiter>(movementArbiter);
         container.Register<IMovementArbiter, MovementArbiter>(movementArbiter);
@@ -1586,20 +1450,16 @@ public sealed class Plugin : IDalamudPlugin
         container.Register(samuraiPositionalAnticipationProvider);
         container.Register(ninjaPositionalAnticipationProvider);
 
-        // DPS burst window service
         container.Register<IBurstWindowService, BurstWindowService>(burstWindowService);
 
-        // Tincture automation
         container.Register<Daedalus.Services.Pull.IPullIntentService, Daedalus.Services.Pull.PullIntentService>(pullIntentService);
         container.Register<Daedalus.Services.Consumables.ITinctureDispatcher, Daedalus.Services.Consumables.TinctureDispatcher>(tinctureDispatcher);
 
-        // Player-intent override service
         container.Register<IModifierKeyService, ModifierKeyService>(modifierKeyService);
 
-        // Smart AoE service for directional ability optimization
         container.Register<ISmartAoEService, SmartAoEService>(smartAoEService);
 
-        // Optional services (rotations have default null parameters)
+        // Optional: rotations take these as null-default parameters.
         container.Register<ITimelineService, TimelineService>(timelineService);
         if (partyCoordinationService != null)
             container.Register<IPartyCoordinationService, PartyCoordinationService>(partyCoordinationService);
@@ -1613,10 +1473,8 @@ public sealed class Plugin : IDalamudPlugin
 
     private static readonly string[] _emptyRosterNames = [];
 
-    /// <summary>Feeds the invite auto-accept service; roster names only materialize when it can act.
-    /// UNWIRED (2026-07-09): not called from OnFrameworkUpdate and the LAN window checkbox is removed —
-    /// cross-machine accept needs more live debugging (per-box opt-in UX, cross-world prompt variant).
-    /// Skeleton kept: service, config flag, and tests all stay. Re-wire by calling this per frame.</summary>
+    // TODO: call per frame once cross-machine accept has a per-box opt-in and handles the cross-world prompt.
+    /// <summary>Feeds the invite auto-accept service. Not called yet.</summary>
     private void UpdatePartyInviteAccept()
     {
         var enabled = configuration.PartyCoordination.AutoAcceptRosterInvites && coordinationBus != null;
@@ -1638,8 +1496,7 @@ public sealed class Plugin : IDalamudPlugin
         partyInviteAcceptService.Update(true, false, names);
     }
 
-    /// <summary>Own content id via ClientStructs PlayerState (this SDK's IClientState lacks
-    /// LocalContentId). 0 when unavailable — the invite helper treats that as best-effort.</summary>
+    /// <summary>Own content id from ClientStructs PlayerState, since this SDK's IClientState lacks it. 0 when unavailable.</summary>
     private static unsafe ulong GetLocalContentId()
     {
         try
@@ -1653,14 +1510,11 @@ public sealed class Plugin : IDalamudPlugin
         }
     }
 
-    /// <summary>Local toon heartbeat for the LAN roster (null when not logged in).</summary>
     private DateTime _bluCoordinationLastUpdate = DateTime.MinValue;
 
     /// <summary>
-    /// Refresh the static multi-BLU coordination snapshot (owner elections + stagger group) from
-    /// the bus roster, plus the BMR tankbuster forecast Cactguard triggers on. Static-backed (the
-    /// config-copy lesson) because rotations can't see the bus. Throttled to 1s; resets to the
-    /// solo defaults off-BLU so stale ownership can never gate a later session.
+    /// Refreshes the static multi-BLU coordination snapshot and Cactguard's tankbuster forecast, at most
+    /// once a second. Static because rotations cannot see the bus. Resets to solo defaults off BLU.
     /// </summary>
     private void UpdateBluCoordination()
     {
@@ -1675,8 +1529,7 @@ public sealed class Plugin : IDalamudPlugin
             return;
         }
 
-        // Cactguard's trigger — take the earlier of the two BMR buster forecasts (both read
-        // MaxValue when BMR is absent, so this fails closed to "no buster coming").
+        // The earlier of the two BMR buster forecasts. Both read MaxValue without BMR: no buster coming.
         Daedalus.Services.Blu.BluCoordinationState.NextTankbusterInSeconds = Math.Min(
             bossModForecastService.NextTankbusterInSeconds,
             bossModForecastService.NextTankbusterDamageInSeconds);
@@ -1698,12 +1551,9 @@ public sealed class Plugin : IDalamudPlugin
         foreach (var peer in coordinationBus.Roster)
         {
             if (peer.IsStale(now) || peer.JobId != JobRegistry.BlueMage) continue;
-            // Dead peers drop out of every election (heartbeats keep flowing while dead, so
-            // staleness alone never catches it) — a dead FreezeLead/owner re-elects within one
-            // pump tick, identically on every machine.
+            // Dead peers drop out of every election; heartbeats keep flowing while dead, so staleness never catches it.
             if (peer.SenderId != localSenderId && peer.HpPercent <= 0f) continue;
-            // Self rides the roster too, but its heartbeat caps can be up to 2s stale — always
-            // use the fresh local read for our own entry.
+            // Our own heartbeat caps can be up to 2s stale, so use the fresh local read.
             bluRoster.Add(peer.SenderId == localSenderId
                 ? new(localSenderId, localCaps)
                 : new(peer.SenderId, (Daedalus.Services.Blu.BluCapabilities)peer.BluCapabilities));
@@ -1724,10 +1574,8 @@ public sealed class Plugin : IDalamudPlugin
     private bool _raiseHoldPaused;
 
     /// <summary>
-    /// Phase 2 pot-only cut: fire the pre-pull tincture at the job's offset before the shared T0.
-    /// One pot per countdown (T0-keyed latch with 2s tolerance — the locally-recomputed T0
-    /// jitters by milliseconds between reads). Honors the consumables gates: master toggle,
-    /// zone gate (with the new outside-high-end opt-in), inventory, item cooldown.
+    /// Fires the pre-pull tincture at the job's offset before the shared T0, once per countdown. The
+    /// T0 latch allows 2s because the recomputed T0 jitters by milliseconds between reads.
     /// </summary>
     private void UpdateCountdownPot()
     {
@@ -1759,7 +1607,7 @@ public sealed class Plugin : IDalamudPlugin
             return;
         }
         if (!consumableService.IsTinctureReady(jobId))
-            return; // item cooldown — a pot from the previous pull is still ticking
+            return; // item cooldown: a pot from the previous pull is still ticking
 
         if (actionService.ExecuteItem(itemId, isHq, player.GameObjectId))
         {
@@ -1769,17 +1617,14 @@ public sealed class Plugin : IDalamudPlugin
     }
 
     /// <summary>
-    /// v3.4 fleet sting upkeep (inside the BLU pump): refresh the local toon's slot in a live
-    /// order (dead stingers drop out, later indexes shift up — deterministic on every box), and
-    /// fire the AUTO trigger in Coil turns with a defined threshold when this toon is the
-    /// deterministic coordinator (first planned stinger).
+    /// Refreshes the local toon's slot in a live sting order (dead stingers drop out, later indexes shift
+    /// up), and fires the auto trigger in Coil turns when this toon is the first planned stinger.
     /// </summary>
     private void UpdateFleetSting(
         DateTime now, string localSenderId,
         System.Collections.Generic.List<Daedalus.Services.Blu.BluPeerCapability> bluRoster)
     {
-        // Slot refresh for a live order: filter dead stingers by roster HP (heartbeats keep
-        // flowing while dead), preserve order, find our index.
+        // Dead stingers are found by roster HP, since heartbeats keep flowing while dead.
         if (Daedalus.Services.Blu.BluFleetStingCommand.IsArmed(now) && coordinationBus != null)
         {
             var deadSenders = new System.Collections.Generic.HashSet<string>();
@@ -1798,8 +1643,7 @@ public sealed class Plugin : IDalamudPlugin
             Daedalus.Services.Blu.BluFleetStingCommand.SetMySlot(slot);
         }
 
-        // Auto trigger: Coil-turn threshold + opt-in + this toon is the deterministic coordinator
-        // (the first planned stinger — exactly one box broadcasts). Once per combat.
+        // Only the first planned stinger's box broadcasts, once per combat.
         var player = objectTable.LocalPlayer;
         var inCombat = player != null
             && (player.StatusFlags & Dalamud.Game.ClientState.Objects.Enums.StatusFlags.InCombat) != 0;
@@ -1824,7 +1668,7 @@ public sealed class Plugin : IDalamudPlugin
         var order = Daedalus.Services.Blu.BluFleetStingPlanner.Plan(
             boss.CurrentHp, estSting, configuration.BlueMage.FleetStingSafetyPercent / 100f, bluRoster);
         if (order.Count == 0 || order[0] != localSenderId)
-            return; // not the coordinator — the first planned stinger's box broadcasts
+            return; // not the coordinator
 
         _fleetStingAutoFiredThisCombat = true;
         coordinationBus.BroadcastExecuteSting(new Daedalus.Services.Network.LanExecuteStingPayload
@@ -1835,13 +1679,14 @@ public sealed class Plugin : IDalamudPlugin
         log.Information($"[BLU] Fleet sting AUTO trigger: {order.Count} stinger(s) on {boss.Name?.TextValue} ({thresholdPercent:F0}% threshold)");
     }
 
+    /// <summary>Local toon heartbeat for the LAN roster (null when not logged in).</summary>
     private Daedalus.Services.Network.LanHeartbeatPayload? BuildLanHeartbeat()
     {
         var player = objectTable.LocalPlayer;
         if (player == null || lanCoordinator == null)
             return null;
 
-        // Sender id is per toon: "Name@World" — set it here so login/relog always refreshes it.
+        // Sender id is per toon, "Name@World"; set here so a relog refreshes it.
         var world = player.HomeWorld.Value.Name.ToString();
         lanCoordinator.SenderId = $"{player.Name.TextValue}@{world}";
 
@@ -1850,10 +1695,8 @@ public sealed class Plugin : IDalamudPlugin
         var inCombat = (player.StatusFlags & Dalamud.Game.ClientState.Objects.Enums.StatusFlags.InCombat) != 0;
         var enemyTarget = targetManager.Target as Dalamud.Game.ClientState.Objects.Types.IBattleNpc;
 
-        // Announce burst readiness on the heartbeat cadence (raid buff off cooldown; jobs without
-        // one report ready-in-combat). Without this only BLU's Moon Flute path ever called
-        // BroadcastBurstReady — every readiness pip sat red on non-BLU comps and the all-ready
-        // auto-fire could never trigger.
+        // Burst readiness rides the heartbeat cadence (raid buff off cooldown; jobs without one report
+        // ready in combat). The all-ready auto-fire depends on it.
         if (coordinationBus is { IsBurstFireActive: false }
             && Daedalus.Services.Network.BurstReadinessHelper.IsBurstReady(
                 jobId, inCombat, actionService.IsActionReady, actionService.IsActionLearned))
@@ -1878,16 +1721,14 @@ public sealed class Plugin : IDalamudPlugin
             PosX = player.Position.X,
             PosY = player.Position.Y,
             PosZ = player.Position.Z,
-            // BLU capability bitfield (v3 owner elections): learned+slotted, same availability
-            // check the rotation uses — a toon never advertises what it can't cast.
+            // Learned and slotted, the rotation's own check, so a toon never advertises what it cannot cast.
             BluCapabilities = jobId == JobRegistry.BlueMage
                 ? (uint)Daedalus.Services.Blu.BluCapabilityMap.Compute(
                     id => actionService.IsActionLearned(id) && bluLoadoutService.IsSlotted(id),
                     configuration.BlueMage.Role,
                     configuration.BlueMage.EnableFleetSting)
                 : 0u,
-            // Wire sentinel: 0 = never bursted (the compact serializer omits zeros); a toon
-            // bursting right now reads 0 from the service → clamp to a small epsilon.
+            // Wire sentinel: 0 = never bursted (the serializer omits zeros), so a burst in progress is clamped to 0.1.
             SecondsSinceLastBurst = burstWindowService.SecondsSinceLastBurstStart switch
             {
                 < 0f => 0f,
@@ -1899,12 +1740,7 @@ public sealed class Plugin : IDalamudPlugin
     private DateTime _lanHealerDownLastCheck = DateTime.MinValue;
     private DateTime _lanHealerDownLastBroadcast = DateTime.MinValue;
 
-    /// <summary>
-    /// Any toon detects ALL party healers dead -> broadcasts HealerDown (rate-limited to one per
-    /// 10s). The designated Phoenix Down carrier subscribes on the bus; the actual item-use
-    /// execution is a follow-up milestone (needs inventory/UseItem machinery) — this ships the
-    /// detection + signaling half so the carrier logic has something real to hook.
-    /// </summary>
+    /// <summary>Broadcasts HealerDown when every party healer is dead, at most once per 10s.</summary>
     private void UpdateLanHealerDownDetector()
     {
         var now = DateTime.UtcNow;
@@ -1939,10 +1775,9 @@ public sealed class Plugin : IDalamudPlugin
     }
 
     /// <summary>
-    /// Resolves this toon's durable tank swap role each frame. Priority: the per-toon config
-    /// preference (Settings → Tanks → Shared, the healer-role analog) wins; otherwise the LAN
-    /// window's off-tank designation; otherwise Undesignated (rotations fall back to live aggro).
-    /// Mirrored into the coordination service because the bus lives outside the rotation DI container.
+    /// Resolves this toon's tank swap role each frame: the per-toon config preference wins, else the LAN
+    /// window's off-tank designation, else Undesignated. Mirrored into the coordination service because the
+    /// bus is outside the rotation DI container.
     /// </summary>
     private void UpdateLocalTankSwapRole()
     {
@@ -1985,12 +1820,6 @@ public sealed class Plugin : IDalamudPlugin
     private Dalamud.Plugin.Ipc.ICallGateSubscriber<float>? minervaTankbusterOnMeIn;
     private Dalamud.Plugin.Ipc.ICallGateSubscriber<bool>? minervaTankCooldownsOnCallIn;
 
-    /// <summary>
-    /// Seconds until a hit this character needs its invulnerability for, from Minerva's
-    /// "Minerva.Hints.SecondsUntilInvulnerability" (NaN when none, or when it is aimed at someone else).
-    /// <see cref="float.MaxValue"/> when nothing is known, Minerva is not the boss engine, or it does not answer
-    /// (an older Minerva has no such gate).
-    /// </summary>
     /// <summary>
     /// Seconds until the next raidwide the boss engine forecasts, for the healers: Minerva's
     /// "Minerva.Hints.SecondsUntilRaidwide" (NaN when none). <see cref="float.MaxValue"/> when nothing is known,
@@ -2045,6 +1874,11 @@ public sealed class Plugin : IDalamudPlugin
         }
     }
 
+    /// <summary>
+    /// Seconds until a hit this character needs its invulnerability for, from Minerva's
+    /// "Minerva.Hints.SecondsUntilInvulnerability" (NaN when none, or when it is aimed at someone else).
+    /// <see cref="float.MaxValue"/> when nothing is known, Minerva is not the boss engine, or it does not answer.
+    /// </summary>
     private float ReadSecondsUntilInvulnerability()
     {
         if (configuration.BossHandling != Daedalus.Config.BossHandling.Minerva)
@@ -2062,7 +1896,7 @@ public sealed class Plugin : IDalamudPlugin
 
     /// <summary>
     /// Seconds until the next predicted tankbuster on the beastmaster, from the boss engine in charge: Minerva's
-    /// "Minerva.Hints.SecondsUntilTankbuster" (NaN when none — its Crucible bait busters, added 2026-10-25), else the
+    /// "Minerva.Hints.SecondsUntilTankbuster" (NaN when none; it covers the Crucible bait busters), else the
     /// earlier of BossMod's two buster forecasts. <see cref="float.MaxValue"/> when nothing is known.
     /// </summary>
     private float ReadSecondsUntilTankbuster()
@@ -2158,7 +1992,7 @@ public sealed class Plugin : IDalamudPlugin
         crucibleWindow.IsOpen = onBoard && configuration.Beastmaster.CrucibleWindowAutoOpen && !docked;
     }
 
-    /// <summary>Zone-in: broadcast our job/role and open the 3s role-collection window.</summary>
+    /// <summary>Zone-in: broadcast our job and role.</summary>
     private void OnLanTerritoryChanged(uint territory)
     {
         var player = objectTable.LocalPlayer;
@@ -2177,9 +2011,8 @@ public sealed class Plugin : IDalamudPlugin
     private DateTime crucibleRanksSaveDueUtc = DateTime.MaxValue;
 
     /// <summary>
-    /// Rank readings arrive a dozen at a time (one per beast on a team screen or Bestiary scan), and each full config save
-    /// is a synchronous write on the framework thread: saving per beast stalled a frame for 69 ms (Korha 2026-10-27).
-    /// Batch them into one save a moment after the last reading.
+    /// Rank readings arrive a dozen at a time and each config save is a synchronous write on the framework
+    /// thread, so they are batched into one save 1.5s after the last reading.
     /// </summary>
     private void QueueCrucibleRanksSave() => crucibleRanksSaveDueUtc = DateTime.UtcNow.AddSeconds(1.5);
 
@@ -2205,11 +2038,9 @@ public sealed class Plugin : IDalamudPlugin
 
     private void DrawUI()
     {
-        // Only draw windows when logged in (not on login/character select screen)
         if (!clientState.IsLoggedIn)
             return;
 
-        // Show welcome window on first run
         welcomeWindow.ShowIfNeeded();
 
         edgeDockWindow.IsOpen = configuration.EdgeDockEnabled && edgeDockWindow.AnyTab();
@@ -2282,8 +2113,7 @@ public sealed class Plugin : IDalamudPlugin
                 HandleHardcastCommand(subArg);
                 break;
 
-            // The Crucible window — enemy weaknesses and moves, the familiars that hit them.
-            // "/dae crucible record" writes down a run for the farming mode (docs/crucible-farm-plan.md, P0).
+            // "/dae crucible record" writes down a run for the farming mode.
             case "crucible":
                 if (subArg == "record")
                     chatGui.Print("Daedalus: " + (crucibleRecorder?.Toggle() ?? "the recorder is not available."));
@@ -2307,18 +2137,14 @@ public sealed class Plugin : IDalamudPlugin
                 ResetStrikingDummies();
                 break;
 
-            // The zone HUD opens itself on entering the Occult Crescent and, until this existed,
-            // closing it left no way back in: the auto-open only runs on a territory change, so
-            // the setting that governs it does nothing at all while you are already standing in
-            // the zone. Toggling works anywhere — outside the Crescent the window says so.
+            // The HUD's auto-open only runs on a territory change, so this is the way back after closing it
+            // inside the zone. Works anywhere.
             case "occult":
                 occultWindow.Toggle();
                 break;
 
-            // Harvest a job's real action data from THIS CLIENT's sheets. Built for a job whose
-            // data has not reached XIVAPI yet (Beastmaster, 7.56): the client has it the moment
-            // the patch installs. "/dae dumpjob" reads the job you are on; "/dae dumpjob 43"
-            // reads any ClassJob, so it works before the job is even unlocked.
+            // Dumps a job's action data from this client's sheets, for a job not yet on XIVAPI. With no argument
+            // it reads the current job; "/dae dumpjob 43" reads any ClassJob, even before it is unlocked.
             case "dumpjob":
             {
                 var dumpJobId = uint.TryParse(subArg, out var requested)
@@ -2340,10 +2166,8 @@ public sealed class Plugin : IDalamudPlugin
                 break;
             }
 
-            // The familiar's own skills live on the pet hotbar, not on any ClassJob, so
-            // "/dae dumpjob 43" cannot see them. They are what Trick and Parting Blow order, and
-            // the familiar's instinctual skill carries one of the four affinities — the one thing
-            // the instinct tracker currently cannot know. Dump once per familiar to build the table.
+            // The familiar's skills live on the pet hotbar, not on any ClassJob, so dumpjob cannot see them. Its
+            // instinctual skill carries one of the four affinities. Dump once per familiar.
             case "dumppet":
             {
                 var petRows = jobActionDumpService.CollectPetBar();
@@ -2399,12 +2223,9 @@ public sealed class Plugin : IDalamudPlugin
     private const string AutoFaceTargetConfig = "AutoFaceTargetOnAction";
 
     /// <summary>
-    /// Forces the game's "Auto-face Target when using an action" setting on while the rotation is enabled,
-    /// and restores the player's original value when disabled/unloaded. Without this, facing-required
-    /// weaponskills get refused by UseAction whenever the character isn't facing the target (e.g. AutoDuty
-    /// running it around), which surfaces in Why Stuck as "rejected (line-of-sight / facing / moving?)".
-    /// NOTE: look-away/gaze mechanics — gaze safety still relies on dropping target (PauseWhenNoTarget);
-    /// a dedicated look-away action list is a follow-up.
+    /// Forces the game's "Auto-face Target when using an action" on while the rotation is enabled and restores
+    /// the player's value when disabled or unloaded. Without it UseAction refuses facing-required weaponskills
+    /// whenever the character is not facing the target.
     /// </summary>
     private void EnsureAutoFaceTarget()
     {
@@ -2412,7 +2233,7 @@ public sealed class Plugin : IDalamudPlugin
         {
             if (!configuration.EffectiveEnabled)
             {
-                // Fully disabled — restore the player's original value if we ever overrode it.
+                // Restore the player's original value if we ever overrode it.
                 if (_originalAutoFaceTarget.HasValue)
                 {
                     gameConfig.UiControl.Set(AutoFaceTargetConfig, _originalAutoFaceTarget.Value);
@@ -2421,12 +2242,10 @@ public sealed class Plugin : IDalamudPlugin
                 return;
             }
 
-            // Capture the player's original setting once, before we start managing it.
             var current = gameConfig.UiControl.GetBool(AutoFaceTargetConfig);
             _originalAutoFaceTarget ??= current;
 
-            // ON while running, but OFF while a look-away/gaze is being cast so our actions don't turn
-            // the character into the boss. The latch is kept so we re-enable once the gaze passes.
+            // Off while a gaze is being cast so our actions do not turn the character into the boss.
             var desired = !(configuration.EnableLookAwaySafety
                             && PlayerSafetyHelper.IsLookAwayMechanicActive(objectTable));
             if (current != desired)
@@ -2434,7 +2253,7 @@ public sealed class Plugin : IDalamudPlugin
         }
         catch
         {
-            // GameConfig can throw during zone transitions / before login — ignore and retry next frame.
+            // GameConfig can throw during zone transitions or before login; retry next frame.
         }
     }
 
@@ -2442,50 +2261,38 @@ public sealed class Plugin : IDalamudPlugin
     {
         try
         {
-            // Keep "Auto-face Target on action" enabled while the rotation is active (RSR parity) so
-            // facing-required weaponskills aren't rejected while AutoDuty moves the character.
             EnsureAutoFaceTarget();
 
-            // Always update debug service frame counter
             debugService.Update();
 
-            // Magic-pot FATE watch — ships in Release: the pots are the zone's best currency
-            // and the reward is gated by the ~30 min cycle, so knowing when the next one is due
-            // is worth more than any farming routine.
             potFateTracker.Update();
-            // Drives the job-switch state machine. No-op unless a cycle is running, and it
-            // restores the starting job on every exit path including faults.
+            // No-op unless a cycle is running; restores the starting job on every exit path, faults included.
             phantomBuffCycle.Tick();
             chestLedger.Update();
             deathReleaseWatch.Update();
 #if DEBUG
-            // Beastmaster Gauge-scan collection. Debug-only by construction; the toggle inside
-            // it also lets data collection be turned off without turning off auto-capture.
+            // Its toggle turns collection off without turning off auto-capture.
             gaugeScanWatcher?.Tick();
 #endif
 
 #if DEBUG
-            // Occult enemy census + weakness learning (throttled; Occult territories only).
-            // DEBUG-ONLY: this is dev-time data gathering, so shipped builds never scan the
-            // object table or write the file. They still LOAD an existing table, so once the
-            // data is collected the element pickers keep working in Release.
+            // Weakness learning is dev-time gathering: Release never scans or writes, but still loads the
+            // table so the element pickers work.
             elementalWeaknessLog.Update();
 #endif
 
-            // Movement arbiter frame sample (BMR yield state) — must run before rotation execution so
-            // gating decisions are at most one frame old when movement services submit paths.
+            // Before rotation execution, so movement gating is at most one frame old.
             movementArbiter.BeginFrame();
 
-            // LAN coordination pump: drains the socket-thread inbox, sends the 2s heartbeat,
-            // ages the roster. Framework thread only — the receive thread never touches game state.
+            // Drains the socket-thread inbox, sends the 2s heartbeat, ages the roster. Framework thread only;
+            // the receive thread never touches game state.
             coordinationBus?.Update();
             limitBreakService.Update();
             levelSyncService.Update();
             if (coordinationBus != null)
                 UpdateLanHealerDownDetector();
 
-            // Phoenix Down safety net — works with or without LAN (the bus only adds the
-            // double-burn claim). Master-switch gated: a DISABLED toon must not use items.
+            // A disabled toon must not use items. Phoenix Down works without LAN; the bus only adds the claim.
             if (configuration.EffectiveEnabled)
             {
                 phoenixDownService.Update(objectTable.LocalPlayer, partyList);
@@ -2498,31 +2305,22 @@ public sealed class Plugin : IDalamudPlugin
                     objectTable.LocalPlayer is { } me && Daedalus.Data.JobRegistry.IsTank(me.ClassJob.RowId));
             }
 
-            // Enforce the party target mode (Focus / Split / Kill Adds) after the bus pump so mode
-            // state is current this frame. Role-gated; no-op unless a mode is active and eligible.
-            // MASTER-SWITCH gated (field 2026-07-30: a DISABLED toon kept hard-targeting per the
-            // party mode — this tick runs before the EffectiveEnabled early-return below, so it
-            // needs its own gate; Disable must stop targeting like everything else).
+            // After the bus pump so mode state is current. This runs before the EffectiveEnabled return
+            // below, so it needs its own gate.
             if (configuration.EffectiveEnabled && strikingDummyReset?.Holding != true)
                 partyTargetingCoordinator?.Tick();
 
-            // Push the window's off-tank designation into the coordination service so tank rotations
-            // can read their durable swap role (bus lives outside the rotation container).
             UpdateLocalTankSwapRole();
 
-            // Always update shield tracking for accurate HP predictions
             shieldTrackingService.Update();
 
-            // Update timeline service for sync and predictions
             timelineService.Update();
 
-            // Refresh modifier-key state. Cheap (~3 lookups), runs every frame so
-            // BurstHoldHelper sees the latest player intent before the rotation runs.
+            // Before the rotation runs, so BurstHoldHelper sees the latest intent.
             modifierKeyService.Update();
 
-            // Update combat state for analytics — must run before performanceTracker
-            // and outside the dead-player gate so sessions end correctly when the
-            // player dies mid-fight. Covers all 21 jobs (previously only healers).
+            // Before performanceTracker and outside the dead-player gate, so sessions end when the player
+            // dies mid-fight.
             {
                 var lp = objectTable.LocalPlayer;
                 if (lp != null)
@@ -2536,30 +2334,26 @@ public sealed class Plugin : IDalamudPlugin
                 }
             }
 
-            // Update performance analytics (tracks combat state independently)
             performanceTracker.Update();
 
-            // Update DPS parser (encounter segmentation + queued damage events)
             dpsMeterService.Update();
 
-            // Refresh the BLU active spell set (throttled internally; no-op off-BLU)
+            // Throttled internally; no-op off BLU.
             bluLoadoutService.Update();
             deathImmunityLedger.Update();
             UpdateBluAutoRoleLoadout();
             UpdateBluCoordination();
 
-            // Phase 2: shared pull T0 (local countdown agent + LAN mirror) → pre-pull pot.
             countdownService.Update();
             UpdateCountdownPot();
 
-            // Hardcast-raise movement hold: pause BMR AI steering while a raiser needs the toon
-            // stationary (edge-toggled; the hold is expiry-driven so it can never stick).
+            // Hardcast-raise movement hold: pause BMR AI steering while a raiser needs the toon still.
+            // Edge-toggled; the hold is expiry-driven so it cannot stick.
             {
                 var holdActive = Daedalus.Services.Positional.RaiseCastHold.Active;
 
-                // Mid-cast bail: the hold pauses BMR's dodging, so if the ground turns deadly
-                // UNDER the caster, holding on kills them. Release, let BMR dodge — the cast
-                // interrupts, which beats dying with the raise half-finished.
+                // The hold pauses BMR's dodging, so if the ground turns deadly under the caster, release
+                // it and let the cast be interrupted.
                 if (holdActive
                     && bossModSafetyService.IsAvailable
                     && objectTable.LocalPlayer is { } raiseHolder
@@ -2591,8 +2385,8 @@ public sealed class Plugin : IDalamudPlugin
                 }
             }
 
-            // Mimicry window auto-open on switching TO BLU (manual close respected until the
-            // next switch); auto-close on leaving BLU.
+            // Mimicry window opens on switching to BLU (a manual close holds until the next switch) and
+            // closes on leaving BLU.
             {
                 var onBlu = objectTable.LocalPlayer?.ClassJob.RowId == JobRegistry.BlueMage;
                 if (onBlu && !wasOnBlu && configuration.BlueMage.ShowMimicryWindowOnBlu)
@@ -2602,10 +2396,8 @@ public sealed class Plugin : IDalamudPlugin
                 wasOnBlu = onBlu;
             }
 
-            // Update training mode
             trainingService.Update();
 
-            // Update coaching hints (v3.49.0)
             realTimeCoachingService.Update();
             hintOverlay.HandleInput();
 
@@ -2616,11 +2408,8 @@ public sealed class Plugin : IDalamudPlugin
             if (localPlayer == null)
                 return;
 
-            // Tincture automation: drive PullIntentService state machine and notify
-            // ConsumableService of combat-state changes so the per-fight warning
-            // throttle resets correctly. Runs outside the Enabled gate so the latch
-            // state stays correct when re-enabled mid-fight, and outside the dead-player
-            // gate so the combat-entry edge after a wipe correctly resets the latch.
+            // Tincture automation. Outside the Enabled gate so the latch stays correct when re-enabled
+            // mid-fight, and outside the dead-player gate so combat entry after a wipe resets it.
             {
                 var inCombatNow = (localPlayer.StatusFlags & Dalamud.Game.ClientState.Objects.Enums.StatusFlags.InCombat) != 0;
                 consumableService.OnCombatStateChanged(inCombatNow);
@@ -2643,25 +2432,18 @@ public sealed class Plugin : IDalamudPlugin
                     utcNow: DateTime.UtcNow);
             }
 
-            // Poll the automation bridges (throttled internally): rotation runs while a Henchman
-            // task, an AutoDuty run, or a Questionable kill step is active. Must run before the
-            // enabled gate.
+            // Throttled internally. Must run before the enabled gate.
             foreach (var bridge in automationBridges)
                 bridge.Update();
             questionableIpc.Update();
             castMovementHoldService.Update();
 
-            // Farm mode driver (throttled internally): targets profile mobs, roams spots, holds
-            // the override while running. MASTER-SWITCH gated (2026-07-30, same class as the
-            // party-mode tick above): a disabled toon must not keep targeting/roaming — a farm
-            // run resumes where it left off on re-enable.
+            // A disabled toon must not keep targeting or roaming; a farm run resumes on re-enable.
             if (configuration.EffectiveEnabled)
                 farmModeService.Update();
 
-            // Automation-driven combat only: never grind on a training dummy. If external targeting
-            // somehow lands on a striking dummy, drop the target and end the IPC override (the
-            // user's master switch is untouched — manual dummy testing still works). Odysseus is the
-            // exception: job quests send it to a dummy on purpose (TrainingDummyPolicy).
+            // Automation never fights a training dummy: drop the target and end the override, leaving the
+            // master switch alone. Odysseus is the exception: job quests send it to a dummy (TrainingDummyPolicy).
             if (configuration.ExternalCombatOverride
                 && targetManager.Target is IBattleChara autoTarget
                 && RsrCompatIpc.IsTrainingDummy(autoTarget.NameId)
@@ -2680,14 +2462,10 @@ public sealed class Plugin : IDalamudPlugin
                     condition[Dalamud.Game.ClientState.Conditions.ConditionFlag.InCombat]) is { } forbiddenLine)
                 log.Info($"Targeting: {forbiddenLine}");
 
-            // Manual-click detection: a hard-target change no Daedalus writer registered is the
-            // USER clicking something — movement pulses hold for the grace window so we don't
-            // stutter-step under their hands. Observed every frame (even disabled) so re-enable
-            // never false-triggers on a stale diff.
+            // A hard-target change no Daedalus writer registered is the user clicking: movement pulses hold for
+            // the grace window. Observed every frame, even disabled, so re-enable never triggers on a stale diff.
             Daedalus.Services.Targeting.ManualControlGrace.NoteFrame(targetManager.Target?.GameObjectId ?? 0);
 
-            // After "End dummy fight" the rotation sits out until combat has ended: in the moment the combat flag
-            // lingers, it would pick the dummy back up and pull it again.
             // Which Crucible board and enemy, before any gate: the window shows it with the rotation off too, and
             // Artemis reads it this frame for Snarl / Challenge.
             crucibleTracker?.Update(clientState.TerritoryType, objectTable.LocalPlayer, targetManager.Target, objectTable);
@@ -2728,11 +2506,11 @@ public sealed class Plugin : IDalamudPlugin
                 crucibleRunning && configuration.Beastmaster.CrucibleAutoPilot
                 && Daedalus.Data.CrucibleHornPlan.ShouldSetHorns(configuration.Beastmaster.AutoCrucibleHorns, configuration.ExternalCombatOverrideSource),
                 Daedalus.Services.Beastmaster.CrucibleTracker.Current.Board, crucibleHornSetter,
-                // Third Degree takes and uses everything: survival is the only goal (user, 2026-11-06).
+                // Third Degree takes and uses everything: survival is the only goal.
                 configuration.Beastmaster.CrucibleLootTakeItems || thirdDegreeRun,
                 objectTable.LocalPlayer is { MaxHp: > 0 } self ? (float)self.CurrentHp / self.MaxHp : 1f,
                 configuration.Beastmaster.CrucibleGoal == Daedalus.Data.CrucibleTeamGoal.Legendary,
-                // Legendary takes them too (holding is free) but drinks only as a last resort (user, 2026-10-27).
+                // Legendary takes potions too (holding is free) but drinks only as a last resort.
                 configuration.Beastmaster.CrucibleLootTakePotions || thirdDegreeRun,
                 configuration.Beastmaster.CrucibleUsePotions || thirdDegreeRun,
                 targetManager.Target is Dalamud.Game.ClientState.Objects.Types.IBattleChara { MaxHp: > 0 } foe
@@ -2778,11 +2556,13 @@ public sealed class Plugin : IDalamudPlugin
                     SaveConfiguration();
                 }
             }
-            // Docked, the Team tab shows it instead: the floating window no longer opens by itself.
+            // Docked, the Team tab shows it instead and the floating window does not open by itself.
             crucibleTeamWindow?.Follow(configuration.Beastmaster.CrucibleTeamPickerAutoOpen
                                        && !(configuration.EdgeDockEnabled && configuration.EdgeDockCrucibleTab)
                                        && Daedalus.Services.Beastmaster.CrucibleHornSetter.BoardScreensOpen());
 
+            // After "End dummy fight" the rotation sits out until combat has ended: while the combat flag
+            // lingers it would pick the dummy back up and pull it again.
             strikingDummyReset?.Update(condition[Dalamud.Game.ClientState.Conditions.ConditionFlag.InCombat]);
             if (strikingDummyReset?.Holding == true)
                 return;
@@ -2797,21 +2577,18 @@ public sealed class Plugin : IDalamudPlugin
                 return;
             }
 
-            // Update party coordination service (heartbeat, cleanup)
             partyCoordinationService?.Update(
                 localPlayer.EntityId,
                 localPlayer.ClassJob.RowId,
                 configuration.EffectiveEnabled);
 
-            // Track player-to-target distance for gap closer safety heuristics.
             gapCloserSafetyService.Update(localPlayer, targetManager.Target as IBattleChara);
 
-            // Sample enemy HP for time-to-kill estimation (lazy enumeration; service throttles to ~1 Hz).
+            // Lazy enumeration; the service throttles to about 1 Hz.
             timeToKillService.Update(
                 objectTable.OfType<IBattleChara>()
                     .Where(o => o.ObjectKind == Dalamud.Game.ClientState.Objects.Enums.ObjectKind.BattleNpc));
 
-            // Check if we have a rotation for the current job
             var jobId = localPlayer.ClassJob.RowId;
             if (!rotationManager.UpdateActiveRotation(jobId))
                 return;
@@ -2826,15 +2603,9 @@ public sealed class Plugin : IDalamudPlugin
         }
     }
 
-    // MIMICRY REMOVAL (user-discovered 2026-07-12): status-off paths all fail (ExecuteStatusOff
-    // returns false, /statusoff silently no-ops despite CanStatusOff=true) — but casting
-    // Aetheric Mimicry with NO TARGET removes the buff, because the spell cannot target self.
-    // That targetless cast is the only working removal and what everything below uses.
-
     /// <summary>
-    /// Removes Aetheric Mimicry via the targetless-cast trick: clear the hard target, cast
-    /// Aetheric Mimicry (self is an invalid mimicry target, so the cast strips the buff),
-    /// restore the target. Returns whether the cast was submitted.
+    /// Removes Aetheric Mimicry by casting it with no target, which strips the buff; status-off does not
+    /// remove it. Returns whether the cast was submitted.
     /// </summary>
     private bool TryRemoveMimicryByTargetlessCast()
     {
@@ -2853,22 +2624,19 @@ public sealed class Plugin : IDalamudPlugin
         }
         finally
         {
-            // Restore after submit — the cast snapshot took its (empty) target at submit time.
+            // Restore after submit: the cast took its empty target at submit time.
             if (previousTarget != null)
                 Daedalus.Services.Targeting.ManualControlGrace.RecordOwnWrite(previousTarget.GameObjectId);
             targetManager.Target = previousTarget;
         }
     }
 
-    // BLU auto role-loadout: the last Role value we've seen (and satisfied). Null until the
-    // first BLU frame so enabling the feature never clobbers the current set on plugin load —
-    // only an actual role CHANGE triggers an apply.
+    // Last BLU role seen. Null until the first BLU frame, so only an actual role change triggers an apply.
     private Daedalus.Config.DPS.BluRole? bluObservedRole;
 
     /// <summary>
-    /// When Settings → Blue Mage → Role changes and <c>AutoApplyRoleLoadout</c> is on, load the
-    /// Blue Academy reference set for the new role (learned spells only) via the game's own
-    /// SetBlueMageActions. Held while in combat / in a duty / casting and retried once clear.
+    /// When the BLU role changes and <c>AutoApplyRoleLoadout</c> is on, loads the Blue Academy set for the new
+    /// role (learned spells only). Held in combat, in a duty or while casting, and retried once clear.
     /// </summary>
     private void UpdateBluAutoRoleLoadout()
     {
@@ -2881,11 +2649,10 @@ public sealed class Plugin : IDalamudPlugin
 
         if (!configuration.BlueMage.AutoApplyRoleLoadout)
         {
-            bluObservedRole = role; // feature off — just track
+            bluObservedRole = role; // feature off: just track
             return;
         }
 
-        // Never swap the set mid-combat, inside an instance, or mid-cast; retry when clear.
         var inCombat = (lp.StatusFlags & Dalamud.Game.ClientState.Objects.Enums.StatusFlags.InCombat) != 0;
         if (inCombat || Daedalus.Rotation.Common.Helpers.PlayerSafetyHelper.IsInInstancedDuty() || lp.IsCasting)
             return;
@@ -2895,9 +2662,8 @@ public sealed class Plugin : IDalamudPlugin
         var loadout = BluLoadoutComposer.ForRole(role);
         var slots = BluLoadoutComposer.Compose(loadout, id => actionService.IsActionLearned(id));
 
-        // Async handshake: cancels Aetheric Mimicry first (the game refuses set changes while
-        // it's up), applies once stripped; the rotation recasts mimicry after. Result lands in
-        // LastApplyResult / the plugin log.
+        // Cancels Aetheric Mimicry first (the game refuses set changes while it is up), then applies; the
+        // rotation recasts mimicry after.
         bluLoadoutService.RequestApplyLoadout(slots);
         log.Information($"[BLU] Role changed to {role} — applying the {loadout.Name} loadout");
 
@@ -2905,9 +2671,8 @@ public sealed class Plugin : IDalamudPlugin
     }
 
     /// <summary>
-    /// Auto-manages BossMod Reborn's AI movement config by role (distance + live positional, movement-only)
-    /// for group content. Feeds the active melee rotation's next required positional so BMR positions for
-    /// the exact GCD. No-ops (fail-open) when disabled or BMR isn't loaded.
+    /// Manages BossMod Reborn's AI movement config by role, fed with the active melee rotation's next
+    /// positional. No-op when disabled or BMR is not loaded.
     /// </summary>
     private void UpdateBmrAiConfig(uint jobId)
     {
@@ -2921,20 +2686,15 @@ public sealed class Plugin : IDalamudPlugin
             boundaryCamping = hp.Positionals.BoundaryCampingActive;
         }
 
-        // Minerva's side of the same handoff. BMR is told the side through its AI config below; Minerva
-        // is asked per frame and the request expires on its own, so a rotation that stops asking stops
-        // steering. Without this every Minerva dodge landed on whichever flank/rear side the toon already
-        // stood on -- 13 of 33 positionals missed in the one dodge-heavy fight of 2026-09-03, none under BMR.
-        // The anticipated side, not the mid-combo one: RequiredPositional only knows the side after Jinpu
-        // or Shifu, and says nothing during Meikyo Shisui or on Hakaze -- which is how BMR ended up parked
-        // at an arc centre and never alternating. The anticipation provider predicts from the Sen gauge,
-        // Meikyo and the combo step, the way Avarice does, so Minerva is on the right side before the GCD.
+        // Minerva is asked for the side per frame and the request expires, so a rotation that stops asking
+        // stops steering. The anticipated side comes first: RequiredPositional says nothing during Meikyo
+        // Shisui or on Hakaze.
         if (configuration.BossHandling == Daedalus.Config.BossHandling.Minerva
             && (anticipatedPositional ?? requiredPositional) is { } side
             && condition[Dalamud.Game.ClientState.Conditions.ConditionFlag.InCombat]
             && !Daedalus.Services.Targeting.ManualControlGrace.IsActive)
         {
-            // Minerva's mask: Flank 2, Rear 4 -- both when Daedalus camps the boundary and owns the angle
+            // Minerva's mask: Flank 2, Rear 4, both when Daedalus camps the boundary and owns the angle.
             var mask = boundaryCamping ? 6
                 : side == PositionalType.Rear ? 4
                 : side == PositionalType.Flank ? 2
@@ -2954,11 +2714,7 @@ public sealed class Plugin : IDalamudPlugin
             InCombat: condition[Dalamud.Game.ClientState.Conditions.ConditionFlag.InCombat]));
     }
 
-    /// <summary>
-    /// Reads the currently queued action's ID and hostility for PullIntentService.
-    /// Returns (null, false) if no action is queued or the lookup fails.
-    /// QueuedActionId confirmed present on ActionManager at offset 0x70 in current FFXIVClientStructs.
-    /// </summary>
+    /// <summary>Queued action id and whether it can target hostiles; (null, false) when nothing is queued.</summary>
     private unsafe (uint? queuedId, bool queuedHostile) ReadQueuedActionInfo()
     {
         var am = Daedalus.Services.SafeGameAccess.GetActionManager(errorMetricsService);
@@ -2977,9 +2733,8 @@ public sealed class Plugin : IDalamudPlugin
     }
 
     /// <summary>
-    /// Every client error toast ("Cannot use yet." / "Target is not in range." etc.) lands in the
-    /// debug log next to the [Action] refusal stream. If a toast has a Daedalus refusal line within
-    /// a frame of it, the press was ours (and named); if it stands alone, another plugin pressed.
+    /// Logs every client error toast next to the [Action] refusal stream: a toast with a Daedalus refusal
+    /// line within a frame was our press, one standing alone was another plugin's.
     /// </summary>
     private void OnErrorToast(ref Dalamud.Game.Text.SeStringHandling.SeString message, ref bool isHandled)
     {
@@ -2996,7 +2751,6 @@ public sealed class Plugin : IDalamudPlugin
 
     public void Dispose()
     {
-        // Save calibration data before shutdown
         HealingCalculator.SaveCalibration(configuration.Calibration);
         pluginInterface.SavePluginConfig(configuration);
 #if DEBUG
@@ -3006,18 +2760,17 @@ public sealed class Plugin : IDalamudPlugin
         beastCaptureLedger.Save();
         Daedalus.Services.Occult.DoomTopOffWatch.OnLocalRequest = null;
 
-        // Static-backed hooks — must not survive a plugin reload with dead captures.
+        // Static hooks must not survive a plugin reload with dead captures.
         Daedalus.Rotation.Common.Helpers.TrustPartyRoleHelper.DesignatedOffTankNameSource = null;
         Daedalus.Rotation.Common.Helpers.TankSwapDebuffWatch.Shutdown();
         Daedalus.Rotation.Common.Helpers.MechanicCastGate.CastSpotSafety = null;
         Daedalus.Rotation.Common.Helpers.PlayerSafetyHelper.ExternalLookAway = null;
         Daedalus.Rotation.Common.Helpers.PlayerSafetyHelper.ExternalStandStill = null;
 
-        // Restore the player's original Auto-face setting if we overrode it.
         if (_originalAutoFaceTarget.HasValue)
         {
             try { gameConfig.UiControl.Set(AutoFaceTargetConfig, _originalAutoFaceTarget.Value); }
-            catch { /* game shutting down — ignore */ }
+            catch { /* game shutting down */ }
             _originalAutoFaceTarget = null;
         }
 
@@ -3061,15 +2814,12 @@ public sealed class Plugin : IDalamudPlugin
         fflogsService?.Dispose();
         updateCheckerService.Dispose();
 
-        // Dispose rotation manager (handles all instantiated rotations)
         rotationManager.Dispose();
 
-        // Dispose event subscribers before the container disposes their event sources
-        // (dotTrackingService and healingIntakeService subscribe to CombatEventService)
+        // Subscribers of CombatEventService go before the container disposes it.
         dotTrackingService.Dispose();
         healingIntakeService.Dispose();
 
-        // Dispose container-registered services (e.g., CombatEventService)
         serviceContainer?.Dispose();
 
         performanceTracker.Dispose();

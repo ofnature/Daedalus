@@ -4,16 +4,8 @@ using Daedalus.Data;
 namespace Daedalus.Services.Consumables;
 
 /// <summary>
-/// Production implementation of <see cref="IInventoryProbe"/>.
-///
-/// The probe API takes a single uint item ID. The HQ encoding convention used by
-/// <c>ConsumableService</c> is "HQ ID = NQ ID + 1_000_000". This probe detects that
-/// encoding, splits it into the underlying NQ ID + an HQ boolean, and calls the
-/// native <c>InventoryManager.GetInventoryItemCount(uint, bool)</c> with the
-/// correct arguments. (The native API takes a separate HQ flag; the +1_000_000
-/// convention is for <c>UseAction(ActionType.Item, ...)</c> dispatch only.)
-///
-/// Returns 0 if the inventory pointer is null or the count is negative.
+/// Accepts HQ ids encoded as NQ id + 1,000,000 and splits them, because the native
+/// <c>GetInventoryItemCount</c> takes a separate HQ flag.
 /// </summary>
 public sealed class DalamudInventoryProbe : IInventoryProbe
 {

@@ -6,9 +6,6 @@ using Daedalus.Services.Debug;
 
 namespace Daedalus.Windows.Debug;
 
-/// <summary>
-/// Shared UI for role debug tabs (Healing, Damage, Mitigation).
-/// </summary>
 public static class RoleDebugTabHelpers
 {
     public static void DrawSpellStatus(DebugService debugService, RoleDebugTab tab, string sectionConfigKey = "SpellStatus")

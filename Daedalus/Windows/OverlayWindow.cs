@@ -125,7 +125,6 @@ public sealed class OverlayWindow : Window
                 : Loc.TFormat(LocalizedStrings.Overlay.DutyProfile, "Duty: {0} ({1})", _dutyContentService.DutyLabel, profile);
             ImGui.TextDisabled(text);
 
-            // Automation source (Henchman / AutoDuty / Quest) while the external override drives combat.
             var autoSource = _configuration.ExternalCombatOverrideSource;
             if (!string.IsNullOrEmpty(autoSource))
             {
@@ -150,7 +149,6 @@ public sealed class OverlayWindow : Window
 
     private void DrawCombatInfo(DebugState state, IRotation rotation)
     {
-        // Player HP + injured party on one strip
         if (state.PlayerHpPercent > 0f)
         {
             var hpColor = Common.DaedalusTheme.HpColor(state.PlayerHpPercent);
@@ -159,7 +157,6 @@ public sealed class OverlayWindow : Window
             ImGui.TextColored(hpColor, $"{state.PlayerHpPercent:P0}");
         }
 
-        // Injured party members
         if (state.AoEInjuredCount > 0)
         {
             if (state.PlayerHpPercent > 0f) ImGui.SameLine(0, 14);
@@ -171,7 +168,6 @@ public sealed class OverlayWindow : Window
                 state.AoEInjuredCount, partySize));
         }
 
-        // Raise alert
         if (state.RaiseState != "Idle"
             && !string.IsNullOrEmpty(state.RaiseTarget)
             && state.RaiseTarget != "None")
@@ -181,7 +177,6 @@ public sealed class OverlayWindow : Window
                 state.RaiseTarget));
         }
 
-        // Positional indicator (melee DPS only)
         if (rotation is IHasPositionals posRotation)
             PositionalDisplayHelper.DrawOverlay(posRotation.Positionals);
     }
@@ -194,7 +189,7 @@ public sealed class OverlayWindow : Window
             DrawBossModForecast();
     }
 
-    /// <summary>Embedded Cactbot timeline forecast — mapped savage/ultimate zones only.</summary>
+    /// <summary>Embedded Cactbot timeline forecast, for mapped savage and ultimate zones only.</summary>
     private void DrawCactbotForecast()
     {
         if (_timelineService == null)
@@ -204,7 +199,6 @@ public sealed class OverlayWindow : Window
         if (mechanics.Count == 0)
             return;
 
-        // First pass: check if any player-relevant mechanics exist
         var hasRelevant = false;
         foreach (var m in mechanics)
         {
@@ -223,7 +217,6 @@ public sealed class OverlayWindow : Window
         if (!string.IsNullOrEmpty(fightName))
             ImGui.TextDisabled(fightName);
 
-        // Second pass: render up to 3 relevant mechanics
         var shown = 0;
         foreach (var m in mechanics)
         {
@@ -236,11 +229,7 @@ public sealed class OverlayWindow : Window
         }
     }
 
-    /// <summary>
-    /// BossMod (BMR) timeline forecast — fallback for any duty BMR has a module for
-    /// when no embedded Cactbot timeline is loaded. BMR exposes timings only, so rows
-    /// render as tag + countdown without a mechanic name.
-    /// </summary>
+    /// <summary>BMR forecast when no Cactbot timeline is loaded; BMR gives timings only, so rows have no name.</summary>
     private void DrawBossModForecast()
     {
         if (_bossModForecast is not { IsAvailable: true, HasActiveModule: true })

@@ -7,19 +7,17 @@ using Daedalus.Services.Network;
 namespace Daedalus.Ipc;
 
 /// <summary>
-/// Generic plugin relay over the LAN transport, for companion plugins (Charon ROADMAP #7).
-/// Dalamud IPC is per-process, so a companion plugin cannot reach its siblings on other game
-/// clients — this ferries opaque {channel, json} messages through the CoordinationBus UDP
-/// broadcast, which covers both cross-machine peers AND same-machine sibling clients (loopback).
+/// Relays opaque {channel, json} messages for companion plugins over the CoordinationBus UDP broadcast,
+/// reaching other machines and sibling clients on this one (Dalamud IPC is per-process).
 /// </summary>
 /// <remarks>
-/// IPC surface (contract: .cursor/rules/charon-lan-integration.md — extend-only):
+/// Extend-only contract:
 /// - Daedalus.Relay.Publish (Action&lt;string channel, string json&gt;): broadcast to every other
-///   toon's client. The publisher's own client never receives its own frame.
+///   toon's client; the publisher never receives its own frame.
 /// - Daedalus.Relay.Message (event, &lt;string channel, string json&gt;): fired on the framework
 ///   thread for every received relay message.
-/// Registered even while the LAN coordinator is disabled — Publish is then a silent no-op, so
-/// consumers can subscribe unconditionally and treat call-gate failure as "Daedalus absent".
+/// Both stay registered while the LAN coordinator is off (Publish is then a no-op), so a call-gate
+/// failure means Daedalus is absent.
 /// </remarks>
 public sealed class PluginRelayIpc : IDisposable
 {
@@ -44,10 +42,7 @@ public sealed class PluginRelayIpc : IDisposable
         _log.Info("Plugin relay IPC initialized (Daedalus.Relay.Publish / Daedalus.Relay.Message)");
     }
 
-    /// <summary>
-    /// Late-binds the bus event (the bus is created after IPC when LAN is enabled). Call once the
-    /// bus exists; safe to call repeatedly.
-    /// </summary>
+    /// <summary>The bus is created after this IPC; call once it exists. Safe to call repeatedly.</summary>
     public void WireBusEvents()
     {
         var bus = _getBus();
@@ -77,7 +72,7 @@ public sealed class PluginRelayIpc : IDisposable
         }
         catch (Exception ex)
         {
-            // A subscriber threw — never let a companion plugin break the bus pump.
+            // A subscriber threw; keep it from breaking the bus pump.
             _log.Warning(ex, $"Relay message delivery failed (channel '{channel}' from {sender})");
         }
     }

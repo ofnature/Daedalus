@@ -3,36 +3,21 @@ using Daedalus.Data;
 
 namespace Daedalus.Rotation.Common.Helpers;
 
-/// <summary>
-/// Helpers for player-status-driven rotation safety gates.
-/// Owns the forced-movement detection path that lets damage modules suppress
-/// cast-time GCD execution while the player is under Forward/Backward/Left/Right
-/// March or similar involuntary-movement debuffs.
-/// </summary>
+/// <summary>Status- and engine-driven safety gates on the player.</summary>
 public static class PlayerSafetyHelper
 {
-    /// <summary>
-    /// Pure predicate over the forced-movement status ID list.
-    /// Exposed for unit testing — the full <see cref="IsForcedMovementActive"/>
-    /// path cannot be tested because Dalamud's StatusList is a native struct.
-    /// </summary>
     public static bool IsForcedMovementStatusId(uint statusId) =>
         FFXIVConstants.ForcedMovementStatusIds.Contains(statusId);
 
     /// <summary>
-    /// True while bound by an instanced duty (dungeon/trial/raid) — the scope for wall-to-wall
-    /// ranged-pull tagging so it never fires in the open world. Returns true when the Condition
-    /// service is unavailable (e.g. unit tests) so the gated logic remains testable.
+    /// True while bound by an instanced duty. True when the Condition service is missing (unit tests).
     /// </summary>
     public static bool IsInInstancedDuty() =>
         Daedalus.Rotation.Base.RotationServices.Condition?[
             Dalamud.Game.ClientState.Conditions.ConditionFlag.BoundByDuty] ?? true;
 
     /// <summary>
-    /// True inside a sanctuary (cities, aetheryte camps — where the game shows the crescent-moon
-    /// rest icon). Used to suppress out-of-combat rotation actions that look absurd in towns
-    /// (pre-pull dances, partner buffs). Returns false when the native read is unavailable
-    /// (unit tests), so gated logic stays testable.
+    /// True inside a sanctuary (towns, aetheryte camps). False when the native read is unavailable (unit tests).
     /// </summary>
     public static unsafe bool IsInSanctuary()
     {
@@ -48,22 +33,18 @@ public static class PlayerSafetyHelper
     }
 
     /// <summary>
-    /// A second opinion on "a gaze is up", from a mechanics engine that knows the fight. Minerva sets its
-    /// <c>minerva.MustNotTurn</c> flag for every gaze its modules describe -- Eye to Eye's See No Evil and
-    /// Sinister Sight among them -- which the curated id list below never had, so a character Minerva had
-    /// turned away was spun straight back into the beam by the next action's auto-face. Null when no engine
-    /// is wired; a source that throws counts as "no gaze", the same fail-open as the rest of this class.
+    /// Gaze signal from a mechanics engine (Minerva's <c>minerva.MustNotTurn</c>), covering gazes the id list lacks.
+    /// Null when no engine is wired; a source that throws counts as no gaze.
     /// </summary>
     public static System.Func<bool>? ExternalLookAway { get; set; }
 
     /// <summary>
-    /// True when a nearby enemy is casting a look-away/gaze action (<see cref="FFXIVConstants.GazeCastActionIds"/>),
-    /// or when <see cref="ExternalLookAway"/> says one is up.
-    /// Used to suppress auto-face during the gaze so the bot's casts don't turn the character into it.
+    /// True during a gaze or a forced march, so auto-face does not turn the character. Sources: a cast from
+    /// <see cref="FFXIVConstants.GazeCastActionIds"/>, or <see cref="ExternalLookAway"/>.
     /// </summary>
     public static bool IsLookAwayMechanicActive(Dalamud.Plugin.Services.IObjectTable? objectTable)
     {
-        // A forced march pending or running: its direction comes from our facing, which the boss engine sets.
+        // A forced march takes its direction from our facing, which the boss engine sets.
         if (HasMarchFacingStatus(objectTable?.LocalPlayer))
             return true;
 
@@ -76,7 +57,6 @@ public static class PlayerSafetyHelper
             }
             catch
             {
-                // an engine that cannot answer is not a gaze
             }
         }
 
@@ -95,7 +75,7 @@ public static class PlayerSafetyHelper
         return false;
     }
 
-    /// <summary>True while a forced march is pending or running (<see cref="FFXIVConstants.MarchFacingStatusIds"/>).</summary>
+    /// <summary>True while a forced march is pending or running.</summary>
     public static bool HasMarchFacingStatus(IBattleChara? player)
     {
         if (player?.StatusList == null)
@@ -110,11 +90,7 @@ public static class PlayerSafetyHelper
         return false;
     }
 
-    /// <summary>
-    /// Returns true if the player has any forced-movement debuff active.
-    /// Guards against null player and null StatusList — IBattleChara.StatusList
-    /// can be null mid-frame for despawning actors and in unit-test mocks.
-    /// </summary>
+    /// <summary>True under a forced-movement debuff. StatusList can be null for despawning actors.</summary>
     public static bool IsForcedMovementActive(IBattleChara? player)
     {
         if (player?.StatusList == null)
@@ -131,25 +107,18 @@ public static class PlayerSafetyHelper
         return false;
     }
 
-    /// <summary>
-    /// Pure predicate over the stand-still punisher status ID list (Pyretic family).
-    /// </summary>
+    /// <summary>Pyretic-family status ids.</summary>
     public static bool IsStandStillPunisherStatusId(uint statusId) =>
         FFXIVConstants.StandStillPunisherStatusIds.Contains(statusId);
 
     /// <summary>
-    /// A second opinion on "any action kills you", from a mechanics engine that knows the fight: Minerva's
-    /// <c>minerva.MustNotAct</c> flag. It is up before the status is. Invoked Succubus, Pilgrim's Traverse,
-    /// 2026-11-24: Passions' Heat gave Pyretic to four toons in three casts and each died within 0.55s, on an
-    /// action pressed after the cast went off and before the status showed. Null when no engine is wired; a
-    /// source that throws counts as "no", the same fail-open as the rest of this class.
+    /// "Any action kills you" signal from a mechanics engine (Minerva's <c>minerva.MustNotAct</c>), raised before
+    /// the status appears. Null when no engine is wired; a source that throws counts as no.
     /// </summary>
     public static System.Func<bool>? ExternalStandStill { get; set; }
 
     /// <summary>
-    /// Returns true if the player has a Pyretic-style "any action kills you" debuff active, or
-    /// <see cref="ExternalStandStill"/> says one is about to land.
-    /// Used to halt all rotation/healing module execution until the debuff resolves.
+    /// True under a Pyretic-style debuff, or when <see cref="ExternalStandStill"/> says one is landing; all modules halt.
     /// </summary>
     public static bool IsStandStillPunisherActive(IBattleChara? player)
     {
@@ -162,7 +131,6 @@ public static class PlayerSafetyHelper
             }
             catch
             {
-                // an engine that cannot answer is not a stand-still
             }
         }
 
@@ -180,16 +148,12 @@ public static class PlayerSafetyHelper
         return false;
     }
 
-    /// <summary>
-    /// Pure predicate over the player-intent channel status ID list.
-    /// </summary>
     public static bool IsPlayerIntentChannelStatusId(uint statusId) =>
         FFXIVConstants.PlayerIntentChannelStatusIds.Contains(statusId);
 
     /// <summary>
-    /// Returns true if the player has an active channel/stance that would be cancelled
-    /// by any other action (Passage of Arms, Flamethrower, Meditate, Collective Unconscious,
-    /// Improvisation). Used to halt rotation execution until the player releases it.
+    /// True during a channel any other action would cancel (Passage of Arms, Flamethrower, Meditate,
+    /// Collective Unconscious, Improvisation); the rotation halts until the player releases it.
     /// </summary>
     public static bool IsPlayerIntentChannelActive(IBattleChara? player)
     {

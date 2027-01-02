@@ -3,22 +3,13 @@ using System.Collections.Generic;
 
 namespace Daedalus.Services.Prediction;
 
-/// <summary>
-/// Subscribes to local-player damage events and registers known DoT actions
-/// with DamageIntakeService so the forecast engine includes future tick damage.
-///
-/// Per-tick damage values are hardcoded approximations and do not scale with
-/// player stats. This is intentional for the triage use case.
-/// </summary>
+/// <summary>Registers the local player's known DoT actions with the damage intake forecast.</summary>
 public sealed class DoTTrackingService : IDisposable
 {
     private readonly ICombatEventService _ces;
     private readonly IDamageIntakeService _dis;
 
-    /// <summary>
-    /// Maps action ID to (estimatedDamagePerTick, durationSeconds).
-    /// Values are approximate constants from FFXIV game data.
-    /// </summary>
+    // Action id to (damage per tick, duration in seconds). Tick values are fixed estimates that ignore stats.
     private static readonly IReadOnlyDictionary<uint, (int DamagePerTick, float Duration)> KnownDoTs =
         new Dictionary<uint, (int, float)>
         {
@@ -46,9 +37,6 @@ public sealed class DoTTrackingService : IDisposable
             { 25772, (50, 24f) },   // Chaotic Spring
 
             // NIN
-            // Doton is an enemy-targeted ground AoE (not a party DoT), but it registers
-            // here so the forecast engine accounts for the ticking damage enemies receive
-            // from the local player's Doton during AoE phases.
             { 2270,  (80, 15f) },   // Doton
 
             // SAM
@@ -61,8 +49,7 @@ public sealed class DoTTrackingService : IDisposable
             // MNK
             { 74,    (40, 15f) },   // Demolish
 
-            // SCH / SMN offensive DoTs
-            // Biolysis (17864) replaced Bio II in Endwalker; Bio II (179) was removed from SCH's kit.
+            // SCH / SMN
             { 17864, (40, 30f) },   // Biolysis
             { 178,   (25, 30f) },   // Bio
         };

@@ -3,10 +3,8 @@ using System.Collections.Generic;
 namespace Daedalus.Data;
 
 /// <summary>
-/// Eureka Logos Actions (Pyros, Hydatos, the Baldesion Arsenal) that the duty-action layer uses, in priority order.
-/// Ids, casts, recasts and ranges from the Action / EurekaMagiaAction sheets, statuses from the Status sheet
-/// (docs/eureka-research-data.md, 2026-11-01). Like the Lost Actions, they sit in the two duty action slots, so
-/// only what is slotted is ever used.
+/// Eureka Logos Actions the duty-action layer uses, in priority order. Ids, casts, recasts and ranges from the Action
+/// and EurekaMagiaAction sheets. They sit in the two duty action slots, so only what is slotted is used.
 /// </summary>
 public static class LogosActionData
 {
@@ -16,13 +14,12 @@ public static class LogosActionData
     public const uint BloodbathLStatusId = 1677;
     public const uint SpiritOfTheRememberedStatusId = 1641;
 
-    /// <summary>Evasion Down: what Feint L puts on the enemy (BMR's Eureka module checks the same).</summary>
+    /// <summary>Evasion Down, what Feint L puts on the enemy.</summary>
     public const uint EvasionDownStatusId = 32;
 
     /// <summary>
-    /// Every Wisdom's status (1631-1640 from 12958-12967, 1739-1742 from 14477-14480). Only one Wisdom can be up
-    /// at a time, so each stands down for any of them: with two slotted they would otherwise take turns
-    /// replacing each other and burn their three uses.
+    /// Every Wisdom's status (1631-1640 from 12958-12967, 1739-1742 from 14477-14480). Only one Wisdom can be up, so
+    /// each stands down for any of them; two slotted would otherwise replace each other and burn their uses.
     /// </summary>
     public static readonly uint[] WisdomStatusIds =
         [1631, 1632, 1633, 1634, 1635, 1636, 1637, 1638, 1639, 1640, 1739, 1740, 1741, 1742];

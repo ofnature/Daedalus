@@ -19,25 +19,12 @@ public enum AreaSplashKind : byte
     Line,
 }
 
-/// <summary>
-/// The area an attack hits besides its target — what <see cref="IdleSplashPolicy"/> needs to know whether
-/// a mob standing next to the fight would be hit too.
-/// <para>
-/// Eureka Pyros, 2026-12-07: with the enemy-count checks already guarded, the attacks that splash without
-/// asking how many enemies there are still pulled — Hammer Stamp, Mog of the Ages and Phlegma were each
-/// followed within seconds by a fresh mob on the caster, and an Earthly Star's explosion brought the one
-/// that killed both healers.
-/// </para>
-/// </summary>
-/// <param name="Kind">The shape.</param>
+/// <summary>The area an attack hits besides its target, for <see cref="IdleSplashPolicy"/>.</summary>
 /// <param name="Range">Circle radius, or cone / line length, in yalms.</param>
 /// <param name="Width">Line width in yalms; unused for the other shapes.</param>
 public readonly record struct AreaSplash(AreaSplashKind Kind, float Range, float Width = 0f)
 {
-    /// <summary>
-    /// Half-angle credited to every cone. The game's cones are 90 or 120 degrees wide; the wider one is
-    /// assumed, so a narrow cone is held slightly more often than it has to be and never too rarely.
-    /// </summary>
+    /// <summary>Half-angle used for every cone: game cones are 90 or 120 degrees wide, and the wider is assumed.</summary>
     internal const float ConeHalfAngle = 60f * MathF.PI / 180f;
 
     /// <summary>Width used for a line whose sheet row carries none.</summary>
@@ -45,10 +32,7 @@ public readonly record struct AreaSplash(AreaSplashKind Kind, float Range, float
 
     public static AreaSplash Circle(float radius) => new(AreaSplashKind.Circle, radius);
 
-    /// <summary>
-    /// The shape from the game's Action sheet (CastType, EffectRange, XAxisModifier). Cast types this does
-    /// not know are single target: an unknown shape is not guarded, as before.
-    /// </summary>
+    /// <summary>Shape from the Action sheet (CastType, EffectRange, XAxisModifier); unknown cast types are single target.</summary>
     public static AreaSplash FromSheet(byte castType, float effectRange, float xAxisModifier)
     {
         if (effectRange <= 0f)
@@ -64,10 +48,7 @@ public readonly record struct AreaSplash(AreaSplashKind Kind, float Range, float
         };
     }
 
-    /// <summary>
-    /// Would the area reach a mob at <paramref name="mob"/>? Measured on the ground plane and to the edge
-    /// of the mob's hitbox, as the game does.
-    /// </summary>
+    /// <summary>Would the area reach the mob? Measured on the ground plane to the edge of the mob's hitbox.</summary>
     /// <param name="caster">Where the caster stands (origin of a cone or line).</param>
     /// <param name="aim">The target's position, or the ground point (centre of a circle).</param>
     public bool Reaches(Vector3 caster, Vector3 aim, Vector3 mob, float mobHitbox)

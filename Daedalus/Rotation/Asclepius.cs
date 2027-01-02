@@ -28,11 +28,7 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation;
 
-/// <summary>
-/// Sage rotation module (RSR-style reactive execution).
-/// Orchestrates modular execution: each module handles a specific concern.
-/// Named after Asclepius, the Greek god of medicine.
-/// </summary>
+/// <summary>Sage rotation.</summary>
 [Rotation("Asclepius", JobRegistry.Sage, Role = RotationRole.Healer)]
 public sealed class Asclepius : BaseHealerRotation<IAsclepiusContext, IAsclepiusModule>
 {
@@ -51,37 +47,27 @@ public sealed class Asclepius : BaseHealerRotation<IAsclepiusContext, IAsclepius
     /// <inheritdoc />
     protected override HealerPartyHelper HealerParty => _partyHelper;
 
-    /// <summary>
-    /// Gets the Asclepius-specific debug state.
-    /// </summary>
     public AsclepiusDebugState AsclepiusDebug => _debugState;
 
-    // Sage-specific services
     private readonly IAddersgallTrackingService _addersgallService;
     private readonly IAdderstingTrackingService _adderstingService;
     private readonly IKardiaManager _kardiaManager;
     private readonly IEukrasiaStateService _eukrasiaService;
 
-    // Debug state
     private readonly AsclepiusDebugState _debugState = new();
 
-    // Helpers
     private readonly AsclepiusStatusHelper _statusHelper;
     private readonly AsclepiusPartyHelper _partyHelper;
 
-    // Timeline integration
     private readonly ITimelineService? _timelineService;
 
-    // Training mode
     private readonly ITrainingService? _trainingService;
 
-    // Live parser — ranks allies for the no-tank Kardia fallback (null-safe, fail-open)
+    // Ranks allies for the no-tank Kardia fallback; may be null.
     private readonly Daedalus.Services.Analytics.IDpsMeterService? _dpsMeterService;
 
-    // Modules (sorted by priority)
     private readonly List<IAsclepiusModule> _modules;
 
-    // Scheduler
     private readonly RotationScheduler _scheduler;
 
     public Asclepius(
@@ -131,42 +117,34 @@ public sealed class Asclepius : BaseHealerRotation<IAsclepiusContext, IAsclepius
             tinctureDispatcher,
             pullIntentService)
     {
-        // Store timeline service
         _timelineService = timelineService;
 
-        // Store training service
         _trainingService = trainingService;
 
-        // Store parser (Kardia no-tank fallback ranking)
         _dpsMeterService = dpsMeterService;
 
-        // Initialize scheduler
         _scheduler = new RotationScheduler(actionService, jobGauges, configuration, timelineService, errorMetrics);
         _scheduler.TargetingService = targetingService; // enables the corpse hard-target swap for raises
 
-        // Initialize Sage-specific services
         _addersgallService = new AddersgallTrackingService(jobGauges);
         _adderstingService = new AdderstingTrackingService(jobGauges);
         _kardiaManager = new KardiaManager(partyList, objectTable);
         _eukrasiaService = new EukrasiaStateService();
 
-        // Initialize helpers
         _statusHelper = new AsclepiusStatusHelper();
         _partyHelper = new AsclepiusPartyHelper(objectTable, partyList, hpPredictionService, configuration, _statusHelper);
 
-        // Initialize modules (ordered by priority - lower = executed first)
         _modules = new List<IAsclepiusModule>
         {
-            new KardiaModule(),         // Priority 3 - Ensure Kardia is placed
-            new ResurrectionModule(),   // Priority 5 - Raise dead party members
-            new HealingModule(),        // Priority 10 - Addersgall heals, oGCDs, GCD heals
-            new DefensiveModule(),      // Priority 20 - Kerachole, Taurochole, Holos, Panhaima
-            new DamageModule(),         // Priority 50 - DoT, Dosis, Phlegma, Psyche
+            new KardiaModule(),
+            new ResurrectionModule(),
+            new HealingModule(),
+            new DefensiveModule(),
+            new DamageModule(),
         };
 
         _modules.Sort((a, b) => a.Priority.CompareTo(b.Priority));
 
-        // Declare healer role for multi-healer coordination
         PartyCoordinationService?.DeclareHealerRole(JobRegistry.Sage, Configuration.PartyCoordination.PreferredHealerRole);
 
         Log.Info("Asclepius (Sage) rotation initialized");
@@ -175,8 +153,7 @@ public sealed class Asclepius : BaseHealerRotation<IAsclepiusContext, IAsclepius
     /// <inheritdoc />
     public override void OnTerritoryChanged(ushort territoryType)
     {
-        // Clear latched Kardia state so duty start re-establishes Kardion on the new
-        // tank (or self when solo) instead of trusting stale prior-zone confirmation.
+        // Clear latched Kardia state so Kardion is placed again in the new zone.
         _kardiaManager.ResetSession();
     }
 
@@ -224,10 +201,8 @@ public sealed class Asclepius : BaseHealerRotation<IAsclepiusContext, IAsclepius
     /// <inheritdoc />
     protected override void UpdateJobSpecificServices(IPlayerCharacter player, bool inCombat)
     {
-        // Call base healer service updates
         base.UpdateJobSpecificServices(player, inCombat);
 
-        // Update Kardia target tracking
         _kardiaManager.UpdateKardiaTarget(player);
 
         var tank = _partyHelper.FindTankInParty(player);
@@ -252,7 +227,6 @@ public sealed class Asclepius : BaseHealerRotation<IAsclepiusContext, IAsclepius
         if (kardiaTargetId != 0)
             _kardiaManager.SyncDetectedBearer(kardiaTargetId);
 
-        // Update Sage-specific debug state
         _debugState.KardiaBlockedThisFrame = false;
         _debugState.KardiaExecutedThisFrame = false;
         _debugState.AddersgallStacks = _addersgallService.CurrentStacks;
@@ -277,7 +251,7 @@ public sealed class Asclepius : BaseHealerRotation<IAsclepiusContext, IAsclepius
         _debugState.SoteriaStacks = _kardiaManager.GetSoteriaStacks(player);
         _debugState.PlayerHpPercent = player.MaxHp > 0 ? (float)player.CurrentHp / player.MaxHp : 1f;
 
-        // Populate shared DebugState resource fields for the debug snapshot
+        // The shared DebugState resource fields, for the debug snapshot.
         _debugState.LilyCount = _debugState.AddersgallStacks;
         _debugState.BloodLilyCount = _debugState.AdderstingStacks;
         _debugState.LilyStrategy = _debugState.AddersgallStrategy;
@@ -326,10 +300,8 @@ public sealed class Asclepius : BaseHealerRotation<IAsclepiusContext, IAsclepius
     }
 
     /// <summary>
-    /// Fully scheduler-driven execution. All modules push candidates and the scheduler
-    /// dispatches the highest-priority candidate from each queue. Push priorities preserve
-    /// legacy ordering: Kardia (0-2), Resurrection (1-2), Healing (5-80), Defensive (75-130),
-    /// Damage (285-330).
+    /// All modules push candidates and the scheduler dispatches the best of each queue. Push priorities: Kardia (0-2),
+    /// Resurrection (1-2), Healing (5-80), Defensive (75-130), Damage (285-330).
     /// </summary>
     protected override void ExecuteModules(IAsclepiusContext context, bool isMoving, bool inCombat)
     {

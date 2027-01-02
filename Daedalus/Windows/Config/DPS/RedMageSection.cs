@@ -6,9 +6,6 @@ using Daedalus.Localization;
 
 namespace Daedalus.Windows.Config.DPS;
 
-/// <summary>
-/// Renders the Red Mage (Circe) settings section.
-/// </summary>
 public sealed class RedMageSection
 {
     private readonly Configuration config;

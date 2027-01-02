@@ -2,10 +2,6 @@ using Daedalus.Rotation.ZeusCore.Modules;
 
 namespace Daedalus.Tests.Rotation.ZeusCore.Modules;
 
-/// <summary>
-/// Verifies that Zeus modules have correct priority ordering.
-/// BuffModule (20) fires before DamageModule (30).
-/// </summary>
 public class ModulePriorityTests
 {
     [Fact]

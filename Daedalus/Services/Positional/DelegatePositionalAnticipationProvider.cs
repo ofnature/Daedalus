@@ -3,11 +3,7 @@ using Daedalus.Services.Positional.Navigation;
 
 namespace Daedalus.Services.Positional;
 
-/// <summary>
-/// Generic positional anticipation provider that delegates to a callback.
-/// Used by melee jobs (MNK, DRG, VPR, RPR) whose <c>GetNextRequiredPositional</c>
-/// already predicts the upcoming positional from game state.
-/// </summary>
+/// <summary>Anticipation provider for jobs whose rotation already predicts the next positional.</summary>
 public sealed class DelegatePositionalAnticipationProvider : IPositionalAnticipationProvider
 {
     private readonly Func<PositionalType?> _getNextPositional;

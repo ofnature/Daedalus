@@ -56,9 +56,7 @@ public class HermesTenChiJinHelperTests
     [Fact]
     public void Step3_ChiAdjustedToDoton_FiresEvenWhenDotonActive()
     {
-        // Regression (2026-07-01 NIN validation): mid-sequence, Doton is the ONLY remaining press
-        // (Jin→Ten→Chi) — the old !hasDotonActive gate refused it and the rotation stalled 4.7s
-        // until the TCJ buff expired. A refresh beats a stall; Doton-avoidance moved to entry.
+        // Mid-sequence Doton is the only remaining press, so it fires even with Doton active.
         Assert.True(HermesTenChiJinHelper.TryGetNextStep(
             0, NINActions.TenChiJinAdjusted.Doton, 0,
             enemyCount: 3, aoeMinTargets: 3, hasDotonActive: true,
@@ -70,8 +68,7 @@ public class HermesTenChiJinHelperTests
     [Fact]
     public void Step1_DotonActive_TakesStSequenceInsteadOfAoE()
     {
-        // With Doton already ticking, the AoE sequence's third press would be a wasted Doton
-        // refresh — enter the ST sequence (Fuma ST → Raiton → Suiton) instead.
+        // With Doton already ticking, entry picks the single-target sequence (Fuma, Raiton, Suiton).
         Assert.True(HermesTenChiJinHelper.TryGetNextStep(
             NINActions.TenChiJinAdjusted.FumaShurikenSt, 0, 0,
             enemyCount: 3, aoeMinTargets: 3, hasDotonActive: true,

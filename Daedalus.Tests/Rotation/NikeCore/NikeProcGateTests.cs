@@ -7,9 +7,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.NikeCore;
 
-/// <summary>
-/// Regression guards for SAM proc readiness via GetAdjustedActionId slot replacement (RSR parity).
-/// </summary>
 public class NikeProcGateTests
 {
     private static Mock<IActionService> WithAdjust(uint baseId, uint adjustedId)
@@ -61,12 +58,8 @@ public class NikeProcGateTests
         Assert.False(SAMActions.IsTsubameGaeshiActionReady(svc.Object));
     }
 
-    /// <summary>
-    /// Kaeshi follow-ups must NOT carry a scheduler ProcBuff gate. The module already gates on the
-    /// dual adjusted-action / status check (KaeshiNamikiriReady / TsubameGaeshiActionReady); a second
-    /// status gate in the scheduler re-introduces the 1-2 frame stale-window race that drops the
-    /// Kaeshi after Ogi Namikiri / Iaijutsu (observed as a mid-rotation lockup).
-    /// </summary>
+    // The module already gates Kaeshi follow-ups; a scheduler ProcBuff gate as well races the
+    // 1-2 frame stale status window and drops the Kaeshi.
     [Fact]
     public void KaeshiFollowups_DoNotCarryRedundantProcBuffGate()
     {

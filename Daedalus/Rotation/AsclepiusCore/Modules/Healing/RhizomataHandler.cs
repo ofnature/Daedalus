@@ -27,7 +27,6 @@ public sealed class RhizomataHandler : IHealingHandler
         var capturedStacks = context.AddersgallStacks;
         var capturedTimer = context.AddersgallTimer;
 
-        // Preventing cap path
         if (config.PreventAddersgallCap && context.AddersgallStacks >= 2 && context.AddersgallTimer < 5f)
         {
             scheduler.PushOgcd(AsclepiusAbilities.Rhizomata, player.GameObjectId, priority: Priority,
@@ -69,7 +68,7 @@ public sealed class RhizomataHandler : IHealingHandler
             return;
         }
 
-        // Out of Addersgall path, or tank emergency with stacks locked behind reserve
+        // Out of Addersgall, or a tank emergency with the stacks held in reserve.
         var tank = context.PartyHelper.FindTankInParty(player);
         var tankEmergency = false;
         if (tank != null)

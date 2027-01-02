@@ -2,10 +2,6 @@ using Daedalus.Rotation.CalliopeCore.Modules;
 
 namespace Daedalus.Tests.Rotation.CalliopeCore.Modules;
 
-/// <summary>
-/// Verifies that Calliope modules have correct priority ordering.
-/// BuffModule (20) fires before DamageModule (30).
-/// </summary>
 public class ModulePriorityTests
 {
     [Fact]

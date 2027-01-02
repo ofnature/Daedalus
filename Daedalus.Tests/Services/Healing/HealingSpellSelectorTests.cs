@@ -4,15 +4,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Healing;
 
-/// <summary>
-/// Tests for HealingSpellSelector.
-///
-/// NOTE: Most HealingSpellSelector functionality requires IPlayerCharacter and IBattleChara
-/// from Dalamud, which cannot be mocked without the Dalamud runtime. These tests verify
-/// the portions that don't require Dalamud types.
-///
-/// Full integration testing requires the Dalamud runtime environment.
-/// </summary>
+// Most of HealingSpellSelector needs IPlayerCharacter and IBattleChara, which cannot be mocked without the Dalamud runtime.
 public class HealingSpellSelectorTests
 {
     #region SpellCandidateDebug Tests
@@ -167,7 +159,6 @@ public class HealingSpellSelectorTests
             Timestamp = System.DateTime.Now.AddSeconds(-5)
         };
 
-        // Should be approximately 5 seconds
         Assert.True(debug.SecondsAgo >= 4.9f && debug.SecondsAgo <= 5.5f);
     }
 
@@ -222,7 +213,7 @@ public class HealingSpellSelectorTests
         Assert.Equal("Afflatus Solace", WHMActions.AfflatusSolace.Name);
         Assert.Equal(52, WHMActions.AfflatusSolace.MinLevel);
         Assert.Equal(800, WHMActions.AfflatusSolace.HealPotency);
-        Assert.Equal(0, WHMActions.AfflatusSolace.MpCost); // Free
+        Assert.Equal(0, WHMActions.AfflatusSolace.MpCost);
         Assert.True(WHMActions.AfflatusSolace.IsInstantCast);
     }
 
@@ -272,9 +263,9 @@ public class HealingSpellSelectorTests
         Assert.Equal(140u, WHMActions.Benediction.ActionId);
         Assert.Equal("Benediction", WHMActions.Benediction.Name);
         Assert.Equal(50, WHMActions.Benediction.MinLevel);
-        Assert.Equal(0, WHMActions.Benediction.HealPotency); // Special: heals to full
+        Assert.Equal(0, WHMActions.Benediction.HealPotency); // heals to full
         Assert.True(WHMActions.Benediction.IsOGCD);
-        Assert.Equal(180f, WHMActions.Benediction.RecastTime); // 3 minute cooldown
+        Assert.Equal(180f, WHMActions.Benediction.RecastTime);
     }
 
     [Fact]

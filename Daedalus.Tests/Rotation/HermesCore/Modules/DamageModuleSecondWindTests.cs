@@ -17,10 +17,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.HermesCore.Modules;
 
-/// <summary>
-/// Smoke test: Hermes (NIN) DamageModule pushes SecondWind via RoleActionPushers
-/// at oGCD priority 6 when HP is below the configured threshold and the action is ready.
-/// </summary>
 [Collection("HermesMudraStaticState")] // HermesNinjutsuMudraExecutor holds per-frame statics
 public class DamageModuleSecondWindTests
 {
@@ -108,7 +104,6 @@ public class DamageModuleSecondWindTests
         mock.Setup(x => x.PartyHelper).Returns(partyHelper);
         mock.Setup(x => x.MudraHelper).Returns(mudraHelper);
         mock.Setup(x => x.PartyList).Returns(partyList.Object);
-        // Gauge / mudra defaults
         mock.Setup(x => x.Ninki).Returns(0);
         mock.Setup(x => x.Kazematoi).Returns(0);
         mock.Setup(x => x.IsMudraActive).Returns(false);
@@ -116,7 +111,6 @@ public class DamageModuleSecondWindTests
         mock.Setup(x => x.Mudra1).Returns(NINActions.MudraType.None);
         mock.Setup(x => x.Mudra2).Returns(NINActions.MudraType.None);
         mock.Setup(x => x.Mudra3).Returns(NINActions.MudraType.None);
-        // Buff defaults
         mock.Setup(x => x.HasKassatsu).Returns(false);
         mock.Setup(x => x.HasTenChiJin).Returns(false);
         mock.Setup(x => x.TenChiJinStacks).Returns(0);
@@ -130,16 +124,13 @@ public class DamageModuleSecondWindTests
         mock.Setup(x => x.HasMeisui).Returns(false);
         mock.Setup(x => x.HasTenriJindoReady).Returns(false);
         mock.Setup(x => x.HasTrueNorth).Returns(false);
-        // Debuff defaults
         mock.Setup(x => x.HasKunaisBaneOnTarget).Returns(false);
         mock.Setup(x => x.KunaisBaneRemaining).Returns(0f);
         mock.Setup(x => x.HasDokumoriOnTarget).Returns(false);
         mock.Setup(x => x.DokumoriRemaining).Returns(0f);
-        // Combo defaults
         mock.Setup(x => x.ComboStep).Returns(0);
         mock.Setup(x => x.LastComboAction).Returns(0u);
         mock.Setup(x => x.ComboTimeRemaining).Returns(0f);
-        // Positional defaults
         mock.Setup(x => x.IsAtRear).Returns(false);
         mock.Setup(x => x.IsAtFlank).Returns(false);
         mock.Setup(x => x.TargetHasPositionalImmunity).Returns(false);

@@ -3,16 +3,13 @@ using System.Collections.Generic;
 
 namespace Daedalus.Data;
 
-/// <summary>
-/// One beast from the Master's Bestiary.
-/// </summary>
-/// <param name="BestiaryNo">The Bestiary number, 1-50. It is also the beast's <b>XBMPet RowId</b> — the
-/// value <c>ActionManager.BeastmasterPets</c> holds per Battlehorn (verified in game 2026-09-29, see
-/// docs/battlehorn-assignment.md §2-3).</param>
-/// <param name="Name">English name as the guides and the Bestiary write it.</param>
-/// <param name="Classification">Decides the Borrow / Beast Mode Kinship.</param>
-/// <param name="TrickAffinity">The colour of the beast's Trick — what the beastmaster's axe must answer.</param>
-/// <param name="CaptureLevel">Lowest level you can capture it at.</param>
+/// <summary>One beast from the Master's Bestiary.</summary>
+/// <param name="BestiaryNo">Bestiary number, 1-50. Also the beast's XBMPet RowId, the value
+/// <c>ActionManager.BeastmasterPets</c> holds per Battlehorn.</param>
+/// <param name="Name">English name as the Bestiary writes it.</param>
+/// <param name="Classification">Decides the Borrow and Beast Mode Kinship.</param>
+/// <param name="TrickAffinity">Colour of the beast's Trick, which the beastmaster's axe must answer.</param>
+/// <param name="CaptureLevel">Lowest level it can be captured at.</param>
 public sealed record BstFamiliar(
     int BestiaryNo,
     string Name,
@@ -21,10 +18,8 @@ public sealed record BstFamiliar(
     int CaptureLevel);
 
 /// <summary>
-/// All 50 beasts with their Trick affinity. Transcribed from the Icy Veins Beastmaster guide's
-/// familiar and beast tables (2026-09-17 / 2026-09-10); summarised with capture locations in
-/// docs/beastmaster-rotation-and-pets.md §4. This is the one fact the Artemis rotation could not read
-/// from the client: which Heart the familiar's Trick grants, and so which axe completes the combo.
+/// All 50 beasts with their Trick affinity, from the Icy Veins Beastmaster guide. The client does not
+/// expose which Heart a familiar's Trick grants.
 /// </summary>
 public static class BstFamiliars
 {
@@ -82,15 +77,11 @@ public static class BstFamiliars
         new(50, "Behemoth", BeastClassification.Beastkin, InstinctAffinity.Eldritch, 50),
     ];
 
-    /// <summary>The beast in a Battlehorn slot, by its XBMPet RowId (= Bestiary number); null for 0 or unknown.</summary>
+    /// <summary>The beast by XBMPet RowId (the Bestiary number); null for 0 or unknown.</summary>
     public static BstFamiliar? ByBestiaryNo(uint bestiaryNo)
         => bestiaryNo is >= 1 and <= 50 ? All[(int)bestiaryNo - 1] : null;
 
-    /// <summary>
-    /// The beast whose name matches a familiar's in-world name, ignoring case ("squirrel" and
-    /// "Squirrel" alike); null when nothing matches — a non-English client, or a name spelled
-    /// differently in game.
-    /// </summary>
+    /// <summary>Case-insensitive English name match; null on a non-English client.</summary>
     public static BstFamiliar? ByName(string? name)
     {
         if (string.IsNullOrWhiteSpace(name))

@@ -4,9 +4,8 @@ using Xunit;
 namespace Daedalus.Tests.Services.Rescue;
 
 /// <summary>
-/// Deterministic healer election (docs/rescue-plan.md Phase 0). Every machine must derive the
-/// same ranks from the same roster with no negotiation, and a lower rank's failure is covered
-/// by the next rank one backoff step later.
+/// Every machine derives the same ranks from the same roster, and the next rank covers a failure one
+/// backoff step later.
 /// </summary>
 public sealed class RescueElectionTests
 {
@@ -15,7 +14,6 @@ public sealed class RescueElectionTests
     [Fact]
     public void Rank_IsOrdinalSorted_IdenticalOnEveryMachine()
     {
-        // Input order must not matter — only the sorted position does.
         Assert.Equal(0, RescueElection.Rank(Healers, "Alpha@World"));
         Assert.Equal(1, RescueElection.Rank(Healers, "Beta@World"));
         Assert.Equal(1, RescueElection.Rank(["Alpha@World", "Beta@World"], "Beta@World"));
@@ -47,15 +45,14 @@ public sealed class RescueElectionTests
     [Fact]
     public void DuplicateSenderIds_FoldBeforeRanking()
     {
-        // A double-registered healer (zone-in heartbeat blip) must not shift everyone's rank.
+        // A healer can register twice around a zone-in heartbeat.
         Assert.Equal(1, RescueElection.Rank(["Alpha@World", "Alpha@World", "Beta@World"], "Beta@World"));
     }
 
     [Fact]
     public void BackoffStep_CoversTheSignalToPullBudget()
     {
-        // Rank 0's pull takes ~150–400ms end-to-end; rank 1 must not jump in before a healthy
-        // rank 0's claim can arrive.
+        // Rank 0's pull takes about 150 to 400 ms end to end, so rank 1 waits for its claim.
         Assert.True(RescueElection.BackoffStepSeconds >= 0.3f);
         Assert.Equal(0f, RescueElection.BackoffSeconds(0));
         Assert.Equal(RescueElection.BackoffStepSeconds * 2, RescueElection.BackoffSeconds(2), 3);

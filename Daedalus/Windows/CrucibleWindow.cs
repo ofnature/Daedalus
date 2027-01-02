@@ -10,9 +10,8 @@ using Dalamud.Interface.Windowing;
 namespace Daedalus.Windows;
 
 /// <summary>
-/// The Crucible of the Unbroken, read off the game's own battle notes: which board you are on, the enemy you are
-/// fighting, what it is weak to, what its signature moves do and who they go for — and which of your familiars hit
-/// that weakness. Opens on entering a board (Beastmaster setting), closes on leaving; also an edge-dock tab.
+/// Crucible board notes from the game's battle notes: current enemy, its weakness and moves, and which familiars hit
+/// that weakness.
 /// </summary>
 public sealed class CrucibleWindow : Window
 {
@@ -21,11 +20,10 @@ public sealed class CrucibleWindow : Window
     private readonly Func<string> _hornStatus;
     private int _plannedBoard;
 
-    /// <param name="isCaptured">Whether a beast (by Bestiary number) is captured; null while the Bestiary is unread.</param>
-    /// <param name="hornStatus">What the horn setter did last ("" when nothing).</param>
     /// <summary>Whether the run goal is Legendary, which changes the suggested side at a fork.</summary>
     public Func<bool>? Legendary { get; init; }
 
+    /// <param name="isCaptured">Whether a beast (by Bestiary number) is captured; null while the Bestiary is unread.</param>
     public CrucibleWindow(CrucibleIndex index, Func<int, bool?> isCaptured, Func<string> hornStatus)
         : base("Crucible##DaedalusCrucible", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoFocusOnAppearing)
     {
@@ -69,7 +67,6 @@ public sealed class CrucibleWindow : Window
         DrawFamiliars(enemy.Weakness);
     }
 
-    /// <summary>Off a board: choose one to plan a team for before going in.</summary>
     private void DrawBoardPicker()
     {
         if (_index.Boards.Count == 0)
@@ -139,7 +136,6 @@ public sealed class CrucibleWindow : Window
         ImGui.TextColored(DaedalusTheme.TextSecondary, $"(+{ifClean:N0} if nobody falls, no Damage Down / Vulnerability Up, full HP)");
     }
 
-    /// <summary>The roster to bring onto the board (Team Composition): the beasts the route's battles call for.</summary>
     private void DrawRoster(CrucibleBoard board)
     {
         var roster = CrucibleHornPlan.Roster(_index, board, no => _isCaptured(no) == true);
@@ -154,10 +150,6 @@ public sealed class CrucibleWindow : Window
                              + "are set from them for each fight. A team of three or fewer earns Beast Squad III instead.");
     }
 
-    /// <summary>
-    /// The board move by move: each space, what it is weak to, the three beasts to bring to each battle, and the side
-    /// to take at each fork (marked with an arrow).
-    /// </summary>
     private void DrawRoute(CrucibleBoard board)
     {
         if (board.Route.Count == 0)

@@ -147,7 +147,6 @@ public class ServiceContainerTests
         var container = new ServiceContainer();
         container.Register(new TestService());
 
-        // Should not throw
         container.Dispose();
     }
 

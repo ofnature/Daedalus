@@ -4,8 +4,8 @@ using Xunit;
 namespace Daedalus.Tests.Services.Interaction;
 
 /// <summary>
-/// When a toon clicks the object Minerva names for a mechanic (Aulus mal Asina's Empty Vessel, 2026-09-27: walked
-/// back by hand, clicked by hand). Each test changes one fact of a situation where the click should go out.
+/// When a toon clicks the object Minerva names for a mechanic. Each test changes one fact of a situation where
+/// the click should go out.
 /// </summary>
 public sealed class MechanicInteractPolicyTests
 {

@@ -11,24 +11,16 @@ using Daedalus.Services.Prediction;
 
 namespace Daedalus.Rotation.Common.Helpers;
 
-/// <summary>
-/// Base class for healer party helpers.
-/// Extends BasePartyHelper with HP prediction integration and common healing target logic.
-/// </summary>
+/// <summary>Party helper for healers, with HP prediction and heal target selection.</summary>
 public abstract class HealerPartyHelper : BasePartyHelper, ISpikeTargetSource
 {
     protected readonly HpPredictionService HpPredictionService;
     protected readonly Configuration Configuration;
 
-    /// <summary>
-    /// Default healing range squared (30y × 30y) used when subclass doesn't
-    /// override. Matches the standard GCD-heal cast range shared by Cure,
-    /// Physick, Diagnosis, and Benefic.
-    /// </summary>
+    /// <summary>30y squared, the cast range of Cure, Physick, Diagnosis and Benefic.</summary>
     protected const float DefaultHealingRangeSquared = 900f;
 
-    // Pre-allocated arrays for endangered-member triage (avoids per-frame allocation).
-    // Sized to MaxPartySize (8) — the hard cap on FFXIV party size.
+    // Reused per frame for endangered-member triage.
     private readonly IBattleChara?[] _endangeredMembers = new IBattleChara?[MaxPartySize];
     private readonly float[] _endangeredDamageRates = new float[MaxPartySize];
     private readonly float[] _endangeredMissingHpPcts = new float[MaxPartySize];
@@ -39,64 +31,39 @@ public abstract class HealerPartyHelper : BasePartyHelper, ISpikeTargetSource
     private readonly float[] _endangeredHealerBonuses = new float[MaxPartySize];
     private readonly float[] _endangeredTtdScores = new float[MaxPartySize];
 
-    /// <summary>
-    /// Raise status ID used to check for pending resurrections.
-    /// </summary>
+    /// <summary>Raise status: a resurrection is pending.</summary>
     protected const ushort RaiseStatusId = 148;
 
-    /// <summary>
-    /// Transcendent status ID — post-raise invulnerability where the player cannot act.
-    /// Healing targets with this buff is wasteful since they are invulnerable.
-    /// </summary>
+    /// <summary>Post-raise invulnerability status; healing its wearer is wasted.</summary>
     protected const ushort TranscendentStatusId = 2656;
 
     /// <summary>
-    /// Status IDs where casting a single-target direct oGCD heal (Benediction,
-    /// Tetragrammaton, Lustrate, Essential Dignity, Druochole) is guaranteed
-    /// waste. Covers tank invulnerability abilities and delayed-trigger heals
-    /// that overlap any heal we would cast in the same window.
+    /// Statuses that make a single-target oGCD heal (Benediction, Tetragrammaton, Lustrate,
+    /// Essential Dignity, Druochole) a waste: tank invulns and delayed heals already covering the target.
     /// </summary>
-    /// <remarks>
-    /// This does NOT cover shields, regens, ground-targeted heals, or AoE
-    /// party heals — those can still be useful during an invuln window
-    /// (duration outlasts the invuln, party members other than the invuln
-    /// tank still benefit, etc). Check only from handlers that cast a
-    /// target-specific instant heal.
-    /// </remarks>
-    // NOTE: Walking Dead (811) is NOT in this list. Walking Dead kicks in
-    // when Living Dead expires — the DRK MUST be healed back to full during
-    // that window or they die. Skipping heals during Walking Dead would kill
-    // the player. Only the pure invuln (Living Dead, 810) is included.
+    // Walking Dead (811) is left out: the DRK must be healed to full during it or dies.
     private static readonly ushort[] NoHealStatusIds =
     {
-        82,   // Hallowed Ground (PLD invuln)
-        409,  // Holmgang (WAR invuln)
-        810,  // Living Dead (DRK invuln — Walking Dead 811 intentionally excluded)
-        1836, // Superbolide (GNB invuln)
-        1220, // Excogitation (SCH delayed heal — triggers before our heal lands)
+        82,   // Hallowed Ground (PLD)
+        409,  // Holmgang (WAR)
+        810,  // Living Dead (DRK)
+        1836, // Superbolide (GNB)
+        1220, // Excogitation (SCH delayed heal)
         2685, // Catharsis of Corundum (GNB delayed heal from Heart of Corundum)
     };
 
-    /// <summary>
-    /// Doom status IDs that only clear when the target reaches 100% HP.
-    /// A Doomed player at 85% looks healthy to normal heuristics but will
-    /// die if not topped off before Doom expires.
-    /// </summary>
+    /// <summary>Doom statuses; they clear only when the target reaches 100% HP.</summary>
     private static readonly ushort[] DoomStatusIds =
     {
-        910,  // Doom (ARR/HW — Pharos Sirius, Tam-Tara Hard, etc.)
-        1769, // Doom (ShB — Eden's Verse, The Seat of Sacrifice, etc.)
-        2976, // Doom (EW — TOP phase 6, Abyssos, etc.)
+        910,  // Doom (ARR/HW)
+        1769, // Doom (ShB)
+        2976, // Doom (EW)
     };
 
-    /// <summary>
-    /// Damage-over-time effects heavy enough that the victim must be healed ahead of everyone else for
-    /// as long as they last. Unlike Doom they don't clear at full HP; they just keep hitting.
-    /// </summary>
+    /// <summary>DoTs heavy enough that the victim is healed before everyone else while they last.</summary>
     private static readonly ushort[] PriorityHealDotStatusIds =
     {
-        4269, // False Prediction (Occult Crescent Phantom Oracle) — 50,000 potency to self when every
-              // prophecy expires unplayed
+        4269, // False Prediction (Phantom Oracle): 50,000 potency to self when every prophecy expires unplayed
     };
 
     protected HealerPartyHelper(
@@ -112,17 +79,12 @@ public abstract class HealerPartyHelper : BasePartyHelper, ISpikeTargetSource
 
     #region HP Prediction
 
-    /// <summary>
-    /// Gets predicted HP percent for a target using HP prediction service.
-    /// </summary>
+    /// <summary>Predicted HP fraction, after pending heals and damage.</summary>
     public float GetHpPercent(IBattleChara target)
     {
         return HpPredictionService.GetPredictedHpPercent(target.EntityId, target.CurrentHp, target.MaxHp);
     }
 
-    /// <summary>
-    /// Gets predicted HP value for a target.
-    /// </summary>
     public uint GetPredictedHp(IBattleChara target)
     {
         return HpPredictionService.GetPredictedHp(target.EntityId, target.CurrentHp, target.MaxHp);
@@ -132,13 +94,7 @@ public abstract class HealerPartyHelper : BasePartyHelper, ISpikeTargetSource
 
     #region Heal Target Finding
 
-    /// <summary>
-    /// Finds the lowest HP party member that needs healing.
-    /// </summary>
-    /// <param name="player">The player character.</param>
-    /// <param name="rangeSquared">Maximum range squared for healing.</param>
-    /// <param name="healAmount">Optional heal amount to check for overheal prevention.</param>
-    /// <returns>The lowest HP party member or null if none need healing.</returns>
+    /// <param name="healAmount">Skips members missing less HP than this; 0 disables the check.</param>
     public IBattleChara? FindLowestHpPartyMember(IPlayerCharacter player, float rangeSquared, int healAmount = 0)
     {
         IBattleChara? lowestHpMember = null;
@@ -159,15 +115,10 @@ public abstract class HealerPartyHelper : BasePartyHelper, ISpikeTargetSource
             if (predictedHp >= member.MaxHp)
                 continue;
 
-            // Doom forces max priority — Doom only clears at 100% HP, so even a
-            // target at 85% will die if not topped. Treat as near-zero effective HP.
-            // The LAN board covers the same case announced from another box (Necromancer
-            // Deep Freeze, Oracle False Prediction) for members whose status list we can't
-            // read from here. A heavy DoT (False Prediction) gets the same treatment.
             if (NeedsPriorityHealing(member))
                 hpPercent = 0.01f;
 
-            // Overheal prevention (skip for Doom targets — they need every heal)
+            // Priority-heal members skip the overheal check.
             if (hpPercent > 0.01f && healAmount > 0)
             {
                 var missingHp = member.MaxHp - predictedHp;
@@ -186,29 +137,11 @@ public abstract class HealerPartyHelper : BasePartyHelper, ISpikeTargetSource
     }
 
     /// <summary>
-    /// Finds a dead party member that needs resurrection, in raid TRIAGE order: healers first
-    /// (they raise everyone else), then tanks (fight stability), then DPS — not raw party-list
-    /// order (raid prep 2026-07-18; with two dead in an 8-man the old first-found pick could
-    /// raise a DPS while the other healer stayed on the floor). Ties keep party order.
-    /// </summary>
-    /// <param name="player">The player character.</param>
-    /// <param name="rangeSquared">Maximum range squared for resurrection.</param>
-    /// <param name="includeAlliance">Also scan for dead alliance members OUTSIDE the party
-    /// (instanced duties only) when the party has no raise candidate.</param>
-    /// <returns>The highest-priority dead party member without raise pending, or null.</returns>
-    /// <summary>
-    /// Occult statuses 4262 "Resurrection Restricted" and 4263 "Resurrection Denied", which
-    /// ordinary raises cannot beat.
-    /// <para>
-    /// NOT the cause of the CE raise failures — field-corrected 2026-08-02: normal revives DO
-    /// work inside CE arenas. Kept because the check is cheap and its SILENCE is now evidence:
-    /// if a raise fails in a CE and this never fires, resurrection blocking is ruled out rather
-    /// than merely unexamined. Where it does apply, only Occult Raise lands.
-    /// </para>
+    /// Occult statuses 4262 "Resurrection Restricted" and 4263 "Resurrection Denied"; only Occult
+    /// Raise lands on their wearer.
     /// </summary>
     public static readonly uint[] ResurrectionBlockedStatusIds = [4262, 4263];
 
-    /// <summary>True when this corpse cannot be raised by ordinary means.</summary>
     public static bool IsResurrectionBlocked(IBattleChara chara)
     {
         if (chara.StatusList is null)
@@ -228,7 +161,7 @@ public abstract class HealerPartyHelper : BasePartyHelper, ISpikeTargetSource
         return false;
     }
 
-    /// <summary>Any dead ally carrying a resurrection block, whatever the range.</summary>
+    /// <summary>Any dead ally carrying a resurrection block, at any range.</summary>
     public bool AnyDeadAllyResurrectionBlocked(IPlayerCharacter player)
     {
         foreach (var member in GetAllPartyMembers(player, includeDead: true))
@@ -243,11 +176,8 @@ public abstract class HealerPartyHelper : BasePartyHelper, ISpikeTargetSource
     }
 
     /// <summary>
-    /// Distance to the nearest dead party member IGNORING raise range, or null when nobody is
-    /// down. Exists so "no target" can be told apart from "there is a body, it is just too far":
-    /// the finder below filters by range, so an out-of-reach corpse is indistinguishable from an
-    /// empty party — and nothing moves a healer toward a body, so in an open zone that state can
-    /// persist for the whole fight while reading as though nobody needed raising.
+    /// Distance to the nearest unraised dead party member at any range, or null when nobody is down.
+    /// Tells "no target" apart from "a body out of raise range".
     /// </summary>
     public float? DistanceToNearestDeadPartyMember(IPlayerCharacter player)
     {
@@ -268,6 +198,10 @@ public abstract class HealerPartyHelper : BasePartyHelper, ISpikeTargetSource
         return nearest;
     }
 
+    /// <summary>
+    /// Dead party member to raise, in triage order: healers, then tanks, then the rest; ties keep party order.
+    /// </summary>
+    /// <param name="includeAlliance">When the party has no candidate, also scan alliance members (instanced duties only).</param>
     public IBattleChara? FindDeadPartyMemberNeedingRaise(
         IPlayerCharacter player, float rangeSquared, bool includeAlliance = false)
     {
@@ -281,7 +215,6 @@ public abstract class HealerPartyHelper : BasePartyHelper, ISpikeTargetSource
             if (!member.IsDead)
                 continue;
 
-            // Skip if already has Raise pending
             if (HasRaiseStatus(member))
                 continue;
 
@@ -298,9 +231,7 @@ public abstract class HealerPartyHelper : BasePartyHelper, ISpikeTargetSource
             }
         }
 
-        // Alliance fallback (2026-07-19 field report: SGE never raised a corpse in another
-        // alliance party — raise spells CAN target them, but only the party list was scanned).
-        // Own party always wins; the object-table scan only runs when the party has nobody.
+        // Raise spells can target alliance members outside the party.
         if (best == null && includeAlliance)
             best = FindDeadAllianceMemberNeedingRaise(ObjectTable, player, rangeSquared);
 
@@ -308,14 +239,13 @@ public abstract class HealerPartyHelper : BasePartyHelper, ISpikeTargetSource
     }
 
     /// <summary>
-    /// Scans the object table for a dead PLAYER outside the party (any alliance member is a
-    /// legal raise target). Instanced duties ONLY — never auto-raise strangers in the open
-    /// world. Same triage order and pending-Raise skip as the party scan.
+    /// Dead player outside the party, in the same triage order as the party scan. Instanced duties
+    /// only, so strangers in the open world are never raised.
     /// </summary>
     public static IBattleChara? FindDeadAllianceMemberNeedingRaise(
         IObjectTable? objectTable, IPlayerCharacter player, float rangeSquared)
     {
-        // Null-guard: mocked contexts (and the zone-transition window) may have no table.
+        // Null in mocked contexts and during zone transitions.
         if (objectTable == null)
             return null;
 
@@ -351,7 +281,7 @@ public abstract class HealerPartyHelper : BasePartyHelper, ISpikeTargetSource
         return best;
     }
 
-    /// <summary>Raise triage: healer 0 → tank 1 → everyone else 2 (unresolvable jobs last-ish).</summary>
+    /// <summary>Raise triage rank: healer 0, tank 1, everyone else (and unresolved jobs) 2.</summary>
     public int RaiseTriageRank(IBattleChara member)
     {
         var jobId = TrustPartyRoleHelper.ResolveJobId(member, PartyList);
@@ -360,9 +290,6 @@ public abstract class HealerPartyHelper : BasePartyHelper, ISpikeTargetSource
         return 2;
     }
 
-    /// <summary>
-    /// Checks if a target has Raise status pending.
-    /// </summary>
     protected static bool HasRaiseStatus(IBattleChara chara)
     {
         if (chara.StatusList == null)
@@ -376,10 +303,6 @@ public abstract class HealerPartyHelper : BasePartyHelper, ISpikeTargetSource
         return false;
     }
 
-    /// <summary>
-    /// Checks if a target has the Transcendent (post-raise invulnerability) buff.
-    /// Players with this status are invulnerable and should not be healed.
-    /// </summary>
     protected static bool HasTranscendent(IBattleChara chara)
     {
         if (chara.StatusList == null)
@@ -394,17 +317,9 @@ public abstract class HealerPartyHelper : BasePartyHelper, ISpikeTargetSource
     }
 
     /// <summary>
-    /// Checks whether a target is in a state where a single-target direct
-    /// oGCD heal (Benediction/Tetragrammaton/Lustrate/Essential Dignity/
-    /// Druochole) would be wasted — tank invuln active, or a delayed heal
-    /// (Excogitation, Catharsis of Corundum) already covering them.
+    /// True when a single-target oGCD heal on this target is wasted. Use only from single-target
+    /// oGCD heal handlers: shields, regens and AoE heals stay useful during an invuln.
     /// </summary>
-    /// <remarks>
-    /// Call this from oGCD ST heal handlers only. Do not apply to shields,
-    /// regens, ground targets, or AoE party heals — those have legitimate
-    /// use during invuln windows (duration outlasts the invuln, or other
-    /// non-invuln party members benefit).
-    /// </remarks>
     public static bool HasNoHealStatus(IBattleChara chara)
     {
         if (chara.StatusList == null)
@@ -412,7 +327,7 @@ public abstract class HealerPartyHelper : BasePartyHelper, ISpikeTargetSource
 
         foreach (var status in chara.StatusList)
         {
-            // Holmgang and Superbolide stop counting in their last seconds: they end with the tank at 1 HP
+            // Holmgang and Superbolide stop counting in their last seconds: they end with the tank at 1 HP.
             if (IsNoHealStatusId(status.StatusId)
                 && Daedalus.Services.Party.InvulnerabilityHealRule.StillSparesHealing(status.StatusId, status.RemainingTime))
                 return true;
@@ -420,11 +335,6 @@ public abstract class HealerPartyHelper : BasePartyHelper, ISpikeTargetSource
         return false;
     }
 
-    /// <summary>
-    /// Pure predicate: is the given status ID one of the NoHeal status IDs?
-    /// Extracted from <see cref="HasNoHealStatus"/> so unit tests can exercise
-    /// the ID list without having to fake Dalamud's <c>StatusList</c>.
-    /// </summary>
     public static bool IsNoHealStatusId(uint statusId)
     {
         for (int i = 0; i < NoHealStatusIds.Length; i++)
@@ -435,11 +345,6 @@ public abstract class HealerPartyHelper : BasePartyHelper, ISpikeTargetSource
         return false;
     }
 
-    /// <summary>
-    /// Checks whether a target has a Doom status that clears only at 100% HP.
-    /// Doomed targets must be topped off or they die when Doom expires —
-    /// normal HP-percent heuristics will under-prioritize them.
-    /// </summary>
     public static bool HasDoom(IBattleChara chara)
     {
         if (chara.StatusList == null)
@@ -454,22 +359,16 @@ public abstract class HealerPartyHelper : BasePartyHelper, ISpikeTargetSource
     }
 
     /// <summary>
-    /// Heal this member before anyone else, for as long as it isn't full: Doom (clears only at 100%),
-    /// a heavy DoT such as the Oracle's False Prediction, or a request announced from another box.
+    /// Heal this member before anyone else until full: Doom, a heavy DoT, or a top-off request announced from another box.
     /// </summary>
     public static bool NeedsPriorityHealing(IBattleChara chara)
         => HasDoom(chara) || HasPriorityHealDot(chara) || NeedsAnnouncedTopOff(chara);
 
     /// <summary>
-    /// The party member who must be healed to FULL now: Doomed (it clears only at 100%), under a heavy priority DoT,
-    /// or announced from another box -- alive, below full, healable and within <paramref name="range"/>; the lowest
-    /// HP of them when there are several. Null when nobody is.
-    /// <para>Target selection already put such a member first (<see cref="FindLowestHpPartyMember"/> treats them as
-    /// 1% HP), but every heal handler then read the member's real HP against its own threshold and let a Doomed
-    /// tank at 85% through. Korha, 2026-09-26, died twice to his own Deep Freeze Doom at 83-85% HP while the Sage
-    /// cast Dosis. The healers' DoomTopOffHandlers answer this instead of the thresholds.</para>
+    /// Lowest-HP healable member in range who needs priority healing and is below full, or null.
+    /// Heal handlers use this instead of their HP thresholds, which a Doomed member at 85% passes.
     /// </summary>
-    /// <param name="needsTopOff">Who counts; <see cref="NeedsPriorityHealing"/> unless a test supplies another.</param>
+    /// <param name="needsTopOff">Defaults to <see cref="NeedsPriorityHealing"/>.</param>
     public static IBattleChara? FindMemberNeedingTopOff(IPlayerCharacter player, System.Collections.Generic.IEnumerable<IBattleChara> members,
         float range, System.Func<IBattleChara, bool>? needsTopOff = null)
     {
@@ -496,7 +395,6 @@ public abstract class HealerPartyHelper : BasePartyHelper, ISpikeTargetSource
         return best;
     }
 
-    /// <summary>True when the member carries a DoT from <see cref="PriorityHealDotStatusIds"/>.</summary>
     public static bool HasPriorityHealDot(IBattleChara chara)
     {
         if (chara.StatusList == null)
@@ -510,7 +408,6 @@ public abstract class HealerPartyHelper : BasePartyHelper, ISpikeTargetSource
         return false;
     }
 
-    /// <summary>Pure predicate over <see cref="PriorityHealDotStatusIds"/>.</summary>
     public static bool IsPriorityHealDotStatusId(uint statusId)
     {
         for (int i = 0; i < PriorityHealDotStatusIds.Length; i++)
@@ -522,16 +419,11 @@ public abstract class HealerPartyHelper : BasePartyHelper, ISpikeTargetSource
     }
 
     /// <summary>
-    /// A LAN-announced "heal me to full" request (Necromancer Deep Freeze Dooms its caster).
-    /// Complements <see cref="HasDoom"/>: the status read only works for members whose status
-    /// list this client can see, the announcement crosses boxes regardless.
+    /// A "heal me to full" request announced over LAN, for members whose status list this client cannot read.
     /// </summary>
     public static bool NeedsAnnouncedTopOff(IBattleChara chara)
         => Daedalus.Services.Occult.DoomTopOffWatch.NeedsTopOff(chara.Name?.TextValue ?? string.Empty);
 
-    /// <summary>
-    /// Pure predicate: is the given status ID one of the Doom status IDs?
-    /// </summary>
     public static bool IsDoomStatusId(uint statusId)
     {
         for (int i = 0; i < DoomStatusIds.Length; i++)
@@ -546,19 +438,8 @@ public abstract class HealerPartyHelper : BasePartyHelper, ISpikeTargetSource
 
     #region Endangered Member Triage
 
-    /// <summary>
-    /// Finds the most endangered party member using enhanced damage intake triage.
-    /// Uses configurable weights including damage rate, tank bonus, missing HP,
-    /// damage acceleration, shield/mitigation penalties, healer bonus, and TTD urgency.
-    /// Single-pass algorithm with deferred normalization.
-    /// </summary>
-    /// <param name="player">The local player.</param>
-    /// <param name="damageIntakeService">Service providing damage intake data.</param>
-    /// <param name="healAmount">Minimum missing HP to consider (prevents overhealing). 0 skips the check.</param>
-    /// <param name="damageTrendService">Optional service for damage acceleration data.</param>
-    /// <param name="shieldTrackingService">Optional service for shield/mitigation data.</param>
-    /// <param name="rangeSquared">Cast range squared for target filtering. Defaults to 30y.</param>
-    /// <returns>The most endangered party member, or null if none need healing.</returns>
+    /// <summary>Most endangered member by the configured triage weights; priority-heal members win outright.</summary>
+    /// <param name="healAmount">Skips members missing less HP than this; 0 disables the check.</param>
     public IBattleChara? FindMostEndangeredPartyMember(
         IPlayerCharacter player,
         IDamageIntakeService damageIntakeService,
@@ -573,9 +454,7 @@ public abstract class HealerPartyHelper : BasePartyHelper, ISpikeTargetSource
 
         var playerPos = player.Position;
 
-        // Doom / heavy DoT / announced top-off first, whatever the damage-intake scores say. The
-        // triage below weighs damage rate and missing HP, and a Doomed member at 90% loses to any
-        // bleeding tank — the inversion FindLowestHpPartyMember already corrects for.
+        // The weighted triage would rank a Doomed member at 90% below any bleeding tank.
         if (FindPriorityHealMember(player, rangeSquared) is { } priority)
             return priority;
 
@@ -690,10 +569,7 @@ public abstract class HealerPartyHelper : BasePartyHelper, ISpikeTargetSource
 
     #endregion
 
-    /// <summary>
-    /// The lowest-HP member who needs priority healing (<see cref="NeedsPriorityHealing"/>) and isn't
-    /// full, in range; null when there is none.
-    /// </summary>
+    /// <summary>Lowest predicted-HP member in range who needs priority healing and is below full.</summary>
     private IBattleChara? FindPriorityHealMember(IPlayerCharacter player, float rangeSquared)
     {
         IBattleChara? best = null;
@@ -722,19 +598,11 @@ public abstract class HealerPartyHelper : BasePartyHelper, ISpikeTargetSource
 
     #region Party Health Metrics
 
-    /// <summary>
-    /// Calculates party health metrics.
-    /// </summary>
     public (float avgHpPercent, float lowestHpPercent, int injuredCount) CalculatePartyHealthMetrics(IPlayerCharacter player)
     {
         return CalculatePartyHealthMetrics(GetAllPartyMembers(player));
     }
 
-    /// <summary>
-    /// Calculates party health metrics from a pre-built member list.
-    /// Use this overload when the caller already holds the party member list
-    /// to avoid a second object-table scan.
-    /// </summary>
     public static (float avgHpPercent, float lowestHpPercent, int injuredCount) CalculatePartyHealthMetrics(IEnumerable<IBattleChara> members)
     {
         float totalHpPercent = 0;
@@ -761,13 +629,7 @@ public abstract class HealerPartyHelper : BasePartyHelper, ISpikeTargetSource
         return (count > 0 ? totalHpPercent / count : 1f, lowestHp, injured);
     }
 
-    /// <summary>
-    /// Counts party members needing AoE heal within a radius.
-    /// </summary>
-    /// <param name="player">The player character.</param>
-    /// <param name="radiusSquared">AoE heal radius squared.</param>
-    /// <param name="healAmount">The heal amount to consider for overheal prevention.</param>
-    /// <returns>Count and list of target entity IDs.</returns>
+    /// <summary>Members within the radius missing at least <paramref name="healAmount"/> HP.</summary>
     public (int count, List<uint> targetIds) CountPartyMembersNeedingAoEHeal(
         IPlayerCharacter player,
         float radiusSquared,

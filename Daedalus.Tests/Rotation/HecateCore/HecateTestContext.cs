@@ -13,14 +13,8 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Tests.Rotation.HecateCore;
 
-/// <summary>
-/// Factory for creating IHecateContext mocks for use in Hecate module tests.
-/// </summary>
 public static class HecateTestContext
 {
-    /// <summary>
-    /// Creates an IHecateContext mock with configurable state for module tests.
-    /// </summary>
     public static IHecateContext Create(
         Configuration? config = null,
         Mock<IActionService>? actionService = null,
@@ -31,7 +25,6 @@ public static class HecateTestContext
         bool isMoving = false,
         bool canExecuteGcd = true,
         bool canExecuteOgcd = false,
-        // ICasterDpsRotationContext base
         int currentMp = 10000,
         int maxMp = 10000,
         float mpPercent = 1f,
@@ -41,9 +34,7 @@ public static class HecateTestContext
         bool hasTriplecast = false,
         int triplecastStacks = 0,
         bool hasInstantCast = false,
-        // IRotationContext base
         bool hasSwiftcast = false,
-        // Element state
         bool inAstralFire = false,
         bool inUmbralIce = false,
         int elementStacks = 0,
@@ -51,24 +42,19 @@ public static class HecateTestContext
         bool isEnochianActive = false,
         int astralFireStacks = 0,
         int umbralIceStacks = 0,
-        // Resources
         int umbralHearts = 0,
         int polyglotStacks = 0,
         int astralSoulStacks = 0,
         bool hasParadox = false,
-        // Buffs
         bool hasFirestarter = false,
         float firestarterRemaining = 0f,
         bool hasThunderhead = false,
         float thunderheadRemaining = 0f,
         bool hasLeyLines = false,
         float leyLinesRemaining = 0f,
-        // Target
         bool hasThunderDoT = false,
         float thunderDoTRemaining = 0f,
-        // Movement
         bool needsInstant = false,
-        // Cooldowns
         int triplecastCharges = 0,
         bool swiftcastReady = false,
         bool manafontReady = false,
@@ -95,7 +81,6 @@ public static class HecateTestContext
 
         var mock = new Mock<IHecateContext>();
 
-        // IRotationContext
         mock.Setup(x => x.Player).Returns(player.Object);
         mock.Setup(x => x.InCombat).Returns(inCombat);
         mock.Setup(x => x.IsMoving).Returns(isMoving);
@@ -109,7 +94,6 @@ public static class HecateTestContext
         mock.Setup(x => x.PartyList).Returns(partyList.Object);
         mock.Setup(x => x.HasSwiftcast).Returns(hasSwiftcast);
 
-        // ICasterDpsRotationContext
         mock.Setup(x => x.CurrentMp).Returns(currentMp);
         mock.Setup(x => x.MaxMp).Returns(maxMp);
         mock.Setup(x => x.MpPercent).Returns(mpPercent);
@@ -120,11 +104,9 @@ public static class HecateTestContext
         mock.Setup(x => x.TriplecastStacks).Returns(triplecastStacks);
         mock.Setup(x => x.HasInstantCast).Returns(hasInstantCast);
 
-        // Helpers
         mock.Setup(x => x.StatusHelper).Returns(statusHelper);
         mock.Setup(x => x.PartyHelper).Returns(partyHelper);
 
-        // Element state
         mock.Setup(x => x.InAstralFire).Returns(inAstralFire);
         mock.Setup(x => x.InUmbralIce).Returns(inUmbralIce);
         mock.Setup(x => x.ElementStacks).Returns(elementStacks);
@@ -133,13 +115,11 @@ public static class HecateTestContext
         mock.Setup(x => x.AstralFireStacks).Returns(astralFireStacks);
         mock.Setup(x => x.UmbralIceStacks).Returns(umbralIceStacks);
 
-        // Resources
         mock.Setup(x => x.UmbralHearts).Returns(umbralHearts);
         mock.Setup(x => x.PolyglotStacks).Returns(polyglotStacks);
         mock.Setup(x => x.AstralSoulStacks).Returns(astralSoulStacks);
         mock.Setup(x => x.HasParadox).Returns(hasParadox);
 
-        // Buffs
         mock.Setup(x => x.HasFirestarter).Returns(hasFirestarter);
         mock.Setup(x => x.FirestarterRemaining).Returns(firestarterRemaining);
         mock.Setup(x => x.HasThunderhead).Returns(hasThunderhead);
@@ -147,14 +127,11 @@ public static class HecateTestContext
         mock.Setup(x => x.HasLeyLines).Returns(hasLeyLines);
         mock.Setup(x => x.LeyLinesRemaining).Returns(leyLinesRemaining);
 
-        // Target state
         mock.Setup(x => x.HasThunderDoT).Returns(hasThunderDoT);
         mock.Setup(x => x.ThunderDoTRemaining).Returns(thunderDoTRemaining);
 
-        // Movement
         mock.Setup(x => x.NeedsInstant).Returns(needsInstant);
 
-        // Cooldowns
         mock.Setup(x => x.TriplecastCharges).Returns(triplecastCharges);
         mock.Setup(x => x.SwiftcastReady).Returns(swiftcastReady);
         mock.Setup(x => x.ManafontReady).Returns(manafontReady);

@@ -3,13 +3,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.EchidnaCore;
 
-/// <summary>
-/// Pure-switch tests for Echidna.ComputeComboStep. Viper has dual-blade
-/// starters (Steel Fangs / Reaving Fangs) and matching second hits, plus
-/// AoE variants (Steel Maw / Reaving Maw). Catches the regression class
-/// where a future patch changes a step value, removes a case from the
-/// switch, or breaks the comboTimer guard.
-/// </summary>
 public class EchidnaComboStepTests
 {
     [Theory]

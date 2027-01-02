@@ -6,9 +6,6 @@ using Daedalus.Windows.Config;
 
 namespace Daedalus.Windows;
 
-/// <summary>
-/// Scrollable window showing the 20 most recent plugin changelog entries.
-/// </summary>
 public sealed class ChangelogWindow : Window
 {
     public ChangelogWindow() : base("Daedalus Changelog", ImGuiWindowFlags.None)

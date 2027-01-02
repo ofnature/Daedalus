@@ -4,10 +4,7 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.HecateCore.Modules;
 
 /// <summary>
-/// AoE below the AoE spells: GetFireAoe / GetIceAoe fall back to plain Fire (below Fire II, Lv18) and
-/// Blizzard (below Blizzard II, Lv12), but the push mapped them to the Fire II / Blizzard II behaviours,
-/// which the scheduler drops below their MinLevel — the method had already returned, so nothing castable
-/// was queued.
+/// Below Fire II (Lv18) and Blizzard II (Lv12) the AoE push must queue plain Fire and Blizzard.
 /// </summary>
 public class DamageModuleLowLevelAoeTests
 {

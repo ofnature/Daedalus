@@ -9,11 +9,7 @@ using Daedalus.Windows.Common;
 
 namespace Daedalus.Windows;
 
-/// <summary>
-/// The Parser window — full-party DPS meter with ACT-style bars. Two draw modes share the
-/// same window and data: normal (title bar, header/footer chrome) and borderless (compact
-/// semi-transparent overlay, optional click-through). Mockup: docs/ui-mockups/parser.html.
-/// </summary>
+/// <summary>Party DPS/HPS meter, drawn either as a normal window or as a borderless overlay.</summary>
 public sealed class DpsMeterWindow : Window
 {
     private const ImGuiWindowFlags NormalFlags = ImGuiWindowFlags.NoCollapse;
@@ -27,7 +23,7 @@ public sealed class DpsMeterWindow : Window
         | ImGuiWindowFlags.NoFocusOnAppearing
         | ImGuiWindowFlags.NoNav;
 
-    // Mythological aliases for the scramble toggle — assigned first-seen, stable per session.
+    // Aliases for the scramble toggle, assigned first-seen and stable per session.
     private static readonly string[] AliasPool =
     [
         "Eos", "Iris", "Dike", "Selene", "Helios", "Nyx", "Rhea", "Metis",
@@ -35,10 +31,6 @@ public sealed class DpsMeterWindow : Window
         "Maia", "Clio", "Erato", "Thalia", "Urania", "Calliope", "Astraea", "Hemera",
     ];
 
-    /// <summary>
-    /// Healing accent — verdigris rather than the suite gold, so the two meters are never
-    /// confused at a glance in a fight.
-    /// </summary>
     private static readonly Vector4 HealAccent = new(0.31f, 0.75f, 0.60f, 1.00f);
 
     private readonly Configuration configuration;
@@ -93,14 +85,11 @@ public sealed class DpsMeterWindow : Window
             return;
         }
 
-        // Live fights always pin the selection back to the top entry.
         if (meter.Current != null)
             selectedIndex = 0;
         selectedIndex = Math.Clamp(selectedIndex, 0, entries.Count - 1);
         var encounter = entries[selectedIndex];
 
-        // Borderless keeps whatever tab you left selected but drops the tab bar itself — the
-        // whole point of that mode is no chrome.
         if (!borderless)
             DrawTabs();
 
@@ -151,10 +140,6 @@ public sealed class DpsMeterWindow : Window
         }
     }
 
-    /// <summary>
-    /// Effective vs raw HPS. Both numbers are real; which one headlines is the judgement call.
-    /// Effective is the default because raw rewards pouring casts into full health bars.
-    /// </summary>
     private void DrawHealingModeToggle()
     {
         var raw = configuration.Parser.ShowRawHealing;
@@ -179,11 +164,7 @@ public sealed class DpsMeterWindow : Window
             raw ? "HPS · overheal included" : "HPS · overheal excluded");
     }
 
-    /// <summary>
-    /// Barrier healing (Adloquium, Succor, Kerachole, Panhaima) lands as a STATUS, not a heal
-    /// effect, so none of it reaches this meter. Scholars and Sages therefore read low. Saying
-    /// so out loud beats a number that is confidently wrong for the two jobs it matters most to.
-    /// </summary>
+    /// <summary>Barrier healing lands as a status, not a heal, so shields never reach the meter.</summary>
     private void DrawShieldNotice()
     {
         ImGui.TextColored(DaedalusTheme.TextDisabled,
@@ -267,7 +248,6 @@ public sealed class DpsMeterWindow : Window
         var scramble = configuration.Parser.ScrambleNames;
         var rawHealing = configuration.Parser.ShowRawHealing;
 
-        // Teal bars on the healing tab so a glance never mistakes one meter for the other.
         var selfFill = ImGui.ColorConvertFloat4ToU32(new Vector4(0.85f, 0.65f, 0.20f, 0.22f));
         var otherFill = healing
             ? ImGui.ColorConvertFloat4ToU32(new Vector4(0.20f, 0.55f, 0.43f, 0.34f))
@@ -283,8 +263,7 @@ public sealed class DpsMeterWindow : Window
             var avail = ImGui.GetContentRegionAvail().X;
             var rowMax = rowMin + new Vector2(avail, rowHeight);
 
-            // Bars always scale on EFFECTIVE output, even when the raw toggle is on — otherwise
-            // the longest bar could belong to whoever wasted the most.
+            // Bars scale on effective output even when the raw toggle is on.
             var fraction = (float)(healing ? stats.EffectiveHealing : stats.EffectiveDamage) / top;
             dl.AddRectFilled(rowMin, new Vector2(rowMin.X + avail * fraction, rowMax.Y), isSelf ? selfFill : otherFill, 2f);
             if (isSelf)
@@ -298,8 +277,6 @@ public sealed class DpsMeterWindow : Window
                 dl.AddText(new Vector2(x, textY), ImGui.ColorConvertFloat4ToU32(DaedalusTheme.TextDisabled), $"{i + 1}");
                 x += 16f;
 
-                // Gold = you (exact), green = Daedalus toon self-reporting over IPC/LAN (exact),
-                // grey = observed locally.
                 var dotColor = isSelf ? DaedalusTheme.AccentGold
                              : stats.IsSelfReported ? DaedalusTheme.StatusGreen
                              : DaedalusTheme.StatusGrey;
@@ -317,8 +294,6 @@ public sealed class DpsMeterWindow : Window
             dl.AddText(new Vector2(x, textY), ImGui.ColorConvertFloat4ToU32(nameColor), name);
             x += ImGui.CalcTextSize(name).X + 6f;
 
-            // Right side. On healing, overheal% takes the slot damage gives to share: when you
-            // are healing, waste is the number worth watching.
             var rate = healing
                 ? FormatNumber(rawHealing ? encounter.GetRawHps(stats) : encounter.GetHps(stats))
                 : FormatNumber(encounter.GetDps(stats));
@@ -327,18 +302,14 @@ public sealed class DpsMeterWindow : Window
                 : $"{encounter.GetDamageShare(stats) * 100f:F1}%";
             var trailingWidth = 42f;
             var rateWidth = ImGui.CalcTextSize(rate).X;
-            // Tags stop short of the numbers: a tag that would run into them is left out, not drawn over them.
             var tagLimit = rowMax.X - trailingWidth - 8f - rateWidth - 6f;
 
-            // The phantom job they are on (Occult Crescent), ahead of the HUMAN tag. Borderless shows it too:
-            // it is the one tag that says something the bar does not.
             if (stats.PhantomTag.Length > 0 && x + ImGui.CalcTextSize(stats.PhantomTag).X <= tagLimit)
             {
                 dl.AddText(new Vector2(x, textY), ImGui.ColorConvertFloat4ToU32(DaedalusTheme.TextSecondary), stats.PhantomTag);
                 x += ImGui.CalcTextSize(stats.PhantomTag).X + 6f;
             }
 
-            // Self-reporting Daedalus toons lose the HUMAN tag — the green dot says it all.
             if (!borderless && stats.Kind != CombatantKind.Self
                 && !(stats.Kind == CombatantKind.Player && stats.IsSelfReported))
             {
@@ -356,9 +327,7 @@ public sealed class DpsMeterWindow : Window
 
             if (ImGui.IsMouseHoveringRect(rowMin, rowMax) && !configuration.Parser.ClickThrough)
             {
-                // Composed manually (not the localized 4-arg format) so the optional DoT/HoT
-                // segment can't garble translated format strings, and so "are my ticks tracked?"
-                // is answerable per row.
+                // Built by hand so the optional DoT/HoT segment cannot garble translated format strings.
                 string tooltip;
                 if (healing)
                 {
@@ -408,9 +377,6 @@ public sealed class DpsMeterWindow : Window
             selectedIndex = 0;
         }
 
-        // Undercount visibility: aggregated multi-source DoT ticks (typical with Trust casters
-        // DoTing the same enemy) can't be attributed to a row — show the missing total so a
-        // low-looking DoT job is explainable at a glance.
         var unattributed = entries[selectedIndex].UnattributedDotDamage;
         if (unattributed > 0)
         {

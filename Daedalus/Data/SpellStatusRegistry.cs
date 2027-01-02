@@ -6,10 +6,7 @@ using Daedalus.Services.Debug;
 
 namespace Daedalus.Data;
 
-/// <summary>
-/// Maps <see cref="SpellChecklistRegistry"/> groups to <see cref="SpellCategory"/> and role tabs.
-/// Single source of truth for Healing/Damage/Mitigation spell status panels.
-/// </summary>
+/// <summary>Maps <see cref="SpellChecklistRegistry"/> group names to <see cref="SpellCategory"/> for the role spell-status tabs.</summary>
 public static class SpellStatusRegistry
 {
     private static readonly Dictionary<string, SpellCategory> GroupCategories = new(StringComparer.OrdinalIgnoreCase)
@@ -72,9 +69,6 @@ public static class SpellStatusRegistry
         SpellCategory.RoleAction,
     ];
 
-    /// <summary>
-    /// Expands checklist groups into leveled actions for the given job and role tab.
-    /// </summary>
     public static IEnumerable<(SpellCategory Category, ActionDefinition Action)> GetActions(
         uint jobId,
         byte playerLevel,

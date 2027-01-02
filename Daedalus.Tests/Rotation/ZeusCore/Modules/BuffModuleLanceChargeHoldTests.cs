@@ -8,11 +8,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.ZeusCore.Modules;
 
-/// <summary>
-/// RSR DRG_Reborn (8153eea2): Lance Charge is held while Battle Litany is cooling down and back
-/// within 10s, so both buffs go out together. With Battle Litany ready, further away, or not
-/// learned yet, Lance Charge goes out as before.
-/// </summary>
+/// <summary>As in RSR DRG_Reborn, Lance Charge waits for a Battle Litany that is back within 10s.</summary>
 public class BuffModuleLanceChargeHoldTests
 {
     private readonly BuffModule _module = new();
@@ -42,7 +38,6 @@ public class BuffModuleLanceChargeHoldTests
     [Fact]
     public void BattleLitanyReady_FiresLanceChargeAndLitanyTogether()
     {
-        // RSR releases the hold once Battle Litany is off cooldown (!IsCoolingDown).
         var (context, scheduler) = Setup(litanyCooldown: 0f);
 
         _module.CollectCandidates(context, scheduler, isMoving: false);
@@ -55,8 +50,7 @@ public class BuffModuleLanceChargeHoldTests
     [Fact]
     public void BelowBattleLitanyLevel_FiresLanceCharge()
     {
-        // Lv40: Lance Charge (30) is learned, Battle Litany (52) isn't. Whatever the cooldown
-        // read for an unlearned action says, it must not starve Lance Charge.
+        // Lance Charge is Lv30, Battle Litany Lv52.
         var (context, scheduler) = Setup(litanyCooldown: 5f, level: 40);
 
         _module.CollectCandidates(context, scheduler, isMoving: false);
@@ -67,7 +61,6 @@ public class BuffModuleLanceChargeHoldTests
     [Fact]
     public void BattleLitanyQuestNotDone_FiresLanceCharge()
     {
-        // Level met but the job quest isn't: ActionAvailability reports it unlearned.
         var (context, scheduler) = Setup(litanyCooldown: 5f, litanyLearned: false);
 
         _module.CollectCandidates(context, scheduler, isMoving: false);

@@ -2,17 +2,11 @@ using System;
 
 namespace Daedalus.Config;
 
-/// <summary>
-/// Astrologian-specific configuration options.
-/// Controls healing, cards, Earthly Star, and damage behavior.
-/// </summary>
 public sealed class AstrologianConfig
 {
     /// <summary>
-    /// Config v6: free heals first. The old defaults had the GCD heals firing ABOVE the oGCD ones — Aspected
-    /// Benefic at 75% against Essential Dignity's 60%, Helios and Celestial Opposition sharing 70% — so the
-    /// Astrologian spent damage GCDs while free heals sat ready. Values still at an old default move to the
-    /// new one; anything the player changed is left alone. Returns whether anything changed.
+    /// Config v6: moves thresholds still at an old default to the new oGCD-first default (GCD heals below the
+    /// oGCD ones); values the player changed are left alone. Returns whether anything changed.
     /// </summary>
     public bool MigrateToOgcdFirstHealDefaults()
     {
@@ -34,66 +28,31 @@ public sealed class AstrologianConfig
 
     #region Healing Toggles
 
-    /// <summary>
-    /// Whether to use Benefic.
-    /// </summary>
     public bool EnableBenefic { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Benefic II.
-    /// </summary>
     public bool EnableBeneficII { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Aspected Benefic (regen).
-    /// </summary>
     public bool EnableAspectedBenefic { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Helios for AoE healing.
-    /// </summary>
     public bool EnableHelios { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Aspected Helios/Helios Conjunction for AoE healing + regen.
-    /// </summary>
     public bool EnableAspectedHelios { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Essential Dignity (oGCD single-target heal).
-    /// </summary>
     public bool EnableEssentialDignity { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Celestial Intersection (oGCD heal + shield).
-    /// </summary>
     public bool EnableCelestialIntersection { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Celestial Opposition (oGCD AoE heal + regen).
-    /// </summary>
     public bool EnableCelestialOpposition { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Exaltation (damage reduction + delayed heal).
-    /// </summary>
     public bool EnableExaltation { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Horoscope (delayed AoE heal).
-    /// </summary>
     public bool EnableHoroscope { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Macrocosmos (damage absorption + heal).
-    /// </summary>
     public bool EnableMacrocosmos { get; set; } = true;
 
     /// <summary>
-    /// When a co-healer is present, defer non-critical single-target and AoE GCD heals (Benefic line /
-    /// Helios line) to oGCDs and the co-healer, preserving DPS uptime. Critical targets/party states below
-    /// the GCD-emergency threshold still get a GCD heal. Mirrors RSR's <c>GCDHeal=false</c> default and the
-    /// SGE (Asclepius) <c>RestrictGcdHealsWithCoHealer</c> gate. Has no effect when solo-healing.
+    /// With a co-healer present, leave non-critical Benefic and Helios line heals to oGCDs and the co-healer.
+    /// Targets below the GCD-emergency threshold still get a GCD heal. No effect when solo-healing.
     /// </summary>
     public bool RestrictGcdHealsWithCoHealer { get; set; } = true;
 
@@ -101,9 +60,6 @@ public sealed class AstrologianConfig
 
     #region Healing Thresholds
 
-    /// <summary>
-    /// HP threshold to trigger Benefic (basic heal).
-    /// </summary>
     private float _beneficThreshold = 0.50f;
     public float BeneficThreshold
     {
@@ -111,9 +67,6 @@ public sealed class AstrologianConfig
         set => _beneficThreshold = Math.Clamp(value, 0f, 1f);
     }
 
-    /// <summary>
-    /// HP threshold to trigger Benefic II.
-    /// </summary>
     private float _beneficIIThreshold = 0.60f;
     public float BeneficIIThreshold
     {
@@ -121,9 +74,6 @@ public sealed class AstrologianConfig
         set => _beneficIIThreshold = Math.Clamp(value, 0f, 1f);
     }
 
-    /// <summary>
-    /// HP threshold to apply Aspected Benefic.
-    /// </summary>
     private float _aspectedBeneficThreshold = 0.65f;
     public float AspectedBeneficThreshold
     {
@@ -132,10 +82,8 @@ public sealed class AstrologianConfig
     }
 
     /// <summary>
-    /// HP threshold to trigger Essential Dignity on the LAST available charge (conservative — banked for
-    /// emergencies). Essential Dignity scales with missing HP (400-1100 potency). RSR uses per-charge tiers
-    /// (3rd 0.8 / 2nd 0.7 / last 0.6); since AST's Essential Dignity caps at 2 charges, that 3-tier model
-    /// collapses to two: a spare-charge threshold (used freely) and this last-charge threshold (held back).
+    /// Essential Dignity threshold for the last charge, kept for emergencies. AST has 2 charges, so RSR's
+    /// per-charge tiers (0.8 / 0.7 / 0.6) collapse to this and <see cref="EssentialDignitySpareChargeThreshold"/>.
     /// </summary>
     private float _essentialDignityThreshold = 0.60f;
     public float EssentialDignityThreshold
@@ -144,12 +92,7 @@ public sealed class AstrologianConfig
         set => _essentialDignityThreshold = Math.Clamp(value, 0f, 1f);
     }
 
-    /// <summary>
-    /// HP threshold to trigger Essential Dignity when a spare charge is available (more than one charge
-    /// banked). Higher than <see cref="EssentialDignityThreshold"/> so spare charges are spent proactively
-    /// instead of sitting at cap, while the final charge is still reserved for emergencies (RSR per-charge
-    /// behavior). Default 0.70 mirrors RSR's 2nd-charge tier.
-    /// </summary>
+    /// <summary>Essential Dignity threshold while a spare charge is banked, so spare charges do not sit at cap.</summary>
     private float _essentialDignitySpareChargeThreshold = 0.70f;
     public float EssentialDignitySpareChargeThreshold
     {
@@ -157,9 +100,6 @@ public sealed class AstrologianConfig
         set => _essentialDignitySpareChargeThreshold = Math.Clamp(value, 0f, 1f);
     }
 
-    /// <summary>
-    /// HP threshold to trigger Celestial Intersection.
-    /// </summary>
     private float _celestialIntersectionThreshold = 0.70f;
     public float CelestialIntersectionThreshold
     {
@@ -167,9 +107,6 @@ public sealed class AstrologianConfig
         set => _celestialIntersectionThreshold = Math.Clamp(value, 0f, 1f);
     }
 
-    /// <summary>
-    /// HP threshold to apply Exaltation.
-    /// </summary>
     private float _exaltationThreshold = 0.75f;
     public float ExaltationThreshold
     {
@@ -177,9 +114,7 @@ public sealed class AstrologianConfig
         set => _exaltationThreshold = Math.Clamp(value, 0f, 1f);
     }
 
-    /// <summary>
-    /// Minimum party members below AoE threshold to trigger Helios/Celestial Opposition.
-    /// </summary>
+    /// <summary>Party members below the AoE threshold needed for Helios/Celestial Opposition.</summary>
     private int _aoeHealMinTargets = 3;
     public int AoEHealMinTargets
     {
@@ -187,9 +122,7 @@ public sealed class AstrologianConfig
         set => _aoeHealMinTargets = Math.Clamp(value, 1, 8);
     }
 
-    /// <summary>
-    /// HP threshold for AoE healing (Helios, Aspected Helios).
-    /// </summary>
+    /// <summary>Helios / Aspected Helios.</summary>
     private float _aoeHealThreshold = 0.65f;
     public float AoEHealThreshold
     {
@@ -198,9 +131,8 @@ public sealed class AstrologianConfig
     }
 
     /// <summary>
-    /// Party average HP for Celestial Opposition. An oGCD, so it sits ABOVE the GCD group heals
-    /// (<see cref="AoEHealThreshold"/>): the free heal goes first and a damage GCD is spent only when it
-    /// is not enough (RSR: area ability 75%, area spell 65%).
+    /// Party average HP for Celestial Opposition. An oGCD, so it sits above <see cref="AoEHealThreshold"/> and goes
+    /// before a GCD heal.
     /// </summary>
     private float _celestialOppositionThreshold = 0.75f;
     public float CelestialOppositionThreshold
@@ -213,19 +145,11 @@ public sealed class AstrologianConfig
 
     #region Earthly Star Settings
 
-    /// <summary>
-    /// Whether to use Earthly Star automatically.
-    /// </summary>
     public bool EnableEarthlyStar { get; set; } = true;
 
-    /// <summary>
-    /// Earthly Star placement strategy.
-    /// </summary>
     public EarthlyStarPlacementStrategy StarPlacement { get; set; } = EarthlyStarPlacementStrategy.OnMainTank;
 
-    /// <summary>
-    /// HP threshold for party average to detonate Earthly Star.
-    /// </summary>
+    /// <summary>Party average HP fraction at which Earthly Star is detonated.</summary>
     private float _earthlyStarDetonateThreshold = 0.75f;
     public float EarthlyStarDetonateThreshold
     {
@@ -233,9 +157,7 @@ public sealed class AstrologianConfig
         set => _earthlyStarDetonateThreshold = Math.Clamp(value, 0f, 1f);
     }
 
-    /// <summary>
-    /// Minimum party members in range to detonate Earthly Star.
-    /// </summary>
+    /// <summary>Party members in range needed to detonate Earthly Star.</summary>
     private int _earthlyStarMinTargets = 3;
     public int EarthlyStarMinTargets
     {
@@ -243,23 +165,16 @@ public sealed class AstrologianConfig
         set => _earthlyStarMinTargets = Math.Clamp(value, 1, 8);
     }
 
-    /// <summary>
-    /// Whether to wait for Giant Dominance (mature star) before detonating.
-    /// If false, will detonate immature star if healing is urgent.
-    /// </summary>
+    /// <summary>Wait for Giant Dominance before detonating; off lets an immature star go when healing is urgent.</summary>
     public bool WaitForGiantDominance { get; set; } = true;
 
     /// <summary>
-    /// Place Earthly Star on cooldown in combat, not only when the party is already hurt. It is free damage
-    /// and healing every 60 s — it detonates by itself when it expires — and RSR places it on cooldown.
-    /// Off: the old reactive placement only.
+    /// Place Earthly Star on cooldown in combat, not only when the party is hurt; it detonates by itself on expiry.
+    /// Off: reactive placement only.
     /// </summary>
     public bool EarthlyStarOnCooldown { get; set; } = true;
 
-    /// <summary>
-    /// Emergency HP threshold to detonate immature star.
-    /// Only used if WaitForGiantDominance is true.
-    /// </summary>
+    /// <summary>HP below which an immature star is detonated. Used only when WaitForGiantDominance is on.</summary>
     private float _earthlyStarEmergencyThreshold = 0.40f;
     public float EarthlyStarEmergencyThreshold
     {
@@ -271,14 +186,8 @@ public sealed class AstrologianConfig
 
     #region Horoscope Settings
 
-    /// <summary>
-    /// Whether to auto-activate Horoscope preparation.
-    /// </summary>
     public bool AutoCastHoroscope { get; set; } = true;
 
-    /// <summary>
-    /// HP threshold to detonate Horoscope.
-    /// </summary>
     private float _horoscopeThreshold = 0.70f;
     public float HoroscopeThreshold
     {
@@ -286,9 +195,7 @@ public sealed class AstrologianConfig
         set => _horoscopeThreshold = Math.Clamp(value, 0f, 1f);
     }
 
-    /// <summary>
-    /// Minimum party members injured to detonate Horoscope.
-    /// </summary>
+    /// <summary>Injured party members needed to detonate Horoscope.</summary>
     private int _horoscopeMinTargets = 3;
     public int HoroscopeMinTargets
     {
@@ -300,14 +207,9 @@ public sealed class AstrologianConfig
 
     #region Macrocosmos Settings
 
-    /// <summary>
-    /// Whether to auto-use Macrocosmos.
-    /// </summary>
     public bool AutoUseMacrocosmos { get; set; } = true;
 
-    /// <summary>
-    /// Average party HP threshold to use Macrocosmos.
-    /// </summary>
+    /// <summary>Party average HP fraction.</summary>
     private float _macrocosmosThreshold = 0.80f;
     public float MacrocosmosThreshold
     {
@@ -315,9 +217,6 @@ public sealed class AstrologianConfig
         set => _macrocosmosThreshold = Math.Clamp(value, 0f, 1f);
     }
 
-    /// <summary>
-    /// Minimum party members to use Macrocosmos.
-    /// </summary>
     private int _macrocosmosMinTargets = 4;
     public int MacrocosmosMinTargets
     {
@@ -329,19 +228,11 @@ public sealed class AstrologianConfig
 
     #region Neutral Sect Settings
 
-    /// <summary>
-    /// Whether to use Neutral Sect automatically.
-    /// </summary>
     public bool EnableNeutralSect { get; set; } = true;
 
-    /// <summary>
-    /// Neutral Sect usage strategy.
-    /// </summary>
     public NeutralSectUsageStrategy NeutralSectStrategy { get; set; } = NeutralSectUsageStrategy.SaveForDamage;
 
-    /// <summary>
-    /// Average party HP threshold to trigger Neutral Sect.
-    /// </summary>
+    /// <summary>Party average HP fraction.</summary>
     private float _neutralSectThreshold = 0.65f;
     public float NeutralSectThreshold
     {
@@ -349,28 +240,18 @@ public sealed class AstrologianConfig
         set => _neutralSectThreshold = Math.Clamp(value, 0f, 1f);
     }
 
-    /// <summary>
-    /// Whether to use Sun Sign (level 100 follow-up).
-    /// </summary>
+    /// <summary>Sun Sign, the Lv100 follow-up.</summary>
     public bool EnableSunSign { get; set; } = true;
 
     #endregion
 
     #region Card Settings
 
-    /// <summary>
-    /// Whether to use cards automatically.
-    /// </summary>
     public bool EnableCards { get; set; } = true;
 
-    /// <summary>
-    /// Card play strategy.
-    /// </summary>
     public CardPlayStrategy CardStrategy { get; set; } = CardPlayStrategy.DpsFocused;
 
-    /// <summary>
-    /// HP threshold for tank-support cards (The Bole). Targets main tank, or an injured ally below this HP.
-    /// </summary>
+    /// <summary>The Bole: goes on the main tank, or an injured ally below this HP.</summary>
     private float _cardTankSupportThreshold = 0.80f;
     public float CardTankSupportThreshold
     {
@@ -378,9 +259,7 @@ public sealed class AstrologianConfig
         set => _cardTankSupportThreshold = Math.Clamp(value, 0f, 1f);
     }
 
-    /// <summary>
-    /// HP threshold for healing-support cards (The Arrow, The Ewer, The Spire).
-    /// </summary>
+    /// <summary>The Arrow, The Ewer, The Spire.</summary>
     private float _cardHealingThreshold = 0.80f;
     public float CardHealingThreshold
     {
@@ -389,24 +268,17 @@ public sealed class AstrologianConfig
     }
 
     /// <summary>
-    /// Play held cards outside burst windows to avoid idle time (always-be-casting).
-    /// Support cards still prefer valid targets; falls back to tank/self when enabled.
+    /// Play held cards outside burst windows instead of sitting on them. Support cards still prefer valid targets,
+    /// falling back to tank or self.
     /// </summary>
     public bool DumpCardsWhenIdle { get; set; } = true;
 
-    /// <summary>
-    /// Hold Balance/Spear/Lord for Divination unless drift timer expires or dump mode is on.
-    /// </summary>
+    /// <summary>Hold Balance/Spear/Lord for Divination unless the drift timer runs out or dump mode is on.</summary>
     public bool CardsUnderDivinationOnly { get; set; } = true;
 
-    /// <summary>
-    /// Use Divination during burst windows instead of on cooldown.
-    /// </summary>
     public bool DivinationOnBurst { get; set; } = true;
 
-    /// <summary>
-    /// Seconds before draw comes off cooldown to force-play remaining cards.
-    /// </summary>
+    /// <summary>Seconds before Draw comes off cooldown at which remaining cards are played.</summary>
     private float _expireCardsBeforeDrawSeconds = 3f;
     public float ExpireCardsBeforeDrawSeconds
     {
@@ -415,39 +287,24 @@ public sealed class AstrologianConfig
     }
 
     /// <summary>
-    /// Hold the routine GCD heals while Macrocosmos or a mature Earthly Star is up — their own release
-    /// (Microcosmos, Stellar Detonation) does that healing. Never holds the releases or the oGCD heals.
+    /// Hold routine GCD heals while Macrocosmos or a mature Earthly Star is up, since their release does that
+    /// healing. Never holds the releases or oGCD heals.
     /// </summary>
     public bool EnableHealingLockout { get; set; } = true;
 
-    /// <summary>
-    /// Use Lightspeed during burst / post-Divination windows (in addition to strategy).
-    /// </summary>
+    /// <summary>Lightspeed in burst and post-Divination windows, on top of the strategy.</summary>
     public bool LightspeedDuringBurst { get; set; } = true;
 
-    /// <summary>
-    /// Use Astral Draw during pre-pull when pull intent is detected.
-    /// </summary>
+    /// <summary>Astral Draw before the pull when pull intent is detected.</summary>
     public bool PrePullAstralDraw { get; set; } = true;
 
-    /// <summary>
-    /// Place Earthly Star during pre-pull when pull intent is detected.
-    /// </summary>
+    /// <summary>Earthly Star before the pull when pull intent is detected.</summary>
     public bool PrePullEarthlyStar { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Minor Arcana.
-    /// </summary>
     public bool EnableMinorArcana { get; set; } = true;
 
-    /// <summary>
-    /// Minor Arcana usage strategy.
-    /// </summary>
     public MinorArcanaUsageStrategy MinorArcanaStrategy { get; set; } = MinorArcanaUsageStrategy.OnCooldown;
 
-    /// <summary>
-    /// HP threshold for Lady of Crowns (Minor Arcana heal).
-    /// </summary>
     private float _ladyOfCrownsThreshold = 0.75f;
     public float LadyOfCrownsThreshold
     {
@@ -455,20 +312,11 @@ public sealed class AstrologianConfig
         set => _ladyOfCrownsThreshold = Math.Clamp(value, 0f, 1f);
     }
 
-    /// <summary>
-    /// Whether to use Divination automatically.
-    /// </summary>
     public bool EnableDivination { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Astrodyne automatically. Seal system removed in Dawntrail — kept for future use.
-    /// </summary>
+    /// <summary>Off by default: Dawntrail removed the seal system.</summary>
     public bool EnableAstrodyne { get; set; } = false;
 
-    /// <summary>
-    /// Minimum unique seals for Astrodyne (1-3).
-    /// Higher values wait for better buffs.
-    /// </summary>
     private int _astrodyneMinSeals = 2;
     public int AstrodyneMinSeals
     {
@@ -476,23 +324,14 @@ public sealed class AstrologianConfig
         set => _astrodyneMinSeals = Math.Clamp(value, 1, 3);
     }
 
-    /// <summary>
-    /// Whether to use Oracle (Divination follow-up).
-    /// </summary>
     public bool EnableOracle { get; set; } = true;
 
     #endregion
 
     #region Synastry Settings
 
-    /// <summary>
-    /// Whether to use Synastry automatically.
-    /// </summary>
     public bool EnableSynastry { get; set; } = true;
 
-    /// <summary>
-    /// HP threshold to use Synastry.
-    /// </summary>
     private float _synastryThreshold = 0.50f;
     public float SynastryThreshold
     {
@@ -504,29 +343,18 @@ public sealed class AstrologianConfig
 
     #region Lightspeed Settings
 
-    /// <summary>
-    /// Whether to use Lightspeed automatically.
-    /// </summary>
     public bool EnableLightspeed { get; set; } = true;
 
-    /// <summary>
-    /// Lightspeed usage strategy.
-    /// </summary>
     public LightspeedUsageStrategy LightspeedStrategy { get; set; } = LightspeedUsageStrategy.OnCooldown;
 
     #endregion
 
     #region Collective Unconscious Settings
 
-    /// <summary>
-    /// Whether to use Collective Unconscious.
-    /// Note: This is a channeled ability and may interrupt other actions.
-    /// </summary>
+    /// <summary>Collective Unconscious is channelled and can interrupt other actions.</summary>
     public bool EnableCollectiveUnconscious { get; set; } = false;
 
-    /// <summary>
-    /// Average party HP threshold to trigger Collective Unconscious.
-    /// </summary>
+    /// <summary>Party average HP fraction.</summary>
     private float _collectiveUnconsciousThreshold = 0.50f;
     public float CollectiveUnconsciousThreshold
     {
@@ -538,24 +366,15 @@ public sealed class AstrologianConfig
 
     #region Damage Settings
 
-    /// <summary>
-    /// Whether to use single-target damage spells (Malefic series).
-    /// </summary>
+    /// <summary>Malefic line.</summary>
     public bool EnableSingleTargetDamage { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use AoE damage (Gravity).
-    /// </summary>
+    /// <summary>Gravity.</summary>
     public bool EnableAoEDamage { get; set; } = true;
 
-    /// <summary>
-    /// Whether to maintain DoT on target.
-    /// </summary>
     public bool EnableDot { get; set; } = true;
 
-    /// <summary>
-    /// Seconds remaining on DoT before refreshing.
-    /// </summary>
+    /// <summary>Seconds left on the DoT at which it is refreshed.</summary>
     private float _dotRefreshThreshold = 3f;
     public float DotRefreshThreshold
     {
@@ -563,9 +382,6 @@ public sealed class AstrologianConfig
         set => _dotRefreshThreshold = Math.Clamp(value, 0f, 10f);
     }
 
-    /// <summary>
-    /// Minimum enemies for Gravity AoE damage.
-    /// </summary>
     private int _aoeDamageMinTargets = 3;
     public int AoEDamageMinTargets
     {
@@ -575,110 +391,55 @@ public sealed class AstrologianConfig
 
     #endregion
 
-    // Lucid Dreaming moved to HealerSharedConfig.
 }
 
-/// <summary>
-/// Earthly Star placement strategy.
-/// </summary>
 public enum EarthlyStarPlacementStrategy
 {
-    /// <summary>
-    /// Place Earthly Star on the main tank's position.
-    /// </summary>
+    /// <summary>On the main tank's position.</summary>
     OnMainTank,
 
-    /// <summary>
-    /// Place Earthly Star on self.
-    /// </summary>
     OnSelf,
 
-    /// <summary>
-    /// Manual control only.
-    /// </summary>
     Manual
 }
 
-/// <summary>
-/// Card play targeting strategy.
-/// </summary>
 public enum CardPlayStrategy
 {
-    /// <summary>
-    /// Target highest-contributing DPS for maximum damage.
-    /// </summary>
+    /// <summary>The highest-contributing DPS.</summary>
     DpsFocused,
 
-    /// <summary>
-    /// Balance between DPS and support.
-    /// </summary>
     Balanced,
 
-    /// <summary>
-    /// Prioritize safety over damage optimization.
-    /// </summary>
     SafetyFocused
 }
 
-/// <summary>
-/// Minor Arcana usage strategy.
-/// </summary>
 public enum MinorArcanaUsageStrategy
 {
-    /// <summary>
-    /// Only use Lady of Crowns for emergency healing.
-    /// </summary>
+    /// <summary>Lady of Crowns for emergency healing only.</summary>
     EmergencyOnly,
 
-    /// <summary>
-    /// Use Minor Arcana on cooldown.
-    /// </summary>
     OnCooldown,
 
-    /// <summary>
-    /// Save for burst damage phases.
-    /// </summary>
     SaveForBurst
 }
 
-/// <summary>
-/// Neutral Sect usage strategy.
-/// </summary>
 public enum NeutralSectUsageStrategy
 {
-    /// <summary>
-    /// Use Neutral Sect on cooldown.
-    /// </summary>
     OnCooldown,
 
-    /// <summary>
-    /// Save Neutral Sect for high damage phases.
-    /// </summary>
+    /// <summary>Save for high damage phases.</summary>
     SaveForDamage,
 
-    /// <summary>
-    /// Manual control only.
-    /// </summary>
     Manual
 }
 
-/// <summary>
-/// Lightspeed usage strategy.
-/// </summary>
 public enum LightspeedUsageStrategy
 {
-    /// <summary>
-    /// Use Lightspeed on cooldown.
-    /// </summary>
     OnCooldown,
 
-    /// <summary>
-    /// Save Lightspeed for movement-heavy phases.
-    /// </summary>
+    /// <summary>Save for movement-heavy phases.</summary>
     SaveForMovement,
 
-    /// <summary>
-    /// Save Lightspeed for raising dead party members.
-    /// </summary>
+    /// <summary>Save for raises.</summary>
     SaveForRaise
 }

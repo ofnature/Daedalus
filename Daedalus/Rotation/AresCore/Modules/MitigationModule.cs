@@ -12,9 +12,6 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation.AresCore.Modules;
 
-/// <summary>
-/// Handles the Warrior defensive rotation (scheduler-driven).
-/// </summary>
 public sealed class MitigationModule : IAresModule
 {
     public int Priority => 10;
@@ -149,7 +146,7 @@ public sealed class MitigationModule : IAresModule
     {
         var nextTB = context.TimelineService?.NextTankBuster;
         float? timelineTB = nextTB?.IsSoon == true && nextTB.Value.IsHighConfidence ? nextTB.Value.SecondsUntil : null;
-        // Holmgang answers a hit the fight wants the invulnerability for; with it on cooldown the cooldowns do
+        // A hit the fight wants an invuln for goes to Holmgang; with Holmgang on cooldown the other cooldowns take it.
         var holmgangUsable = context.Configuration.Tank.EnableHolmgang && context.Player.Level >= WARActions.Holmgang.MinLevel
             && context.ActionService.IsActionReady(WARActions.Holmgang.ActionId);
         if (Daedalus.Services.Combat.FightTankbusterHint.Due(timelineTB, holmgangUsable) is not { } secondsUntil)
@@ -158,14 +155,11 @@ public sealed class MitigationModule : IAresModule
         var player = context.Player;
         var level = player.Level;
         if (context.HasHolmgang) return;
-        // A buster the fight announces gets Bloodwhetting and ONE long cooldown, Rampart before Vengeance, so that the
-        // next one, seconds later, still has the other. Two sets of lashes 25s apart in the Final Verse (Quantum):
-        // with both on the first set the second met neither.
-        // (Not for a hit that wanted the invulnerability and cannot have it: that one gets everything.)
+        // An announced buster gets Bloodwhetting and one long cooldown (Rampart before Vengeance), so a second
+        // buster seconds later still has the other. A hit that wanted the invuln and cannot have it gets everything.
         var enginesCall = Daedalus.Services.Combat.FightTankbusterHint.EnginesCall(timelineTB, holmgangUsable)
             && !Daedalus.Services.Combat.FightInvulnerabilityHint.Due;
 
-        // Priority 1: Bloodwhetting
         if (context.Configuration.Tank.EnableBloodWhetting &&
             level >= WARActions.RawIntuition.MinLevel && !context.HasBloodwhetting)
         {
@@ -183,7 +177,6 @@ public sealed class MitigationModule : IAresModule
             }
         }
 
-        // Priority 2: Rampart
         if (level >= RoleActions.Rampart.MinLevel && (enginesCall ? !context.HasVengeance : !context.HasActiveMitigation) && !context.StatusHelper.HasRampart(player))
         {
             if (context.ActionService.IsActionReady(RoleActions.Rampart.ActionId))
@@ -199,7 +192,6 @@ public sealed class MitigationModule : IAresModule
             }
         }
 
-        // Priority 3: Vengeance
         if (context.Configuration.Tank.EnableVengeance && level >= WARActions.Vengeance.MinLevel && !context.HasVengeance
             && !(enginesCall && context.StatusHelper.HasRampart(player)))
         {
@@ -273,17 +265,14 @@ public sealed class MitigationModule : IAresModule
         if (context.HasHolmgang) { debug.VengeanceState = "Holmgang active"; return; }
         if (context.HasVengeance) { debug.VengeanceState = "Already active"; return; }
 
-        // Trigger A: reactive HP / sustained-damage-rate gate.
         var useByDamage = context.TankCooldownService.ShouldUseMajorCooldown(hpPercent, damageRate);
 
-        // Trigger B: holding a pack — pop the 120s major mit on cooldown during multi-target (wall-to-wall)
-        // pulls where you take constant AoE damage. Take the larger of engaged pull size and self-centered
-        // AoE count so a stacked camp reliably trips it regardless of which scan sees the mobs.
+        // In big pulls use it on cooldown; take the larger of the engaged and AoE-range counts.
         var pack = EnemyPackDebugHelper.Count(context.TargetingService, JobAoERadiusYalms.Tank, player);
         EnemyPackDebugHelper.Apply(debug, pack);
         var packCount = System.Math.Max(pack.Engaged, pack.AoeRange);
         var minTargets = context.Configuration.Tank.VengeanceMinTargets;
-        // not when the fight calls the cooldowns: two bosses are not a pack to hold
+        // Not when the fight calls the cooldowns: two bosses are not a pack.
         var useByPack = packCount >= minTargets && !Daedalus.Services.Combat.FightTankbusterHint.CooldownsOnCall;
 
         if (!useByDamage && !useByPack)
@@ -302,8 +291,6 @@ public sealed class MitigationModule : IAresModule
             context.Debug.MitigationState = "Vengeance delayed (remote tank mit)";
             return;
         }
-        // Readiness on the level-appropriate id (Damnation at 92+), matching what the scheduler now
-        // resolves and dispatches via AresAbilities.Vengeance.LevelReplacements.
         if (!context.ActionService.IsActionReady(action.ActionId))
         {
             var cd = context.ActionService.GetCooldownRemaining(action.ActionId);
@@ -377,10 +364,8 @@ public sealed class MitigationModule : IAresModule
         var player = context.Player;
         var level = player.Level;
         if (level < WARActions.RawIntuition.MinLevel) return;
-        // Dedicated HP gate, decoupled from the shared MitigationThreshold (major-cooldown gate) so the
-        // short-cooldown self-heal can be tuned on its own slider.
         if (hpPercent > context.Configuration.Tank.BloodwhettingThreshold) return;
-        // when the fight calls the cooldowns, the 25s one is kept for its busters unless health is really low
+        // When the fight calls the cooldowns, keep this 25s one for its busters unless HP is under 50%.
         if (Daedalus.Services.Combat.FightTankbusterHint.CooldownsOnCall && hpPercent > 0.5f) return;
         if (context.HasBloodwhetting) return;
         if (context.HasHolmgang) return;
@@ -397,10 +382,7 @@ public sealed class MitigationModule : IAresModule
         if (!context.ActionService.IsActionReady(action.ActionId)) return;
 
         var hp = hpPercent;
-        // Once HP is at/below the chosen trigger this is a deliberate sustain, so weave it above damage
-        // oGCDs (Upheaval/Orogeny pri 2, Onslaught pri 4) — otherwise the single oGCD weave slot is
-        // perpetually claimed by damage during burst and Bloodwhetting never fires even at critical HP.
-        // Stays below invuln/interrupt (pri 1); ties Vengeance (pri 2) which is pushed first.
+        // Priority 2 keeps it level with damage oGCDs, which would otherwise take every weave slot in burst.
         scheduler.PushOgcd(AresAbilities.RawIntuition, player.GameObjectId, priority: 2,
             onDispatched: _ =>
             {

@@ -15,9 +15,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.ThemisCore;
 
-/// <summary>
-/// Pass 1 rotation correctness: Imperator weave, Divine Might filler, proc gates.
-/// </summary>
 public sealed class ThemisPass1RotationTests
 {
     private readonly BuffModule _buffModule = new();

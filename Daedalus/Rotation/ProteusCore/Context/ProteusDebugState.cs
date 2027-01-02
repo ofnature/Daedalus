@@ -1,8 +1,5 @@
 ﻿namespace Daedalus.Rotation.ProteusCore.Context;
 
-/// <summary>
-/// Debug state for the Blue Mage (Proteus) rotation.
-/// </summary>
 public sealed class ProteusDebugState
 {
     public string PlanningState { get; set; } = "";
@@ -12,22 +9,19 @@ public sealed class ProteusDebugState
     public string MitigationState { get; set; } = "";
     public string HealingState { get; set; } = "";
 
-    /// <summary>e.g. "Tank (from Thancred's Avatar)" / "MISSING — no tank in range".</summary>
     public string MimicryState { get; set; } = "";
 
-    /// <summary>Which mimicry buff is ACTIVE right now: "Tank"/"DPS"/"Healer"/"" — compared against
-    /// <see cref="Role"/> in the debug tab; matching means no recast will be attempted.</summary>
+    /// <summary>Active mimicry buff: "Tank", "DPS", "Healer" or "".</summary>
     public string ActiveMimicry { get; set; } = "";
 
-    /// <summary>Blocked mimicry targets currently on retry cooldown (cast failed to land).</summary>
+    /// <summary>Mimicry targets on retry cooldown after a cast failed to land.</summary>
     public string MimicryBlacklist { get; set; } = "";
 
     public string Role { get; set; } = "";
 
-    /// <summary>Active spell-set summary: "22/24 slotted" or "no slot data".</summary>
     public string Loadout { get; set; } = "";
 
-    /// <summary>Multi-BLU owner election summary ("" when single-BLU/solo — self owns everything).</summary>
+    /// <summary>Multi-BLU owner election summary; "" when solo.</summary>
     public string Coordination { get; set; } = "";
 
     public bool HasMightyGuard { get; set; }

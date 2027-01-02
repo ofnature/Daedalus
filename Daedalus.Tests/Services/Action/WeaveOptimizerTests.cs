@@ -3,17 +3,12 @@ using Daedalus.Services.Action;
 
 namespace Daedalus.Tests.Services.Action;
 
-/// <summary>
-/// Tests for WeaveOptimizer timing and weave mode calculations.
-/// Validates single/double weave decisions, GCD clip prevention, and edge cases.
-/// </summary>
 public class WeaveOptimizerTests
 {
     private readonly WeaveOptimizer _optimizer = new();
 
-    // Constant references for readability
-    private static readonly float AnimLock = FFXIVTimings.AnimationLockBase;       // 0.7f
-    private static readonly float ClipBuffer = FFXIVTimings.ClipPreventionBuffer;  // 0.1f
+    private static readonly float AnimLock = FFXIVTimings.AnimationLockBase;
+    private static readonly float ClipBuffer = FFXIVTimings.ClipPreventionBuffer;
 
     #region RecommendedWeaveMode
 
@@ -28,7 +23,6 @@ public class WeaveOptimizerTests
     [Fact]
     public void RecommendedWeaveMode_InAnimationLock_ReturnsNone()
     {
-        // GCD active but animation lock blocks weaving
         _optimizer.Update(gcdRemaining: 2.0f, gcdTotal: 2.5f, animationLockRemaining: 0.5f, ogcdsUsedThisCycle: 0);
 
         Assert.Equal(WeaveMode.None, _optimizer.RecommendedWeaveMode);
@@ -37,7 +31,6 @@ public class WeaveOptimizerTests
     [Fact]
     public void RecommendedWeaveMode_PlentyOfTime_ReturnsDouble()
     {
-        // Full GCD window, no animation lock, no oGCDs used yet
         _optimizer.Update(gcdRemaining: 2.4f, gcdTotal: 2.5f, animationLockRemaining: 0f, ogcdsUsedThisCycle: 0);
 
         Assert.Equal(WeaveMode.Double, _optimizer.RecommendedWeaveMode);
@@ -46,7 +39,6 @@ public class WeaveOptimizerTests
     [Fact]
     public void RecommendedWeaveMode_MediumTime_ReturnsSingle()
     {
-        // Enough time for one weave but not two
         _optimizer.Update(gcdRemaining: 1.0f, gcdTotal: 2.5f, animationLockRemaining: 0f, ogcdsUsedThisCycle: 0);
 
         Assert.Equal(WeaveMode.Single, _optimizer.RecommendedWeaveMode);
@@ -55,8 +47,7 @@ public class WeaveOptimizerTests
     [Fact]
     public void RecommendedWeaveMode_LateWindow_ReturnsLate()
     {
-        // Just barely enough for one fast oGCD
-        var lateTime = AnimLock + ClipBuffer + 0.1f; // Slightly above minimum but below single threshold
+        var lateTime = AnimLock + ClipBuffer + 0.1f; // above the minimum, below the single threshold
         _optimizer.Update(gcdRemaining: lateTime, gcdTotal: 2.5f, animationLockRemaining: 0f, ogcdsUsedThisCycle: 0);
 
         Assert.Equal(WeaveMode.Late, _optimizer.RecommendedWeaveMode);
@@ -65,7 +56,6 @@ public class WeaveOptimizerTests
     [Fact]
     public void RecommendedWeaveMode_TooLittleTime_ReturnsNone()
     {
-        // Not enough time for even a fast oGCD
         _optimizer.Update(gcdRemaining: 0.3f, gcdTotal: 2.5f, animationLockRemaining: 0f, ogcdsUsedThisCycle: 0);
 
         Assert.Equal(WeaveMode.None, _optimizer.RecommendedWeaveMode);
@@ -74,10 +64,8 @@ public class WeaveOptimizerTests
     [Fact]
     public void RecommendedWeaveMode_AlreadyUsedOneOgcd_DoesNotReturnDouble()
     {
-        // Full GCD window but already used one oGCD
         _optimizer.Update(gcdRemaining: 2.4f, gcdTotal: 2.5f, animationLockRemaining: 0f, ogcdsUsedThisCycle: 1);
 
-        // Should be Single, not Double (already used one slot)
         Assert.NotEqual(WeaveMode.Double, _optimizer.RecommendedWeaveMode);
     }
 
@@ -96,7 +84,6 @@ public class WeaveOptimizerTests
     [Fact]
     public void CanDoubleWeave_ShortGcdTotal_ReturnsFalse()
     {
-        // GCD total below double weave threshold
         _optimizer.Update(gcdRemaining: 1.8f, gcdTotal: 1.8f, animationLockRemaining: 0f, ogcdsUsedThisCycle: 0);
 
         Assert.False(_optimizer.CanDoubleWeave);
@@ -105,7 +92,6 @@ public class WeaveOptimizerTests
     [Fact]
     public void CanDoubleWeave_NotEnoughRemainingTime_ReturnsFalse()
     {
-        // GCD total meets threshold but remaining time is too short
         var requiredTime = (AnimLock * 2) + ClipBuffer;
         _optimizer.Update(gcdRemaining: requiredTime - 0.1f, gcdTotal: 2.5f, animationLockRemaining: 0f, ogcdsUsedThisCycle: 0);
 
@@ -135,7 +121,7 @@ public class WeaveOptimizerTests
     [Fact]
     public void CanWeaveNow_WouldClipGcd_ReturnsFalse()
     {
-        // Only 0.5s left - not enough for default 0.6s animation lock + 0.1s buffer
+        // 0.5s left: the default 0.6s animation lock plus 0.1s buffer does not fit
         _optimizer.Update(gcdRemaining: 0.5f, gcdTotal: 2.5f, animationLockRemaining: 0f, ogcdsUsedThisCycle: 0);
 
         Assert.False(_optimizer.CanWeaveNow());

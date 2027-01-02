@@ -13,10 +13,8 @@ using Daedalus.Services.Training;
 namespace Daedalus.Rotation.HermesCore.Modules;
 
 /// <summary>
-/// Handles Ninja mudra sequences and Ninjutsu execution (scheduler-driven).
-/// Bypasses the scheduler queue for mudra/ninjutsu/TCJ dispatch because UseAction
-/// rejects the replacement action IDs the ninjutsu chain produces — fires raw via
-/// ActionManager from CollectCandidates. Other modules push to scheduler normally.
+/// Mudra, ninjutsu and TCJ presses go straight to ActionManager from CollectCandidates, bypassing the
+/// scheduler, because UseAction rejects the replacement ids the ninjutsu chain produces.
 /// </summary>
 public sealed class NinjutsuModule : IHermesModule
 {
@@ -46,15 +44,9 @@ public sealed class NinjutsuModule : IHermesModule
 
         if (!context.InCombat)
         {
-            // Clear even when NO mudra has been pressed yet. A sequence goes active the moment an
-            // aim is picked, so MudraCount == 0 is the state holding a DECISION made against the
-            // last pull's enemy count and Kassatsu state. Left standing, a re-pull inside
-            // MudraHelper's 7s window resumes that stale aim — Katon at a single mob, or a Goka
-            // Mekkyaku aim with Kassatsu long expired, which only unsticks via the 45-frame stuck
-            // counter (~0.75s of dead GCD). Chain-pulling trash hits this window constantly.
-            // Cooldown only when something was actually committed to the game: with no mudra
-            // pressed there is no desync to back off from, and arming the abort cooldown here
-            // would just delay the NEXT pull's opening ninjutsu.
+            // Clear even with no mudra pressed: the aim was picked for the last pull's enemy count and
+            // Kassatsu, and a re-pull inside the 7s window would resume it. Back off only when a mudra
+            // was pressed; otherwise the cooldown just delays the next pull's opener.
             if (context.MudraHelper.IsSequenceActive)
             {
                 AbortMudraSequence(context, "Combat ended",
@@ -85,7 +77,7 @@ public sealed class NinjutsuModule : IHermesModule
         if (TryHandleRabbitFailure(context, target))
             return;
 
-        // Track 1 — RSR DoTenChiJin (priority over MudraHelper; Phase R1)
+        // Ten Chi Jin (RSR DoTenChiJin) runs ahead of the MudraHelper sequence.
         if (context.HasTenChiJin)
             _executor.TryExecuteTenChiJin(context, target, enemyCount);
         else
@@ -115,7 +107,7 @@ public sealed class NinjutsuModule : IHermesModule
                 }
             }
 
-            // New sequence only — first mudra on charge CD; release combo instead of idling ~20s.
+            // New sequence whose first mudra is on charge cooldown: release the GCD to the combo.
             var aim = context.MudraHelper.TargetNinjutsu;
             if (context.CanExecuteGcd
                 && aim != NINActions.NinjutsuType.None

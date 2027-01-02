@@ -5,10 +5,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Pull;
 
-/// <summary>
-/// LAN Phase 2: the shared pull T0 (countdown agent read + LAN mirror) and the pot-only
-/// pre-pull scheduler.
-/// </summary>
 public class CountdownServiceTests
 {
     private static (CountdownService svc, List<long> broadcasts, Func<DateTime> clock) Harness(
@@ -94,7 +90,7 @@ public class CountdownServiceTests
         svc.OnRemoteCountdown(start.AddSeconds(12).Ticks);
         Assert.InRange(svc.SecondsUntilPull!.Value, 11.5f, 12.5f);
 
-        // Reject one with a broken clock (>30s out).
+        // Reject one more than 30s out.
         svc.OnRemoteCountdown(start.AddSeconds(120).Ticks);
         Assert.InRange(svc.SecondsUntilPull!.Value, 11.5f, 12.5f); // unchanged
 
@@ -127,8 +123,6 @@ public class CountdownServiceTests
         Assert.Null(svc.T0Utc);
         Assert.Null(svc.SecondsUntilPull);
     }
-
-    // ── Pot scheduler ───────────────────────────────────────────────────────
 
     [Theory]
     [InlineData(null, 2f, false, false)]  // no countdown

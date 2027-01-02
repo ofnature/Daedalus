@@ -5,10 +5,6 @@ using Daedalus.Rotation.Common.Scheduling;
 
 namespace Daedalus.Rotation.ApolloCore.Modules;
 
-/// <summary>
-/// Orchestrates healing sub-handlers for the WHM rotation.
-/// Each handler pushes its own scheduler candidates; dispatch happens centrally.
-/// </summary>
 public sealed class HealingModule : IApolloModule
 {
     private readonly List<IHealingHandler> _handlers;
@@ -47,6 +43,6 @@ public sealed class HealingModule : IApolloModule
 
     public void UpdateDebugState(IApolloContext context)
     {
-        // Debug state is updated during handler execution.
+        // Handlers set their own debug state.
     }
 }

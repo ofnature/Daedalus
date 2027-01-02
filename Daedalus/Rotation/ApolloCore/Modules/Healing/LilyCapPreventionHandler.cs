@@ -12,9 +12,6 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.ApolloCore.Modules.Healing;
 
-/// <summary>
-/// Handles Lily cap prevention by forcing Lily spells when Lilies are at 3/3.
-/// </summary>
 public sealed class LilyCapPreventionHandler : IHealingHandler
 {
     private const int MaxLilies = LilyOvercapPolicy.MaxLilies;
@@ -44,8 +41,6 @@ public sealed class LilyCapPreventionHandler : IHealingHandler
         if (!config.EnableHealing || !config.Healing.EnableLilyCapPrevention) return;
         if (player.Level < AfflatusSolaceMinLevel) return;
 
-        // Dump at 3/3 (capped — regen already wasting), or at 2/3 when the next Lily is about to tick, so
-        // a regen is never wasted while we sit full. The Lily heal also builds toward Afflatus Misery.
         if (!LilyOvercapPolicy.ShouldDump(context.LilyCount, context.SecondsUntilNextLily)) return;
 
         if (player.Level >= AfflatusRaptureMinLevel)

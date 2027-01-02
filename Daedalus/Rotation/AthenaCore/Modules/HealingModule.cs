@@ -5,10 +5,6 @@ using Daedalus.Rotation.Common.Scheduling;
 
 namespace Daedalus.Rotation.AthenaCore.Modules;
 
-/// <summary>
-/// Coordinates healing for Scholar. All handlers push scheduler candidates;
-/// dispatch happens centrally.
-/// </summary>
 public sealed class HealingModule : IAthenaModule
 {
     private readonly List<IHealingHandler> _handlers;

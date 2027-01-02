@@ -4,11 +4,7 @@ using Daedalus.Tests.Mocks;
 
 namespace Daedalus.Tests.Rotation.ThanatosCore.Helpers;
 
-/// <summary>
-/// Tests for ThanatosStatusHelper utility methods.
-/// ThanatosStatusHelper is sealed — status behavior is controlled via StatusList on mock characters.
-/// Null-guard tests exercise the BaseStatusHelper null-safe path.
-/// </summary>
+// ThanatosStatusHelper is sealed, so status behavior is driven through StatusList on mock characters.
 public class StatusHelperTests
 {
     private readonly ThanatosStatusHelper _helper = new();

@@ -1,25 +1,15 @@
 namespace Daedalus.Services.Rescue;
 
 /// <summary>
-/// Everything the healer-side fire decision needs (docs/rescue-plan.md). The healer never
-/// evaluates the TARGET's position against its own hints — that is the sender's call (its
-/// hints are the only ones that exclude assigned soaks). The healer asserts only what it can
-/// know locally: its own spot is genuinely safe to pull INTO, the action is available, the
-/// target is pullable, and the request is fresh. Pure data so the policy is unit-testable.
+/// Healer-side state. The target's danger is the sender's call, since only its hints leave out assigned
+/// soaks; the healer checks only what it knows locally.
 /// </summary>
-/// <param name="RequestAgeSeconds">Seconds since the freshest RescueNeeded for this target.</param>
-/// <param name="ActivationRemainingSeconds">Sender's ms-to-activation minus the request age —
-/// the pull must land before this reaches zero.</param>
-/// <param name="SecondsSinceClaimByOther">Seconds since another healer's RescueClaim for this
-/// target (MaxValue when none seen).</param>
-/// <param name="ElectionSatisfied"><c>RescueElection.MayFire</c> for this healer's rank.</param>
-/// <param name="TargetKnockbackImmune">Healer's LOCAL status read (Surecast / Arm's Length) —
-/// the sender's flag is only a hint.</param>
-/// <param name="SelfActivationInSeconds">Soonest activation per the HEALER's own BossMod —
-/// "safety" that activates in a second is not safety.</param>
-/// <param name="HeightDeltaYalms">|target Y − self Y| — the ledge/platform guard; BMR models
-/// zones, not geometry.</param>
-/// <param name="SecondsSinceTargetLastPulled">Per-target re-pull spacing (MaxValue when never).</param>
+/// <param name="ActivationRemainingSeconds">Sender's time to activation minus the request age.</param>
+/// <param name="SecondsSinceClaimByOther">MaxValue when no claim was seen.</param>
+/// <param name="TargetKnockbackImmune">The healer's own status read; the sender's flag is only a hint.</param>
+/// <param name="SelfActivationInSeconds">Soonest activation in the healer's own hints.</param>
+/// <param name="HeightDeltaYalms">Absolute Y difference; BMR models zones, not ledges.</param>
+/// <param name="SecondsSinceTargetLastPulled">MaxValue when never pulled.</param>
 public readonly record struct RescueSituation(
     bool AutoRescueEnabled,
     bool SelfAlive,
@@ -38,36 +28,25 @@ public readonly record struct RescueSituation(
     float HeightDeltaYalms,
     float SecondsSinceTargetLastPulled);
 
-/// <summary>
-/// Pure gating for the Rescue pull (rescue-plan Phase 0). Ordered so the returned reason
-/// names the FIRST thing that would have to change — same idea as <c>PhoenixDownPolicy</c>
-/// and the scheduler's GateFailReasons.
-/// </summary>
+/// <summary>Gating for the Rescue pull; the reason names the first check that failed.</summary>
 public static class RescuePolicy
 {
-    /// <summary>1y inside Rescue's real 30y so server-side position drift can't void the cast.</summary>
+    /// <summary>1y inside Rescue's 30y so server-side position drift cannot void the cast.</summary>
     public const float MaxPullRangeYalms = 29f;
 
-    /// <summary>Below this much time to activation the pull lands at/after the hit — the server
-    /// snapshots the target's position when the effect applies, so a late Rescue rescues nobody
-    /// and burns 120s of cooldown.</summary>
+    /// <summary>The server takes the target's position when the effect applies, so a later pull lands after the hit.</summary>
     public const float AbortSeconds = 0.4f;
 
-    /// <summary>The healer's own spot must not activate within this — it is the destination.</summary>
+    /// <summary>The healer's own spot is the destination and must not activate within this.</summary>
     public const float DestSafetyActivationSeconds = 2.5f;
 
-    /// <summary>Ledge/platform guard: refuse cross-height pulls.</summary>
     public const float MaxHeightDeltaYalms = 3f;
 
-    /// <summary>A toon re-entering the bad twice in ten seconds has a problem Rescue can't fix.</summary>
     public const float PerTargetRepullCooldownSeconds = 10f;
 
-    /// <summary>After another healer claims the pull, stand down this long.</summary>
     public const float ClaimHoldOffSeconds = 3f;
 
-    /// <summary>A RescueNeeded older than this is expired — the toon escaped or died. Senders
-    /// re-broadcast every <see cref="RescueBroadcastPolicy.RebroadcastIntervalSeconds"/>, so a
-    /// live danger is never older than one dropped datagram.</summary>
+    /// <summary>Senders repeat every 0.25s, so a live request is never older than one dropped datagram.</summary>
     public const float RequestTtlSeconds = 0.75f;
 
     public static (bool Fire, string Reason) Decide(in RescueSituation s)

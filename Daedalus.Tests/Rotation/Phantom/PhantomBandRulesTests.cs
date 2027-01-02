@@ -7,10 +7,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.Phantom;
 
-/// <summary>
-/// Tests for the Phase 3 phantom band rules (docs/occult-phantom-plan.md) — the pure
-/// predicates behind the survival / mitigation / interrupt / MP bands.
-/// </summary>
 public class PhantomBandRulesTests
 {
     private static PhantomConfig DefaultConfig() => new();
@@ -18,7 +14,7 @@ public class PhantomBandRulesTests
     [Fact]
     public void Potion_FiresOnlyInCombat_WithItems_BelowThreshold()
     {
-        var cfg = DefaultConfig(); // 0.50
+        var cfg = DefaultConfig(); // potion at 0.50
 
         Assert.True(PhantomBandRules.ShouldUsePotion(cfg, 0.40f, potionCount: 5, inCombat: true));
         Assert.False(PhantomBandRules.ShouldUsePotion(cfg, 0.40f, potionCount: 0, inCombat: true));
@@ -43,7 +39,7 @@ public class PhantomBandRulesTests
         Assert.True(PhantomBandRules.ShouldUseEther(cfg, currentMp: 1500, maxMp: 10000, potionCount: 3, inCombat: true));
         Assert.False(PhantomBandRules.ShouldUseEther(cfg, currentMp: 1500, maxMp: 10000, potionCount: 0, inCombat: true));
         Assert.False(PhantomBandRules.ShouldUseEther(cfg, currentMp: 5000, maxMp: 10000, potionCount: 3, inCombat: true));
-        // Jobs without an MP pool must never trigger ether usage.
+        // maxMp 0 is a job without an MP pool.
         Assert.False(PhantomBandRules.ShouldUseEther(cfg, currentMp: 0, maxMp: 0, potionCount: 3, inCombat: true));
     }
 
@@ -58,10 +54,8 @@ public class PhantomBandRulesTests
         Assert.False(PhantomBandRules.ShouldUseChakraForMp(cfg, currentMp: 2000, maxMp: 0, inCombat: true));
     }
 
-    /// <summary>
-    /// Occult Cure III is a 15y AoE for 3,000 MP — it wants MULTIPLE hurt bodies, and since
-    /// "injured" starts at a 95% scratch, it also wants a real dent in the party average.
-    /// </summary>
+    // Occult Cure III is a 15y AoE for 3,000 MP. "Injured" starts at 95% HP, so it also needs a low
+    // party average.
     [Fact]
     public void CureIII_FiresOnTwoInjured_WithHurtPartyAverage()
     {
@@ -78,7 +72,7 @@ public class PhantomBandRulesTests
     [Fact]
     public void CureIII_TwoScratchedMembers_DoNotBurnTheMp()
     {
-        // Two members at 94% put injuredCount at 2 while the average stays high — no cast.
+        // Two members at 94%: injuredCount is 2 but the average stays high.
         Assert.False(PhantomBandRules.ShouldOccultCureIII(partyAvgHpPct: 0.93f, injuredCount: 2, inCombat: true));
     }
 
@@ -113,24 +107,19 @@ public class PhantomBandRulesTests
         Assert.True(PhantomBandRules.ShouldResuscitate(cfg, 0.60f));
         Assert.False(PhantomBandRules.ShouldResuscitate(cfg, 0.80f));
 
-        Assert.False(PhantomBandRules.ShouldPray(cfg, 0.50f)); // disabled by default
+        Assert.False(PhantomBandRules.ShouldPray(cfg, 0.50f));
         cfg.KnightPrayAsHeal = true;
         Assert.True(PhantomBandRules.ShouldPray(cfg, 0.50f));
         Assert.False(PhantomBandRules.ShouldPray(cfg, 0.95f));
     }
 
-    // ── Phase 4: damage band ──
-
     [Fact]
     public void DamageHold_OnlyHoldsWhenBurstDataExists()
     {
-        // Solo field farming: no burst window ever observed (-1) → never hold.
+        // -1 means no burst window has ever been seen.
         Assert.False(PhantomBandRules.ShouldHoldDamage(saveForBurst: true, inBurstWindow: false, secondsSinceLastBurstStart: -1f));
-        // Burst data exists and we're between windows → hold.
         Assert.True(PhantomBandRules.ShouldHoldDamage(saveForBurst: true, inBurstWindow: false, secondsSinceLastBurstStart: 45f));
-        // Inside the window → fire.
         Assert.False(PhantomBandRules.ShouldHoldDamage(saveForBurst: true, inBurstWindow: true, secondsSinceLastBurstStart: 0f));
-        // Config off → never hold.
         Assert.False(PhantomBandRules.ShouldHoldDamage(saveForBurst: false, inBurstWindow: false, secondsSinceLastBurstStart: 45f));
     }
 
@@ -148,12 +137,7 @@ public class PhantomBandRulesTests
         Assert.False(PhantomBandRules.ShouldPhantomKick(distanceYalms: 9f, maxRangeYalms: 5f));
     }
 
-    /// <summary>
-    /// The RSR parity set is still covered in full — it has just been SPLIT by mechanism rather
-    /// than dropped. RSR gates its own GCD chain on these, so lumping them together was a fair
-    /// starting point; the difference is that our layer also fires oGCDs, and holding those for
-    /// a damage buff costs something and buys nothing.
-    /// </summary>
+    // RSR's lockout set, split between hard lockouts and GCD holds.
     [Fact]
     public void LockoutStatusList_CoversTheRsrParitySet()
     {
@@ -170,10 +154,7 @@ public class PhantomBandRulesTests
         Assert.Contains(3866u, all); // Full Metal Field ready
     }
 
-    // ── Necromancer Deep Freeze (North Horn): a SUICIDE gate, not a DPS gate. Costs 10% max
-    //    HP and Dooms the caster 10s, cleared only by a heal to FULL (Oracle False Prediction
-    //    precedent — an unattended toon that can't clear the timer just dies). ──
-
+    // Deep Freeze costs 10% max HP and Dooms the caster for 10s; only a heal to full clears the Doom.
     private static PhantomConfig DeepFreezeOptedIn() => new()
     {
         NecromancerUseDeepFreeze = true,
@@ -206,7 +187,7 @@ public class PhantomBandRulesTests
     [Fact]
     public void DeepFreeze_HeldBelowTheHpFloor()
     {
-        // 94% with a 95% floor: the 10% cost would land at ~84% with a 10s clock running.
+        // 94% with a 95% floor.
         Assert.False(PhantomBandRules.ShouldFireDoomNuke(
             DeepFreezeOptedIn(), selfHpPct: 0.94f, hasDoom: false, hasDrainTouchBuff: true));
     }
@@ -225,7 +206,6 @@ public class PhantomBandRulesTests
         cfg.NecromancerDeepFreezeRequireDrainTouch = false;
 
         Assert.True(PhantomBandRules.ShouldFireDoomNuke(cfg, 1f, hasDoom: false, hasDrainTouchBuff: false));
-        // Doom and the HP floor are NOT waivable — they are the death conditions.
         Assert.False(PhantomBandRules.ShouldFireDoomNuke(cfg, 1f, hasDoom: true, hasDrainTouchBuff: false));
         Assert.False(PhantomBandRules.ShouldFireDoomNuke(cfg, 0.5f, hasDoom: false, hasDrainTouchBuff: false));
     }
@@ -234,18 +214,15 @@ public class PhantomBandRulesTests
     public void DeepFreeze_HpFloorIsClampedToSaneRange()
     {
         var cfg = new PhantomConfig { NecromancerDeepFreezeMinHpPercent = 0.1f };
-        Assert.Equal(0.5f, cfg.NecromancerDeepFreezeMinHpPercent); // never below half HP
+        Assert.Equal(0.5f, cfg.NecromancerDeepFreezeMinHpPercent);
         cfg.NecromancerDeepFreezeMinHpPercent = 2f;
         Assert.Equal(1f, cfg.NecromancerDeepFreezeMinHpPercent);
     }
 
-    // ── North Horn element pickers ──
-
     [Fact]
     public void NecromancerTrio_FiresTheElementTheTargetIsWeakTo()
     {
-        // Deep Freeze / Hell Wind / Chaos Drive share ONE 40s recast, so this is an exclusive
-        // choice: 520 potency instead of 400 under Drain Touch.
+        // The trio share one 40s recast; the weakness match is 520 potency instead of 400 under Drain Touch.
         Assert.Equal(PhantomBandRules.DeepFreezeId,
             PhantomBandRules.SelectElementalNuke(Daedalus.Services.Occult.OccultElement.Ice));
         Assert.Equal(PhantomBandRules.HellWindId,
@@ -257,7 +234,7 @@ public class PhantomBandRulesTests
     [Fact]
     public void NecromancerTrio_UnknownOrUnmatchedWeakness_FallsBackNotBlocks()
     {
-        // Unknown must never mean "fire nothing"; fire weakness has no nuke in this kit.
+        // Fire has no nuke in this kit.
         Assert.Equal(PhantomBandRules.DeepFreezeId, PhantomBandRules.SelectElementalNuke(null));
         Assert.Equal(PhantomBandRules.DeepFreezeId,
             PhantomBandRules.SelectElementalNuke(Daedalus.Services.Occult.OccultElement.Fire));
@@ -267,13 +244,12 @@ public class PhantomBandRulesTests
     public void BlackMageOrder_PutsEveryMatchedElementFirst()
     {
         var E = typeof(Daedalus.Services.Occult.OccultElement);
-        // Dual weakness (field: Crescent Soblyn showed two at once) — BOTH matched nukes must
-        // outrank the unmatched one, not just whichever the picker happened to check first.
+        // Some enemies have two weaknesses at once.
         var order = PhantomBandRules.BlackMageNukeOrder(
             Daedalus.Services.Occult.OccultElement.Ice | Daedalus.Services.Occult.OccultElement.Lightning);
 
         Assert.Equal(3, order.Length);
-        Assert.Equal(PhantomBandRules.OccultFireIIIId, order[2]); // the only unmatched one, last
+        Assert.Equal(PhantomBandRules.OccultFireIIIId, order[2]);
         Assert.Contains(PhantomBandRules.OccultBlizzardIIIId, order[..2].ToArray());
         Assert.Contains(PhantomBandRules.OccultThunderIIIId, order[..2].ToArray());
     }
@@ -281,7 +257,7 @@ public class PhantomBandRulesTests
     [Fact]
     public void BlackMageOrder_AlwaysFiresAllThree()
     {
-        // Independent 40s recasts — the weakness reorders, it never skips.
+        // Each has its own 40s recast, so the weakness only reorders.
         foreach (var w in new Daedalus.Services.Occult.OccultElement?[]
                  { null, Daedalus.Services.Occult.OccultElement.Fire, Daedalus.Services.Occult.OccultElement.Wind })
         {
@@ -292,7 +268,7 @@ public class PhantomBandRulesTests
     [Fact]
     public void NinjaScrolls_LeadWithTheMatchingElement_ButBothStayUsable()
     {
-        // Independent 60s recasts, so this is ordering, not exclusion (195 vs 150).
+        // Each has its own 60s recast; a match is 195 potency instead of 150.
         Assert.Equal(PhantomBandRules.FlameScrollId,
             PhantomBandRules.PreferredScroll(Daedalus.Services.Occult.OccultElement.Fire));
         Assert.Equal(PhantomBandRules.LightningScrollId,
@@ -309,28 +285,21 @@ public class PhantomBandRulesTests
         Assert.Contains(nin, a => a.ActionId == 49064 && a.RequiredLevel == 3); // Lightning Scroll
         Assert.Contains(nin, a => a.ActionId == 49065 && a.RequiredLevel == 4); // Flame Scroll
         Assert.Contains(nin, a => a.ActionId == 49066 && a.RequiredLevel == 6); // Image
-        // Lv.5 is the First Strike TRAIT — passive, never an action.
+        // Lv5 is the First Strike trait, not an action.
         Assert.DoesNotContain(nin, a => a.RequiredLevel == 5);
     }
 
     [Fact]
     public void Necromancer_StatusIds_MatchTheSheets()
     {
-        // XIVAPI 2026-07-31: 5326 Drain Touch (self HP-floor buff), 1769 the Doom variant whose
-        // description is "dissipates once fully healed", 5323 Ice Weakness (Deep Freeze bonus).
+        // From XIVAPI: 1769 is the Doom that "dissipates once fully healed"; 5323 Ice Weakness is the
+        // Deep Freeze bonus.
         Assert.Equal(5326u, PhantomActions.StatusIds.DrainTouch);
         Assert.Equal(1769u, PhantomActions.StatusIds.DoomDispelledByFullHeal);
         Assert.Equal(5323u, PhantomActions.StatusIds.IceWeakness);
     }
 
-    /// <summary>
-    /// Field 2026-08-11: a Warrior running Phantom Red Mage showed "held — lockout status 1177"
-    /// with nothing ever fired. 1177 is Inner Release, a WAR damage buff — it replaces no
-    /// hotbar and blocks no action, so treating it as a hard lock stopped the ENTIRE layer for
-    /// 15s of every minute. That included Occult Libra, an oGCD costing no GCD at all, which is
-    /// the only thing that reveals elemental weaknesses — so it quietly starved the weakness
-    /// table on the very job that gathers it.
-    /// </summary>
+    // Inner Release (1177) is a WAR damage buff that replaces no hotbar, so it only holds GCDs.
     [Fact]
     public void InnerRelease_IsAGcdHold_NotAHardLockout()
     {
@@ -338,7 +307,6 @@ public class PhantomBandRulesTests
         Assert.Contains(1177u, PhantomActions.GcdHoldStatusIds);
     }
 
-    /// <summary>Hard locks are hotbar/chain takeovers; nothing may be in both lists.</summary>
     [Fact]
     public void LockoutAndGcdHoldLists_AreDisjoint()
     {
@@ -356,32 +324,26 @@ public class PhantomBandRulesTests
         Assert.Contains(statusId, PhantomActions.LockoutStatusIds);
     }
 
-    /// <summary>Red Mage's trio share one recast, so the target's weakness picks which fires.</summary>
+    // Red Mage's trio share one recast.
     [Theory]
     [InlineData(OccultElement.Lightning, PhantomBandRules.OccultThunderIIId)]
     [InlineData(OccultElement.Ice, PhantomBandRules.OccultBlizzardIIId)]
     [InlineData(OccultElement.Fire, PhantomBandRules.OccultFireIIId)]
     [InlineData(OccultElement.Wind, PhantomBandRules.OccultFireIIId)]  // no wind nuke in the kit
-    [InlineData(null, PhantomBandRules.OccultFireIIId)]                // unknown -> fallback
+    [InlineData(null, PhantomBandRules.OccultFireIIId)]
     public void RedMageNuke_FollowsTheRevealedWeakness(OccultElement? weakness, uint expected)
     {
         Assert.Equal(expected, PhantomBandRules.SelectRedMageNuke(weakness));
     }
 
-    /// <summary>
-    /// The movement pause must default ON — it exists because an entirely hard-cast phantom kit
-    /// is otherwise silent on a moving job (field 2026-08-11: four minutes, zero phantom nukes).
-    /// </summary>
+    // The phantom kit is all hard casts, so without the pause a moving job never casts it.
     [Fact]
     public void PhantomCastPause_DefaultsOn()
     {
         Assert.True(DefaultConfig().PauseMovementForPhantomCasts);
     }
 
-    /// <summary>
-    /// The shared hold is expiry-driven so it can never stick, and requests only ever EXTEND it.
-    /// That is what lets the Plugin-side watcher release it on danger and have the release hold.
-    /// </summary>
+    // The hold expires on its own, requests only extend it, and Clear always releases it.
     [Fact]
     public void CastHold_IsExpiryDriven_AndExtendsRatherThanShortens()
     {
@@ -391,21 +353,14 @@ public class PhantomBandRulesTests
         Daedalus.Services.Positional.RaiseCastHold.Request(30f);
         Assert.True(Daedalus.Services.Positional.RaiseCastHold.Active);
 
-        // A shorter request must not cut an existing longer hold short.
         Daedalus.Services.Positional.RaiseCastHold.Request(0.001f);
         Assert.True(Daedalus.Services.Positional.RaiseCastHold.Active);
 
-        // ...and an explicit release always wins, which is the danger bail.
         Daedalus.Services.Positional.RaiseCastHold.Clear();
         Assert.False(Daedalus.Services.Positional.RaiseCastHold.Active);
     }
 
-    /// <summary>
-    /// Field 2026-08-11: the catalog had Occult Thunder II at phantom Lv.6 while a Lv.5 Red Mage
-    /// had it SLOTTED on the duty bar — you cannot slot what you have not unlocked. The level
-    /// gate refuses silently, so on every Lightning-weak target the picker chose Thunder, the
-    /// push vanished, and the Duty tab read "idle — nothing eligible" for 13 minutes.
-    /// </summary>
+    // Occult Thunder II is Lv5. A wrong level makes the level gate refuse it silently.
     [Fact]
     public void RedMageKit_UnlocksOneThroughFive()
     {
@@ -418,10 +373,7 @@ public class PhantomBandRulesTests
         Assert.Equal(new byte[] { 1, 2, 3, 4, 5 }, rdm);
     }
 
-    /// <summary>
-    /// One refusal must not mean zero damage. The trio share a recast, so all three are pushed
-    /// best-match-first and whichever the gates accept is the one that fires.
-    /// </summary>
+    // All three are pushed best match first, so a refusal on one never means zero damage.
     [Fact]
     public void RedMageNukeOrder_LeadsWithTheMatchThenFallsBack()
     {
@@ -434,21 +386,15 @@ public class PhantomBandRulesTests
         Assert.Equal(PhantomBandRules.OccultBlizzardIIId, PhantomBandRules.RedMageNukeOrder(OccultElement.Ice)[0]);
         Assert.Equal(PhantomBandRules.OccultFireIIId, PhantomBandRules.RedMageNukeOrder(OccultElement.Fire)[0]);
 
-        // Wind has no nuke here, and unknown has nothing to match — Fire leads either way
-        // because it is the earliest unlock and so the likeliest to actually be usable.
+        // No wind nuke; Fire leads as the earliest unlock.
         Assert.Equal(PhantomBandRules.OccultFireIIId, PhantomBandRules.RedMageNukeOrder(OccultElement.Wind)[0]);
         Assert.Equal(PhantomBandRules.OccultFireIIId, PhantomBandRules.RedMageNukeOrder(null)[0]);
 
-        // Every order must still offer all three, or the fallback is not a fallback.
         foreach (var w in new OccultElement?[] { OccultElement.Fire, OccultElement.Ice, OccultElement.Lightning, OccultElement.Wind, null })
             Assert.Equal(3, PhantomBandRules.RedMageNukeOrder(w).Distinct().Count());
     }
 
-    /// <summary>
-    /// Field 2026-08-11: a Lv.4 Phantom Knight with Occult Heal slotted never healed once,
-    /// because the action was wired to no band at all. It is an INSTANT oGCD on a 5s recast, so
-    /// the threshold is generous — the mistake is sitting on a free heal while chipped.
-    /// </summary>
+    // Occult Heal is an instant oGCD on a 5s recast, so the threshold is generous.
     [Fact]
     public void KnightOccultHeal_FiresGenerously_ButOnlyInCombat()
     {
@@ -460,10 +406,7 @@ public class PhantomBandRulesTests
         Assert.False(PhantomBandRules.ShouldOccultHeal(cfg, 0.10f, inCombat: false));
     }
 
-    /// <summary>
-    /// Occult Heal needs no toggle because it costs a weave slot; Pray does because it is a
-    /// weaponskill and costs a GCD. That asymmetry is the whole reason they are gated differently.
-    /// </summary>
+    // Occult Heal costs a weave slot; Pray is a weaponskill and costs a GCD, so it is opt-in.
     [Fact]
     public void KnightHeal_IsAlwaysOn_WhilePrayStaysOptIn()
     {
@@ -473,12 +416,7 @@ public class PhantomBandRulesTests
         Assert.False(PhantomBandRules.ShouldPray(cfg, 0.50f));
     }
 
-    /// <summary>
-    /// Pledge is a real INVULNERABILITY ("impervious to most attacks", 10s, 120s recast), so it
-    /// must gate far lower than the heal — spending a two-minute death-saver on chip damage
-    /// wastes it. It was also a DEAD toggle until 2026-08-11: nothing pushed Pledge at all, so
-    /// neither setting did anything.
-    /// </summary>
+    // Pledge is a 10s invulnerability on a 120s recast, so it gates far lower than the heal.
     [Fact]
     public void KnightPledge_IsALastResort_AndOnByDefault()
     {
@@ -495,10 +433,7 @@ public class PhantomBandRulesTests
         Assert.False(PhantomBandRules.ShouldPledge(cfg, 0.20f, inCombat: true));
     }
 
-    /// <summary>
-    /// Occult Mage Masher: kept up on the target (60s debuff, 30s recast), never on one that already has
-    /// it, resisted it, or is about to die. Unknown time-to-kill (a fresh pull) counts as long.
-    /// </summary>
+    // Mage Masher is a 60s debuff on a 30s recast. An unknown time-to-kill (float.MaxValue) counts as long.
     [Theory]
     [InlineData(true, false, false, float.MaxValue, true)]
     [InlineData(true, false, false, 30f, true)]
@@ -518,11 +453,7 @@ public class PhantomBandRulesTests
         Assert.False(PhantomBandRules.ShouldMageMasher(cfg, true, false, false, 30f));
     }
 
-    /// <summary>
-    /// Slowga is the whole of a Lv.1 Time Mage — Comet needs Lv.2 — so it must fire by default,
-    /// and it must stop once the Slow is actually up or a 2.5s GCD spell that deals no damage
-    /// would be pressed every single GCD.
-    /// </summary>
+    // Slowga is the only Lv1 Time Mage action (Comet is Lv2). It deals no damage, so it stops once Slow is up.
     [Fact]
     public void TimeMageSlowga_FiresByDefault_AndYieldsToAnAlreadySlowedTarget()
     {
@@ -533,7 +464,7 @@ public class PhantomBandRulesTests
         Assert.True(PhantomBandRules.ShouldSlowga(cfg, true, targetAlreadySlowed: false, targetIsCriticalEncounterMob: false));
         Assert.False(PhantomBandRules.ShouldSlowga(cfg, true, targetAlreadySlowed: true, targetIsCriticalEncounterMob: false));
         Assert.False(PhantomBandRules.ShouldSlowga(cfg, false, targetAlreadySlowed: false, targetIsCriticalEncounterMob: false));
-        // Resisted / immune: never gets the status, so without this it would be recast every GCD.
+        // A resisted target never gets the status.
         Assert.False(PhantomBandRules.ShouldSlowga(cfg, true, targetAlreadySlowed: false, targetIsCriticalEncounterMob: false,
             targetResistedSlowga: true));
 
@@ -541,12 +472,7 @@ public class PhantomBandRulesTests
         Assert.False(PhantomBandRules.ShouldSlowga(cfg, true, targetAlreadySlowed: false, targetIsCriticalEncounterMob: false));
     }
 
-    /// <summary>
-    /// The bug this gate exists for. Slowga is paced on the target NOT already being slowed, so
-    /// against something that CANNOT be slowed the pacing never engages and a zero-damage 2.5s
-    /// GCD spell is re-cast for the entire encounter. Critical-encounter enemies are exactly
-    /// that, which is why RSR excludes them from Slowga's targets outright.
-    /// </summary>
+    // Critical-encounter enemies cannot be slowed, so the already-slowed check never stops the recast.
     [Fact]
     public void TimeMageSlowga_NeverTargetsACriticalEncounterEnemy()
     {
@@ -555,8 +481,6 @@ public class PhantomBandRulesTests
         Assert.False(PhantomBandRules.ShouldSlowga(
             cfg, inCombat: true, targetAlreadySlowed: false, targetIsCriticalEncounterMob: true));
 
-        // ...and it stays refused no matter how many frames go by, because the status that would
-        // normally stop the re-cast can never appear.
         for (var frame = 0; frame < 50; frame++)
         {
             Assert.False(PhantomBandRules.ShouldSlowga(
@@ -564,10 +488,7 @@ public class PhantomBandRulesTests
         }
     }
 
-    /// <summary>
-    /// Occult Missile's tooltip says "with some exceptions" and names none. RSR's answer is that
-    /// critical-encounter and FATE enemies shrug it off, so the GCD is wasted there.
-    /// </summary>
+    // Critical-encounter and FATE enemies are immune to Occult Missile (per RSR; the tooltip names no exceptions).
     [Fact]
     public void OccultMissile_SkipsCriticalEncounterAndFateEnemies()
     {
@@ -577,14 +498,10 @@ public class PhantomBandRulesTests
         Assert.False(PhantomBandRules.ShouldMissile(true, true));
     }
 
-    /// <summary>
-    /// Dualcast beats everything: it is on a 15s clock the main job's next weaponskill cuts
-    /// short, so a free instant nuke has to go out now or not at all.
-    /// </summary>
+    // Dualcast lasts 15s and the main job's next weaponskill ends it.
     [Fact]
     public void RedMagePlan_SpendsDualcastAheadOfEverythingElse()
     {
-        // Even with no weakness, no MP and priming off, an active Dualcast is spent.
         Assert.Equal(
             PhantomBandRules.RedMagePlan.SpendDualcast,
             PhantomBandRules.PlanRedMage(
@@ -593,19 +510,15 @@ public class PhantomBandRulesTests
                 mpFloor: PhantomBandRules.DualcastPrimeMpFloor));
     }
 
-    /// <summary>
-    /// The primer is narrow on purpose — a whole GCD and 1,500 MP only pays when the follow-up is
-    /// the weakness-matched nuke. Every one of these conditions dropping the plan back to a plain
-    /// hard cast is the point.
-    /// </summary>
+    // Priming costs a GCD and 1,500 MP, so it is only worth it before the weakness-matched nuke.
     [Theory]
     // level, weaknessKnown, nukeReady, cureReady, mp, primeEnabled, expectPrime
     [InlineData(6, true, true, true, 9000, true, true)]
     [InlineData(5, true, true, true, 9000, true, false)]   // trait not learned yet
-    [InlineData(6, false, true, true, 9000, true, false)]  // unidentified target — no bonus to protect
-    [InlineData(6, true, false, true, 9000, true, false)]  // nuke on its 30s recast — Dualcast would lapse
+    [InlineData(6, false, true, true, 9000, true, false)]  // unidentified target
+    [InlineData(6, true, false, true, 9000, true, false)]  // nuke on its 30s recast, Dualcast would lapse
     [InlineData(6, true, true, false, 9000, true, false)]  // no Cure to prime with
-    [InlineData(6, true, true, true, 4999, true, false)]   // MP floor — a raise costs ~2,400
+    [InlineData(6, true, true, true, 4999, true, false)]   // MP floor, a raise costs about 2,400
     [InlineData(6, true, true, true, 9000, false, false)]  // switched off
     public void RedMagePlan_PrimesOnlyWhenItPays(
         byte level, bool weaknessKnown, bool nukeReady, bool cureReady, int mp, bool primeEnabled, bool expectPrime)
@@ -620,12 +533,7 @@ public class PhantomBandRulesTests
             plan);
     }
 
-    /// <summary>
-    /// "Worked like a charm, then sometimes straight-cast instead" is what a silently-enforced
-    /// budget looks like from outside, so the STICKY blocks must be nameable. The transient ones
-    /// (cure/nuke off the GCD) deliberately are not — they are false on nearly every frame and
-    /// would bury the line in noise.
-    /// </summary>
+    // Only lasting blocks are named; cure or nuke on cooldown is true on nearly every frame.
     [Fact]
     public void DescribePrimeBlock_NamesOnlyTheReasonsThatPersist()
     {
@@ -637,18 +545,14 @@ public class PhantomBandRulesTests
         Assert.Contains("Libra", PhantomBandRules.DescribePrimeBlock(6, false, floor, floor));
         Assert.Contains("MP", PhantomBandRules.DescribePrimeBlock(6, true, floor - 1, floor));
 
-        // A configured floor of zero must never block, or the slider's bottom end lies.
+        // A floor of zero never blocks.
         Assert.Null(PhantomBandRules.DescribePrimeBlock(6, weaknessKnown: true, currentMp: 0, mpFloor: 0));
         Assert.Equal(
             PhantomBandRules.RedMagePlan.PrimeWithCure,
             PhantomBandRules.PlanRedMage(false, 6, true, true, true, currentMp: 0, primeEnabled: true, mpFloor: 0));
     }
 
-    /// <summary>
-    /// SIX. The kit's five actions run Lv.1-5 with Thunder II last, so the trait sits above them —
-    /// the old Lv.5 note was the mirror of the slip that had Thunder II at 6 and cost thirteen
-    /// silent minutes. Gating the primer one level early would prime for a buff that never comes.
-    /// </summary>
+    // The five actions are Lv1-5 (Thunder II, 49096, is Lv5), so the Dualcast trait is Lv6.
     [Fact]
     public void DualcastTrait_IsAboveTheLastAction()
     {
@@ -659,11 +563,7 @@ public class PhantomBandRulesTests
         Assert.True(PhantomBandRules.DualcastTraitLevel > thunder.RequiredLevel);
     }
 
-    /// <summary>
-    /// The status the trait grants is INFERRED by position (nothing in the sheets links a trait to
-    /// a status), so the whole Dualcast set is matched. Row 5438 is the current-patch one and must
-    /// stay in.
-    /// </summary>
+    // No sheet links the trait to a status, so the whole Dualcast set is matched; 5438 is the current row.
     [Fact]
     public void DualcastStatusIds_IncludeTheCurrentPatchRow()
     {
@@ -673,36 +573,25 @@ public class PhantomBandRulesTests
             PhantomActions.DualcastStatusIds.Distinct().Count());
     }
 
-    /// <summary>
-    /// The hold has to outlast the wait, not just the cast. Sizing it to the cast alone is what
-    /// let Slowga stop, lose the GCD to the job's filler, expire, and move off again — stationary
-    /// and silent at the same time.
-    /// </summary>
+    // The hold covers the wait for the GCD as well as the cast.
     [Fact]
     public void PhantomCastHold_WaitsForTheGcdBeforeStopping_AndCoversTheWholeStand()
     {
-        // GCD still rolling: keep moving, do not throw away the distance.
         Assert.True(PhantomBandRules.ShouldKeepMovingUntilGcd(2.4f, isGcd: true));
         Assert.True(PhantomBandRules.ShouldKeepMovingUntilGcd(0.9f, isGcd: true));
 
-        // Nearly up: stop now, so we are still when the window opens.
         Assert.False(PhantomBandRules.ShouldKeepMovingUntilGcd(0.7f, isGcd: true));
         Assert.False(PhantomBandRules.ShouldKeepMovingUntilGcd(0f, isGcd: true));
 
-        // An oGCD hard cast never waits on the GCD.
         Assert.False(PhantomBandRules.ShouldKeepMovingUntilGcd(2.4f, isGcd: false));
 
-        // The stand covers the wait AND the cast — 2.1s was never going to outlast a 2.5s GCD.
+        // 0.8s wait + 1.5s cast.
         Assert.Equal(2.3f, PhantomBandRules.StillSecondsForCast(0.8f, isGcd: true, castSeconds: 1.5f), 3);
         Assert.Equal(1.5f, PhantomBandRules.StillSecondsForCast(0f, isGcd: true, castSeconds: 1.5f), 3);
         Assert.Equal(1.5f, PhantomBandRules.StillSecondsForCast(2.4f, isGcd: false, castSeconds: 1.5f), 3);
     }
 
-    /// <summary>
-    /// The Slow set is checked as a set precisely because Occult Slowga has no status of its own,
-    /// so it must stay non-empty and must include the newest generic row — pinning it to one
-    /// guessed id is the failure mode this guards against.
-    /// </summary>
+    // Occult Slowga has no status of its own, so the generic Slow rows are matched as a set.
     [Fact]
     public void SlowStatusIds_CoverTheGenericRows()
     {
@@ -712,7 +601,6 @@ public class PhantomBandRulesTests
         Assert.Equal(PhantomActions.SlowStatusIds.Count, PhantomActions.SlowStatusIds.Distinct().Count());
     }
 
-    /// <summary>The invuln must sit well below the heal, or it fires first and is wasted.</summary>
     [Fact]
     public void KnightPledge_GatesFarBelowTheHeal()
     {
@@ -720,11 +608,7 @@ public class PhantomBandRulesTests
         Assert.True(cfg.KnightPledgeHpPct < cfg.KnightHealHpPct);
     }
 
-    /// <summary>
-    /// The roster is what lets the Duty tab say what is MISSING — the weakness log only knows
-    /// what it has seen, so on its own it just shows a shorter list and looks complete.
-    /// Both zones have 15, from DynamicEvent rows 33-47 and 49-63.
-    /// </summary>
+    // Both zones have 15, from DynamicEvent rows 33-47 and 49-63.
     [Fact]
     public void CriticalEncounterRoster_HasFifteenPerZone_AndNoDuplicates()
     {

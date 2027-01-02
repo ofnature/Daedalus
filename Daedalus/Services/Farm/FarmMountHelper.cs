@@ -7,46 +7,37 @@ using FFXIVClientStructs.FFXIV.Client.Game.UI;
 
 namespace Daedalus.Services.Farm;
 
-/// <summary>
-/// Game reads and casts for farm mode's mounted travel — the impure half behind
-/// <see cref="FarmMountPolicy"/>. Mount Roulette / specific mount casts, dismount, unlock probes,
-/// and zone flight legality. All fail-open: a failed probe reports "can't" and the farm walks.
-/// </summary>
+/// <summary>Game reads and casts behind <see cref="FarmMountPolicy"/>. A failed probe reports "can't" and the farm walks.</summary>
 public interface IFarmMountHelper
 {
     bool IsMounted { get; }
     bool IsInFlight { get; }
     bool IsInCombat { get; }
 
-    /// <summary>True when the specific mount row is unlocked on this toon.</summary>
     bool IsMountUnlocked(uint mountId);
 
-    /// <summary>
-    /// Casts the mount (specific when <paramref name="useSpecific"/>, else Mount Roulette).
-    /// Pre-gates on GetActionStatus — mounted-state errors are silent otherwise.
-    /// </summary>
+    /// <summary>Mount Roulette unless <paramref name="useSpecific"/>. Gated on GetActionStatus, since mount errors are silent.</summary>
     bool TryMount(bool useSpecific, uint specificMountId, out string detail);
 
-    /// <summary>Casts Dismount (General Action 23). While airborne this starts the descent.</summary>
+    /// <summary>While airborne this starts the descent.</summary>
     bool TryDismount();
 
     /// <summary>
-    /// True when the current zone supports flying AND this toon has attuned its aether currents.
-    /// Unknown (probe failure) reports the zone's flight support alone — the vNav fly-path
-    /// fallback in the caller covers a wrong "yes".
+    /// The zone allows flying and its aether currents are attuned. When attunement cannot be read, the zone's flight
+    /// support alone; the caller's vNav fly-path fallback covers a wrong yes.
     /// </summary>
     bool CanFlyInCurrentZone();
 
-    /// <summary>Unlocked mounts (id + display name) for the picker UI. Not cached — cache at the call site.</summary>
+    /// <summary>Not cached.</summary>
     IReadOnlyList<(uint Id, string Name)> GetUnlockedMounts();
 }
 
 public sealed unsafe class FarmMountHelper : IFarmMountHelper
 {
-    /// <summary>General Action 9 — Mount Roulette.</summary>
+    /// <summary>General Action 9.</summary>
     private const uint MountRouletteGeneralAction = 9;
 
-    /// <summary>General Action 23 — Dismount.</summary>
+    /// <summary>General Action 23.</summary>
     private const uint DismountGeneralAction = 23;
 
     private readonly ICondition _condition;
@@ -100,8 +91,7 @@ public sealed unsafe class FarmMountHelper : IFarmMountHelper
 
         if (IsInCombat)
         {
-            // The decision-to-cast gap gotcha: combat can start between the policy tick and this
-            // call — re-check at cast time, never trust the earlier evaluation alone.
+            // Combat can start between the policy tick and this call.
             detail = "in combat";
             return false;
         }
@@ -174,14 +164,14 @@ public sealed unsafe class FarmMountHelper : IFarmMountHelper
             if (territoryRow == null)
                 return false;
 
-            // No aether-current set = the zone has no flight at all (most ARR overworld).
+            // No aether-current set means no flight (most ARR overworld).
             var compFlgSetId = territoryRow.Value.AetherCurrentCompFlgSet.RowId;
             if (compFlgSetId == 0)
                 return false;
 
             var playerState = PlayerState.Instance();
             if (playerState == null)
-                return true; // zone supports flight; attunement unknown — caller's fly fallback covers it
+                return true; // attunement unknown
 
             return playerState->IsAetherCurrentZoneComplete(compFlgSetId);
         }
@@ -213,7 +203,7 @@ public sealed unsafe class FarmMountHelper : IFarmMountHelper
                 if (!IsMountUnlocked(row.RowId))
                     continue;
 
-                // Sheet names are lowercase singular ("company chocobo") — title-case the first letter.
+                // Sheet names are lowercase ("company chocobo").
                 if (name.Length > 0 && char.IsLower(name[0]))
                     name = char.ToUpperInvariant(name[0]) + name[1..];
 

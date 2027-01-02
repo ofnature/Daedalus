@@ -3,30 +3,19 @@ using Daedalus.Ipc;
 
 namespace Daedalus.Config;
 
-/// <summary>
-/// Configuration options for multi-Daedalus party coordination via IPC.
-/// Enables heal overlap prevention and cooldown coordination between party members.
-/// </summary>
+/// <summary>Coordination between Daedalus instances over IPC and LAN: heal overlap, cooldowns, raises and more.</summary>
 public sealed class PartyCoordinationConfig
 {
-    /// <summary>
-    /// Enable party coordination via IPC.
-    /// When enabled, Daedalus instances in the same party will communicate
-    /// to prevent heal overlap and coordinate cooldown usage.
-    /// Default false (opt-in feature).
-    /// </summary>
     public bool EnablePartyCoordination { get; set; } = false;
 
-    // ── LAN coordinator (cross-machine UDP broadcast, same VLAN) ─────────────
 
     /// <summary>
-    /// Enable cross-machine coordination via UDP broadcast. Same-machine toons keep using Dalamud
-    /// IPC (lower latency); the CoordinationBus deduplicates so nothing double-processes.
-    /// Default off (opt-in; requires a firewall rule for the port on both machines).
+    /// Cross-machine coordination by UDP broadcast. Same-machine toons keep using Dalamud IPC and the
+    /// CoordinationBus deduplicates. Needs a firewall rule for the port on both machines.
     /// </summary>
     public bool LanCoordinatorEnabled { get; set; } = false;
 
-    /// <summary>UDP broadcast port (both machines must match). 47200 is unassigned by IANA.</summary>
+    /// <summary>UDP broadcast port; must match on every machine.</summary>
     private int _lanPort = 47200;
     public int LanPort
     {
@@ -35,43 +24,32 @@ public sealed class PartyCoordinationConfig
     }
 
     /// <summary>
-    /// Unique per machine, generated once and persisted — drives IPC/LAN dedup (same-machine
-    /// mirrored traffic is dropped because Dalamud IPC already delivered it).
+    /// Machine id for IPC/LAN dedup: same-machine mirrored LAN traffic is dropped because Dalamud IPC already
+    /// delivered it.
     /// </summary>
     public string LanMachineId { get; set; } = "";
 
-    /// <summary>Returns the persisted machine id, generating it on first use.</summary>
     public string GetOrCreateMachineId()
     {
-        // One id PER MACHINE (hostname), never per game instance: the old random per-config
-        // GUID gave every multibox client its own id, so two toons on the same PC showed as
-        // separate "machines" (one falsely Remote) in the Party Coordination window.
+        // One id per machine (hostname), never per game instance, so toons on one PC share it.
         var machine = Environment.MachineName;
         if (LanMachineId != machine)
             LanMachineId = machine;
         return LanMachineId;
     }
 
-    // ── LAN Party window ─────────────────────────────────────────────────────
 
     /// <summary>Replace character names with session-consistent mythological aliases (display only).</summary>
     public bool LanScrambleNames { get; set; } = false;
 
-    /// <summary>Show HP bars per toon row.</summary>
     public bool LanShowHpBars { get; set; } = true;
 
-    /// <summary>Hide local toons — show only remote machines.</summary>
+    /// <summary>Show only remote machines.</summary>
     public bool LanShowRemoteOnly { get; set; } = false;
 
-    /// <summary>Single line per toon, no HP bars.</summary>
+    /// <summary>One line per toon, no HP bars.</summary>
     public bool LanCompactMode { get; set; } = false;
 
-    /// <summary>
-    /// Interval between heartbeat broadcasts (milliseconds).
-    /// Heartbeats announce presence to other Daedalus instances.
-    /// Lower values = faster detection, higher overhead.
-    /// Valid range: 500 to 5000.
-    /// </summary>
     private int _heartbeatIntervalMs = 1000;
     public int HeartbeatIntervalMs
     {
@@ -79,12 +57,7 @@ public sealed class PartyCoordinationConfig
         set => _heartbeatIntervalMs = Math.Clamp(value, 500, 5000);
     }
 
-    /// <summary>
-    /// Timeout before considering an instance disconnected (milliseconds).
-    /// If no heartbeat received within this window, instance is removed.
-    /// Should be at least 2x HeartbeatIntervalMs for reliability.
-    /// Valid range: 2000 to 15000.
-    /// </summary>
+    /// <summary>An instance with no heartbeat for this many milliseconds is removed; keep it at least 2x the heartbeat.</summary>
     private int _instanceTimeoutMs = 5000;
     public int InstanceTimeoutMs
     {
@@ -92,12 +65,7 @@ public sealed class PartyCoordinationConfig
         set => _instanceTimeoutMs = Math.Clamp(value, 2000, 15000);
     }
 
-    /// <summary>
-    /// How long heal reservations remain valid (milliseconds).
-    /// After this time, a reservation expires if not fulfilled.
-    /// Should be long enough for cast + travel time.
-    /// Valid range: 1000 to 5000.
-    /// </summary>
+    /// <summary>Milliseconds a heal reservation lasts; should cover cast and travel time.</summary>
     private int _healReservationExpiryMs = 3000;
     public int HealReservationExpiryMs
     {
@@ -105,32 +73,16 @@ public sealed class PartyCoordinationConfig
         set => _healReservationExpiryMs = Math.Clamp(value, 1000, 5000);
     }
 
-    /// <summary>
-    /// Broadcast major cooldown usage to other instances.
-    /// Allows coordination of abilities like Temperance, Liturgy of the Bell, etc.
-    /// </summary>
+    /// <summary>Broadcast major cooldowns (Temperance, Liturgy of the Bell, etc.) to other instances.</summary>
     public bool BroadcastMajorCooldowns { get; set; } = true;
 
-    /// <summary>
-    /// Enable cooldown coordination with other Daedalus instances.
-    /// When enabled, defensive cooldowns will be checked against remote instances
-    /// to prevent stacking party mitigations.
-    /// </summary>
+    /// <summary>Check defensive cooldowns against remote instances so party mitigations do not stack.</summary>
     public bool EnableCooldownCoordination { get; set; } = true;
 
-    /// <summary>
-    /// Enable AoE heal coordination with other Daedalus instances.
-    /// When enabled, party-wide heals will be coordinated to prevent
-    /// multiple healers from casting AoE heals simultaneously.
-    /// </summary>
+    /// <summary>Stop several healers casting AoE heals at the same time.</summary>
     public bool EnableAoEHealCoordination { get; set; } = true;
 
-    /// <summary>
-    /// How long AoE heal reservations remain valid (milliseconds).
-    /// After this time, a reservation expires if not fulfilled.
-    /// Should be long enough for cast + application time.
-    /// Valid range: 1500 to 5000.
-    /// </summary>
+    /// <summary>Milliseconds an AoE heal reservation lasts; should cover cast and application time.</summary>
     private int _aoEHealReservationExpiryMs = 2500;
     public int AoEHealReservationExpiryMs
     {
@@ -138,11 +90,7 @@ public sealed class PartyCoordinationConfig
         set => _aoEHealReservationExpiryMs = Math.Clamp(value, 1500, 5000);
     }
 
-    /// <summary>
-    /// Time window (in seconds) to skip using party mitigation if another instance
-    /// recently used one. Prevents wasteful cooldown stacking.
-    /// Valid range: 1.0 to 10.0 seconds.
-    /// </summary>
+    /// <summary>Seconds after another instance's party mitigation during which ours is skipped.</summary>
     private float _cooldownOverlapWindowSeconds = 3.0f;
     public float CooldownOverlapWindowSeconds
     {
@@ -150,33 +98,20 @@ public sealed class PartyCoordinationConfig
         set => _cooldownOverlapWindowSeconds = Math.Clamp(value, 1.0f, 10.0f);
     }
 
-    /// <summary>
-    /// Log cooldown coordination decisions for debugging.
-    /// Shows when actions are skipped due to remote cooldown usage.
-    /// </summary>
+    /// <summary>Log when actions are skipped for remote cooldown use.</summary>
     public bool LogCooldownCoordination { get; set; } = false;
 
-    /// <summary>
-    /// Log coordination events for debugging.
-    /// Only enable when troubleshooting coordination issues.
-    /// </summary>
     public bool LogCoordinationEvents { get; set; } = false;
 
     #region Raid Buff Coordination
 
     /// <summary>
-    /// Enable raid buff coordination with other Daedalus instances.
-    /// When enabled, DPS raid buffs (Battle Litany, Battle Voice, Radiant Finale)
-    /// will be synchronized across party members for maximum burst damage.
-    /// Unlike defensive mitigations (which are staggered), raid buffs benefit from synchronization.
+    /// Synchronise DPS raid buffs (Battle Litany, Battle Voice, Radiant Finale) across instances. Defensive
+    /// mitigations are staggered instead.
     /// </summary>
     public bool EnableRaidBuffCoordination { get; set; } = true;
 
-    /// <summary>
-    /// Time window (in seconds) to consider buffs as aligned for burst coordination.
-    /// If another instance is about to use a raid buff within this window, align with them.
-    /// Valid range: 1.0 to 10.0 seconds.
-    /// </summary>
+    /// <summary>Seconds within which another instance's upcoming raid buff counts as aligned.</summary>
     private float _raidBuffAlignmentWindowSeconds = 3.0f;
     public float RaidBuffAlignmentWindowSeconds
     {
@@ -184,12 +119,7 @@ public sealed class PartyCoordinationConfig
         set => _raidBuffAlignmentWindowSeconds = Math.Clamp(value, 1.0f, 10.0f);
     }
 
-    /// <summary>
-    /// Maximum desync time (in seconds) before using buffs independently.
-    /// If buffs are desynchronized by more than this amount (e.g., due to death),
-    /// stop trying to align and use buffs independently until they naturally realign.
-    /// Valid range: 10.0 to 60.0 seconds.
-    /// </summary>
+    /// <summary>Desync in seconds (after a death, say) beyond which buffs are used independently until they realign.</summary>
     private float _maxBuffDesyncSeconds = 30.0f;
     public float MaxBuffDesyncSeconds
     {
@@ -197,28 +127,17 @@ public sealed class PartyCoordinationConfig
         set => _maxBuffDesyncSeconds = Math.Clamp(value, 10.0f, 60.0f);
     }
 
-    /// <summary>
-    /// Log raid buff coordination decisions for debugging.
-    /// Shows when buffs are aligned, delayed, or used independently.
-    /// </summary>
+    /// <summary>Log when buffs are aligned, delayed or used independently.</summary>
     public bool LogRaidBuffCoordination { get; set; } = false;
 
     #endregion
 
     #region Healer Burst Awareness
 
-    /// <summary>
-    /// Enable healer burst awareness.
-    /// When enabled, healers will be aware of DPS burst windows and can optimize
-    /// HoT deployment, shield timing, and mitigation cooldowns around burst phases.
-    /// </summary>
+    /// <summary>Let healers time HoTs, shields and mitigation around DPS burst windows.</summary>
     public bool EnableHealerBurstAwareness { get; set; } = true;
 
-    /// <summary>
-    /// Time window (in seconds) to consider a burst as "imminent".
-    /// If a DPS burst is expected within this window, healers may pre-deploy HoTs or shields.
-    /// Valid range: 2.0 to 10.0 seconds.
-    /// </summary>
+    /// <summary>Seconds ahead within which a DPS burst counts as imminent.</summary>
     private float _burstImminentWindowSeconds = 5.0f;
     public float BurstImminentWindowSeconds
     {
@@ -226,29 +145,18 @@ public sealed class PartyCoordinationConfig
         set => _burstImminentWindowSeconds = Math.Clamp(value, 2.0f, 10.0f);
     }
 
-    /// <summary>
-    /// Deploy HoTs and shields proactively when a burst is imminent.
-    /// When enabled, healers will deploy Asylum, Kerachole, etc. before burst windows
-    /// so the party has sustained healing during high-damage DPS phases.
-    /// </summary>
+    /// <summary>Deploy Asylum, Kerachole and the like before an imminent burst.</summary>
     public bool PreferShieldsBeforeBurst { get; set; } = false;
 
     /// <summary>
-    /// Delay major party mitigations during active burst windows.
-    /// When enabled, abilities like Temperance, Expedient, etc. will be delayed
-    /// during burst windows unless party HP drops to emergency levels.
-    /// This prevents mitigation timing from conflicting with DPS burst alignment.
+    /// Delay major party mitigations (Temperance, Expedient, etc.) during burst windows unless party HP reaches
+    /// emergency levels.
     /// </summary>
     public bool DelayMitigationsDuringBurst { get; set; } = false;
 
     #endregion
 
-    /// <summary>
-    /// Minimum estimated heal amount to broadcast an intent.
-    /// Prevents broadcasting for trivial heals that don't matter.
-    /// Set to 0 to broadcast all heals.
-    /// Valid range: 0 to 10000.
-    /// </summary>
+    /// <summary>Estimated heals below this amount broadcast no intent. 0 = broadcast all.</summary>
     private int _minHealAmountToBroadcast = 1000;
     public int MinHealAmountToBroadcast
     {
@@ -258,19 +166,10 @@ public sealed class PartyCoordinationConfig
 
     #region Resurrection Coordination
 
-    /// <summary>
-    /// Enable resurrection coordination with other Daedalus instances.
-    /// When enabled, healers will coordinate raises to prevent multiple
-    /// instances from raising the same dead party member.
-    /// </summary>
+    /// <summary>Stop several instances raising the same dead member.</summary>
     public bool EnableRaiseCoordination { get; set; } = true;
 
-    /// <summary>
-    /// How long raise reservations remain valid (milliseconds).
-    /// After this time plus expected cast time, a reservation expires.
-    /// Should be long enough for cast time + network delay buffer.
-    /// Valid range: 5000 to 15000.
-    /// </summary>
+    /// <summary>Milliseconds a raise reservation lasts on top of the cast time; covers network delay.</summary>
     private int _raiseReservationExpiryMs = 10000;
     public int RaiseReservationExpiryMs
     {
@@ -282,19 +181,10 @@ public sealed class PartyCoordinationConfig
 
     #region Cleanse Coordination
 
-    /// <summary>
-    /// Enable cleanse coordination with other Daedalus instances.
-    /// When enabled, healers will coordinate Esuna usage to prevent multiple
-    /// instances from cleansing the same debuff on the same target.
-    /// </summary>
+    /// <summary>Stop several instances cleansing the same debuff on the same target.</summary>
     public bool EnableCleanseCoordination { get; set; } = true;
 
-    /// <summary>
-    /// How long cleanse reservations remain valid (milliseconds).
-    /// After this time, a reservation expires.
-    /// Should be short since Esuna is instant cast.
-    /// Valid range: 1000 to 5000.
-    /// </summary>
+    /// <summary>Milliseconds a cleanse reservation lasts; short, as Esuna is instant.</summary>
     private int _cleanseReservationExpiryMs = 2000;
     public int CleanseReservationExpiryMs
     {
@@ -306,20 +196,10 @@ public sealed class PartyCoordinationConfig
 
     #region Interrupt Coordination
 
-    /// <summary>
-    /// Enable interrupt coordination with other Daedalus instances.
-    /// When enabled, tanks and ranged physical DPS will coordinate interrupt abilities
-    /// (Interject, Head Graze, Low Blow) to prevent multiple instances from
-    /// interrupting the same enemy cast.
-    /// </summary>
+    /// <summary>Stop several instances interrupting the same cast (Interject, Head Graze, Low Blow).</summary>
     public bool EnableInterruptCoordination { get; set; } = true;
 
-    /// <summary>
-    /// How long interrupt reservations remain valid (milliseconds).
-    /// After this time, a reservation expires.
-    /// Should be short since interrupts are used on fast enemy casts.
-    /// Valid range: 1000 to 5000.
-    /// </summary>
+    /// <summary>Milliseconds an interrupt reservation lasts.</summary>
     private int _interruptReservationExpiryMs = 3000;
     public int InterruptReservationExpiryMs
     {
@@ -332,25 +212,14 @@ public sealed class PartyCoordinationConfig
     #region Phantom Action Coordination
 
     /// <summary>
-    /// Enable phantom-action coordination with other Daedalus instances.
-    /// <para>
-    /// Occult Missile is the case this exists for: 35% for 75% of the target's CURRENT HP, on a
-    /// 30s recast. Four Phantom Blue Mages pick the same target on the same frame and fire four
-    /// at it, and three of those are spent on a mob the first one already dealt with.
-    /// </para>
+    /// Stop several toons firing the same phantom action at one target, chiefly Occult Missile (35% chance for 75%
+    /// of current HP, 30s recast) from four Phantom Blue Mages on the same frame.
     /// </summary>
     public bool EnablePhantomActionCoordination { get; set; } = true;
 
     /// <summary>
-    /// How long a phantom-action reservation holds off the other toons (milliseconds).
-    /// <para>
-    /// SHORT on purpose. This breaks up a simultaneous volley; it does not hand one toon the
-    /// enemy. Missile misses about two thirds of the time, so a long hold would waste the
-    /// mechanic — the moment it lapses, the ordinary damage gates take over, and those already
-    /// know the difference between a target that dropped to a quarter health and one that
-    /// shrugged the missile off.
-    /// </para>
-    /// Valid range: 1000 to 5000.
+    /// Milliseconds a phantom-action reservation holds off the other toons. Kept short: it only breaks up a
+    /// simultaneous volley, and Missile misses about two thirds of the time, so the normal damage gates take over.
     /// </summary>
     private int _phantomActionReservationExpiryMs = 3000;
     public int PhantomActionReservationExpiryMs
@@ -363,19 +232,10 @@ public sealed class PartyCoordinationConfig
 
     #region Tank Swap Coordination
 
-    /// <summary>
-    /// Enable tank swap coordination with other Daedalus instances.
-    /// When enabled, tanks will coordinate Provoke and Shirk usage to prevent
-    /// redundant actions and enable synchronized tank swaps.
-    /// </summary>
+    /// <summary>Coordinate Provoke and Shirk between tanks for synchronised swaps.</summary>
     public bool EnableTankSwapCoordination { get; set; } = true;
 
-    /// <summary>
-    /// How long tank swap reservations remain valid (milliseconds).
-    /// After this time, a reservation expires and the tank acts solo.
-    /// Should be long enough for coordination but not delay critical swaps.
-    /// Valid range: 3000 to 10000.
-    /// </summary>
+    /// <summary>Milliseconds a tank swap reservation lasts before the tank acts alone.</summary>
     private int _tankSwapReservationExpiryMs = 5000;
     public int TankSwapReservationExpiryMs
     {
@@ -383,11 +243,7 @@ public sealed class PartyCoordinationConfig
         set => _tankSwapReservationExpiryMs = Math.Clamp(value, 3000, 10000);
     }
 
-    /// <summary>
-    /// Timeout for co-tank confirmation before acting solo (seconds).
-    /// If co-tank doesn't respond within this time, the tank executes the swap alone.
-    /// Valid range: 0.5 to 3.0 seconds.
-    /// </summary>
+    /// <summary>Seconds to wait for the co-tank to confirm before swapping alone.</summary>
     private float _tankSwapConfirmationTimeoutSeconds = 1.5f;
     public float TankSwapConfirmationTimeoutSeconds
     {
@@ -399,49 +255,28 @@ public sealed class PartyCoordinationConfig
 
     #region Multi-Healer Optimization
 
-    /// <summary>
-    /// Enable healer gauge state sharing.
-    /// When enabled, healers will broadcast their resource counts (Lily, Aetherflow, etc.)
-    /// to other Daedalus instances for resource-aware healing decisions.
-    /// </summary>
+    /// <summary>Broadcast healer resources (Lily, Aetherflow, etc.) to other instances.</summary>
     public bool EnableHealerGaugeSharing { get; set; } = true;
 
-    /// <summary>
-    /// Enable healer role coordination.
-    /// When enabled, healers will declare primary/secondary roles
-    /// and adjust healing thresholds accordingly.
-    /// </summary>
+    /// <summary>Healers declare primary or secondary roles and adjust thresholds.</summary>
     public bool EnableHealerRoleCoordination { get; set; } = true;
 
-    /// <summary>
-    /// Preferred healer role.
-    /// Auto: Auto-detect based on job priority (WHM > AST > SCH > SGE).
-    /// Primary: Take lead on healing, higher thresholds.
-    /// Secondary: Assist, lower thresholds, more DPS focus.
-    /// </summary>
+    /// <summary>Auto picks by job priority (WHM, AST, SCH, SGE). Primary leads healing; Secondary assists and deals more damage.</summary>
     public HealerRole PreferredHealerRole { get; set; } = HealerRole.Auto;
 
     /// <summary>
-    /// This toon's tank swap role (the tank analog of the healer role preference).
-    /// Auto: resolve from the LAN window's off-tank picker, falling back to live aggro.
-    /// MainTank: never moved off the boss by coordinated swaps; owns emergency Provoke.
-    /// OffTank: takes aggro only through the deliberate swap handshake (no reactive Provoke).
-    /// A non-Auto value on this toon overrides the window picker for this toon.
+    /// This toon's tank swap role. Auto follows the LAN window's off-tank picker, then live aggro. Any other value
+    /// overrides the picker for this toon.
     /// </summary>
     public TankRolePreference PreferredTankRole { get; set; } = TankRolePreference.Auto;
 
     /// <summary>
-    /// Auto-accept party invites coming from toons in the LAN roster (our own boxes) by answering
-    /// the confirm dialog — the receive half of one-click grouping. Only fires while solo and only
-    /// for exact roster names. Off by default.
+    /// Accept party invites from toons in the LAN roster by answering the confirm dialog. Only while solo and only
+    /// for exact roster names.
     /// </summary>
     public bool AutoAcceptRosterInvites { get; set; } = false;
 
-    /// <summary>
-    /// HP threshold for secondary healer to assist with healing.
-    /// Secondary healers will only heal targets below this threshold.
-    /// Valid range: 0.30 to 0.80.
-    /// </summary>
+    /// <summary>Secondary healers only heal targets below this HP fraction.</summary>
     private float _secondaryHealAssistThreshold = 0.50f;
     public float SecondaryHealAssistThreshold
     {
@@ -449,19 +284,10 @@ public sealed class PartyCoordinationConfig
         set => _secondaryHealAssistThreshold = Math.Clamp(value, 0.30f, 0.80f);
     }
 
-    /// <summary>
-    /// Enable ground effect coordination.
-    /// When enabled, healers will coordinate ground-targeted abilities
-    /// (Asylum, Sacred Soil, Earthly Star, Kerachole) to prevent overlapping.
-    /// </summary>
+    /// <summary>Stop ground effects (Asylum, Sacred Soil, Earthly Star, Kerachole) overlapping.</summary>
     public bool EnableGroundEffectCoordination { get; set; } = true;
 
-    /// <summary>
-    /// Overlap threshold for ground effects (0-1).
-    /// 0.5 = skip if 50% overlap, 1.0 = skip only if identical position.
-    /// Lower values are more conservative.
-    /// Valid range: 0.3 to 1.0.
-    /// </summary>
+    /// <summary>Overlap fraction at which a ground effect is skipped: 0.5 = half overlap, 1.0 = same spot only.</summary>
     private float _groundEffectOverlapThreshold = 0.5f;
     public float GroundEffectOverlapThreshold
     {
@@ -472,17 +298,15 @@ public sealed class PartyCoordinationConfig
     #endregion
 }
 
-/// <summary>
-/// Per-toon tank swap role preference — the tank analog of <see cref="Ipc.HealerRole"/>.
-/// </summary>
+/// <summary>Per-toon tank swap role, the tank counterpart of <see cref="Ipc.HealerRole"/>.</summary>
 public enum TankRolePreference
 {
-    /// <summary>Resolve from the LAN window's off-tank picker, falling back to live aggro.</summary>
+    /// <summary>Follow the LAN window's off-tank picker, then live aggro.</summary>
     Auto = 0,
 
-    /// <summary>This toon is the main tank: never moved off the boss by coordinated swaps.</summary>
+    /// <summary>Never moved off the boss by coordinated swaps; owns emergency Provoke.</summary>
     MainTank = 1,
 
-    /// <summary>This toon is the off-tank: takes aggro only via the deliberate swap handshake.</summary>
+    /// <summary>Takes aggro only through the swap handshake, never by reactive Provoke.</summary>
     OffTank = 2,
 }

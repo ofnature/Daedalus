@@ -29,10 +29,8 @@ public sealed class EarthlyStarPlacementHandler : IHealingHandler
     public const float StarMatureSeconds = 10f;
 
     /// <summary>
-    /// On cooldown: in combat with something to hit that will live long enough for the star to mature. The
-    /// star is free damage and healing every 60 s and detonates by itself when it expires, so a star kept for
-    /// a hurt party mostly never went down at all — but put under a pack about to die it spends the cooldown
-    /// on nothing. No estimate yet (a pull's first seconds, a boss) counts as long enough.
+    /// On cooldown: in combat with something to hit that lives long enough for the star to mature. No
+    /// estimate yet counts as long enough.
     /// </summary>
     internal static bool PlaceOnCooldown(bool enabled, bool inCombat, int engagedEnemies, float averageTtkSeconds)
         => enabled && inCombat && engagedEnemies > 0 && averageTtkSeconds >= StarMatureSeconds;
@@ -92,10 +90,8 @@ public sealed class EarthlyStarPlacementHandler : IHealingHandler
             return;
         }
 
-        // The star bursts over 20 yalms: the widest stray hit an Astrologian has. Eureka Pyros,
-        // 2026-12-07: one burst reached a mob behind the party, which killed both healers. The margin
-        // is the detonation handler's tripwire: a star placed with a mob already inside it would be
-        // set off again at once, at half strength.
+        // The star bursts over 20y. The margin matches the detonation tripwire, or a star placed near an
+        // unpulled mob would be set off at once at half strength.
         if (context.TargetingService.SplashWouldPullIdleEnemy(
                 Daedalus.Services.Targeting.AreaSplash.Circle(
                     ASTActions.EarthlyStar.Radius + EarthlyStarDetonationHandler.TripwireMargin),

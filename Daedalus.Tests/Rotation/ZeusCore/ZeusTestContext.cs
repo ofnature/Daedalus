@@ -14,14 +14,8 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Tests.Rotation.ZeusCore;
 
-/// <summary>
-/// Factory for creating IZeusContext mocks for use in Zeus module tests.
-/// </summary>
 public static class ZeusTestContext
 {
-    /// <summary>
-    /// Creates an IZeusContext mock with configurable state for module tests.
-    /// </summary>
     public static IZeusContext Create(
         Configuration? config = null,
         Mock<IActionService>? actionService = null,
@@ -97,13 +91,11 @@ public static class ZeusTestContext
         mock.Setup(x => x.PartyHelper).Returns(partyHelper);
         mock.Setup(x => x.PartyList).Returns(partyList.Object);
 
-        // Gauge state
         mock.Setup(x => x.FirstmindsFocus).Returns(firstmindsFocus);
         mock.Setup(x => x.EyeCount).Returns(eyeCount);
         mock.Setup(x => x.IsLifeOfDragonActive).Returns(isLifeOfDragonActive);
         mock.Setup(x => x.LifeOfDragonRemaining).Returns(lifeOfDragonRemaining);
 
-        // Combo state
         mock.Setup(x => x.IsInVorpalCombo).Returns(isInVorpalCombo);
         mock.Setup(x => x.IsInDisembowelCombo).Returns(isInDisembowelCombo);
         mock.Setup(x => x.IsInAoeCombo).Returns(isInAoeCombo);
@@ -111,13 +103,11 @@ public static class ZeusTestContext
         mock.Setup(x => x.LastComboAction).Returns(lastComboAction);
         mock.Setup(x => x.ComboTimeRemaining).Returns(comboTimeRemaining);
 
-        // Positional state
         mock.Setup(x => x.IsAtRear).Returns(isAtRear);
         mock.Setup(x => x.IsAtFlank).Returns(isAtFlank);
         mock.Setup(x => x.TargetHasPositionalImmunity).Returns(targetHasPositionalImmunity);
         mock.Setup(x => x.HasTrueNorth).Returns(false);
 
-        // Buff state
         mock.Setup(x => x.HasPowerSurge).Returns(hasPowerSurge);
         mock.Setup(x => x.PowerSurgeRemaining).Returns(powerSurgeRemaining);
         mock.Setup(x => x.HasLanceCharge).Returns(hasLanceCharge);
@@ -127,7 +117,6 @@ public static class ZeusTestContext
         mock.Setup(x => x.BattleLitanyRemaining).Returns(battleLitanyRemaining);
         mock.Setup(x => x.HasRightEye).Returns(hasRightEye);
 
-        // Proc state
         mock.Setup(x => x.HasDiveReady).Returns(hasDiveReady);
         mock.Setup(x => x.HasFangAndClawBared).Returns(hasFangAndClawBared);
         mock.Setup(x => x.HasWheelInMotion).Returns(hasWheelInMotion);
@@ -136,7 +125,6 @@ public static class ZeusTestContext
         mock.Setup(x => x.HasDragonsFlight).Returns(hasDragonsFlight);
         mock.Setup(x => x.HasStarcrossReady).Returns(hasStarcrossReady);
 
-        // DoT state
         mock.Setup(x => x.HasDotOnTarget).Returns(hasDotOnTarget);
         mock.Setup(x => x.DotRemaining).Returns(dotRemaining);
 
@@ -145,9 +133,6 @@ public static class ZeusTestContext
         return mock.Object;
     }
 
-    /// <summary>
-    /// Creates a default Configuration for Dragoon tests.
-    /// </summary>
     public static Configuration CreateDefaultDragoonConfiguration()
     {
         return new Configuration

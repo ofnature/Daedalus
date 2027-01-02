@@ -33,7 +33,6 @@ public sealed class WelcomeWindow : Window
 
     public override void Draw()
     {
-        // Enforce minimum window width so content never wraps too tightly.
         ImGui.Dummy(new Vector2(400, 0));
 
         switch (_page)
@@ -43,10 +42,6 @@ public sealed class WelcomeWindow : Window
             case 2: DrawReadyPage();   break;
         }
     }
-
-    // ──────────────────────────────────────────────────────────────
-    // Page 0: Welcome
-    // ──────────────────────────────────────────────────────────────
 
     private void DrawWelcomePage()
     {
@@ -80,10 +75,6 @@ public sealed class WelcomeWindow : Window
             _page = 1;
     }
 
-    // ──────────────────────────────────────────────────────────────
-    // Page 1: Quick Setup
-    // ──────────────────────────────────────────────────────────────
-
     private void DrawSetupPage()
     {
         ImGui.TextColored(GoldColor, Loc.T(LocalizedStrings.Welcome.SetupTitle, "Quick Setup"));
@@ -93,7 +84,6 @@ public sealed class WelcomeWindow : Window
         ImGui.Separator();
         ImGui.Spacing();
 
-        // Enable / Disable toggle
         var enabled = _configuration.Enabled;
         if (ImGui.Checkbox(Loc.T(LocalizedStrings.Welcome.EnableRotation, "Enable Daedalus"), ref enabled))
         {
@@ -106,7 +96,6 @@ public sealed class WelcomeWindow : Window
 
         ImGui.Spacing();
 
-        // Behavior preset
         ImGui.Text(Loc.T(LocalizedStrings.Welcome.PresetLabel, "Behavior Style:"));
         var currentPreset = (int)_configuration.ActivePreset;
         ImGui.SetNextItemWidth(-1);
@@ -135,10 +124,6 @@ public sealed class WelcomeWindow : Window
             _page = 2;
     }
 
-    // ──────────────────────────────────────────────────────────────
-    // Page 2: All Set
-    // ──────────────────────────────────────────────────────────────
-
     private void DrawReadyPage()
     {
         ImGui.TextColored(GoldColor, Loc.T(LocalizedStrings.Welcome.ReadyTitle, "You're All Set!"));
@@ -163,7 +148,6 @@ public sealed class WelcomeWindow : Window
         DrawPageIndicator();
         ImGui.Spacing();
 
-        // Navigation: [← Back]  [Open Settings]  [Let's Go!]
         if (ImGui.Button(Loc.T(LocalizedStrings.Welcome.Back, "← Back"), new Vector2(90, 0)))
             _page = 1;
         ImGui.SameLine();
@@ -176,10 +160,6 @@ public sealed class WelcomeWindow : Window
         if (ImGui.Button(Loc.T(LocalizedStrings.Welcome.LetsGo, "Let's Go!"), new Vector2(-1, 0)))
             MarkAsSeenAndClose();
     }
-
-    // ──────────────────────────────────────────────────────────────
-    // Helpers
-    // ──────────────────────────────────────────────────────────────
 
     private void DrawPageIndicator()
     {
@@ -196,7 +176,7 @@ public sealed class WelcomeWindow : Window
         IsOpen = false;
     }
 
-    /// <summary>Opens the window on first run (when the user hasn't seen it yet).</summary>
+    /// <summary>Opens the window until the user has finished it once.</summary>
     public void ShowIfNeeded()
     {
         if (!_configuration.HasSeenWelcome)

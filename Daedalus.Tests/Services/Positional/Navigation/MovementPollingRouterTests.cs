@@ -6,10 +6,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Positional.Navigation;
 
-/// <summary>
-/// "Movement polled from" (Settings ▸ General ▸ Boss handling): the steering reads go to the chosen
-/// plugin; every safety question stays with the mechanics engine.
-/// </summary>
+/// <summary>Steering reads go to the chosen plugin; safety questions stay with the mechanics engine.</summary>
 public class MovementPollingRouterTests
 {
     private readonly Mock<IBossModSafetyService> _bossMod = new();
@@ -54,7 +51,6 @@ public class MovementPollingRouterTests
         Assert.Equal(22f, Router().NextDamageInSeconds);
     }
 
-    /// <summary>vnavmesh only: no plugin is asked, so nothing can hold Daedalus's own movement.</summary>
     [Fact]
     public void VnavmeshOnlyNeverReportsSteering()
     {
@@ -65,7 +61,6 @@ public class MovementPollingRouterTests
         Assert.Equal("vnavmesh only", router.MovementPolledFrom);
     }
 
-    /// <summary>The setting is read per call, so a change applies without a reload.</summary>
     [Fact]
     public void SwitchingTakesEffectAtOnce()
     {
@@ -75,7 +70,7 @@ public class MovementPollingRouterTests
         Assert.False(router.IsBmrNavigating);
     }
 
-    /// <summary>Routers built without the setting (the BMR preset service's) keep following the engine.</summary>
+    // The BMR preset service builds its router without the setting.
     [Fact]
     public void WithoutTheSettingItFollowsTheEngine()
     {

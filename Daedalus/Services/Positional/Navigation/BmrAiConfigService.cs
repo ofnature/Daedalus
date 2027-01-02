@@ -7,17 +7,9 @@ using Dalamud.Plugin.Services;
 namespace Daedalus.Services.Positional.Navigation;
 
 /// <summary>
-/// Auto-manages BossMod Reborn's AI movement via a first-class BMR autorotation preset named
-/// "Daedalus" (same mechanism AutoDuty uses): on enable it creates/refreshes the preset (movement
-/// modules only — Daedalus fights) and activates it; the live per-GCD positional is fed through a
-/// transient strategy on the GoToPositional module. You still enable BMR AI yourself (<c>/bmrai</c>).
-///
-/// On DISABLE the only action is clearing our own preset if it is still the active one — no raw
-/// AIConfig writes ever happen at the off transition (field report 2026-07-26: the old
-/// movement-only restore flipped <c>ForbidActions</c> at untick, which external preset managers
-/// reacted to; the tick box must do NOTHING while off). A one-time legacy AIConfig cleanup runs at
-/// ENABLE to unwind the old mode's ForbidActions/ManualTarget/DesiredPositional from earlier
-/// versions. All IPC is fail-open; results surface in <see cref="LastPushResult"/>.
+/// Manages BMR AI movement through a "Daedalus" autorotation preset; the per-GCD positional goes through a
+/// transient strategy. Disabling only clears our own preset: external preset managers react to any other write.
+/// All IPC is fail-open; results surface in <see cref="LastPushResult"/>.
 /// </summary>
 public sealed class BmrAiConfigService
 {
@@ -47,18 +39,14 @@ public sealed class BmrAiConfigService
     private bool _aiPresetNameApplied;
     private bool _wasEnabled;
 
-    // Contested-slot backoff: another manager (field case: ADS's "passive - melee") re-taking
-    // the preset slot after every reclaim is a 4Hz ping-pong that helps nobody. After
-    // ContestedRetakeLimit foreign retakes we yield, surface who holds the slot, and stop
-    // touching it until the user re-toggles the feature.
+    // After this many foreign retakes of the preset slot we yield until the feature is re-toggled.
     private const int ContestedRetakeLimit = 3;
     private int _foreignRetakes;
     private bool _contested;
 
-    /// <summary>Log-once for the AI-enforced yield; re-arms on Auto-Manage re-toggle.</summary>
     private bool _aiEnforcedYieldLogged;
 
-    /// <summary>Non-empty while we've yielded the preset slot to a re-asserting foreign manager.</summary>
+    /// <summary>Non-empty while the preset slot is yielded to a foreign manager.</summary>
     public string ContestedBy { get; private set; } = "";
 
     public BmrAiConfigService(IDalamudPluginInterface pi, IBossModSafetyService bmr, IPluginLog? log = null,
@@ -74,16 +62,11 @@ public sealed class BmrAiConfigService
         _commandManager = commandManager;
     }
 
-    // ── AI mode (on/off) tracking ─────────────────────────────────────────────────────────────────────
-    // BMR exposes NO IPC for "is AI mode enabled" (AI.GetPreset is the preset name only — "" both when
-    // AI is off AND when it runs preset-less). The one place BMR publishes the real state is its server
-    // info bar entry "bmr-ai" (DTRProvider: Text = "AI: On"/"AI: Off" from Beh != null), which Dalamud
-    // lets other plugins read. Only populated while BMR's AI "Show DTR" toggle is on — hidden/absent
-    // reads as Unknown, never as Off.
+    // BMR has no IPC for "AI mode on". Its server info bar entry "bmr-ai" ("AI: On"/"AI: Off") is the only
+    // source, and exists only while BMR's "Show DTR" toggle is on, so a missing entry reads as Unknown.
 
     public enum BmrAiMode { Unknown, On, Off }
 
-    /// <summary>Whether BMR AI mode (/bmrai) is actually running, read from BMR's own status-bar entry.</summary>
     public BmrAiMode AiMode()
     {
         if (!_bmr.IsAvailable || _dtrBar == null)
@@ -104,7 +87,6 @@ public sealed class BmrAiConfigService
         return BmrAiMode.Unknown;
     }
 
-    /// <summary>Pure text→state mapping (tested): a hidden entry means "can't know", never "off".</summary>
     internal static BmrAiMode ParseAiDtr(bool shown, string? text)
     {
         if (!shown || string.IsNullOrEmpty(text))
@@ -121,17 +103,11 @@ public sealed class BmrAiConfigService
         float RangedStandDistance,
         float RangedMinDistance,
         bool BoundaryCampingActive = false,
-        /// <summary>BMR reports live forbidden zones — a positional goal would drag its
-        /// pathfinder toward boss-centered AoEs; feed "Any" until the danger clears.</summary>
         bool ForbiddenZonesLive = false,
-        /// <summary>Slot writes (create/activate/reclaim) happen only in combat — BMR
-        /// re-evaluates the idle preset out of combat and reclaiming flickers it.</summary>
+        /// <summary>Slot writes happen only in combat: BMR re-evaluates the idle preset and reclaiming flickers it.</summary>
         bool InCombat = false);
 
-    // ── UI status (read by the Nav Control panel) ─────────────────────────────────────────────────────
-    /// <summary>BossMod Reborn is installed and loaded.</summary>
     public bool BmrAvailable => _bmr.IsAvailable;
-    /// <summary>Last result line from the BMR IPC (config push or preset op).</summary>
     public string LastPushResult { get; private set; } = "";
 
     public void Update(in Request req)
@@ -152,9 +128,7 @@ public sealed class BmrAiConfigService
         EnsureSubscribers();
         _wasEnabled = true;
 
-        // One-time migration off the old raw-AIConfig mode: earlier versions left
-        // ForbidActions/ManualTarget/DesiredPositional set. Runs at ENABLE (never at
-        // disable — the off transition must be side-effect free).
+        // Resets raw AIConfig fields an older mode left set; runs at enable, never at disable.
         if (!_legacyConfigCleaned)
         {
             PushConfig("ForbidActions", "false");
@@ -163,15 +137,8 @@ public sealed class BmrAiConfigService
             _legacyConfigCleaned = true;
         }
 
-        // BMR's AI enforces AIAutorotPresetName on EVERY AI engage (SwitchToFollow looks the
-        // preset up by this persisted name — the mechanism behind the "locked to passive -
-        // melee" saga: a leftover /bmrai setpresetname from an orchestrator re-applied that
-        // preset with zero plugins running). Claim it for the Daedalus preset once per
-        // enable session so BMR itself keeps our preset installed. Never touched at disable.
-        // The Config.Modify IPC REJECTS this field ("Field not found" — it only exposes
-        // [PropertyDisplay] fields), so the claim goes through BMR's own chat command exactly
-        // like the user typing /bmrai setpresetname — ProcessCommand dispatches to BMR's
-        // registered handler directly.
+        // BMR's AI re-applies the persisted AIAutorotPresetName on every engage, so claim it once per enable.
+        // The Configuration IPC rejects this field (it only exposes [PropertyDisplay] fields), hence the command.
         if (!_aiPresetNameApplied)
         {
             _aiPresetNameApplied = true;
@@ -189,25 +156,18 @@ public sealed class BmrAiConfigService
             }
         }
 
-        // Out of combat the slot is left COMPLETELY alone. BMR clears/re-evaluates the active
-        // preset while idle, and our empty-slot reclaim re-activated it each time — the
-        // "idle → Daedalus → idle" flicker (field 2026-07-30). The preset's modules are combat
-        // movement; there is nothing for it to do out of combat, and combat start reclaims it
-        // within a frame. The one-shots above (legacy cleanup, preset-name claim) still ran.
+        // BMR re-evaluates the active preset while idle, and reclaiming it then makes it flicker.
         if (!req.InCombat)
             return;
 
-        // Rate cap: nothing changes value faster than a GCD, so a sub-0.25s change means oscillation — skip
-        // this frame (the still-changed value pushes on the next eligible frame).
+        // Nothing legitimately changes faster than a GCD; a faster change is oscillation and waits a frame.
         var now = System.DateTime.UtcNow;
         if ((now - _lastPushUtc).TotalSeconds < MinPushIntervalSeconds)
             return;
 
         var pushed = false;
 
-        // The stand distance itself. The preset says which role a backline job holds its range off; these say how
-        // far, and they are what BMR's own goal zones are built from. Pushed only when the value actually changes:
-        // the IPC writes BMR's config file.
+        // Pushed only on change: the IPC writes BMR's config file.
         var maxDistance = BmrAiConfigPolicy.ResolveMaxDistance(req.JobId, req.RangedStandDistance);
         var minDistance = BmrAiConfigPolicy.ResolveMinDistance(req.JobId, req.RangedMinDistance);
         if (_appliedMaxDistance != maxDistance)
@@ -224,15 +184,9 @@ public sealed class BmrAiConfigService
             pushed = true;
         }
 
-        // Create/refresh + activate the "Daedalus" preset whenever the role-shaped JSON changes
-        // (job role swap, ranged-distance slider) or another manager replaced the active preset.
         var json = BmrAiConfigPolicy.BuildPresetJson(
             BmrAiConfigPolicy.IsBacklineJob(req.JobId), req.RangedStandDistance);
-        // Scan before set (field 2026-07-30: "Changed preset from 'Daedalus' to 'Daedalus'"
-        // chat spam): after a plugin reload the json cache is empty, but BMR usually still
-        // holds our preset from the previous session — ADOPT it silently instead of a
-        // redundant Create+SetActive. A REAL definition change (job role swap, ranged
-        // slider, template update via disable/enable) still re-pushes below.
+        // After a plugin reload BMR usually still holds our preset: adopt it, since a redundant SetActive spams chat.
         if (_appliedPresetJson is null && ActivePresetName() == BmrAiConfigPolicy.PresetName)
             _appliedPresetJson = json;
 
@@ -241,28 +195,19 @@ public sealed class BmrAiConfigService
             if (CreatePreset(json) && ActivatePreset())
             {
                 _appliedPresetJson = json;
-                _lastPositional = null; // fresh preset: transient strategies were reset
+                _lastPositional = null; // a new preset resets transient strategies
             }
             pushed = true;
         }
         else if (ActivePresetName() is var active && active != BmrAiConfigPolicy.PresetName)
         {
-            // Someone else grabbed the slot (AutoDuty run start etc.) — take it back only
-            // while the user has auto-manage ON. If a manager keeps re-taking it, yield
-            // instead of ping-ponging and tell the user who holds the slot.
             if (_contested)
                 return;
 
-            // Empty active = the slot was CLEARED (zone change / BMR reload), not taken —
-            // reclaim freely; only a named foreign preset counts toward the yield.
             if (BmrAiConfigPolicy.CountsAsForeignOwner(active))
             {
-                // BMR AI ON: its AIManager re-enforces the persisted AIAutorotPresetName every
-                // frame — even ONE retake ping-pongs SetActive and resets BMR's movement state,
-                // stutter-stepping the toon (field 2026-07-30: "pulses trying to lock in
-                // Daedalus", stutter while manually following). While the AI is on and a named
-                // preset holds the slot, yield IMMEDIATELY — no 3-strike, no pulses. Auto-Manage
-                // re-engages on its own when the AI turns off or the slot frees up.
+                // With BMR AI on, its AIManager re-applies its preset every frame and each SetActive resets BMR's
+                // movement state, so yield at once without latching.
                 if (AiMode() == BmrAiMode.On)
                 {
                     LastPushResult = $"BMR AI is enforcing \"{active}\" — holding (no pulses while AI is on)";
@@ -274,7 +219,7 @@ public sealed class BmrAiConfigService
                             $"BMR AI on + preset \"{active}\" enforced — holding all SetActive pulses until the AI turns off");
                     }
 
-                    return; // NOT latched: reclaim resumes automatically once the AI is off / slot frees
+                    return;
                 }
 
                 if (++_foreignRetakes >= ContestedRetakeLimit)
@@ -294,10 +239,8 @@ public sealed class BmrAiConfigService
             pushed = true;
         }
 
-        // Live per-GCD positional via a transient strategy on the GoToPositional module
-        // (raw AIConfig positional is ignored while any preset is active). Held while the user
-        // is manually clicking targets — a fresh transient pulse against their pick makes BMR
-        // micro-steer under their hands (the stutter-step report, 2026-07-30).
+        // Raw AIConfig positional is ignored while a preset is active. Held at Any during manual targeting,
+        // where a fresh transient makes BMR steer under the player's hands.
         var positional = Daedalus.Services.Targeting.ManualControlGrace.IsActive
             ? "Any"
             : BmrAiConfigPolicy.ResolveDesiredPositional(
@@ -313,10 +256,7 @@ public sealed class BmrAiConfigService
             _lastPushUtc = now;
     }
 
-    /// <summary>
-    /// On disable: clear OUR preset if it is still the active one — nothing else. The off
-    /// transition must have no observable side effects beyond releasing our own slot.
-    /// </summary>
+    // Only releases our own preset slot; nothing else is written on disable.
     private void RestoreAndReset()
     {
         if (_bmr.IsAvailable && ActivePresetName() == BmrAiConfigPolicy.PresetName)
@@ -332,8 +272,7 @@ public sealed class BmrAiConfigService
             }
         }
         _appliedPresetJson = null;
-        // The distances stay as BMR has them -- turning auto-manage off is not a licence to rewrite the user's
-        // config -- but they are re-pushed on the next enable, so the cache must not survive.
+        // BMR keeps the distances; clearing the cache re-pushes them on the next enable.
         _appliedMaxDistance = null;
         _appliedMinDistance = null;
         _lastPositional = null;
@@ -343,7 +282,7 @@ public sealed class BmrAiConfigService
         _contested = false;
         _aiEnforcedYieldLogged = false;
         ContestedBy = "";
-        _aiPresetNameApplied = false; // flag only — the config write happens at next ENABLE
+        _aiPresetNameApplied = false;
     }
 
     private bool CreatePreset(string json)
@@ -383,7 +322,7 @@ public sealed class BmrAiConfigService
         }
     }
 
-    /// <summary>Active BMR autorotation preset name ("" when none). Shown in Nav Control.</summary>
+    /// <summary>Active BMR autorotation preset name, "" when none.</summary>
     public string ActivePresetName()
     {
         if (!_bmr.IsAvailable)
@@ -415,7 +354,7 @@ public sealed class BmrAiConfigService
         try
         {
             var result = _configIpc?.InvokeFunc(new List<string> { "AIConfig", field, value }, false);
-            // BMR returns lines on error (config/field not found, conversion failure); empty list = success.
+            // BMR returns error lines on failure; an empty list means success.
             if (result is { Count: > 0 })
             {
                 LastPushResult = $"{field}={value}: {string.Join("; ", result)}";
@@ -450,10 +389,8 @@ public sealed class BmrAiConfigService
     }
 
     /// <summary>
-    /// Pause/resume BMR AI movement (AIConfig.ForbidMovement via BossMod.AI.PauseMovement) —
-    /// the hardcast-raise hold: BMR's constant micro-follow otherwise keeps isMoving true and
-    /// an 8-10s raise cast can never start. Edge-toggled by the Plugin pump off
-    /// <see cref="Daedalus.Services.Positional.RaiseCastHold"/>; fail-open when BMR is absent.
+    /// Pauses BMR AI movement for a hardcast raise: BMR's micro-follow otherwise keeps the player moving and the cast
+    /// never starts. Edge-toggled off <see cref="Daedalus.Services.Positional.RaiseCastHold"/>.
     /// </summary>
     public void SetAiMovementPaused(bool paused)
     {

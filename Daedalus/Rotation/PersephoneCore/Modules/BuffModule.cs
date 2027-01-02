@@ -12,10 +12,6 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.PersephoneCore.Modules;
 
-/// <summary>
-/// Handles Summoner oGCD buffs and abilities (scheduler-driven).
-/// Manages Enkindle, Energy Drain, Searing Light, Mountain Buster, Astral Flow, Lucid.
-/// </summary>
 public sealed class BuffModule : IPersephoneModule
 {
     public int Priority => 20;
@@ -115,7 +111,6 @@ public sealed class BuffModule : IPersephoneModule
         if (astralFlowAction == null || context.Player.Level < astralFlowAction.MinLevel) return;
         if (!context.AstralFlowReady) return;
 
-        // Phoenix → Rekindle on injured ally
         if (context.IsPhoenixActive)
         {
             var rekindleTarget = context.PartyHelper.FindRekindleTarget(context.Player, 0.9f)

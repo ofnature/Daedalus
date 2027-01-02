@@ -9,10 +9,7 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.NyxCore.Modules;
 
-/// <summary>
-/// Handles Dark Knight enmity management: coordinated tank swaps (via <see cref="TankSwapDriver"/>)
-/// plus reactive emergency Provoke and proactive off-tank Shirk.
-/// </summary>
+/// <summary>Coordinated tank swaps, emergency Provoke and off-tank Shirk.</summary>
 public sealed class EnmityModule : INyxModule
 {
     public int Priority => 5;

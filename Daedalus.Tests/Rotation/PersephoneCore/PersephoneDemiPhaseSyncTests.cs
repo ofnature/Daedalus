@@ -7,17 +7,9 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.PersephoneCore;
 
-/// <summary>
-/// SMN demi/primal desync field regressions (Worqor Zormor 2026-07-05):
-/// (1) the demi-type latch captured Bahamut on the summon frame of a real Phoenix window and a
-///     WRONG latch never self-corrected (only a missing one re-probed) — Enkindle Bahamut and
-///     Deathflare were submitted while the game's GCDs read Fountain of Fire, losing the
-///     Rekindle. The latch now live-re-probes every frame and a definitive Astral Flow result
-///     overwrites it; a none-result (button reverted after the flow spend) keeps it.
-/// (2) the demi entry (Aethercharge) fired in the pet-arrival gap right after a primal summon
-///     GCD, when attunement stacks read 0 and no primals are ready — burying Phoenix inside the
-///     Garuda window (Brand/Fountain interleaving Emerald Rites).
-/// </summary>
+// The demi-type latch is re-probed every frame: a definitive Astral Flow result overwrites it, a
+// none-result keeps it. The demi entry must not fire in the pet-arrival gap after a primal summon,
+// when attunement reads 0.
 public class PersephoneDemiPhaseSyncTests
 {
     private static Mock<IActionService> WithAstralFlowAdjust(uint adjustedId)
@@ -30,8 +22,7 @@ public class PersephoneDemiPhaseSyncTests
     [Fact]
     public void Latch_WrongPhase_CorrectedByLiveProbe()
     {
-        // Latched Bahamut, but the button says Rekindle — the game is in Phoenix. The live
-        // re-probe must overwrite the wrong latch (the exact 2026-07-05 failure).
+        // Latched Bahamut, but the button says Rekindle, so the game is in Phoenix.
         var svc = WithAstralFlowAdjust(SMNActions.Rekindle.ActionId);
 
         var result = Daedalus.Rotation.Persephone.UpdateDemiPhaseLatch(
@@ -43,8 +34,7 @@ public class PersephoneDemiPhaseSyncTests
     [Fact]
     public void Latch_ProbeReadsNone_KeepsCurrentPhase()
     {
-        // After Rekindle is spent the button reverts and the probe reads none — the phase must
-        // stay latched for the rest of the window (Enkindle/GCD labels still need it).
+        // After Rekindle is spent the button reverts and the probe reads none; the phase stays latched.
         var svc = WithAstralFlowAdjust(SMNActions.AstralFlow.ActionId);
 
         var result = Daedalus.Rotation.Persephone.UpdateDemiPhaseLatch(

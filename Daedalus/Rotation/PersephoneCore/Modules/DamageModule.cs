@@ -14,12 +14,6 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.PersephoneCore.Modules;
 
-/// <summary>
-/// Handles the Summoner damage rotation (scheduler-driven).
-/// Demi-summon GCDs use ReplacementBaseId so UseAction receives the base Ruin III ID
-/// (the game upgrades server-side). The Aethercharge demi-summon entry uses raw
-/// ActionManager directly because it requires the adjusted ID at the dispatch site.
-/// </summary>
 public sealed class DamageModule : IPersephoneModule
 {
     public int Priority => 30;
@@ -68,7 +62,6 @@ public sealed class DamageModule : IPersephoneModule
             return;
         }
 
-        // Carbuncle first
         if (!context.HasPetSummoned)
         {
             TryPushSummonCarbuncle(context, scheduler);
@@ -82,7 +75,6 @@ public sealed class DamageModule : IPersephoneModule
         var enemyCount = aoeEnabled ? pack.AoeRange : 0;
         var useAoe = aoeEnabled && pack.AoeRange >= aoeThreshold;
 
-        // Addle (party mit utility)
         TryPushAddle(context, scheduler, target);
 
         if (context.IsDemiSummonActive)
@@ -96,8 +88,6 @@ public sealed class DamageModule : IPersephoneModule
         if (context.PrimalsAvailable > 0 && !context.IsDemiSummonActive)
             TryPushSummonPrimal(context, scheduler, target);
 
-        // Demi-summon entry (Aethercharge → Bahamut/Phoenix/Solar Bahamut) uses raw ActionManager
-        // because UseAction needs the adjusted ID at dispatch time, not the base ID.
         if (!context.IsDemiSummonActive && context.AttunementStacks == 0
             && context.PrimalsAvailable == 0)
         {
@@ -155,8 +145,7 @@ public sealed class DamageModule : IPersephoneModule
         if (context.IsPhoenixActive && !context.Configuration.Summoner.EnablePhoenix) return;
         if (context.IsSolarBahamutActive && !context.Configuration.Summoner.EnableSolarBahamut) return;
 
-        // RSR GeneralGCD demi fallback order — scheduler picks first valid candidate.
-        // AoE vs ST branch uses Summoner.AoEMinTargets (same pattern as filler GCDs).
+        // RSR's demi fallback order; the scheduler dispatches the first one the game accepts.
         var chain = useAoe
             ? new[]
             {
@@ -269,14 +258,8 @@ public sealed class DamageModule : IPersephoneModule
         var player = context.Player;
         var level = player.Level;
 
-        // Crimson Strike — the melee follow-up Crimson Cyclone grants (status 4403). Never wired
-        // before: every Ifrit phase dashed in with Cyclone and walked away leaving the free instant
-        // unspent (Worqor Zormor SMN first-run log 2026-07-05). Range-guarded module-side so a
-        // knockback after the dash can't park the GCD on an unreachable melee push; the Ready buff
-        // rides until we're back in reach or it expires (ProcBuff gates dispatch as defense in depth).
-        // Priority 2 — above the gemshine attunement GCDs (3), RSR order: the GCD right after the
-        // Cyclone dash is the only one guaranteed in melee; first live run showed a Ruby Rite
-        // slipping in between while movement could have walked us back out.
+        // Crimson Strike (Ready is status 4403) is melee range, so it is pushed only in reach. It goes
+        // ahead of the gemshine GCDs: right after the Cyclone dash is the one GCD sure to be in melee.
         if (context.HasCrimsonStrikeReady && level >= SMNActions.CrimsonStrike.MinLevel
             && TankTargetingHelper.IsWithinMeleeReach(player, target))
         {
@@ -288,7 +271,6 @@ public sealed class DamageModule : IPersephoneModule
                 });
         }
 
-        // Crimson Cyclone
         if (context.HasIfritsFavor && level >= SMNActions.CrimsonCyclone.MinLevel)
         {
             scheduler.PushGcd(PersephoneAbilities.CrimsonCyclone, target.GameObjectId, priority: 4,
@@ -299,7 +281,6 @@ public sealed class DamageModule : IPersephoneModule
                 });
         }
 
-        // Slipstream — has cast time, may need swiftcast
         if (context.HasGarudasFavor && level >= SMNActions.Slipstream.MinLevel)
         {
             if (isMoving && !context.HasInstantCast && !context.CanSlidecast)
@@ -334,11 +315,10 @@ public sealed class DamageModule : IPersephoneModule
         var level = player.Level;
         if (context.IsDemiSummonActive || context.AttunementStacks > 0) return;
 
-        // Determine summon order based on config
         var isMoving = context.IsMoving;
         var cfg = context.Configuration.Summoner;
 
-        // When AdaptOrderForMovement is true and player is moving, prefer Garuda (all instants) first
+        // Garuda first while moving: its attunement GCDs are all instant.
         if (cfg.AdaptOrderForMovement && isMoving)
         {
             if (cfg.EnableGaruda && context.CanSummonGaruda && level >= SMNActions.SummonGaruda.MinLevel)
@@ -353,7 +333,6 @@ public sealed class DamageModule : IPersephoneModule
             }
         }
 
-        // Ordered list of primals to try, respecting PrimalSummonOrder config
         switch (cfg.PrimalSummonOrder)
         {
             case PrimalOrder.TitanIfritGaruda:
@@ -403,22 +382,14 @@ public sealed class DamageModule : IPersephoneModule
     }
 
     /// <summary>
-    /// Demi-summon entry (Aethercharge → Bahamut/Phoenix/Solar Bahamut). Bypasses scheduler
-    /// because UseAction must receive the ADJUSTED action ID at dispatch time, which the
-    /// scheduler's ReplacementBaseId path doesn't support. Fires immediately if conditions met.
+    /// Aethercharge (Bahamut, Phoenix or Solar Bahamut) goes straight to UseAction, outside the scheduler:
+    /// it needs the adjusted action id at dispatch, which the ReplacementBaseId path does not give.
     /// </summary>
     private unsafe void FireSummonDemiRaw(IPersephoneContext context, IBattleChara target)
     {
         var player = context.Player;
         if (player.Level < SMNActions.Aethercharge.MinLevel) return;
-        // If player opted out of demi during burst and we're in a burst window, defer
         if (!context.Configuration.Summoner.UseDemiDuringBurst && context.HasSearingLight) return;
-        // Pet-arrival gap guard: for 1-3s after a primal summon GCD the gauge reads attunement 0
-        // AND no primals ready (stacks arrive with the pet) — the "nothing left to do" gate below
-        // is briefly true and the demi fired INSIDE the primal window it just opened (field log
-        // 2026-07-05: Phoenix one GCD after Summon Garuda, Brand/Fountain interleaving Emerald
-        // Rites). Attunement is always spent before the next demi, so a primal summon as the
-        // last GCD means wait — the next gemshine breaks the block.
         if (IsPrimalSummonPetArrivalGap(context)) return;
 
         var actionManager = SafeGameAccess.GetActionManager(null);
@@ -439,8 +410,8 @@ public sealed class DamageModule : IPersephoneModule
     }
 
     /// <summary>
-    /// True while the last GCD was a primal summon — the window where the pet hasn't landed yet,
-    /// so attunement stacks read 0 and the demi-entry "nothing to do" gate would falsely open.
+    /// True while the last GCD was a primal summon. For 1-3s after one, until the pet lands, the gauge shows
+    /// no attunement and no primals ready, which would let the demi fire inside the primal window.
     /// </summary>
     internal static bool IsPrimalSummonPetArrivalGap(IPersephoneContext context)
         => context.ActionService.WasLastGcd(SMNActions.SummonIfrit.ActionId)
@@ -455,7 +426,6 @@ public sealed class DamageModule : IPersephoneModule
         if (!context.HasFurtherRuin) return;
         if (context.IsDemiSummonActive) return;
 
-        // Expiring proc OR filler between phases
         bool expiring = context.FurtherRuinRemaining < 5f;
         bool filler = !context.IsDemiSummonActive && context.PrimalsAvailable == 0 && context.AttunementStacks == 0;
         if (!expiring && !filler) return;
@@ -487,9 +457,7 @@ public sealed class DamageModule : IPersephoneModule
                 return;
             }
 
-            // Nothing instant to fall back on below Ruin IV: Ruin II is a 1.5s cast too, and pushing it here as the
-            // movement filler started a cast every GCD that the next step cancelled. The filler below is cast-gated
-            // (MechanicCastGate holds it while moving), so the GCD simply waits for the toon to stop.
+            // Nothing else is instant here (Ruin II has a cast too); the cast-gated filler below waits.
         }
 
         var action = useAoe ? SMNActions.GetAoeSpell(level, context.ActionService) : SMNActions.GetRuinSpell(level, context.ActionService);

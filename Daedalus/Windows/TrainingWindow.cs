@@ -8,9 +8,6 @@ using Daedalus.Localization;
 using Daedalus.Services.Training;
 using Daedalus.Windows.Training.Tabs;
 
-/// <summary>
-/// Training Mode window - real-time coaching and decision explanations.
-/// </summary>
 public sealed class TrainingWindow : Window
 {
     private readonly ITrainingService trainingService;
@@ -18,7 +15,6 @@ public sealed class TrainingWindow : Window
     private readonly DecisionValidationService? decisionValidationService;
     private readonly SpacedRepetitionService? spacedRepetitionService;
 
-    // State for programmatic tab navigation (v3.29.0)
     private bool navigateToLessonsTab;
     private string? pendingLessonId;
 
@@ -50,7 +46,6 @@ public sealed class TrainingWindow : Window
 
     public override void Draw()
     {
-        // Check for pending lesson navigation from SkillProgressTab (v3.29.0)
         var pendingNav = SkillProgressTab.GetPendingLessonNavigation();
         if (pendingNav != null)
         {
@@ -58,12 +53,10 @@ public sealed class TrainingWindow : Window
             this.pendingLessonId = pendingNav;
         }
 
-        // Header with controls
         DrawHeader();
 
         ImGui.Separator();
 
-        // Tab bar
         if (ImGui.BeginTabBar("TrainingTabs"))
         {
             if (ImGui.BeginTabItem(Loc.T(LocalizedStrings.Training.LiveCoachingTab, "Live Coaching")))
@@ -80,11 +73,9 @@ public sealed class TrainingWindow : Window
                 ImGui.EndTabItem();
             }
 
-            // Lessons tab with programmatic navigation support (v3.29.0)
             var lessonsFlags = this.navigateToLessonsTab ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None;
             if (ImGui.BeginTabItem(Loc.T(LocalizedStrings.Training.LessonsTab, "Lessons"), lessonsFlags))
             {
-                // Pass pending lesson ID to LessonsTab for selection
                 if (this.pendingLessonId != null)
                 {
                     LessonsTab.NavigateToLesson(this.pendingLessonId);
@@ -125,7 +116,6 @@ public sealed class TrainingWindow : Window
 
     private void DrawHeader()
     {
-        // Training toggle
         var enabled = this.trainingService.IsTrainingEnabled;
         if (ImGui.Checkbox(Loc.T(LocalizedStrings.Training.EnableTrainingMode, "Enable Training Mode"), ref enabled))
         {
@@ -139,12 +129,10 @@ public sealed class TrainingWindow : Window
 
         ImGui.SameLine();
 
-        // Settings dropdown
         DrawSettingsDropdown();
 
         ImGui.SameLine();
 
-        // Clear button
         if (ImGui.Button(Loc.T(LocalizedStrings.Training.Clear, "Clear")))
         {
             this.trainingService.ClearExplanations();
@@ -307,7 +295,6 @@ public sealed class TrainingWindow : Window
     {
         var progress = this.trainingService.GetProgress();
 
-        // Overall progress
         ImGui.Text(Loc.T(LocalizedStrings.Training.LearningProgress, "Learning Progress"));
         ImGui.Separator();
 
@@ -321,7 +308,6 @@ public sealed class TrainingWindow : Window
         ImGui.Separator();
         ImGui.Spacing();
 
-        // Recently demonstrated concepts
         if (progress.RecentlyDemonstratedConcepts.Length > 0)
         {
             ImGui.Text(Loc.T(LocalizedStrings.Training.RecentlySeen, "Recently Seen:"));
@@ -347,7 +333,6 @@ public sealed class TrainingWindow : Window
             ImGui.Spacing();
         }
 
-        // Concepts needing attention
         if (progress.ConceptsNeedingAttention.Length > 0)
         {
             ImGui.TextColored(Common.DaedalusTheme.StatusYellow, Loc.T(LocalizedStrings.Training.NeedsReview, "Needs Review (seen 10+ times):"));

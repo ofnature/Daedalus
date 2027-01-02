@@ -8,12 +8,8 @@ using Daedalus.Localization;
 
 namespace Daedalus.Windows.Config;
 
-/// <summary>
-/// Navigation sections available in the config sidebar.
-/// </summary>
 public enum ConfigSection
 {
-    // General
     General,
     Targeting,
     RoleActions,
@@ -23,21 +19,18 @@ public enum ConfigSection
     Bozja,
     Eureka,
 
-    // Healers
     HealerShared,
     WhiteMage,
     Scholar,
     Astrologian,
     Sage,
 
-    // Tanks
     TankShared,
     Paladin,
     Warrior,
     DarkKnight,
     Gunbreaker,
 
-    // Melee DPS
     MeleeShared,
     Dragoon,
     Ninja,
@@ -47,13 +40,11 @@ public enum ConfigSection
     Viper,
     Beastmaster,
 
-    // Ranged Physical DPS
     RangedShared,
     Machinist,
     Bard,
     Dancer,
 
-    // Casters
     CasterShared,
     BlackMage,
     Summoner,
@@ -61,7 +52,6 @@ public enum ConfigSection
     Pictomancer,
     BlueMage,
 
-    // Utility
     Timeline,
     PartyCoordination,
     DrawHelper,
@@ -70,14 +60,9 @@ public enum ConfigSection
     DebugDisplay
 }
 
-/// <summary>
-/// Renders the sidebar navigation for the config window.
-/// </summary>
 public sealed class ConfigSidebar
 {
     private const float SidebarWidth = 150f;
-    // Daedalus identity (docs/ui-mockups/config-window.html): dim small-cap group headers, gold
-    // selection with a left accent bar over a faint gold wash — the old Olympus blue is gone.
     private static readonly Vector4 HeaderColor = Daedalus.Windows.Common.DaedalusTheme.StatusGrey;
     private static readonly Vector4 SelectedColor = Daedalus.Windows.Common.DaedalusTheme.AccentWash;
     private static readonly Vector4 SelectedAccent = Daedalus.Windows.Common.DaedalusTheme.AccentGold;
@@ -92,7 +77,6 @@ public sealed class ConfigSidebar
     private static readonly ConfigSection[] RangedSections   = [ConfigSection.RangedShared, ConfigSection.Machinist, ConfigSection.Bard, ConfigSection.Dancer];
     private static readonly ConfigSection[] CasterSections   = [ConfigSection.CasterShared, ConfigSection.BlackMage, ConfigSection.Summoner, ConfigSection.RedMage, ConfigSection.Pictomancer, ConfigSection.BlueMage];
 
-    // Maps sidebar sections to their primary job ID for icon lookup.
     private static readonly Dictionary<ConfigSection, uint> SectionJobIds = new()
     {
         { ConfigSection.WhiteMage,   JobRegistry.WhiteMage },
@@ -129,17 +113,12 @@ public sealed class ConfigSidebar
 
     public ConfigSection CurrentSection { get; private set; } = ConfigSection.General;
 
-    /// <summary>
-    /// Renders the sidebar and returns true if the section changed.
-    /// </summary>
     public bool Draw()
     {
         return Draw(null, null);
     }
 
-    /// <summary>
-    /// Renders the sidebar with search filtering and returns true if the section changed.
-    /// </summary>
+    /// <summary>Returns true when the section changed.</summary>
     public bool Draw(string? searchQuery, HashSet<ConfigSection>? matchingSections)
     {
         var sectionChanged = false;
@@ -147,7 +126,6 @@ public sealed class ConfigSidebar
 
         ImGui.BeginChild("##ConfigSidebar", new Vector2(SidebarWidth, 0), true);
 
-        // BEHAVIOR section — core rotation behavior
         if (ShouldShowCategory(BehaviorSections, matchingSections, hasSearch))
         {
             DrawCategoryHeader(Loc.T(LocalizedStrings.Sidebar.Behavior, "BEHAVIOR"));
@@ -163,7 +141,6 @@ public sealed class ConfigSidebar
             ImGui.Spacing();
         }
 
-        // VISUALS section — overlays and visualizations
         if (ShouldShowCategory(VisualsSections, matchingSections, hasSearch))
         {
             DrawCategoryHeader(Loc.T(LocalizedStrings.Sidebar.Visuals, "VISUALS"));
@@ -174,7 +151,6 @@ public sealed class ConfigSidebar
             ImGui.Spacing();
         }
 
-        // MULTIPLAYER section — cross-instance coordination
         if (ShouldShowCategory(MultiplayerSections, matchingSections, hasSearch))
         {
             DrawCategoryHeader(Loc.T(LocalizedStrings.Sidebar.Multiplayer, "MULTIPLAYER"));
@@ -182,7 +158,6 @@ public sealed class ConfigSidebar
             ImGui.Spacing();
         }
 
-        // HEALERS section
         if (ShouldShowCategory(HealerSections, matchingSections, hasSearch))
         {
             DrawCategoryHeader(Loc.T(LocalizedStrings.Sidebar.Healers, "HEALERS"));
@@ -194,7 +169,6 @@ public sealed class ConfigSidebar
             ImGui.Spacing();
         }
 
-        // TANKS section
         if (ShouldShowCategory(TankSections, matchingSections, hasSearch))
         {
             DrawCategoryHeader(Loc.T(LocalizedStrings.Sidebar.Tanks, "TANKS"));
@@ -207,7 +181,6 @@ public sealed class ConfigSidebar
             ImGui.Spacing();
         }
 
-        // MELEE DPS section
         if (ShouldShowCategory(MeleeSections, matchingSections, hasSearch))
         {
             DrawCategoryHeader(Loc.T(LocalizedStrings.Sidebar.MeleeDps, "MELEE DPS"));
@@ -222,7 +195,6 @@ public sealed class ConfigSidebar
             ImGui.Spacing();
         }
 
-        // RANGED DPS section
         if (ShouldShowCategory(RangedSections, matchingSections, hasSearch))
         {
             DrawCategoryHeader(Loc.T(LocalizedStrings.Sidebar.RangedDps, "RANGED DPS"));
@@ -233,7 +205,6 @@ public sealed class ConfigSidebar
             ImGui.Spacing();
         }
 
-        // CASTERS section
         if (ShouldShowCategory(CasterSections, matchingSections, hasSearch))
         {
             DrawCategoryHeader(Loc.T(LocalizedStrings.Sidebar.Casters, "CASTERS"));
@@ -265,7 +236,6 @@ public sealed class ConfigSidebar
 
     private bool DrawNavItemFiltered(string label, ConfigSection section, Vector4? color, HashSet<ConfigSection>? matchingSections, bool hasSearch)
     {
-        // Filter out non-matching sections when searching
         if (hasSearch && matchingSections != null && !matchingSections.Contains(section))
             return false;
 
@@ -278,10 +248,6 @@ public sealed class ConfigSidebar
         ImGui.TextColored(HeaderColor, label);
     }
 
-    /// <summary>
-    /// Greyed, non-clickable placeholder for an announced-but-unreleased job
-    /// (no icon exists yet). Hidden while a search filter is active.
-    /// </summary>
     private static void DrawComingSoonItem(string label, bool hasSearch)
     {
         if (hasSearch)
@@ -296,7 +262,6 @@ public sealed class ConfigSidebar
     {
         var isSelected = CurrentSection == section;
 
-        // Selection: faint gold wash + 2px gold accent bar on the left edge
         if (isSelected)
         {
             var cursorPos = ImGui.GetCursorScreenPos();
@@ -309,7 +274,6 @@ public sealed class ConfigSidebar
 
         ImGui.Indent(10);
 
-        // Draw job icon when available
         var hasIcon = false;
         if (_textureProvider != null && SectionJobIds.TryGetValue(section, out var jobId))
         {
@@ -350,9 +314,6 @@ public sealed class ConfigSidebar
         return false;
     }
 
-    /// <summary>
-    /// Sets the current section programmatically.
-    /// </summary>
     public void SetSection(ConfigSection section)
     {
         CurrentSection = section;

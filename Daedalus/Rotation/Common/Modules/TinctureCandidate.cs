@@ -3,10 +3,7 @@ using Daedalus.Services.Consumables;
 
 namespace Daedalus.Rotation.Common.Modules;
 
-/// <summary>
-/// Pre-pull candidate that dispatches a combat tincture during the opener.
-/// Delegates the gate evaluation and dispatch to <see cref="ITinctureDispatcher"/>.
-/// </summary>
+/// <summary>Pre-pull candidate that uses a combat tincture for the opener.</summary>
 public sealed class TinctureCandidate : IPrePullCandidate
 {
     private readonly ITinctureDispatcher _dispatcher;

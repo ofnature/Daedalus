@@ -18,10 +18,6 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation.TerpsichoreCore.Context;
 
-/// <summary>
-/// Dancer-specific context implementation.
-/// Provides all state needed for Terpsichore rotation modules.
-/// </summary>
 public sealed class TerpsichoreContext : ITerpsichoreContext
 {
     #region IRotationContext Implementation
@@ -65,7 +61,6 @@ public sealed class TerpsichoreContext : ITerpsichoreContext
 
     #region ITerpsichoreContext Implementation
 
-    // Gauge state
     public int Esprit { get; }
     public int Feathers { get; }
     public bool IsDancing { get; }
@@ -73,13 +68,11 @@ public sealed class TerpsichoreContext : ITerpsichoreContext
     public byte CurrentStep { get; }
     public byte[] DanceSteps { get; }
 
-    // Proc state
     public bool HasSilkenSymmetry { get; }
     public bool HasSilkenFlow { get; }
     public bool HasThreefoldFanDance { get; }
     public bool HasFourfoldFanDance { get; }
 
-    // Buff state
     public bool HasFlourishingFinish { get; }
     public bool HasFlourishingStarfall { get; }
     public bool HasDevilment { get; }
@@ -87,24 +80,19 @@ public sealed class TerpsichoreContext : ITerpsichoreContext
     public bool HasStandardFinish { get; }
     public bool HasTechnicalFinish { get; }
 
-    // High-level procs
     public bool HasLastDanceReady { get; }
     public bool HasFinishingMoveReady { get; }
     public bool HasDanceOfTheDawnReady { get; }
 
-    // Partner state
     public bool HasDancePartner { get; }
     public uint DancePartnerId { get; }
 
-    // Helpers
     public TerpsichoreStatusHelper StatusHelper { get; }
     public TerpsichorePartyHelper PartyHelper { get; }
     public TerpsichoreDebugState Debug { get; }
 
-    // Party Coordination
     public IPartyCoordinationService? PartyCoordinationService { get; }
 
-    // Training
     public ITrainingService? TrainingService { get; }
 
     #endregion
@@ -176,12 +164,10 @@ public sealed class TerpsichoreContext : ITerpsichoreContext
         PartyHelper = partyHelper;
         Debug = debugState;
 
-        // Combo state (DNC has combo for Cascade->Fountain, Windmill->Bladeshower)
         ComboStep = comboStep;
         LastComboAction = lastComboAction;
         ComboTimeRemaining = comboTimeRemaining;
 
-        // Gauge state
         Esprit = esprit;
         Feathers = feathers;
         IsDancing = isDancing;
@@ -189,13 +175,11 @@ public sealed class TerpsichoreContext : ITerpsichoreContext
         CurrentStep = currentStep;
         DanceSteps = danceSteps;
 
-        // Proc state
         HasSilkenSymmetry = statusHelper.HasSilkenSymmetry(player);
         HasSilkenFlow = statusHelper.HasSilkenFlow(player);
         HasThreefoldFanDance = statusHelper.HasThreefoldFanDance(player);
         HasFourfoldFanDance = statusHelper.HasFourfoldFanDance(player);
 
-        // Buff state
         HasFlourishingFinish = statusHelper.HasFlourishingFinish(player);
         HasFlourishingStarfall = statusHelper.HasFlourishingStarfall(player);
         HasDevilment = statusHelper.HasDevilment(player);
@@ -203,25 +187,20 @@ public sealed class TerpsichoreContext : ITerpsichoreContext
         HasStandardFinish = statusHelper.HasStandardFinish(player);
         HasTechnicalFinish = statusHelper.HasTechnicalFinish(player);
 
-        // High-level procs
         HasLastDanceReady = statusHelper.HasLastDanceReady(player);
         HasFinishingMoveReady = statusHelper.HasFinishingMoveReady(player);
         HasDanceOfTheDawnReady = statusHelper.HasDanceOfTheDawnReady(player);
 
-        // Partner state
         HasDancePartner = statusHelper.HasClosedPosition(player);
         DancePartnerId = partyHelper.GetDancePartnerId(player, statusHelper);
 
-        // Calculate party health metrics
         PartyHealthMetrics = CalculatePartyHealth(player);
 
-        // Get current target
         _currentTarget = targetingService.FindEnemy(
             configuration.Targeting.EnemyStrategy,
             FFXIVConstants.RangedTargetingRange,
             player);
 
-        // Update debug state
         UpdateDebugState();
     }
 
@@ -251,13 +230,11 @@ public sealed class TerpsichoreContext : ITerpsichoreContext
 
     private void UpdateDebugState()
     {
-        // Gauge
         Debug.Esprit = Esprit;
         Debug.Feathers = Feathers;
         Debug.IsDancing = IsDancing;
         Debug.StepIndex = StepIndex;
 
-        // Current step name
         Debug.CurrentStep = CurrentStep switch
         {
             1 => "Emboite (Red)",
@@ -267,13 +244,11 @@ public sealed class TerpsichoreContext : ITerpsichoreContext
             _ => "None"
         };
 
-        // Procs
         Debug.HasSilkenSymmetry = HasSilkenSymmetry;
         Debug.HasSilkenFlow = HasSilkenFlow;
         Debug.HasThreefoldFanDance = HasThreefoldFanDance;
         Debug.HasFourfoldFanDance = HasFourfoldFanDance;
 
-        // Buffs
         Debug.HasFlourishingFinish = HasFlourishingFinish;
         Debug.HasFlourishingStarfall = HasFlourishingStarfall;
         Debug.HasDevilment = HasDevilment;
@@ -281,16 +256,13 @@ public sealed class TerpsichoreContext : ITerpsichoreContext
         Debug.HasStandardFinish = HasStandardFinish;
         Debug.HasTechnicalFinish = HasTechnicalFinish;
 
-        // High-level procs
         Debug.HasLastDanceReady = HasLastDanceReady;
         Debug.HasFinishingMoveReady = HasFinishingMoveReady;
         Debug.HasDanceOfTheDawnReady = HasDanceOfTheDawnReady;
 
-        // Partner
         Debug.HasDancePartner = HasDancePartner;
         Debug.DancePartner = PartyHelper.GetDancePartnerName(Player, StatusHelper) ?? "None";
 
-        // Target
         Debug.CurrentTarget = _currentTarget?.Name?.TextValue ?? "None";
     }
 }

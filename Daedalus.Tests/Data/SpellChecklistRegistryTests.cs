@@ -5,8 +5,6 @@ namespace Daedalus.Tests.Data;
 
 public class SpellChecklistRegistryTests
 {
-    // ── GetChecklist routing ───────────────────────────────────────────────
-
     [Fact]
     public void GetChecklist_UnknownJob_ReturnsEmptyArray()
     {
@@ -21,7 +19,6 @@ public class SpellChecklistRegistryTests
     [InlineData(JobRegistry.Pugilist, JobRegistry.Monk)]
     public void GetChecklist_StarterClass_MapsToAdvancedJobChecklist(uint starterJobId, uint advancedJobId)
     {
-        // NormalizeJobId maps base classes to their advanced job for checklist lookups.
         var starter = SpellChecklistRegistry.GetChecklist(starterJobId);
         var advanced = SpellChecklistRegistry.GetChecklist(advancedJobId);
         Assert.NotEmpty(starter);
@@ -71,8 +68,6 @@ public class SpellChecklistRegistryTests
         var result = SpellChecklistRegistry.GetChecklist(jobId);
         Assert.NotEmpty(result);
     }
-
-    // ── Level-aware filtering ─────────────────────────────────────────────
 
     [Fact]
     public void WHM_GcdDamage_AtLevel1_ReturnsStone()
@@ -179,7 +174,6 @@ public class SpellChecklistRegistryTests
             var groups = SpellChecklistRegistry.GetChecklist(jobId);
             foreach (var group in groups)
             {
-                // Should not throw — empty is valid for low-level groups
                 var exception = Record.Exception(() => group.GetActions(1));
                 Assert.Null(exception);
             }

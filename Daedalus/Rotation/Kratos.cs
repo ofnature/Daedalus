@@ -27,11 +27,7 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation;
 
-/// <summary>
-/// Monk rotation module (RSR-style reactive execution).
-/// Orchestrates modular execution: each module handles a specific concern.
-/// Named after Kratos, the Greek god of strength and power.
-/// </summary>
+/// <summary>Monk rotation.</summary>
 [Rotation("Kratos", JobRegistry.Monk, JobRegistry.Pugilist, Role = RotationRole.MeleeDps)]
 public sealed class Kratos : BaseMeleeDpsRotation<IKratosContext, IKratosModule>
 {
@@ -47,43 +43,32 @@ public sealed class Kratos : BaseMeleeDpsRotation<IKratosContext, IKratosModule>
     /// <inheritdoc />
     protected override List<IKratosModule> Modules => _modules;
 
-    /// <summary>
-    /// Gets the Kratos-specific debug state. Used for Monk-specific debug display.
-    /// </summary>
     public KratosDebugState KratosDebug => _kratosDebugState;
 
-    // Persistent debug state
     private readonly KratosDebugState _kratosDebugState = new();
 
-    // IRotation-compatible debug state (for common debug interface)
     private readonly DebugState _debugState = new();
 
-    // Helpers (shared across modules)
     private readonly KratosStatusHelper _statusHelper;
     private readonly MeleeDpsPartyHelper _partyHelper;
 
-    // Modules (sorted by priority - lower = higher priority)
+    // Sorted by priority, lower runs first.
     private readonly List<IKratosModule> _modules;
 
-    // Timeline service for fight-aware rotation (optional)
     private readonly ITimelineService? _timelineService;
 
-    // Party coordination service for raid buff synchronization (optional)
     private readonly IPartyCoordinationService? _partyCoordinationService;
 
-    // Training service for decision explanations (optional)
     private readonly ITrainingService? _trainingService;
 
-    // Gauge values (read each frame)
+    // Gauge values, read each frame.
     private int _chakra;
     private byte[] _beastChakra = new byte[3];
     private bool _hasLunarNadi;
     private bool _hasSolarNadi;
 
-    // Positional anticipation
     private readonly DelegatePositionalAnticipationProvider _positionalAnticipationProvider;
 
-    // Scheduler
     private readonly RotationScheduler _scheduler;
 
     public Kratos(
@@ -142,18 +127,15 @@ public sealed class Kratos : BaseMeleeDpsRotation<IKratosContext, IKratosModule>
         });
         _scheduler = new RotationScheduler(actionService, jobGauges, configuration, timelineService, errorMetrics);
 
-        // Initialize helpers
         _statusHelper = new KratosStatusHelper();
         _partyHelper = new MeleeDpsPartyHelper(objectTable, partyList);
 
-        // Initialize modules (ordered by priority - lower = executed first)
         _modules = new List<IKratosModule>
         {
-            new BuffModule(BurstWindowService),    // Priority 20 - Buff management (RoF, Brotherhood, PB)
-            new DamageModule(BurstWindowService, SmartAoEService),  // Priority 30 - DPS rotation
+            new BuffModule(BurstWindowService),
+            new DamageModule(BurstWindowService, SmartAoEService),
         };
 
-        // Sort by priority
         _modules.Sort((a, b) => a.Priority.CompareTo(b.Priority));
     }
 
@@ -174,27 +156,14 @@ public sealed class Kratos : BaseMeleeDpsRotation<IKratosContext, IKratosModule>
 
     internal static int ComputeComboStep(uint comboAction, float comboTimer)
     {
-        // Monk doesn't have traditional combos like other jobs
-        // Instead, forms determine which actions are available
-        // The form system is tracked via status effects, not combo state
-        // Return 0 as Monk uses the form system instead
+        // Monk uses forms (status effects), not combo state.
         return 0;
     }
 
     /// <summary>
-    /// Anticipates the positional for the GCD AFTER the current one — mirrors how SAM anticipates
-    /// Gekko/Kasha one step after Jinpu/Shifu. Movement starts during the current GCD's animation lock
-    /// so the player arrives at the correct position before the next form fires.
-    ///
-    /// CURRENT-PATCH positional facts (live sheet 2026-07-20 — the old map here predated the
-    /// Dawntrail re-add and marked arcs on forms that have NONE): only the COEURL form GCDs carry
-    /// positionals — Pouncing Coeurl / Snap Punch = FLANK, Demolish = REAR. Opo-opo and raptor
-    /// GCDs (Bootshine/Leaping Opo, True Strike/Rising Raptor/Twin Snakes) have no positionals.
-    ///
-    /// OpoOpo/no-form → Raptor next  → none
-    /// Raptor         → Coeurl next  → mirrors GetCoeurlAction: Fury→Flank; Demolish due→Rear; else Flank
-    /// Coeurl         → OpoOpo next  → none
-    /// FormlessFist   → OpoOpo next  → none
+    /// Positional for the GCD after the current one, so movement starts during the current animation lock.
+    /// Only coeurl GCDs have positionals: Pouncing Coeurl and Snap Punch flank, Demolish rear.
+    /// Under Raptor form this mirrors DamageModule's coeurl choice; every other form leads to no positional.
     /// </summary>
     protected override PositionalType? GetNextRequiredPositional()
     {
@@ -205,8 +174,7 @@ public sealed class Kratos : BaseMeleeDpsRotation<IKratosContext, IKratosModule>
         {
             if (status.StatusId == MNKActions.StatusIds.RaptorForm)
             {
-                // Next form is Coeurl — mirror the DamageModule's GetCoeurlAction choice so the
-                // anticipation never disagrees with the dispatcher.
+                // Must match DamageModule's coeurl choice.
                 if (_statusHelper.HasCoeurlsFury(player))
                     return PositionalType.Flank; // Pouncing Coeurl / Snap Punch
 
@@ -242,9 +210,6 @@ public sealed class Kratos : BaseMeleeDpsRotation<IKratosContext, IKratosModule>
     protected override bool IsPositionalMovementEnabled()
         => Configuration.Monk.EnablePositionalMovement || Configuration.Monk.EnforcePositionals;
 
-    /// <summary>
-    /// Updates MP forecast. Monks don't use MP for abilities.
-    /// </summary>
     protected override void UpdateMpForecast(IPlayerCharacter player)
     {
         MpForecastService.Update(

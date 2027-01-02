@@ -6,9 +6,6 @@ using Daedalus.Windows.Debug;
 
 namespace Daedalus.Windows.Debug.Tabs;
 
-/// <summary>
-/// Damage tab: spell toolkit for DPS rotation and healer filler (by level/category).
-/// </summary>
 public static class DamageTab
 {
     public static void Draw(DebugSnapshot snapshot, Configuration config, DebugService debugService)

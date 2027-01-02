@@ -4,33 +4,25 @@ using Daedalus.Rotation.HermesCore.Context;
 namespace Daedalus.Rotation.HermesCore.Helpers;
 
 /// <summary>
-/// RSR CustomRotation_GCD NIN mudra gate: status 496 + GcdRemaining > 0.6s,
-/// plus reserve open GCDs for mudra/ninjutsu steps (NinjutsuModule runs before DamageModule).
+/// RSR's NIN mudra gate (status 496 and GcdRemaining over 0.6s), plus open GCDs reserved for
+/// mudra and ninjutsu steps. NinjutsuModule runs before DamageModule.
 /// </summary>
 internal static class HermesMudraGate
 {
-    /// <summary>
-    /// Tracks RSR's base-layer NIN gate, which moved from <c>&gt;= 0.625f</c> to <c>&gt; 0.6f</c>
-    /// (upstream `cb2e8fbc`). Widens the protected band by ~25ms: in that sliver a combo
-    /// weaponskill previously slipped through and could invalidate the chain into Rabbit Medium.
-    /// Kept identical to upstream so the two stay diffable.
-    /// </summary>
+    // Same value as RSR's gate (> 0.6f). Inside this band a combo weaponskill turns the chain into Rabbit Medium.
     public const float RsrGcdRemainingThresholdSeconds = 0.6f;
 
     public static bool ShouldBlockComboGcds(IHermesContext context)
     {
-        // Rabbit must be cleared before combo — Death Blossom between Chi and Doton causes failed sequences.
+        // A combo GCD between Chi and Doton fails the sequence, so Rabbit is cleared first.
         if (HermesNinjutsuMudraExecutor.IsRabbitFailureSlot(context))
             return true;
 
         if (!context.MudraHelper.IsSequenceActive)
         {
-            // Orphaned live signs: the module-side sequence aborted (stuck counter / slot desync),
-            // but the GAME still holds registered signs — mudra status up and the ninjutsu slot
-            // showing a pending chain. Any weaponskill now invalidates that chain into Rabbit
-            // Medium (Lv60 field logs: Death Blossom 1.0s after an orphaned Ten; Throwing Dagger
-            // over a completed Ten-Chi-Jin pending Suiton). Hold combo GCDs until
-            // TryResumeOrphanedMudraSlot re-adopts the chain or the signs expire.
+            // Orphaned signs: our sequence aborted but the game still holds signs and a pending slot.
+            // Any weaponskill turns that into Rabbit Medium, so hold until TryResumeOrphanedMudraSlot
+            // adopts the chain or the signs expire.
             if (context.HasGameMudraStatus
                 && !HermesNinjutsuSlotProbe.IsNoActiveNinjutsu(
                     HermesNinjutsuSlotProbe.GetEffectiveSlotId(context.ActionService)))
@@ -45,29 +37,29 @@ internal static class HermesMudraGate
 
         if (ShouldBlockComboGcds(context.HasGameMudraStatus, context.ActionService.GcdRemaining))
         {
-            // Status 496 alone must not idle the rotation during Ten recast — only block when a step is imminent.
+            // Status 496 alone must not idle the rotation during Ten recast; block only when a step is due.
             if (HermesNinjutsuMudraExecutor.IsWaitingForSlotAcknowledge(context, aim)
                 || HermesNinjutsuMudraExecutor.IsPendingNinjutsuFinishStep(context, aim)
                 || HermesNinjutsuMudraExecutor.WillConsumeOpenGcdForMudraStep(context, aim))
                 return true;
         }
 
-        // Mid-sequence: combo GCDs between mudra presses desync into Rabbit Medium.
+        // A combo GCD between mudra presses turns the chain into Rabbit Medium.
         if (context.MudraHelper.MudraCount > 0)
             return true;
 
         if (HermesNinjutsuMudraExecutor.IsWaitingForSlotAcknowledge(context, aim))
             return true;
 
-        // Slot shows Doton/Katon/etc. but finish cast not ready yet — reserve GCD until it fires.
+        // Slot shows the ninjutsu but the finish press is not ready yet: keep the GCD for it.
         if (HermesNinjutsuMudraExecutor.IsPendingNinjutsuFinishStep(context, aim))
             return true;
 
-        // Sequence queued but first mudra on charge CD — NinjutsuModule aborts; allow combo filler.
+        // First mudra is out of charges, NinjutsuModule aborts, so filler may run.
         if (HermesNinjutsuMudraExecutor.IsFirstMudraBlockedOnCharge(context, aim))
             return false;
 
-        // Ten/mudra ready on this GCD — combo must not steal the window (phantom Ten spam in action feed).
+        // A mudra press is due on this GCD; a combo GCD must not take it.
         return HermesNinjutsuMudraExecutor.WillConsumeOpenGcdForMudraStep(context, aim);
     }
 

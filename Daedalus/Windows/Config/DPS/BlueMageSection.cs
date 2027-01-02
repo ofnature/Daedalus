@@ -3,13 +3,10 @@ using Daedalus.Config.DPS;
 
 namespace Daedalus.Windows.Config.DPS;
 
-/// <summary>
-/// Renders the Blue Mage (Proteus) settings section. The role dropdown is the centerpiece:
-/// it selects the module set AND which archetype Aetheric Mimicry copies.
-/// </summary>
+/// <summary>The Role dropdown picks both the module set and which archetype Aetheric Mimicry copies.</summary>
 public sealed class BlueMageSection
 {
-    /// <summary>Live party size for the Solo-role lock (set by Plugin; null = unknown, allow).</summary>
+    /// <summary>Party size for the Solo lock, set by Plugin; null allows Solo.</summary>
     public static Func<int>? PartySizeSource;
 
     private readonly Configuration config;
@@ -37,14 +34,12 @@ public sealed class BlueMageSection
             {
                 if (role == BluRole.Solo && partySize > 0)
                 {
-                    // Solo in a party is nonsense (the game refuses Basic Instinct) — reject the
-                    // selection instead of arming a mode that silently can't work.
+                    // The game refuses Basic Instinct in a party, so Solo is rejected.
                     soloBlockedAtUtc = DateTime.UtcNow;
                 }
                 else
                 {
-                    // EnumCombo saves before this assignment lands — save again so the rotation-
-                    // facing config copy picks up the new role immediately (Toggle ordering trap).
+                    // EnumCombo saved before this assignment, so save again.
                     config.BlueMage.Role = role;
                     save();
                 }

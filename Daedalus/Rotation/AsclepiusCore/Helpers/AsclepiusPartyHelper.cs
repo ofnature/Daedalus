@@ -103,9 +103,7 @@ public class AsclepiusPartyHelper : HealerPartyHelper, IPartyHelper
             PartyList,
             _statusHelper.HasTankStance);
 
-    /// <summary>
-    /// Party health metrics for AoE heal decisions. Injured count respects <see cref="SageConfig.AoEHealCountMode"/>.
-    /// </summary>
+    /// <summary>Party health metrics for AoE heals; the injured count follows <see cref="SageConfig.AoEHealCountMode"/>.</summary>
     public (float avgHpPercent, float lowestHpPercent, int injuredCount) GetAoEHealMetrics(IPlayerCharacter player)
     {
         var (avgHp, lowestHp, _) = CalculatePartyHealthMetrics(player);
@@ -136,12 +134,8 @@ public class AsclepiusPartyHelper : HealerPartyHelper, IPartyHelper
     }
 
     /// <summary>
-    /// Enemy count for Dyskrasia — ALWAYS player-centered. Dyskrasia is a point-blank self AoE
-    /// (5y around the PLAYER), so the target-centered count mode was a correctness bug, not a
-    /// preference: with the pack clustered around a target 20y away the gate passed while the
-    /// player hit nothing (2026-07-01 validation log: four "Dyskrasia II ×0" zero-damage casts,
-    /// caught by the AoE commit counter). <see cref="SageConfig.AoEDamageCountMode"/> is retained
-    /// for config-file compat but no longer consulted.
+    /// Enemy count for Dyskrasia, always around the player since it is a point-blank AoE.
+    /// <see cref="SageConfig.AoEDamageCountMode"/> is kept for saved configs and ignored.
     /// </summary>
     public int CountEnemiesForAoEDamage(
         IPlayerCharacter player,

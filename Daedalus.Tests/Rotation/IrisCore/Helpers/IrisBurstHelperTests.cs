@@ -30,8 +30,7 @@ public class IrisBurstHelperTests
         Assert.False(IrisBurstHelper.ShouldHoldMogPortrait(ctx, Mock.Of<IBurstWindowService>()));
     }
 
-    // A burst service with real coordination active (not the solo fallback) — the only state in which
-    // Striking/Hammer are pooled to align with Starry Muse.
+    // Striking/Hammer are pooled for Starry Muse only with real coordination active, not the solo fallback.
     private static Mock<IBurstWindowService> CoordinatedBurst()
     {
         var burst = new Mock<IBurstWindowService>();
@@ -58,7 +57,6 @@ public class IrisBurstHelperTests
     [Fact]
     public void ShouldHoldStrikingMuse_False_InSolo_FiresOnCooldown()
     {
-        // Solo / AutoDuty (no coordination): don't pool Striking for a Starry window short pulls won't reach.
         var actionService = MockBuilders.CreateMockActionService();
         actionService.Setup(x => x.GetCooldownRemaining(PCTActions.ScenicMuse.ActionId)).Returns(45f);
 

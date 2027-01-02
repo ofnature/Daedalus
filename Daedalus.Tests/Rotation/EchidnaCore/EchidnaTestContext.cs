@@ -14,14 +14,8 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Tests.Rotation.EchidnaCore;
 
-/// <summary>
-/// Factory for creating IEchidnaContext mocks for use in Echidna module tests.
-/// </summary>
 public static class EchidnaTestContext
 {
-    /// <summary>
-    /// Creates an IEchidnaContext mock with configurable state for module tests.
-    /// </summary>
     public static IEchidnaContext Create(
         Configuration? config = null,
         Mock<IActionService>? actionService = null,
@@ -37,14 +31,12 @@ public static class EchidnaTestContext
         bool isAtRear = false,
         bool isAtFlank = false,
         bool targetHasPositionalImmunity = false,
-        // Gauge state
         int serpentOffering = 0,
         int anguineTribute = 0,
         int rattlingCoils = 0,
         bool isReawakened = false,
         VPRActions.DreadCombo dreadCombo = VPRActions.DreadCombo.None,
         VPRActions.SerpentCombo serpentCombo = VPRActions.SerpentCombo.None,
-        // Buff state
         bool hasHuntersInstinct = false,
         float huntersInstinctRemaining = 0f,
         bool hasSwiftscaled = false,
@@ -52,17 +44,14 @@ public static class EchidnaTestContext
         bool hasHonedSteel = false,
         bool hasHonedReavers = false,
         bool hasReadyToReawaken = false,
-        // Venom buffs
         bool hasFlankstungVenom = false,
         bool hasHindstungVenom = false,
         bool hasFlanksbaneVenom = false,
         bool hasHindsbaneVenom = false,
         bool hasGrimskinsVenom = false,
         bool hasGrimhuntersVenom = false,
-        // oGCD proc state
         bool hasPoisedForTwinfang = false,
         bool hasPoisedForTwinblood = false,
-        // Target state
         bool hasNoxiousGnash = false,
         float noxiousGnashRemaining = 0f,
         EchidnaDebugState? debugState = null)
@@ -101,18 +90,15 @@ public static class EchidnaTestContext
         mock.Setup(x => x.PartyHelper).Returns(partyHelper);
         mock.Setup(x => x.PartyList).Returns(partyList.Object);
 
-        // Combo state
         mock.Setup(x => x.ComboStep).Returns(comboStep);
         mock.Setup(x => x.LastComboAction).Returns(lastComboAction);
         mock.Setup(x => x.ComboTimeRemaining).Returns(comboTimeRemaining);
 
-        // Positional state
         mock.Setup(x => x.IsAtRear).Returns(isAtRear);
         mock.Setup(x => x.IsAtFlank).Returns(isAtFlank);
         mock.Setup(x => x.TargetHasPositionalImmunity).Returns(targetHasPositionalImmunity);
         mock.Setup(x => x.HasTrueNorth).Returns(false);
 
-        // Gauge state
         mock.Setup(x => x.SerpentOffering).Returns(serpentOffering);
         mock.Setup(x => x.AnguineTribute).Returns(anguineTribute);
         mock.Setup(x => x.RattlingCoils).Returns(rattlingCoils);
@@ -120,7 +106,6 @@ public static class EchidnaTestContext
         mock.Setup(x => x.DreadCombo).Returns(dreadCombo);
         mock.Setup(x => x.SerpentCombo).Returns(serpentCombo);
 
-        // Buff state
         mock.Setup(x => x.HasHuntersInstinct).Returns(hasHuntersInstinct);
         mock.Setup(x => x.HuntersInstinctRemaining).Returns(huntersInstinctRemaining);
         mock.Setup(x => x.HasSwiftscaled).Returns(hasSwiftscaled);
@@ -129,7 +114,6 @@ public static class EchidnaTestContext
         mock.Setup(x => x.HasHonedReavers).Returns(hasHonedReavers);
         mock.Setup(x => x.HasReadyToReawaken).Returns(hasReadyToReawaken);
 
-        // Venom buffs
         mock.Setup(x => x.HasFlankstungVenom).Returns(hasFlankstungVenom);
         mock.Setup(x => x.HasHindstungVenom).Returns(hasHindstungVenom);
         mock.Setup(x => x.HasFlanksbaneVenom).Returns(hasFlanksbaneVenom);
@@ -137,11 +121,9 @@ public static class EchidnaTestContext
         mock.Setup(x => x.HasGrimskinsVenom).Returns(hasGrimskinsVenom);
         mock.Setup(x => x.HasGrimhuntersVenom).Returns(hasGrimhuntersVenom);
 
-        // oGCD proc state
         mock.Setup(x => x.HasPoisedForTwinfang).Returns(hasPoisedForTwinfang);
         mock.Setup(x => x.HasPoisedForTwinblood).Returns(hasPoisedForTwinblood);
 
-        // Target state
         mock.Setup(x => x.HasNoxiousGnash).Returns(hasNoxiousGnash);
         mock.Setup(x => x.NoxiousGnashRemaining).Returns(noxiousGnashRemaining);
 
@@ -150,9 +132,6 @@ public static class EchidnaTestContext
         return mock.Object;
     }
 
-    /// <summary>
-    /// Creates a default Configuration for Viper tests.
-    /// </summary>
     public static Configuration CreateDefaultViperConfiguration()
     {
         return new Configuration

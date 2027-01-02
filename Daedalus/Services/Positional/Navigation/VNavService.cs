@@ -8,15 +8,9 @@ using Dalamud.Plugin.Services;
 namespace Daedalus.Services.Positional.Navigation;
 
 /// <summary>
-/// Navmesh IPC adapter: vnavmesh, or Ariadne (a vnavmesh fork with the same call shapes under
-/// <c>Ariadne.*</c>), chosen in Settings ▸ General ▸ Boss handling ▸ Navmesh plugin. Fail-open when the
-/// plugin or navmesh is unavailable.
-/// <para>
-/// Only the calls that MOVE the character follow the choice. The floor query stays on the
-/// <c>vnavmesh.*</c> name, answered by vnavmesh when it is loaded and by Ariadne's compatibility gates
-/// when it is not: it moves nothing, and Ariadne's own version returns a task rather than an answer,
-/// which a per-frame floor check cannot wait on.
-/// </para>
+/// Navmesh IPC adapter for vnavmesh or Ariadne (same call shapes under <c>Ariadne.*</c>); fails open.
+/// Only movement calls follow the choice. The floor query stays on <c>vnavmesh.*</c>, which Ariadne's
+/// compatibility gates also answer, because Ariadne's own version returns a task.
 /// </summary>
 public sealed class VNavService : IVNavService
 {
@@ -26,7 +20,6 @@ public sealed class VNavService : IVNavService
     private readonly IPluginLog? _log;
     private readonly Func<Daedalus.Config.NavmeshPlugin> _choice;
 
-    /// <summary>One plugin's movement gates.</summary>
     private sealed class Gates
     {
         public ICallGateSubscriber<bool>? NavIsReady;
@@ -40,11 +33,10 @@ public sealed class VNavService : IVNavService
     private readonly System.Collections.Generic.Dictionary<string, Gates> _gates = new();
     private ICallGateSubscriber<Vector3, bool, float, Vector3?>? _queryPointOnFloor;
 
-    // The plugin that was driving when this service last started a move, so a switch mid-path still
-    // stops the walk the old one is running.
+    // Kept so a setting switch mid-path still stops the walk the old plugin is running.
     private string? _lastMover;
 
-    /// <summary>The plugin driving movement right now, for the readouts. Static: the settings page reads it.</summary>
+    /// <summary>Static because the settings page reads it.</summary>
     public static string ActivePlugin { get; private set; } = Daedalus.Config.NavmeshPluginChoice.VnavmeshName;
 
     public VNavService(IDalamudPluginInterface pluginInterface, IPluginLog? log = null,
@@ -55,7 +47,6 @@ public sealed class VNavService : IVNavService
         _choice = choice ?? (() => Daedalus.Config.NavmeshPlugin.Vnavmesh);
     }
 
-    /// <summary>The plugin to drive this call, by the setting.</summary>
     private string Mover
     {
         get
@@ -66,17 +57,11 @@ public sealed class VNavService : IVNavService
         }
     }
 
-    // "Is Ariadne loaded" walks the installed-plugin list; movement asks several times a frame, and
-    // a plugin loading or unloading is not a per-frame event.
+    // Cached for a second: the check walks the installed-plugin list and movement asks several times a frame.
     private bool _ariadneLoaded;
     private long? _ariadneCheckedAt;
 
-    /// <summary>
-    /// Whether the "is Ariadne loaded" answer is due a fresh look: never checked yet, or a second has passed. Field bug
-    /// 2026-10-25: the last check started at <c>long.MinValue</c>, and <c>now - long.MinValue</c> overflows negative,
-    /// so the check never ran — Auto never saw Ariadne, fell back to vnavmesh, and every move reported
-    /// PluginUnavailable on an Ariadne-only install (shipped v0.1.100 – v0.1.104).
-    /// </summary>
+    /// <summary>Due when never checked or a second has passed. Nullable because <c>now - long.MinValue</c> overflows.</summary>
     internal static bool AriadneCheckDue(long now, long? lastChecked) => lastChecked is not { } last || now - last >= 1000;
 
     private bool AriadneLoaded
@@ -163,9 +148,7 @@ public sealed class VNavService : IVNavService
         }
         catch (Exception ex)
         {
-            // SimpleMove.PathfindAndMoveCloseTo is missing on older vnavmesh builds — fall back
-            // to a plain move to the destination so callers still get there (they computed the
-            // destination; the tolerance only relaxed the arrival point).
+            // Older vnavmesh builds lack SimpleMove.PathfindAndMoveCloseTo.
             _log?.Warning(ex, "[VNavService] PathfindAndMoveCloseTo unavailable — falling back to PathfindAndMoveTo.");
             return PathfindAndMoveTo(destination, fly);
         }
@@ -173,7 +156,6 @@ public sealed class VNavService : IVNavService
 
     public void Stop()
     {
-        // The plugin that started the walk, if the setting changed since — then the current one.
         if (_lastMover is { } last && last != Mover && IsPluginLoaded(last))
             TryInvoke(() => GatesFor(last).PathStop?.InvokeAction());
 
@@ -226,7 +208,6 @@ public sealed class VNavService : IVNavService
         }
     }
 
-    /// <summary>The <c>vnavmesh.*</c> floor query has an answerer: vnavmesh, or Ariadne's compatibility gates.</summary>
     private bool IsFloorQueryAvailable =>
         IsPluginLoaded(Daedalus.Config.NavmeshPluginChoice.VnavmeshName)
         || IsPluginLoaded(Daedalus.Config.NavmeshPluginChoice.AriadneName);
@@ -264,7 +245,6 @@ public sealed class VNavService : IVNavService
         }
         catch
         {
-            // fail-open
         }
     }
 }

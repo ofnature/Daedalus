@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Party;
 
-/// <summary>The coordination window's FATE sync button (user, 2026-11-17).</summary>
+/// <summary>The coordination window's FATE sync button.</summary>
 public class LevelSyncServiceTests
 {
     [Fact]

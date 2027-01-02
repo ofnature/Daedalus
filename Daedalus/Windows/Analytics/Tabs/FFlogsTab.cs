@@ -8,12 +8,8 @@ using Daedalus.Services.FFLogs;
 
 namespace Daedalus.Windows.Analytics.Tabs;
 
-/// <summary>
-/// FFLogs tab: displays FFLogs rankings and comparisons.
-/// </summary>
 public static class FFlogsTab
 {
-    // Colors
     private static readonly Vector4 GoodColor = new(0.3f, 0.9f, 0.3f, 1.0f);
     private static readonly Vector4 WarningColor = new(0.9f, 0.9f, 0.3f, 1.0f);
     private static readonly Vector4 BadColor = new(0.9f, 0.3f, 0.3f, 1.0f);
@@ -21,13 +17,11 @@ public static class FFlogsTab
     private static readonly Vector4 InfoColor = new(0.4f, 0.7f, 1.0f, 1.0f);
     private static readonly Vector4 HeaderColor = new(1.0f, 0.8f, 0.4f, 1.0f);
 
-    // State for async operations
     private static bool isLoading;
     private static string? statusMessage;
     private static FFlogsZoneRanking? currentRankings;
     private static DateTime lastRefresh = DateTime.MinValue;
 
-    // Input buffers for setup
     private static string clientIdInput = "";
     private static string clientSecretInput = "";
     private static string characterNameInput = "";
@@ -43,7 +37,6 @@ public static class FFlogsTab
             return;
         }
 
-        // Sync input buffers with config on first draw
         if (string.IsNullOrEmpty(clientIdInput) && !string.IsNullOrEmpty(config.ClientId))
         {
             clientIdInput = config.ClientId;
@@ -54,21 +47,18 @@ public static class FFlogsTab
             if (regionIndex < 0) regionIndex = 0;
         }
 
-        // Show setup wizard if not configured
         if (!config.IsConfigured)
         {
             DrawSetupWizard(fflogsService, config);
             return;
         }
 
-        // Show character binding if not configured
         if (!config.HasCharacterBinding)
         {
             DrawCharacterBinding(fflogsService, config);
             return;
         }
 
-        // Main FFLogs display
         DrawFFlogsData(fflogsService, config);
     }
 
@@ -190,12 +180,10 @@ public static class FFlogsTab
 
     private static void DrawFFlogsData(IFFlogsService fflogsService, FFlogsConfig config)
     {
-        // Header with character info and status
         DrawHeader(fflogsService, config);
         ImGui.Separator();
         ImGui.Spacing();
 
-        // Auto-refresh if stale
         if (currentRankings == null && !isLoading && (DateTime.Now - lastRefresh).TotalMinutes > 1)
         {
             _ = RefreshRankingsAsync(fflogsService, config);
@@ -220,22 +208,18 @@ public static class FFlogsTab
             return;
         }
 
-        // All Stars summary
         DrawAllStarsSummary(currentRankings);
         ImGui.Spacing();
 
-        // Encounter rankings table
         DrawEncounterRankings(currentRankings);
     }
 
     private static void DrawHeader(IFFlogsService fflogsService, FFlogsConfig config)
     {
-        // Character info
         ImGui.TextColored(HeaderColor, Loc.T(LocalizedStrings.Analytics.FFlogsIntegration, "FFLogs Integration"));
         ImGui.Text(Loc.TFormat(LocalizedStrings.Analytics.CharacterFormat, "Character: {0} @ {1} ({2})",
             config.CharacterName, config.ServerSlug.ToUpperInvariant(), config.Region));
 
-        // Status and rate limit
         var rateLimit = fflogsService.RateLimitInfo;
         if (rateLimit != null)
         {
@@ -253,7 +237,6 @@ public static class FFlogsTab
             ImGui.TextColored(statusColor, statusText);
         }
 
-        // Action buttons
         if (ImGui.Button(Loc.T(LocalizedStrings.Analytics.Refresh, "Refresh")))
         {
             _ = RefreshRankingsAsync(fflogsService, config);
@@ -313,25 +296,20 @@ public static class FFlogsTab
             {
                 ImGui.TableNextRow();
 
-                // Boss name
                 ImGui.TableNextColumn();
                 ImGui.Text(TruncateName(encounter.EncounterName, 25));
 
-                // Best percentile
                 ImGui.TableNextColumn();
                 var bestColor = GetPercentileColor(encounter.BestPercentile);
                 ImGui.TextColored(bestColor, $"{encounter.BestPercentile:F1}%");
 
-                // Median percentile
                 ImGui.TableNextColumn();
                 var medianColor = GetPercentileColor(encounter.MedianPercentile);
                 ImGui.TextColored(medianColor, $"{encounter.MedianPercentile:F1}%");
 
-                // Total kills
                 ImGui.TableNextColumn();
                 ImGui.Text($"{encounter.TotalKills}");
 
-                // Trend
                 ImGui.TableNextColumn();
                 var trend = encounter.PercentileTrend;
                 if (Math.Abs(trend) < 0.1f)
@@ -385,7 +363,6 @@ public static class FFlogsTab
                 config.CachedCharacterId = result.Data.Id;
                 statusMessage = Loc.TFormat(LocalizedStrings.Analytics.CharacterFound, "Character found! FFLogs ID: {0}", result.Data.Id.ToString());
 
-                // Load initial rankings
                 await RefreshRankingsAsync(fflogsService, config);
             }
             else
@@ -407,7 +384,6 @@ public static class FFlogsTab
     {
         if (!config.CachedCharacterId.HasValue)
         {
-            // Need to look up character first
             await LookupCharacterAsync(fflogsService, config);
             return;
         }

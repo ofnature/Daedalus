@@ -4,9 +4,8 @@ using Xunit;
 namespace Daedalus.Tests.Services;
 
 /// <summary>
-/// repo.json carries 4-part versions ("0.1.1.0"), the plugin carries 3-part ("0.1.1").
-/// Without normalization System.Version calls the 4-part form newer at the SAME version
-/// and the update checker nags forever.
+/// repo.json carries 4-part versions ("0.1.1.0") and the plugin 3-part ("0.1.1"); System.Version ranks
+/// the 4-part form newer at the same version.
 /// </summary>
 public sealed class UpdateCheckerVersionTests
 {

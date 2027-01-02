@@ -23,29 +23,17 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation;
 
-/// <summary>
-/// Blue Mage rotation module (scheduler-driven execution).
-/// Named after Proteus, the shape-shifting sea god — fitting for the job that steals its kit.
-/// BLU has no gauge and no level-gated action set: availability is learned+slotted, and the
-/// configured role (DPS/Tank/Healer) decides which modules act and which archetype Aetheric
-/// Mimicry copies. See burn-reference/proteus-plan.md for the design.
-/// </summary>
 [Rotation("Proteus", JobRegistry.BlueMage, Role = RotationRole.Caster)]
 public sealed class Proteus : BaseCasterDpsRotation<IProteusContext, IProteusModule>
 {
-    /// <inheritdoc />
     public override string Name => "Proteus";
 
-    /// <inheritdoc />
     public override uint[] SupportedJobIds => [JobRegistry.BlueMage];
 
-    /// <inheritdoc />
     public override DebugState DebugState => _debugState;
 
-    /// <inheritdoc />
     protected override List<IProteusModule> Modules => _modules;
 
-    /// <summary>Blue Mage-specific debug state.</summary>
     public ProteusDebugState ProteusDebug => _proteusDebugState;
 
     private readonly ProteusDebugState _proteusDebugState = new();
@@ -116,10 +104,10 @@ public sealed class Proteus : BaseCasterDpsRotation<IProteusContext, IProteusMod
 
         _modules = new List<IProteusModule>
         {
-            new MitigationModule(),   // Priority 10 — Diamondback survival
-            new HealingModule(),      // Priority 15 — White Wind
-            new BuffModule(),         // Priority 20 — Mimicry + Mighty Guard upkeep
-            new DamageModule(),       // Priority 30 — GCD damage
+            new MitigationModule(),
+            new HealingModule(),
+            new BuffModule(),
+            new DamageModule(),
         };
 
         _modules.Sort((a, b) => a.Priority.CompareTo(b.Priority));
@@ -127,13 +115,11 @@ public sealed class Proteus : BaseCasterDpsRotation<IProteusContext, IProteusMod
 
     #region Abstract Implementation
 
-    /// <inheritdoc />
     protected override void ReadGaugeValues()
     {
-        // Blue Mage has no job gauge — state is MP + statuses only.
+        // Blue Mage has no job gauge.
     }
 
-    /// <inheritdoc />
     protected override void UpdateMpForecast(IPlayerCharacter player)
     {
         MpForecastService.Update(
@@ -142,7 +128,6 @@ public sealed class Proteus : BaseCasterDpsRotation<IProteusContext, IProteusMod
             hasLucidDreaming: false);
     }
 
-    /// <inheritdoc />
     protected override IProteusContext CreateContext(IPlayerCharacter player, bool inCombat, bool isMoving)
     {
         return new ProteusContext(
@@ -176,7 +161,6 @@ public sealed class Proteus : BaseCasterDpsRotation<IProteusContext, IProteusMod
             deathLedger: _deathImmunityLedger);
     }
 
-    /// <inheritdoc />
     protected override void SyncDebugState(IProteusContext context)
     {
         _debugState.PlanningState = _proteusDebugState.DamageState;
@@ -189,7 +173,6 @@ public sealed class Proteus : BaseCasterDpsRotation<IProteusContext, IProteusMod
         _debugState.TargetInfo = TargetingDebugHelper.FormatTargetInfo(null, context.TargetingService);
     }
 
-    /// <inheritdoc />
     protected override void ExecuteModules(IProteusContext context, bool isMoving, bool inCombat)
     {
         if (Configuration.Targeting.PauseAllOnStandStillPunisher
@@ -208,8 +191,7 @@ public sealed class Proteus : BaseCasterDpsRotation<IProteusContext, IProteusMod
         if (inCombat && ActionService.CanExecuteOgcd)
             _scheduler.DispatchOgcd(context);
 
-        // GCD dispatch is NOT combat-gated: Mimicry and Mighty Guard apply between pulls / on
-        // duty pop (same rule as the tank stance-on-pop work).
+        // GCD dispatch is not combat-gated: Mimicry and Mighty Guard go out between pulls.
         if (ActionService.CanExecuteGcd)
         {
             var gcd = _scheduler.DispatchGcd(context);

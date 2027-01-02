@@ -5,21 +5,11 @@ using Daedalus.Models.Action;
 
 namespace Daedalus.Data;
 
-/// <summary>Defines a named group of level-gated actions for the spell checklist.</summary>
 public record ChecklistGroup(string Name, Func<byte, ActionDefinition[]> GetActions);
 
-/// <summary>
-/// Per-job checklist definitions used by the Debug Checklist tab.
-/// CNJ (6) maps to the WHM entry. Arcanist (26) maps to the SCH entry.
-/// Starter classes and unrecognised job IDs return an empty array.
-/// </summary>
+/// <summary>Per-job groups for the Debug Checklist tab. Base classes map to their job; unknown jobs get an empty array.</summary>
 public static class SpellChecklistRegistry
 {
-    /// <summary>
-    /// Returns the checklist groups for the given job ID, or an empty array for
-    /// unrecognised or base-class jobs.
-    /// </summary>
-    /// <summary>Maps base classes to their advanced job for checklist / spell status lookups.</summary>
     public static uint NormalizeJobId(uint jobId) => jobId switch
     {
         JobRegistry.Conjurer    => JobRegistry.WhiteMage,
@@ -67,8 +57,6 @@ public static class SpellChecklistRegistry
             _                       => Array.Empty<ChecklistGroup>()
         };
     }
-
-    // ── Healers ───────────────────────────────────────────────────────────
 
     private static readonly ChecklistGroup[] _whm =
     {
@@ -158,8 +146,6 @@ public static class SpellChecklistRegistry
                                         .Where(a => a.MinLevel <= l).ToArray()),
     };
 
-    // ── Tanks ─────────────────────────────────────────────────────────────
-
     private static readonly ChecklistGroup[] _war =
     {
         new("Combo GCDs",     l => new[] { WARActions.HeavySwing, WARActions.Maim, WARActions.StormsPath, WARActions.StormsEye }
@@ -245,8 +231,6 @@ public static class SpellChecklistRegistry
         new("Role Actions",      l => new[] { RoleActions.Rampart, RoleActions.LowBlow, RoleActions.Reprisal, RoleActions.Provoke, RoleActions.Shirk, RoleActions.ArmsLength, RoleActions.Interject }
                                           .Where(a => a.MinLevel <= l).ToArray()),
     };
-
-    // ── Melee DPS ─────────────────────────────────────────────────────────
 
     private static readonly ChecklistGroup[] _drg =
     {
@@ -366,8 +350,6 @@ public static class SpellChecklistRegistry
                                        .Where(a => a.MinLevel <= l).ToArray()),
     };
 
-    // ── Ranged Physical DPS ───────────────────────────────────────────────
-
     private static readonly ChecklistGroup[] _brd =
     {
         new("GCDs",           l => new[] { BRDActions.HeavyShot, BRDActions.BurstShot, BRDActions.StraightShot, BRDActions.RefulgentArrow }
@@ -429,8 +411,6 @@ public static class SpellChecklistRegistry
         new("Role Actions",   l => new[] { RoleActions.Peloton, RoleActions.HeadGraze, RoleActions.SecondWind, RoleActions.ArmsLength }
                                        .Where(a => a.MinLevel <= l).ToArray()),
     };
-
-    // ── Caster DPS ────────────────────────────────────────────────────────
 
     private static readonly ChecklistGroup[] _blm =
     {
@@ -496,10 +476,7 @@ public static class SpellChecklistRegistry
                                        .Where(a => a.MinLevel <= l).ToArray()),
     };
 
-    // ── Blue Mage ─────────────────────────────────────────────────────────
-    // The full 124-spell spellbook grouped by learn source. BLU has no level gating — "learned"
-    // IS the spellbook — so every entry is expected at any level, and the Missing window doubles
-    // as a farm planner (learn sources rendered there from BLUSpellbook).
+    // BLU has no level gating: the spellbook is the learned state, so every entry applies at any level.
 
     private static ActionDefinition[]? _bluDuty;
     private static ActionDefinition[]? _bluOpenWorld;

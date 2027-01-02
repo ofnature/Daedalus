@@ -5,7 +5,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.AstraeaCore;
 
-/// <summary>The Debug window's "Card buffs" column: every card, who has it from us, how long is left.</summary>
 public class AstraeaCardBuffReaderTests
 {
     private const uint Us = 0x1001;
@@ -25,16 +24,15 @@ public class AstraeaCardBuffReaderTests
         var rows = AstraeaCardBuffReader.Build(Us,
         [
             ("Thancred's Avatar", ASTActions.TheBoleStatusId, Us, 12.4f),
-            ("Saar Ishere", ASTActions.TheBalanceStatusId, Us, 8f),
+            ("Sierra India", ASTActions.TheBalanceStatusId, Us, 8f),
         ]);
 
         var bole = Assert.Single(rows.Single(r => r.Card == "The Bole").Holders);
         Assert.Equal("Thancred's Avatar", bole.Target);
         Assert.Equal(12.4f, bole.SecondsLeft);
-        Assert.Equal("Saar Ishere", Assert.Single(rows.Single(r => r.Card == "The Balance").Holders).Target);
+        Assert.Equal("Sierra India", Assert.Single(rows.Single(r => r.Card == "The Balance").Holders).Target);
     }
 
-    /// <summary>Another Astrologian's card is not ours.</summary>
     [Fact]
     public void OnlyOurBuffsCount()
         => Assert.Empty(AstraeaCardBuffReader.Build(Us, [("Tank", ASTActions.TheSpearStatusId, OtherAst, 10f)])

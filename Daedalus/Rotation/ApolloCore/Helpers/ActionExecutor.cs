@@ -5,23 +5,8 @@ using Daedalus.Rotation.ApolloCore.Context;
 
 namespace Daedalus.Rotation.ApolloCore.Helpers;
 
-/// <summary>
-/// Helper for executing actions with consistent logging and debug state updates.
-/// Eliminates repetitive execute-log-track patterns across modules.
-/// </summary>
 public static class ActionExecutor
 {
-    /// <summary>
-    /// Executes a GCD action and handles logging/debug state.
-    /// </summary>
-    /// <param name="context">The Apollo context.</param>
-    /// <param name="action">The action to execute.</param>
-    /// <param name="targetId">The target's game object ID.</param>
-    /// <param name="targetName">The target's name for logging.</param>
-    /// <param name="targetHp">The target's current HP for logging (optional).</param>
-    /// <param name="planningState">The planning state to set on success (optional).</param>
-    /// <param name="appendThinAirNote">Whether to append "+ Thin Air" to PlannedAction if buff is active.</param>
-    /// <returns>True if the action was executed successfully.</returns>
     public static bool ExecuteGcd(
         IApolloContext context,
         ActionDefinition action,
@@ -50,16 +35,6 @@ public static class ActionExecutor
         return success;
     }
 
-    /// <summary>
-    /// Executes an oGCD action and handles logging/debug state.
-    /// </summary>
-    /// <param name="context">The Apollo context.</param>
-    /// <param name="action">The action to execute.</param>
-    /// <param name="targetId">The target's game object ID.</param>
-    /// <param name="targetName">The target's name for logging.</param>
-    /// <param name="targetHp">The target's current HP for logging (optional).</param>
-    /// <param name="plannedActionName">Custom name for PlannedAction (defaults to action.Name).</param>
-    /// <returns>True if the action was executed successfully.</returns>
     public static bool ExecuteOgcd(
         IApolloContext context,
         ActionDefinition action,
@@ -77,16 +52,6 @@ public static class ActionExecutor
         return success;
     }
 
-    /// <summary>
-    /// Executes a ground-targeted oGCD action and handles logging/debug state.
-    /// </summary>
-    /// <param name="context">The Apollo context.</param>
-    /// <param name="action">The action to execute.</param>
-    /// <param name="position">The ground target position.</param>
-    /// <param name="targetName">The target's name for logging (e.g., player or tank name).</param>
-    /// <param name="targetHp">The target's current HP for logging (optional).</param>
-    /// <param name="plannedActionName">Custom name for PlannedAction (defaults to action.Name).</param>
-    /// <returns>True if the action was executed successfully.</returns>
     public static bool ExecuteGroundTargeted(
         IApolloContext context,
         ActionDefinition action,
@@ -104,18 +69,6 @@ public static class ActionExecutor
         return success;
     }
 
-    /// <summary>
-    /// Executes a healing GCD with HP prediction registration.
-    /// </summary>
-    /// <param name="context">The Apollo context.</param>
-    /// <param name="action">The healing action to execute.</param>
-    /// <param name="targetId">The target's game object ID.</param>
-    /// <param name="targetEntityId">The target's entity ID for HP prediction.</param>
-    /// <param name="targetName">The target's name for logging.</param>
-    /// <param name="targetHp">The target's current HP for logging.</param>
-    /// <param name="healAmount">The estimated heal amount for HP prediction.</param>
-    /// <param name="planningState">The planning state to set on success.</param>
-    /// <returns>True if the action was executed successfully.</returns>
     public static bool ExecuteHealingGcd(
         IApolloContext context,
         ActionDefinition action,
@@ -126,7 +79,6 @@ public static class ActionExecutor
         int healAmount,
         string planningState)
     {
-        // Register pending heal before execution
         context.HpPredictionService.RegisterPendingHeal(targetEntityId, healAmount);
 
         var success = context.ActionService.ExecuteGcd(action, targetId);
@@ -143,25 +95,12 @@ public static class ActionExecutor
         }
         else
         {
-            // Clear pending heals on failure
             context.HpPredictionService.ClearPendingHeals();
         }
 
         return success;
     }
 
-    /// <summary>
-    /// Executes a healing oGCD with HP prediction registration.
-    /// </summary>
-    /// <param name="context">The Apollo context.</param>
-    /// <param name="action">The healing action to execute.</param>
-    /// <param name="targetId">The target's game object ID.</param>
-    /// <param name="targetEntityId">The target's entity ID for HP prediction.</param>
-    /// <param name="targetName">The target's name for logging.</param>
-    /// <param name="targetHp">The target's current HP for logging.</param>
-    /// <param name="healAmount">The estimated heal amount for HP prediction.</param>
-    /// <param name="plannedActionName">Custom name for PlannedAction (defaults to action.Name).</param>
-    /// <returns>True if the action was executed successfully.</returns>
     public static bool ExecuteHealingOgcd(
         IApolloContext context,
         ActionDefinition action,

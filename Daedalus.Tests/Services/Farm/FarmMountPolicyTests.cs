@@ -4,10 +4,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Farm;
 
-/// <summary>
-/// Farm v4 mounted-travel decisions (docs/farm-mode.md §v4): mount/walk thresholds, dismount
-/// choreography, combat interrupts, and the specific-mount unlock fallback.
-/// </summary>
 public sealed class FarmMountPolicyTests
 {
     private static FarmTravelAction Decide(
@@ -23,8 +19,6 @@ public sealed class FarmMountPolicyTests
         => FarmMountPolicy.Decide(
             mounted, inFlight, inCombat, castPending, suppressed,
             distance, mountThreshold, dismountRange, destinationIsMob);
-
-    // ---- mount / walk threshold ----
 
     [Fact]
     public void UnmountedFarLeg_CastsMount()
@@ -45,8 +39,6 @@ public sealed class FarmMountPolicyTests
     [Fact]
     public void CastPending_AwaitsMount()
         => Assert.Equal(FarmTravelAction.AwaitMount, Decide(castPending: true, distance: 80f));
-
-    // ---- riding / dismount ----
 
     [Fact]
     public void MountedFarFromMob_Rides()
@@ -74,8 +66,6 @@ public sealed class FarmMountPolicyTests
             FarmTravelAction.Walk,
             Decide(mounted: true, distance: 3f, destinationIsMob: false));
 
-    // ---- combat interrupts ----
-
     [Fact]
     public void CombatWhileMounted_DismountsImmediately()
         => Assert.Equal(FarmTravelAction.Dismount, Decide(mounted: true, inCombat: true, distance: 90f));
@@ -87,8 +77,6 @@ public sealed class FarmMountPolicyTests
     [Fact]
     public void CombatBeatsPendingCast()
         => Assert.Equal(FarmTravelAction.Walk, Decide(inCombat: true, castPending: true, distance: 90f));
-
-    // ---- specific-mount fallback ----
 
     [Fact]
     public void SpecificUnlocked_UsesSpecificMount()
@@ -106,13 +94,10 @@ public sealed class FarmMountPolicyTests
     public void RouletteMode_NeverUsesSpecific()
         => Assert.False(FarmMountPolicy.UseSpecificMount(FarmMountMode.Roulette, 71, specificUnlocked: true));
 
-    // ---- no-match fallthrough (documented contract with FarmRoamPolicy) ----
-
     [Fact]
     public void WalkResult_LeavesRoamPolicyInCharge()
     {
-        // The travel layer returning Walk hands the tick to FarmRoamPolicy unchanged — the
-        // acquisition widening must not alter the existing no-match spot-roam behavior.
+        // Walk hands the tick to FarmRoamPolicy unchanged.
         Assert.Equal(FarmTravelAction.Walk, Decide(distance: 20f, mountThreshold: 40f, destinationIsMob: false));
         Assert.Equal(
             FarmRoamAction.AdvanceSpot,

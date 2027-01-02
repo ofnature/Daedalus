@@ -6,28 +6,22 @@ namespace Daedalus.Data;
 
 /// <summary>One familiar on the board's team, as the horn screen lists it.</summary>
 /// <param name="PetId">XBMPet row (= Bestiary number).</param>
-/// <param name="Alive">False once incapacitated (0 HP) — it cannot go on a horn.</param>
+/// <param name="Alive">False once incapacitated (0 HP); it cannot go on a horn.</param>
 /// <param name="Rank">Beast rank as last read (0 = not known).</param>
 /// <param name="Health">HP left as a fraction of max (1 when not known). HP carries over between a board's battles.</param>
 public readonly record struct CrucibleTeamMember(int PetId, bool Alive, int Rank = 0, float Health = 1f);
 
 /// <summary>
-/// Which of the board's team to put on the three Battlehorns before a battle, and the clicks that get there. Pure.
-/// <para>
-/// The horn screen (XBMPetParty, mode 2) picks by POSITION in the team: the agent's selected ids are 0-based indices
-/// into the team list, and a click on a team member sends <c>[1 | position]</c> to toggle it (recorded at a campsite,
-/// 2026-10-22). Horn order is selection order, so a wrong order is cleared and picked again rather than patched.
-/// </para>
+/// Which of the board's team to put on the three Battlehorns before a battle, and the clicks that get there.
+/// The horn screen (XBMPetParty, mode 2) picks by 0-based position in the team list: <c>[1 | position]</c> toggles a
+/// member. Horn order is selection order, so a wrong order is cleared and picked again.
 /// </summary>
 public static class CrucibleHornPlan
 {
     /// <summary>
-    /// Up to three living team members for this battle, in horn order. The player's own picks for the battle
-    /// (<paramref name="chosen"/>, Bestiary numbers, 0 = Auto) go first where they are on the team and standing; the
-    /// horns left over are filled with <see cref="Recommend"/>'s picks. A worn pick (under <see cref="WornHealthPct"/>)
-    /// gives way to a healthy beast wherever one is standing: field 2026-10-30, a Level run put the worn core (30%, 13%,
-    /// 10%) on every horn at the Third Board's Lakhamu and Siren while eleven beasts sat at full HP — nothing could hold
-    /// the enemy, the beastmaster tanked and died.
+    /// Up to three living team positions in horn order: the player's picks (<paramref name="chosen"/>, Bestiary
+    /// numbers, 0 = Auto) first, then <see cref="Recommend"/>'s. Worn beasts (under <see cref="WornHealthPct"/>) give way
+    /// to healthy ones.
     /// </summary>
     public static IReadOnlyList<int> Pick(
         CrucibleIndex index, CrucibleBoard board, int battle, IReadOnlyList<CrucibleTeamMember> team, IReadOnlyList<int>? chosen = null)
@@ -47,16 +41,13 @@ public static class CrucibleHornPlan
                 candidates.Add(position);
         }
 
-        // Healthy first, keeping the order otherwise (the player's picks, then the recommended ones).
+        // Healthy first, keeping the order otherwise.
         return candidates.OrderByDescending(p => team[p].Health >= WornHealthPct).Take(3).ToList();
     }
 
     /// <summary>
-    /// How the horns set for a battle compare with the plan for it (<paramref name="chosen"/>: the player's picks, the
-    /// degree's team or the levelling core, Bestiary numbers), for the log: "as planned", the same beasts in another
-    /// order, or each planned beast that is not on a horn and why — not on the team, down, or worn (a worn beast gives
-    /// way to a healthy one, see <see cref="Pick"/>). HP carries over between a board's battles, so a team that was
-    /// right for the first battle is often not the one that reaches the fourth.
+    /// Log line comparing the horns with the plan (<paramref name="chosen"/>, Bestiary numbers): "as planned", another
+    /// order, or each planned beast missing and why (not on the team, down, or worn).
     /// </summary>
     public static string PlanNote(
         IReadOnlyList<CrucibleTeamMember> team, IReadOnlyList<int>? chosen, IReadOnlyList<int> wanted, Func<int, string> nameOf)
@@ -82,11 +73,9 @@ public static class CrucibleHornPlan
     }
 
     /// <summary>
-    /// Up to three living team members for this battle, in horn order: the final boss gets the community team if it
-    /// is all on the team and alive; otherwise the lead enemy's weakness first, then the rest of the lineup's, then
-    /// any living member to fill the horns (a horn left empty is a beast lost). Among equals the strongest goes first:
-    /// highest rank, then most HP left — so a horn the weakness cannot fill gets your best beast, not your newest
-    /// (field 2026-10-24: Antling and Drake, both rank 1, went in beside Rotting Goobbue while rank-8 Damselfly sat out).
+    /// Up to three living team positions in horn order: the community team for the final boss when all of it is alive;
+    /// otherwise the lead enemy's weakness, then the rest of the lineup's, then any living member. Among equals: highest
+    /// rank, then most HP.
     /// </summary>
     public static IReadOnlyList<int> Recommend(CrucibleIndex index, CrucibleBoard board, int battle, IReadOnlyList<CrucibleTeamMember> team)
     {
@@ -117,17 +106,14 @@ public static class CrucibleHornPlan
             .Select(x => x.Position)
             .ToList();
 
-        // Worn familiars (HP carries over between battles) go behind healthy ones, keeping their order otherwise: the
-        // first horn tanks alone, and one that starts a battle low cannot be Snarled for long (field 2026-10-25: the
-        // same worn Damselfly led every battle of a board).
+        // Worn familiars go behind healthy ones: the first horn tanks alone.
         ordered = ordered.OrderByDescending(p => team[p].Health >= WornHealthPct).ToList();
         return FirstHornTank(board, team, ordered).Take(3).ToList();
     }
 
-    /// <summary>A familiar under this much HP starts a battle worn: it goes on the horns after the healthy ones.</summary>
     public const float WornHealthPct = 0.35f;
 
-    /// <summary>A beast's rank on this board: boards sync ranks down to their cap (board 1: 5).</summary>
+    /// <summary>Boards sync ranks down to their cap.</summary>
     public static int EffectiveRank(CrucibleBoard board, CrucibleTeamMember member) =>
         board.RankCap > 0 ? Math.Min(member.Rank, board.RankCap) : member.Rank;
 
@@ -135,11 +121,8 @@ public static class CrucibleHornPlan
     public const int FirstHornRankSlack = 1;
 
     /// <summary>
-    /// The first horn fights alone until it falls (field 2026-10-24/25: the second and third took no damage while the
-    /// first lived), so it must be able to take the hits. Keep the weakness pick there only when it is at or near the
-    /// board's recommended rank; otherwise the highest-rank, healthiest living beast leads and the weakness picks
-    /// follow on horns two and three. Field 2026-10-25: rank-4 Rotting Goobbue led the Voidmancer on a board built
-    /// for rank 6+ while rank-9 Damselfly waited. Unknown ranks or recommendation leave the order as it is.
+    /// The first horn fights alone until it falls. Keep the weakness pick there only when it is at or near the board's
+    /// recommended rank; otherwise the highest-rank healthy beast leads. Unknown ranks leave the order as it is.
     /// </summary>
     private static IEnumerable<int> FirstHornTank(CrucibleBoard board, IReadOnlyList<CrucibleTeamMember> team, IReadOnlyList<int> ordered)
     {
@@ -162,21 +145,16 @@ public static class CrucibleHornPlan
         return ordered.Where(p => p != tank).Prepend(tank);
     }
 
-    /// <summary>Where the player's picks for one battle are kept (<c>BeastmasterConfig.CrucibleHornPicks</c>).</summary>
+    /// <summary>Key into <c>BeastmasterConfig.CrucibleHornPicks</c>.</summary>
     public static string PickKey(CrucibleBoard board, int battle) => $"{board.Index}:{battle}";
 
-    /// <summary>
-    /// Whether Daedalus sets the horns: the setting is on and no automation is driving the Crucible. AutoDuty runs the
-    /// whole board itself — team, horns, shop, treasure — and its horn picks would be undone by ours and back again.
-    /// </summary>
+    /// <summary>Not while AutoDuty drives the board: it sets the horns itself and the two would undo each other.</summary>
     public static bool ShouldSetHorns(bool enabled, string? automationSource) =>
         enabled && !string.Equals(automationSource, "AutoDuty", StringComparison.Ordinal);
 
     /// <summary>
-    /// The toggles that turn the current selection into the wanted one. What already matches from the first horn on
-    /// is kept; past that, the selected members are taken off from the last (so the order of those kept never shifts),
-    /// then the missing ones are picked in horn order. Recomputed after every click, so it always continues from what
-    /// the game shows (the first version cleared a correct first horn on every pass and toggled it forever).
+    /// Toggles that turn the selection into the wanted one: the matching prefix is kept, the rest deselected from the
+    /// last, then the missing ones picked in horn order. Recompute after every click.
     /// </summary>
     public static IReadOnlyList<int> Toggles(IReadOnlyList<int> selected, IReadOnlyList<int> wanted)
     {
@@ -188,9 +166,8 @@ public static class CrucibleHornPlan
     }
 
     /// <summary>
-    /// The roster to bring onto a board (the Team Composition screen), up to the board's cap: the final boss's team
-    /// first, then every other battle's best match before any battle gets a second, then the seconds, then the thirds
-    /// — so the cap is spent covering as many weaknesses as possible rather than three deep on the first few.
+    /// The roster for the Team Composition screen, up to the cap: the final boss's team, then each battle's best match
+    /// before any battle gets a second, then the seconds, then the thirds.
     /// </summary>
     public static IReadOnlyList<BstFamiliar> Roster(CrucibleIndex index, CrucibleBoard board, Func<int, bool> isCaptured)
     {
@@ -212,8 +189,7 @@ public static class CrucibleHornPlan
             .Where(b => b != board.FinalBattle)
             .Select(b => CrucibleRoutePlan.TeamFor(index, board, b, isCaptured))
             .ToList();
-        // A battle already covered (one of its beasts is on the roster, e.g. through the final boss's team) waits for
-        // the next round.
+        // A battle already covered by a beast on the roster waits for the next round.
         for (var depth = 0; depth < 3; depth++)
         {
             foreach (var team in teams)

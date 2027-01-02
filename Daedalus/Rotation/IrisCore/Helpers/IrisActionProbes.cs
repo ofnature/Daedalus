@@ -4,9 +4,7 @@ using Daedalus.Services.Action;
 
 namespace Daedalus.Rotation.IrisCore.Helpers;
 
-/// <summary>
-/// Button-replacement probes for Pictomancer (RSR GetAdjustedActionId parity).
-/// </summary>
+/// <summary>Pictomancer button-replacement probes via GetAdjustedActionId, as RSR reads them.</summary>
 public static class IrisActionProbes
 {
     public static bool IsAdjustedTo(IActionService actionService, uint baseActionId, uint expectedActionId)
@@ -54,9 +52,7 @@ public static class IrisActionProbes
     public static bool IsFangedMuseReady(IActionService actionService)
         => IsAdjustedTo(actionService, PCTActions.LivingMuse.ActionId, PCTActions.FangedMuse.ActionId);
 
-    /// <summary>
-    /// Resolves the creature motif the game slot currently offers, with charge-order fallback.
-    /// </summary>
+    /// <summary>The creature motif the game slot currently offers, falling back to charge order.</summary>
     public static ActionDefinition GetNextCreatureMotif(IActionService actionService, byte level, int livingMuseCharges)
     {
         if (level >= PCTActions.ClawMotif.MinLevel)
@@ -83,9 +79,7 @@ public static class IrisActionProbes
         };
     }
 
-    /// <summary>
-    /// Resolves base/subtractive combo step from action-manager slot replacement (RSR parity).
-    /// </summary>
+    /// <summary>Base or subtractive combo step, read from the slot replacement.</summary>
     public static void ResolveBaseComboStep(
         IActionService actionService,
         bool shouldUseAoe,
@@ -103,10 +97,7 @@ public static class IrisActionProbes
 
             if (shouldUseAoe && level >= PCTActions.Blizzard2InCyan.MinLevel)
             {
-                // Only the combo STARTER (Blizzard II in Cyan) morphs via GetAdjustedActionId — the mid/end
-                // steps report themselves. Probe the starter for every step, matching the additive resolver
-                // above and the AdjustedActionProbe on these behaviors. Probing Stone II for step 2 never
-                // matched, so the Thunder II step fell back to the starter and stalled on its probe.
+                // Only the starter (Blizzard II in Cyan) morphs; later steps report their own id, so probe the starter for every step.
                 if (IsAdjustedTo(actionService, PCTActions.Blizzard2InCyan.ActionId, PCTActions.Thunder2InMagenta.ActionId))
                 {
                     baseStep = 2;
@@ -188,9 +179,7 @@ public static class IrisActionProbes
         if (hammerComboStep > 0)
             return true;
 
-        // Below Hammer Brush (Lv86) the Stamp never morphs: each of the 3 Hammer Time stacks is its own Stamp,
-        // so 1-2 left over must still be pressed or they expire. RSR ModifyHammerStampPvE:
-        // HammerStacks == 3 || (!EnhancedPictomancyIiTrait.EnoughLevel && HammerStacks > 0).
+        // Below Hammer Brush (Lv86) each Hammer Time stack is its own Stamp, so leftover stacks must still be pressed.
         var stacksReady = hammerTimeStacks >= 3
                           || (hammerTimeStacks > 0
                               && !ActionAvailability.MeetsLevelAndLearned(level, actionService, PCTActions.HammerBrush));

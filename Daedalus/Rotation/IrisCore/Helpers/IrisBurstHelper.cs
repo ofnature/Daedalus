@@ -7,9 +7,7 @@ using Daedalus.Services.Action;
 
 namespace Daedalus.Rotation.IrisCore.Helpers;
 
-/// <summary>
-/// Burst pooling and portrait prep rules (RSR / pct-rotation.md parity).
-/// </summary>
+/// <summary>Burst pooling and portrait prep rules, as in RSR.</summary>
 public static class IrisBurstHelper
 {
     public static bool IsPoolingEnabled(PictomancerConfig cfg) => cfg.EnableBurstPooling;
@@ -17,9 +15,7 @@ public static class IrisBurstHelper
     public static bool IsInBurst(IIrisContext context, IBurstWindowService? burstWindowService) =>
         context.IsInBurstWindow || context.HasStarryMuse || BurstHoldHelper.IsInBurst(burstWindowService);
 
-    /// <summary>
-    /// Hold Mog of the Ages when Starry Muse burst is imminent but not yet active.
-    /// </summary>
+    /// <summary>Hold Mog of the Ages when the Starry Muse burst is within 8s.</summary>
     public static bool ShouldHoldMogPortrait(IIrisContext context, IBurstWindowService? burstWindowService)
     {
         if (!IsPoolingEnabled(context.Configuration.Pictomancer)) return false;
@@ -28,9 +24,7 @@ public static class IrisBurstHelper
         return BurstHoldHelper.ShouldHoldForBurst(burstWindowService, 8f);
     }
 
-    /// <summary>
-    /// Hold Striking Muse when Starry Muse will be available within 60s (RSR burstTimingCheckerStriking).
-    /// </summary>
+    /// <summary>Hold Striking Muse when Starry Muse is up within 60s (RSR burstTimingCheckerStriking).</summary>
     public static bool ShouldHoldStrikingMuse(
         IIrisContext context,
         IActionService actionService,
@@ -43,20 +37,15 @@ public static class IrisBurstHelper
 
         if (BurstHoldHelper.IsInBurst(burstWindowService)) return false;
 
-        // Solo / Trust / AutoDuty: don't pool Striking Muse to align with Starry — short back-to-back pulls
-        // never reach that Starry window, so Hammer would just sit unused. Use it on cooldown instead. The
-        // Starry-alignment hold only applies when real burst coordination is present (raid IPC).
+        // The hold applies only with real burst coordination; short solo pulls never reach the Starry window.
         if (burstWindowService?.UseSoloBurstFallback != false) return false;
 
-        // Read the cooldown on the base gauge action (Scenic Muse), not the morphed Starry Muse id.
+        // The cooldown lives on the base action (Scenic Muse), not the morphed Starry Muse id.
         var starryCd = actionService.GetCooldownRemaining(PCTActions.ScenicMuse.ActionId);
         return starryCd > 0f && starryCd <= 60f;
     }
 
-    /// <summary>
-    /// Hold motif repaints when a burst window is expected within 10s (IPC / burn prep).
-    /// Inspiration is part of the burst window — do not block those paints.
-    /// </summary>
+    /// <summary>Hold motif repaints when a burst window is within 10s; never under Inspiration.</summary>
     public static bool ShouldHoldRepaint(IIrisContext context, IBurstWindowService? burstWindowService)
     {
         if (!IsPoolingEnabled(context.Configuration.Pictomancer)) return false;
@@ -64,9 +53,7 @@ public static class IrisBurstHelper
         return BurstHoldHelper.ShouldHoldForBurst(burstWindowService, 10f);
     }
 
-    /// <summary>
-    /// Hold starting Hammer Stamp when burst is imminent, or when Starry Muse is within 30s outside burst.
-    /// </summary>
+    /// <summary>Hold the first Hammer Stamp when burst is within 8s, or Starry Muse within 30s.</summary>
     public static bool ShouldHoldHammerStart(
         IIrisContext context,
         IActionService actionService,
@@ -85,10 +72,8 @@ public static class IrisBurstHelper
         if (context.HasStarryMuse)
             return false;
 
-        // Solo / Trust / AutoDuty: don't hold the Hammer combo for a Starry window short pulls won't reach.
         if (burstWindowService?.UseSoloBurstFallback != false) return false;
 
-        // Read the cooldown on the base gauge action (Scenic Muse), not the morphed Starry Muse id.
         var starryCd = actionService.GetCooldownRemaining(PCTActions.ScenicMuse.ActionId);
         return starryCd > 0f && starryCd <= 30f && !context.StarryMuseReady;
     }

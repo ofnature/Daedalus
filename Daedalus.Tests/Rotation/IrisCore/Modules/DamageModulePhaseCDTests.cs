@@ -101,9 +101,7 @@ public class DamageModulePhaseCDTests
     [Fact]
     public void LandscapeMotif_PaintedInCombat_AbovetheCombo_WhenScenicMuseImminent()
     {
-        // Regression: in-combat motif painting was priority 9 (below the color combo) and never fired, so
-        // the canvas/muse/Starry system stayed dormant in AutoDuty pulls. It must now paint Starry Sky when
-        // Scenic Muse is within ~15s, at a priority that beats the combo (so the canvas is ready for burst).
+        // With Scenic Muse within about 15s, Starry Sky is painted at a priority above the color combo.
         var enemy = CreateMockEnemy();
         var targeting = BuildTargeting(enemy);
 
@@ -127,7 +125,6 @@ public class DamageModulePhaseCDTests
     [Fact]
     public void LandscapeMotif_NotPainted_WhenScenicMuseFarAway()
     {
-        // Muse-timed: don't waste a GCD painting Landscape when Scenic Muse is still ~a minute out.
         var enemy = CreateMockEnemy();
         var targeting = BuildTargeting(enemy);
 

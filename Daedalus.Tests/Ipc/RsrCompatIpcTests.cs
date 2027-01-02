@@ -6,8 +6,8 @@ namespace Daedalus.Tests.Ipc;
 [Collection("ExternalCombatOverrideState")]
 public class RsrCompatIpcTests
 {
-    // The numeric layout is the IPC wire contract with Questionable / other RSR-driving plugins
-    // (they declare their own enum copy and Dalamud converts by value). Reordering breaks it.
+    // The numeric layout is the IPC wire contract with Questionable and other RSR-driving plugins, which
+    // declare their own enum copy; Dalamud converts by value.
     [Fact]
     public void StateCommandType_NumericValues_MatchRsrContract()
     {
@@ -37,9 +37,8 @@ public class RsrCompatIpcTests
         Assert.False(RsrCompatIpc.MapsToEnabled(mode));
     }
 
-    // The ActionUpdater event gate names are the wire contract with positional-following
-    // movement plugins ("Follow RotationSolverReborn's desired positional") — they subscribe
-    // by exact string (EzIPC naming: prefix + "." + member). Renaming breaks them silently.
+    // Positional-following movement plugins subscribe to these ActionUpdater gate names by exact string
+    // (EzIPC naming: prefix + "." + member).
     [Fact]
     public void ActionUpdaterGateNames_MatchRsrEzIpcContract()
     {
@@ -101,8 +100,7 @@ public class RsrCompatIpcTests
 
         try
         {
-            // Transient by design: a crash mid-task must not leave the rotation enabled on next load.
-            // Dalamud persists IPluginConfiguration via Newtonsoft — the override must never hit disk.
+            // The override must never be saved: a crash mid-task would leave the rotation enabled on next load.
             config.ExternalCombatOverride = true;
             var json = Newtonsoft.Json.JsonConvert.SerializeObject(config);
             Assert.DoesNotContain(nameof(Configuration.ExternalCombatOverride), json);
@@ -117,10 +115,8 @@ public class RsrCompatIpcTests
     [Fact]
     public void ExternalCombatOverride_VisibleThroughRotationConfigCopy()
     {
-        // Rotations run on DutyConfigurationService's snapshot copy, which only refreshes on
-        // zone/settings changes. The override is process-wide state precisely so a flag set by the
-        // IPC bridges on the saved config is seen by the rotation copy the same frame — an instance
-        // flag here silently breaks the whole automation engage path (field-test regression).
+        // Rotations read DutyConfigurationService's copy, refreshed only on zone or settings changes, so the
+        // override is process-wide for the copy to see a bridge's write the same frame.
         var saved = new Configuration();
         var rotationCopy = Daedalus.Config.ConfigurationCopier.CreateRotationCopy(saved);
 

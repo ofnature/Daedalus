@@ -4,34 +4,19 @@ using Daedalus.Rotation.Common.Helpers;
 
 namespace Daedalus.Rotation.HecateCore.Helpers;
 
-/// <summary>
-/// Helper for checking Black Mage-specific buffs and debuffs.
-/// </summary>
 public sealed class HecateStatusHelper : BaseStatusHelper
 {
     #region Proc Buffs
 
-    /// <summary>
-    /// Checks if Firestarter proc is active (instant Fire III).
-    /// </summary>
     public bool HasFirestarter(IBattleChara player)
         => HasStatus(player, BLMActions.StatusIds.Firestarter);
 
-    /// <summary>
-    /// Gets remaining duration of Firestarter proc.
-    /// </summary>
     public float GetFirestarterRemaining(IBattleChara player)
         => GetStatusRemaining(player, BLMActions.StatusIds.Firestarter);
 
-    /// <summary>
-    /// Checks if Thunderhead proc is active (instant Thunder).
-    /// </summary>
     public bool HasThunderhead(IBattleChara player)
         => HasStatus(player, BLMActions.StatusIds.Thunderhead);
 
-    /// <summary>
-    /// Gets remaining duration of Thunderhead proc.
-    /// </summary>
     public float GetThunderheadRemaining(IBattleChara player)
         => GetStatusRemaining(player, BLMActions.StatusIds.Thunderhead);
 
@@ -39,46 +24,26 @@ public sealed class HecateStatusHelper : BaseStatusHelper
 
     #region Self Buffs
 
-    /// <summary>
-    /// Checks if Triplecast buff is active.
-    /// </summary>
     public bool HasTriplecast(IBattleChara player)
         => HasStatus(player, BLMActions.StatusIds.Triplecast);
 
-    /// <summary>
-    /// Gets remaining stacks of Triplecast (0-3).
-    /// </summary>
     public int GetTriplecastStacks(IBattleChara player)
         => GetStatusStacks(player, BLMActions.StatusIds.Triplecast);
 
-    /// <summary>
-    /// Whether a Ley Lines circle exists (status 737) - NOT whether the player is standing in it.
-    /// </summary>
+    /// <summary>Whether a Ley Lines circle exists (status 737), whether or not the player stands in it.</summary>
     public bool HasLeyLines(IBattleChara player)
         => HasStatus(player, BLMActions.StatusIds.LeyLines);
 
-    /// <summary>
-    /// Whether the player is inside their own circle and actually receiving the haste (status 738).
-    /// Drawing the circle and benefiting from it are different states; a dodge separates them.
-    /// </summary>
+    /// <summary>Whether the player is inside their circle and getting the haste (status 738).</summary>
     public bool InCircleOfPower(IBattleChara player)
         => HasStatus(player, BLMActions.StatusIds.CircleOfPower);
 
-    /// <summary>
-    /// Gets remaining duration of Ley Lines.
-    /// </summary>
     public float GetLeyLinesRemaining(IBattleChara player)
         => GetStatusRemaining(player, BLMActions.StatusIds.LeyLines);
 
-    /// <summary>
-    /// Checks if Manaward buff is active.
-    /// </summary>
     public bool HasManaward(IBattleChara player)
         => HasStatus(player, BLMActions.StatusIds.Manaward);
 
-    /// <summary>
-    /// Checks if Surecast buff is active.
-    /// </summary>
     public bool HasSurecast(IBattleChara player)
         => HasStatus(player, BLMActions.StatusIds.Surecast);
 
@@ -86,12 +51,9 @@ public sealed class HecateStatusHelper : BaseStatusHelper
 
     #region Target Debuffs (Thunder DoTs)
 
-    /// <summary>
-    /// Checks if any Thunder DoT is on the target from this player.
-    /// </summary>
+    /// <summary>Whether any Thunder DoT from this player is on the target.</summary>
     public bool HasThunderDoT(IBattleChara target, uint sourceId)
     {
-        // Check all Thunder variants
         return HasStatusFromSource(target, BLMActions.StatusIds.Thunder, sourceId) ||
                HasStatusFromSource(target, BLMActions.StatusIds.Thunder3, sourceId) ||
                HasStatusFromSource(target, BLMActions.StatusIds.HighThunder, sourceId) ||
@@ -100,12 +62,9 @@ public sealed class HecateStatusHelper : BaseStatusHelper
                HasStatusFromSource(target, BLMActions.StatusIds.HighThunder2, sourceId);
     }
 
-    /// <summary>
-    /// Gets the remaining duration of any Thunder DoT on target.
-    /// </summary>
+    /// <summary>Longest remaining duration of any Thunder DoT from this player on the target.</summary>
     public float GetThunderDoTRemaining(IBattleChara target, uint sourceId)
     {
-        // Return the highest remaining duration of any Thunder variant
         var remaining = 0f;
 
         remaining = System.Math.Max(remaining, GetStatusRemainingFromSource(target, BLMActions.StatusIds.Thunder, sourceId));

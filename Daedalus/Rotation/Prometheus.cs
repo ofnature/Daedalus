@@ -25,11 +25,7 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation;
 
-/// <summary>
-/// Machinist rotation module (RSR-style reactive execution).
-/// Orchestrates modular execution: each module handles a specific concern.
-/// Named after Prometheus, the Greek titan of fire and technology.
-/// </summary>
+/// <summary>Machinist rotation.</summary>
 [Rotation("Prometheus", JobRegistry.Machinist, Role = RotationRole.RangedDps)]
 public sealed class Prometheus : BaseRangedDpsRotation<IPrometheusContext, IPrometheusModule>
 {
@@ -45,47 +41,35 @@ public sealed class Prometheus : BaseRangedDpsRotation<IPrometheusContext, IProm
     /// <inheritdoc />
     protected override List<IPrometheusModule> Modules => _modules;
 
-    /// <summary>
-    /// Gets the Prometheus-specific debug state. Used for Machinist-specific debug display.
-    /// </summary>
     public PrometheusDebugState PrometheusDebug => _prometheusDebugState;
 
-    // Persistent debug state
     private readonly PrometheusDebugState _prometheusDebugState = new();
 
-    // IRotation-compatible debug state (for common debug interface)
     private readonly DebugState _debugState = new();
 
-    // Helpers (shared across modules)
     private readonly PrometheusStatusHelper _statusHelper;
     private readonly RangedDpsPartyHelper _partyHelper;
 
-    // Modules (sorted by priority - lower = higher priority)
+    // Sorted by priority, lower first.
     private readonly List<IPrometheusModule> _modules;
 
-    // Timeline service for fight-aware rotation (optional)
     private readonly ITimelineService? _timelineService;
 
-    // Party coordination service for burst alignment (optional)
     private readonly IPartyCoordinationService? _partyCoordinationService;
 
-    // Training service for explaining rotation decisions (optional)
     private readonly ITrainingService? _trainingService;
 
-    // Duty classification for trial/raid vs dungeon Queen logic
     private readonly IDutyContentService? _dutyContentService;
 
-    // RSR 14-step Queen battery tracker (trial/raid only)
+    // Trial/raid only.
     private readonly PrometheusQueenTracker _queenTracker = new();
 
-    // Gauge values (read each frame)
     private int _heat;
     private int _battery;
     private float _overheatRemaining;
     private float _queenRemaining;
     private int _lastQueenBattery;
 
-    // Scheduler
     private readonly RotationScheduler _scheduler;
 
     public Prometheus(
@@ -139,18 +123,15 @@ public sealed class Prometheus : BaseRangedDpsRotation<IPrometheusContext, IProm
 
         PrePullModule?.Register(new PrometheusPrePullCandidate());
 
-        // Initialize helpers
         _statusHelper = new PrometheusStatusHelper();
         _partyHelper = new RangedDpsPartyHelper(objectTable, partyList);
 
-        // Initialize modules (ordered by priority - lower = executed first)
         _modules = new List<IPrometheusModule>
         {
-            new BuffModule(BurstWindowService, _dutyContentService, _queenTracker),    // Priority 20 - Buff management (Wildfire, Hypercharge, Queen)
-            new DamageModule(BurstWindowService, SmartAoEService),  // Priority 30 - DPS rotation
+            new BuffModule(BurstWindowService, _dutyContentService, _queenTracker),
+            new DamageModule(BurstWindowService, SmartAoEService),
         };
 
-        // Sort by priority
         _modules.Sort((a, b) => a.Priority.CompareTo(b.Priority));
     }
 
@@ -178,18 +159,14 @@ public sealed class Prometheus : BaseRangedDpsRotation<IPrometheusContext, IProm
 
     internal static int ComputeComboStep(uint comboAction, float comboTimer)
     {
-        // MCH basic combo: Split Shot -> Slug Shot -> Clean Shot
-        // (Heated versions at higher levels)
         if (comboTimer <= 0)
             return 0;
 
         return comboAction switch
         {
-            // Combo starters
             2866 => 1, // Split Shot
             7411 => 1, // Heated Split Shot
 
-            // Second hits
             2868 => 2, // Slug Shot
             7412 => 2, // Heated Slug Shot
 
@@ -197,12 +174,9 @@ public sealed class Prometheus : BaseRangedDpsRotation<IPrometheusContext, IProm
         };
     }
 
-    /// <summary>
-    /// Updates MP forecast. Machinists don't use MP for abilities.
-    /// </summary>
+    /// <summary>Machinist uses no MP.</summary>
     protected override void UpdateMpForecast(IPlayerCharacter player)
     {
-        // Machinists don't use MP for any abilities
         MpForecastService.Update(
             (int)player.CurrentMp,
             (int)player.MaxMp,

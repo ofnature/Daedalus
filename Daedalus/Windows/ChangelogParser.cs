@@ -7,17 +7,11 @@ namespace Daedalus.Windows;
 
 public record ChangelogEntry(string Version, string[] Lines);
 
-/// <summary>
-/// Parses the embedded CHANGELOG.md and provides the 20 most recent entries.
-/// Parsed lazily on first access and cached for the lifetime of the process.
-/// </summary>
+/// <summary>The 20 most recent entries of the embedded CHANGELOG.md, parsed once and cached.</summary>
 public static class ChangelogParser
 {
     private static IReadOnlyList<ChangelogEntry>? entries;
 
-    /// <summary>
-    /// The 20 most recent changelog entries, parsed lazily on first access.
-    /// </summary>
     public static IReadOnlyList<ChangelogEntry> Entries => entries ??= Parse();
 
     private static IReadOnlyList<ChangelogEntry> Parse()
@@ -36,9 +30,7 @@ public static class ChangelogParser
                 .Replace("<!-- LATEST-START -->", "")
                 .Replace("<!-- LATEST-END -->", "");
 
-            // Split on "## v" — sections[0] is the file header (pre-version content), skip it.
-            // Use StringSplitOptions.None so the header segment is always preserved at index 0
-            // even if it becomes whitespace-only after stripping the comment markers.
+            // sections[0] is the header before the first version.
             var sections = content.Split("## v", StringSplitOptions.None);
             var result = new List<ChangelogEntry>();
 

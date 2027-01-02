@@ -13,14 +13,8 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Tests.Rotation.PersephoneCore;
 
-/// <summary>
-/// Factory for creating IPersephoneContext mocks for use in Persephone module tests.
-/// </summary>
 public static class PersephoneTestContext
 {
-    /// <summary>
-    /// Creates an IPersephoneContext mock with configurable state for module tests.
-    /// </summary>
     public static IPersephoneContext Create(
         Configuration? config = null,
         Mock<IActionService>? actionService = null,
@@ -31,7 +25,6 @@ public static class PersephoneTestContext
         bool isMoving = false,
         bool canExecuteGcd = true,
         bool canExecuteOgcd = false,
-        // ICasterDpsRotationContext base
         int currentMp = 10000,
         int maxMp = 10000,
         float mpPercent = 1f,
@@ -41,31 +34,25 @@ public static class PersephoneTestContext
         bool hasTriplecast = false,
         int triplecastStacks = 0,
         bool hasInstantCast = false,
-        // IRotationContext base
         bool hasSwiftcast = false,
-        // Demi-summon state
         bool isBahamutActive = false,
         bool isPhoenixActive = false,
         bool isSolarBahamutActive = false,
         bool isDemiSummonActive = false,
         float demiSummonTimer = 0f,
         int demiSummonGcdsRemaining = 0,
-        // Primal attunement
         int currentAttunement = 0,
         int attunementStacks = 0,
         float attunementTimer = 0f,
         bool isIfritAttuned = false,
         bool isTitanAttuned = false,
         bool isGarudaAttuned = false,
-        // Primal availability
         bool canSummonIfrit = false,
         bool canSummonTitan = false,
         bool canSummonGaruda = false,
         int primalsAvailable = 0,
-        // Aetherflow
         int aetherflowStacks = 0,
         bool hasAetherflow = false,
-        // Buffs
         bool hasFurtherRuin = false,
         float furtherRuinRemaining = 0f,
         bool hasSearingLight = false,
@@ -77,7 +64,6 @@ public static class PersephoneTestContext
         bool hasRubysGlimmer = false,
         bool mountainBusterReady = false,
         bool hasRadiantAegis = false,
-        // Cooldowns
         bool searingLightReady = false,
         bool energyDrainReady = false,
         bool enkindleReady = false,
@@ -85,7 +71,6 @@ public static class PersephoneTestContext
         int radiantAegisCharges = 0,
         bool swiftcastReady = false,
         bool lucidDreamingReady = false,
-        // Phase tracking
         bool hasUsedEnkindleThisPhase = false,
         bool hasUsedAstralFlowThisPhase = false,
         bool hasPetSummoned = false,
@@ -110,7 +95,6 @@ public static class PersephoneTestContext
 
         var mock = new Mock<IPersephoneContext>();
 
-        // IRotationContext
         mock.Setup(x => x.Player).Returns(player.Object);
         mock.Setup(x => x.InCombat).Returns(inCombat);
         mock.Setup(x => x.IsMoving).Returns(isMoving);
@@ -124,7 +108,6 @@ public static class PersephoneTestContext
         mock.Setup(x => x.PartyList).Returns(partyList.Object);
         mock.Setup(x => x.HasSwiftcast).Returns(hasSwiftcast);
 
-        // ICasterDpsRotationContext
         mock.Setup(x => x.CurrentMp).Returns(currentMp);
         mock.Setup(x => x.MaxMp).Returns(maxMp);
         mock.Setup(x => x.MpPercent).Returns(mpPercent);
@@ -135,11 +118,9 @@ public static class PersephoneTestContext
         mock.Setup(x => x.TriplecastStacks).Returns(triplecastStacks);
         mock.Setup(x => x.HasInstantCast).Returns(hasInstantCast);
 
-        // Helpers
         mock.Setup(x => x.StatusHelper).Returns(statusHelper);
         mock.Setup(x => x.PartyHelper).Returns(partyHelper);
 
-        // Demi-summon state
         mock.Setup(x => x.IsBahamutActive).Returns(isBahamutActive);
         mock.Setup(x => x.IsPhoenixActive).Returns(isPhoenixActive);
         mock.Setup(x => x.IsSolarBahamutActive).Returns(isSolarBahamutActive);
@@ -147,7 +128,6 @@ public static class PersephoneTestContext
         mock.Setup(x => x.DemiSummonTimer).Returns(demiSummonTimer);
         mock.Setup(x => x.DemiSummonGcdsRemaining).Returns(demiSummonGcdsRemaining);
 
-        // Primal attunement
         mock.Setup(x => x.CurrentAttunement).Returns(currentAttunement);
         mock.Setup(x => x.AttunementStacks).Returns(attunementStacks);
         mock.Setup(x => x.AttunementTimer).Returns(attunementTimer);
@@ -155,17 +135,14 @@ public static class PersephoneTestContext
         mock.Setup(x => x.IsTitanAttuned).Returns(isTitanAttuned);
         mock.Setup(x => x.IsGarudaAttuned).Returns(isGarudaAttuned);
 
-        // Primal availability
         mock.Setup(x => x.CanSummonIfrit).Returns(canSummonIfrit);
         mock.Setup(x => x.CanSummonTitan).Returns(canSummonTitan);
         mock.Setup(x => x.CanSummonGaruda).Returns(canSummonGaruda);
         mock.Setup(x => x.PrimalsAvailable).Returns(primalsAvailable);
 
-        // Aetherflow
         mock.Setup(x => x.AetherflowStacks).Returns(aetherflowStacks);
         mock.Setup(x => x.HasAetherflow).Returns(hasAetherflow);
 
-        // Buffs
         mock.Setup(x => x.HasFurtherRuin).Returns(hasFurtherRuin);
         mock.Setup(x => x.FurtherRuinRemaining).Returns(furtherRuinRemaining);
         mock.Setup(x => x.HasSearingLight).Returns(hasSearingLight);
@@ -178,7 +155,6 @@ public static class PersephoneTestContext
         mock.Setup(x => x.MountainBusterReady).Returns(mountainBusterReady);
         mock.Setup(x => x.HasRadiantAegis).Returns(hasRadiantAegis);
 
-        // Cooldowns
         mock.Setup(x => x.SearingLightReady).Returns(searingLightReady);
         mock.Setup(x => x.EnergyDrainReady).Returns(energyDrainReady);
         mock.Setup(x => x.EnkindleReady).Returns(enkindleReady);
@@ -187,12 +163,10 @@ public static class PersephoneTestContext
         mock.Setup(x => x.SwiftcastReady).Returns(swiftcastReady);
         mock.Setup(x => x.LucidDreamingReady).Returns(lucidDreamingReady);
 
-        // Phase tracking
         mock.Setup(x => x.HasUsedEnkindleThisPhase).Returns(hasUsedEnkindleThisPhase);
         mock.Setup(x => x.HasUsedAstralFlowThisPhase).Returns(hasUsedAstralFlowThisPhase);
         mock.Setup(x => x.HasPetSummoned).Returns(hasPetSummoned);
 
-        // Coordination / party
         mock.Setup(x => x.PartyCoordinationService).Returns((IPartyCoordinationService?)null);
 
         mock.Setup(x => x.Debug).Returns(debug);

@@ -6,9 +6,6 @@ using Daedalus.Localization;
 
 namespace Daedalus.Windows.Config.DPS;
 
-/// <summary>
-/// Renders the Monk (Kratos) settings section.
-/// </summary>
 public sealed class MonkSection
 {
     private readonly Configuration config;

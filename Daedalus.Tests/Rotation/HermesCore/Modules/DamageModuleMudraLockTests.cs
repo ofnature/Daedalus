@@ -32,12 +32,7 @@ namespace Daedalus.Tests.Rotation.HermesCore.Modules;
 
 
 
-/// <summary>
-
-/// RSR mudra gate: status 496 + GcdRemaining >= 0.625s blocks combo GCDs and Ninki only.
-
-/// </summary>
-
+// Mudra gate as in RSR: status 496 with GcdRemaining >= 0.625s blocks combo GCDs and Ninki only.
 [Collection("HermesMudraStaticState")] // HermesNinjutsuMudraExecutor holds per-frame statics
 public class DamageModuleMudraLockTests
 

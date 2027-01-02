@@ -5,11 +5,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.ArtemisCore;
 
-/// <summary>
-/// The Beastmaster job gauge became readable with ClientStructs 78975d83 (Dalamud 15.0.3.7, patch 7.57).
-/// These are the rules that read it in place of the inference Artemis used before: "an axe is refused" for
-/// out of TP, our own tally for the diamonds, a timer for the familiar's Trick.
-/// </summary>
 public class ArtemisGaugeTests
 {
     private static ArtemisGauge Gauge(
@@ -17,20 +12,15 @@ public class ArtemisGaugeTests
         int mastered = 0, int natural = 0)
         => new(tp, petTp, 0, 0, 0, lit, chain, 0, 0, natural, mastered);
 
-    // ── Rally ────────────────────────────────────────────────────────────────────────────
-
-    /// <summary>At 50, three diamonds is exactly 250 TP — the amount that upgrades the axes.</summary>
+    // At 50, three diamonds is exactly 250 TP, the amount that upgrades the axes.
     [Theory]
     [InlineData(2, false)]
     [InlineData(3, true)]
     public void Rally_AtFiftyWaitsForAllThreeDiamonds(int mastered, bool expected)
         => Assert.Equal(expected, ArtemisCooldownRules.ShouldRallyFromGauge(true, true, tp: 0, mastered, level: 50, hasFamiliar: true, halfLit: true));
 
-    /// <summary>
-    /// The in-game tutorial's order: three diamonds → an intentional combo (lights half the Compass) → Rally → the
-    /// other half within 7 s. Rallied with nothing lit, the 250-TP axe would be spent lighting the half, with nothing
-    /// left to finish it — so at 50 Rally waits for the half.
-    /// </summary>
+    // The tutorial's order: three diamonds, an intentional combo (lights half the Compass), Rally, the other half
+    // within 7 s. Rallied with nothing lit, the 250-TP axe would be spent lighting the half.
     [Fact]
     public void Rally_AtFiftyWaitsForTheHalfTheIntentionalComboLights()
     {
@@ -38,28 +28,22 @@ public class ArtemisGaugeTests
         Assert.True(ArtemisCooldownRules.ShouldRallyFromGauge(true, true, 0, 3, 50, hasFamiliar: true, halfLit: true));
     }
 
-    /// <summary>Below 50 there is no infinitive combo to open, so the half does not matter.</summary>
     [Fact]
     public void Rally_BelowFiftyIgnoresTheHalf()
         => Assert.True(ArtemisCooldownRules.ShouldRallyFromGauge(true, true, 0, 2, 40, hasFamiliar: true, halfLit: false));
-
-    // ── the infinitive combo's 7 s window ────────────────────────────────────────────────
 
     [Fact]
     public void Window_OpensWithAHalfAndThreeDiamondsAndRallyReady()
         => Assert.True(ArtemisCooldownRules.InfinitiveWindowOpen(50, Gauge(tp: 0, lit: InstinctAffinity.Moonstalker, mastered: 3), rallyReady: true));
 
-    /// <summary>After Rally: the half still lit and 250 TP — the finisher is next, nothing else goes out.</summary>
     [Fact]
     public void Window_StaysOpenWith250TpAfterRally()
         => Assert.True(ArtemisCooldownRules.InfinitiveWindowOpen(50, Gauge(tp: 250, lit: InstinctAffinity.Sunstrider), rallyReady: false));
 
-    /// <summary>A half lit by an ordinary intentional combo (diamonds still short) is not a window: play on.</summary>
     [Fact]
     public void Window_NotWithoutTheDiamondsOrTheTp()
         => Assert.False(ArtemisCooldownRules.InfinitiveWindowOpen(50, Gauge(tp: 0, lit: InstinctAffinity.Moonstalker, mastered: 2), rallyReady: true));
 
-    /// <summary>Rally on cooldown with three diamonds: there is no 250 coming, so nothing is held for it.</summary>
     [Fact]
     public void Window_NotWhenRallyCannotFire()
         => Assert.False(ArtemisCooldownRules.InfinitiveWindowOpen(50, Gauge(tp: 0, lit: InstinctAffinity.Moonstalker, mastered: 3), rallyReady: false));
@@ -71,14 +55,14 @@ public class ArtemisGaugeTests
         Assert.False(ArtemisCooldownRules.InfinitiveWindowOpen(49, Gauge(tp: 250, lit: InstinctAffinity.Moonstalker), rallyReady: true));
     }
 
-    /// <summary>Below 50 there is no upgrade to reach, so two diamonds — a full-strength axe — is enough.</summary>
+    // Below 50 there is no upgrade, so two diamonds (a full-strength axe) is enough.
     [Theory]
     [InlineData(1, false)]
     [InlineData(2, true)]
     public void Rally_BelowFiftyTakesTwo(int mastered, bool expected)
         => Assert.Equal(expected, ArtemisCooldownRules.ShouldRallyFromGauge(true, true, 0, mastered, level: 40, hasFamiliar: true));
 
-    /// <summary>With 100 TP an axe can still go out, and it spends the whole bar: refill after, not before.</summary>
+    // An axe spends the whole bar, so the refill comes after it.
     [Theory]
     [InlineData(99, true)]
     [InlineData(100, false)]
@@ -86,12 +70,11 @@ public class ArtemisGaugeTests
     public void Rally_OnlyWhenNoAxeCanBeAfforded(int tp, bool expected)
         => Assert.Equal(expected, ArtemisCooldownRules.ShouldRallyFromGauge(true, true, tp, 3, 50, true, halfLit: true));
 
-    /// <summary>No familiar means no Trick combos and no diamonds coming: take the flat 40.</summary>
     [Fact]
     public void Rally_WithNoFamiliarDoesNotWaitForDiamonds()
         => Assert.True(ArtemisCooldownRules.ShouldRallyFromGauge(true, true, 0, masteredInstinct: 0, 50, hasFamiliar: false));
 
-    /// <summary>Korha 2026-10-31: a beast left on two diamonds and Rally went out for 208 TP; the next beast is coming.</summary>
+    // The beast left on two diamonds; the next beast is coming.
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
@@ -128,8 +111,6 @@ public class ArtemisGaugeTests
         Assert.False(ArtemisCooldownRules.ShouldRallyFromGauge(true, ready: false, 0, 3, 50, true));
     }
 
-    // ── Rallying Cheer ───────────────────────────────────────────────────────────────────
-
     [Theory]
     [InlineData(40, true, true)]
     [InlineData(100, true, false)] // the familiar can already afford a Trick
@@ -137,9 +118,7 @@ public class ArtemisGaugeTests
     public void RallyingCheer_WhenTheFamiliarCannotAffordATrick(int petTp, bool hasFamiliar, bool expected)
         => Assert.Equal(expected, ArtemisCooldownRules.ShouldRallyingCheerFromGauge(true, true, hasFamiliar, petTp));
 
-    // ── the level 50 finisher ────────────────────────────────────────────────────────────
-
-    /// <summary>Sun half lit: finish with a Moonstalker skill. Calamity, through Gale Axe — the one that does not rush.</summary>
+    // Sun half lit: finish with Calamity through Gale Axe, the Moonstalker skill that does not rush.
     [Fact]
     public void Finisher_SunLitTakesTheMoonSkillThatDoesNotDash()
     {
@@ -148,7 +127,7 @@ public class ArtemisGaugeTests
         Assert.Same(BSTActions.GaleAxe, BSTActions.InstinctualFor(axe));
     }
 
-    /// <summary>Moon half lit: finish with a Sunstrider skill. Risen Fall, through Spinning Axe.</summary>
+    // Moon half lit: finish with Risen Fall through Spinning Axe.
     [Fact]
     public void Finisher_MoonLitTakesTheSunSkillThatDoesNotDash()
     {
@@ -157,7 +136,7 @@ public class ArtemisGaugeTests
         Assert.Same(BSTActions.SpinningAxe, BSTActions.InstinctualFor(axe));
     }
 
-    /// <summary>The upgraded skills cost a flat 250; one point short and the button is still the plain axe.</summary>
+    // The upgraded skills cost a flat 250.
     [Fact]
     public void Finisher_NeedsTheFullBar()
         => Assert.Equal(InstinctAffinity.None,
@@ -168,14 +147,12 @@ public class ArtemisGaugeTests
         => Assert.Equal(InstinctAffinity.None,
             ArtemisCooldownRules.FinisherAxe(49, Gauge(tp: 250, lit: InstinctAffinity.Sunstrider)));
 
-    /// <summary>A Heart, or nothing, is not half a Universality: leave it to the Trick pairing.</summary>
     [Theory]
     [InlineData(InstinctAffinity.None)]
     [InlineData(InstinctAffinity.Durant)]
     public void Finisher_NeedsAHalfLit(InstinctAffinity lit)
         => Assert.Equal(InstinctAffinity.None, ArtemisCooldownRules.FinisherAxe(50, Gauge(tp: 250, lit: lit)));
 
-    /// <summary>The finisher the rule picks really is the opposite half, per the game's own action data.</summary>
     [Fact]
     public void TheUpgradedSkillsCarryTheHalvesTheGameSays()
     {
@@ -185,9 +162,7 @@ public class ArtemisGaugeTests
         Assert.Equal(InstinctAffinity.Moonstalker, BSTActions.AffinityOf(44933)); // Calamity
     }
 
-    // ── answering the familiar's Trick ───────────────────────────────────────────────────
-
-    /// <summary>The answer is the clockwise neighbour of what is actually lit.</summary>
+    // The answer to the familiar's Trick is the clockwise neighbour of what is lit.
     [Theory]
     [InlineData(InstinctAffinity.Volant, InstinctAffinity.Rampant)]
     [InlineData(InstinctAffinity.Rampant, InstinctAffinity.Durant)]
@@ -202,7 +177,7 @@ public class ArtemisGaugeTests
     public void Answer_NoneWithoutAHeart(InstinctAffinity lit)
         => Assert.Equal(InstinctAffinity.None, ArtemisCooldownRules.AnswerFromGauge(Gauge(lit: lit)));
 
-    /// <summary>The familiar's skill landing shows as the chain growing or the lit Heart changing.</summary>
+    // The familiar's skill landing shows as the chain growing or the lit Heart changing.
     [Fact]
     public void TheFamiliarsTrickIsSeenLanding()
     {
@@ -212,12 +187,10 @@ public class ArtemisGaugeTests
         Assert.True(ArtemisCooldownRules.GaugeMovedSinceTrick(atTrick, Gauge(lit: InstinctAffinity.Durant, chain: 2)));
     }
 
-    /// <summary>TP moving is not the Compass moving: our own combo steps add TP every GCD.</summary>
+    // Our own combo steps add TP every GCD, so TP moving is no sign of the Compass moving.
     [Fact]
     public void TpAloneIsNotTheTrickLanding()
         => Assert.False(ArtemisCooldownRules.GaugeMovedSinceTrick(Gauge(tp: 40, chain: 1), Gauge(tp: 68, chain: 1)));
-
-    // ── the reader ───────────────────────────────────────────────────────────────────────
 
     [Theory]
     [InlineData((byte)0, InstinctAffinity.None)]
@@ -240,9 +213,6 @@ public class ArtemisGaugeTests
         Assert.False(Gauge().HasHeart);
     }
 
-    // ── edges ────────────────────────────────────────────────────────────────────────────
-
-    /// <summary>The diamond count steps from two to three exactly at level 50.</summary>
     [Fact]
     public void Rally_TheDiamondCountStepsUpAtFifty()
     {
@@ -251,7 +221,6 @@ public class ArtemisGaugeTests
         Assert.Equal(ArtemisCooldownRules.MaxMastered, ArtemisCooldownRules.RallyMinMasteredFor(100));
     }
 
-    /// <summary>At 49 two diamonds and no half are enough; one level up the same gauge waits.</summary>
     [Fact]
     public void Rally_FortyNineAndFiftyDisagreeOnTheSameGauge()
     {
@@ -259,17 +228,14 @@ public class ArtemisGaugeTests
         Assert.False(ArtemisCooldownRules.ShouldRallyFromGauge(true, true, 0, 2, 50, hasFamiliar: true, halfLit: false));
     }
 
-    /// <summary>One TP short of 250 with no Rally to make it up: the window stays shut.</summary>
     [Fact]
     public void Window_OneTpShortWithoutRallyIsShut()
         => Assert.False(ArtemisCooldownRules.InfinitiveWindowOpen(50, Gauge(tp: 249, lit: InstinctAffinity.Sunstrider, mastered: 3), rallyReady: false));
 
-    /// <summary>A Heart is not half a Universality, even with three diamonds and Rally ready.</summary>
     [Fact]
     public void Window_NotOnAHeart()
         => Assert.False(ArtemisCooldownRules.InfinitiveWindowOpen(50, Gauge(tp: 0, lit: InstinctAffinity.Volant, mastered: 3), rallyReady: true));
 
-    /// <summary>Every Heart, not just one, leaves no finisher.</summary>
     [Theory]
     [InlineData(InstinctAffinity.Volant)]
     [InlineData(InstinctAffinity.Rampant)]

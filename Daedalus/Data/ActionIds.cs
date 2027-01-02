@@ -1,26 +1,16 @@
 namespace Daedalus.Data;
 
-/// <summary>
-/// Centralized action ID constants for quick reference when adding new features.
-/// These IDs correspond to the ActionId properties in job-specific *Actions.cs files.
-/// </summary>
-/// <remarks>
-/// USAGE: When adding new actions, look up the ID here or add it if missing.
-/// The primary source of truth for action metadata (potency, cast time, etc.)
-/// remains in the job-specific files (WHMActions, SCHActions, etc.).
-/// </remarks>
+/// <summary>Action ids for quick lookup; metadata lives in the per-job *Actions files.</summary>
 public static class ActionIds
 {
     #region Role Actions (Shared across roles)
 
-    // Healer Role Actions
     public const uint Swiftcast = 7561;
     public const uint LucidDreaming = 7562;
     public const uint Surecast = 7559;
     public const uint Rescue = 7571;
     public const uint Esuna = 7568;
 
-    // Tank Role Actions
     public const uint Rampart = 7531;
     public const uint Provoke = 7533;
     public const uint Reprisal = 7535;
@@ -33,7 +23,6 @@ public static class ActionIds
 
     #region White Mage (WHM)
 
-    // WHM GCD Heals
     public const uint Cure = 120;
     public const uint CureII = 135;
     public const uint CureIII = 131;
@@ -45,7 +34,6 @@ public static class ActionIds
     public const uint AfflatusRapture = 16534;
     public const uint Raise_WHM = 125;
 
-    // WHM GCD Damage
     public const uint Stone = 119;
     public const uint StoneII = 127;
     public const uint StoneIII = 3568;
@@ -57,12 +45,10 @@ public static class ActionIds
     public const uint HolyIII = 25860;
     public const uint AfflatusMisery = 16535;
 
-    // WHM DoTs
     public const uint Aero = 121;
     public const uint AeroII = 132;
     public const uint Dia = 16532;
 
-    // WHM oGCD
     public const uint Benediction = 140;
     public const uint Tetragrammaton = 3570;
     public const uint DivineBenison = 7432;
@@ -81,13 +67,11 @@ public static class ActionIds
 
     #region Scholar (SCH)
 
-    // SCH GCD Heals
     public const uint Physick = 190;
     public const uint Adloquium = 185;
     public const uint Succor = 186;
     public const uint Resurrection_SCH = 173;
 
-    // SCH GCD Damage
     public const uint Broil = 3584;
     public const uint BroilII = 7435;
     public const uint BroilIII = 16541;
@@ -95,12 +79,10 @@ public static class ActionIds
     public const uint ArtOfWar = 16539;
     public const uint ArtOfWarII = 25866;
 
-    // SCH DoTs
     public const uint Bio = 17864;
     public const uint BioII = 17865;
     public const uint Biolysis = 16540;
 
-    // SCH oGCD
     public const uint Lustrate = 189;
     public const uint Indomitability = 3583;
     public const uint Excogitation = 7434;
@@ -122,7 +104,6 @@ public static class ActionIds
 
     #region Astrologian (AST)
 
-    // AST GCD Heals
     public const uint Benefic = 3594;
     public const uint BeneficII = 3610;
     public const uint Helios = 3600;
@@ -130,7 +111,6 @@ public static class ActionIds
     public const uint AspectedBenefic = 3595;
     public const uint Ascend = 3603;
 
-    // AST GCD Damage
     public const uint Malefic = 3596;
     public const uint MaleficII = 3598;
     public const uint MaleficIII = 7442;
@@ -139,12 +119,10 @@ public static class ActionIds
     public const uint Gravity = 3615;
     public const uint GravityII = 25872;
 
-    // AST DoTs
     public const uint Combust = 3599;
     public const uint CombustII = 3608;
     public const uint CombustIII = 16554;
 
-    // AST oGCD
     public const uint EssentialDignity = 3614;
     public const uint CelestialIntersection = 16556;
     public const uint CelestialOpposition = 16553;
@@ -158,7 +136,6 @@ public static class ActionIds
     public const uint Synastry = 3612;
     public const uint Divination = 16552;
 
-    // AST Cards
     public const uint Draw = 3590;
     public const uint Play = 17055;
     public const uint AstralDraw = 37017;
@@ -171,14 +148,12 @@ public static class ActionIds
 
     #region Sage (SGE)
 
-    // SGE GCD Heals
     public const uint Diagnosis = 24284;
     public const uint Prognosis = 24286;
     public const uint EukrasianDiagnosis = 24291;
     public const uint EukrasianPrognosis = 24292;
     public const uint Egeiro = 24287;
 
-    // SGE GCD Damage
     public const uint Dosis = 24283;
     public const uint DosisII = 24306;
     public const uint DosisIII = 24312;
@@ -191,12 +166,10 @@ public static class ActionIds
     public const uint ToxikonII = 24316;
     public const uint Psyche = 37033;
 
-    // SGE DoTs
     public const uint EukrasianDosis = 24293;
     public const uint EukrasianDosisII = 24308;
     public const uint EukrasianDosisIII = 24314;
 
-    // SGE oGCD
     public const uint Kardia = 24285;
     public const uint Soteria = 24294;
     public const uint Druochole = 24296;
@@ -219,7 +192,6 @@ public static class ActionIds
 
     #region Paladin (PLD)
 
-    // PLD GCD Combo
     public const uint FastBlade = 9;
     public const uint RiotBlade = 15;
     public const uint RageOfHalone = 21;
@@ -228,11 +200,9 @@ public static class ActionIds
     public const uint Supplication = 36918;
     public const uint Sepulchre = 36919;
 
-    // PLD GCD AoE
     public const uint TotalEclipse = 7381;
     public const uint Prominence = 16457;
 
-    // PLD GCD Magic
     public const uint HolySpirit = 7384;
     public const uint HolyCircle = 16458;
     public const uint Confiteor = 16459;
@@ -241,14 +211,12 @@ public static class ActionIds
     public const uint BladeOfValor = 25750;
     public const uint BladeOfHonor = 36922;
 
-    // PLD oGCD Damage
     public const uint SpiritsWithin = 29;
     public const uint Expiacion = 25747;
     public const uint CircleOfScorn = 23;
     public const uint Intervene = 16461;
     public const uint Imperator = 36921;
 
-    // PLD oGCD Defensive
     public const uint Sheltron = 3542;
     public const uint HolySheltron = 25746;
     public const uint Sentinel = 17;
@@ -260,7 +228,6 @@ public static class ActionIds
     public const uint HallowedGround = 30;
     public const uint Clemency = 3541;
 
-    // PLD Buffs
     public const uint FightOrFlight = 20;
     public const uint Requiescat = 7383;
     public const uint IronWill = 28;
@@ -269,17 +236,14 @@ public static class ActionIds
 
     #region Warrior (WAR)
 
-    // WAR GCD Combo
     public const uint HeavySwing = 31;
     public const uint Maim = 37;
     public const uint StormsPath = 42;
     public const uint StormsEye = 45;
 
-    // WAR GCD AoE
     public const uint Overpower = 41;
     public const uint MythrilTempest = 16462;
 
-    // WAR Beast Gauge Spenders
     public const uint InnerBeast = 49;
     public const uint FellCleave = 3549;
     public const uint InnerChaos = 16465;
@@ -289,18 +253,15 @@ public static class ActionIds
     public const uint PrimalRend = 25753;
     public const uint PrimalRuination = 36925;
 
-    // WAR oGCD Damage
     public const uint Upheaval = 7387;
     public const uint Orogeny = 25752;
     public const uint Onslaught = 7386;
 
-    // WAR oGCD Buffs
     public const uint Berserk = 38;
     public const uint InnerRelease = 7389;
     public const uint Infuriate = 52;
     public const uint Defiance = 48;
 
-    // WAR oGCD Defensive
     public const uint Holmgang = 43;
     public const uint Vengeance = 44;
     public const uint Damnation = 36923;
@@ -315,7 +276,6 @@ public static class ActionIds
 
     #region Dark Knight (DRK)
 
-    // DRK oGCD Defensive
     public const uint ShadowWall = 3636;
     public const uint ShadowedVigil = 36924;
     public const uint TheBlackestNight = 7393;
@@ -328,7 +288,6 @@ public static class ActionIds
 
     #region Gunbreaker (GNB)
 
-    // GNB oGCD Defensive
     public const uint Nebula = 16148;
     public const uint GreatNebula = 36935;
     public const uint Camouflage = 16140;
@@ -342,7 +301,6 @@ public static class ActionIds
 
     #region Status Effect IDs (Common)
 
-    // WHM Status Effects
     public const uint Status_Regen = 158;
     public const uint Status_MedicaII = 150;
     public const uint Status_MedicaIII = 3986;

@@ -12,11 +12,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.KratosCore.Modules;
 
-/// <summary>
-/// Tests for Kratos (MNK) DamageModule.TryPushFeint. Pushes Feint via the
-/// scheduler at oGCD priority 7 once the player is Lv.22+ and Feint is off
-/// cooldown.
-/// </summary>
 public class DamageModuleFeintTests
 {
     private readonly DamageModule _module = new();

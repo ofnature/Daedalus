@@ -48,8 +48,7 @@ public class DamageModuleFormSelectionTests
     [Fact]
     public void CollectCandidates_LowLevel_OpoAoE_FallsBackToBootshine()
     {
-        // Arm of the Destroyer is Lv26 — below it an AoE pack still takes the ST opo GCD
-        // instead of pushing an unlearned AoE action.
+        // Arm of the Destroyer is Lv26; below it an AoE pack takes the ST opo GCD.
         var enemy = CreateMockEnemy();
         var targeting = MockBuilders.CreateMockTargetingService(countEnemiesInRange: 5);
         targeting.Setup(x => x.FindEnemyForAction(
@@ -167,11 +166,7 @@ public class DamageModuleFormSelectionTests
     [Fact]
     public void CollectCandidates_StrictEnforcedBlocksOffPositionCast()
     {
-        // CONTRACT REWRITE 2026-07-18: this test used to assert the hold ("Moving to flank",
-        // empty queue) — it enshrined a pre-7.0 rule. Dawntrail removed EVERY Monk positional
-        // (RSR carries zero positional metadata for MNK), and the hold deadlocked automation
-        // engagement on single front-approached targets. Strict enforcement must never block
-        // a Monk GCD anymore.
+        // Monk has no positionals since Dawntrail, so strict enforcement never blocks a Monk GCD.
         var enemy = CreateMockEnemy();
         var targeting = MockBuilders.CreateMockTargetingService();
         targeting.Setup(x => x.FindEnemyForAction(

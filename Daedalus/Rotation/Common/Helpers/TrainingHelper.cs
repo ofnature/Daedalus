@@ -4,16 +4,9 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.Common.Helpers;
 
-/// <summary>
-/// Helper methods to reduce boilerplate when recording training decisions.
-/// Provides a unified API plus typed convenience methods for different decision categories.
-/// </summary>
+/// <summary>Records training decisions.</summary>
 public static class TrainingHelper
 {
-    /// <summary>
-    /// Creates a new fluent decision builder for recording training decisions.
-    /// Use this as the entry point for the fluent API.
-    /// </summary>
     /// <example>
     /// TrainingHelper.Decision(service)
     ///     .Action(actionId, actionName)
@@ -27,10 +20,6 @@ public static class TrainingHelper
     public static DecisionBuilder Decision(ITrainingService? service)
         => new DecisionBuilder(service);
 
-    /// <summary>
-    /// Core unified method for recording any training decision.
-    /// All role-specific helpers delegate to this method.
-    /// </summary>
     public static void RecordDecision(
         ITrainingService? service,
         uint actionId,
@@ -67,9 +56,6 @@ public static class TrainingHelper
         });
     }
 
-    /// <summary>
-    /// Records a healing decision explanation to the training service.
-    /// </summary>
     public static void RecordHealDecision(
         ITrainingService? service,
         uint actionId,
@@ -91,9 +77,6 @@ public static class TrainingHelper
             new DecisionContext { TargetHpPercent = targetHpPercent, HealAmount = healAmount });
     }
 
-    /// <summary>
-    /// Records a defensive cooldown decision explanation to the training service.
-    /// </summary>
     public static void RecordDefensiveDecision(
         ITrainingService? service,
         uint actionId,
@@ -112,9 +95,6 @@ public static class TrainingHelper
             shortReason, detailedReason, factors, alternatives, tip, conceptId, priority);
     }
 
-    /// <summary>
-    /// Records a damage/DPS decision explanation to the training service.
-    /// </summary>
     public static void RecordDamageDecision(
         ITrainingService? service,
         uint actionId,
@@ -133,9 +113,6 @@ public static class TrainingHelper
             shortReason, detailedReason, factors, alternatives, tip, conceptId, priority);
     }
 
-    /// <summary>
-    /// Records a utility action decision explanation to the training service.
-    /// </summary>
     public static void RecordUtilityDecision(
         ITrainingService? service,
         uint actionId,
@@ -154,9 +131,6 @@ public static class TrainingHelper
             shortReason, detailedReason, factors, alternatives, tip, conceptId, priority);
     }
 
-    /// <summary>
-    /// Records a buff/oGCD weaving decision explanation to the training service.
-    /// </summary>
     public static void RecordBuffDecision(
         ITrainingService? service,
         uint actionId,
@@ -175,9 +149,6 @@ public static class TrainingHelper
             shortReason, detailedReason, factors, alternatives, tip, conceptId, priority);
     }
 
-    /// <summary>
-    /// Records a resource management decision explanation (MP, gauge, charges).
-    /// </summary>
     public static void RecordResourceDecision(
         ITrainingService? service,
         uint actionId,

@@ -6,9 +6,6 @@ using Daedalus.Localization;
 
 namespace Daedalus.Windows.Config.DPS;
 
-/// <summary>
-/// Renders the Viper (Echidna) settings section.
-/// </summary>
 public sealed class ViperSection
 {
     private readonly Configuration config;

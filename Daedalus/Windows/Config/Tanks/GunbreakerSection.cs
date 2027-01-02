@@ -6,9 +6,6 @@ using Daedalus.Localization;
 
 namespace Daedalus.Windows.Config.Tanks;
 
-/// <summary>
-/// Renders the Gunbreaker (Hephaestus) settings section.
-/// </summary>
 public sealed class GunbreakerSection
 {
     private readonly Configuration config;

@@ -3,10 +3,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.ApolloCore.Helpers;
 
-/// <summary>
-/// Tests for the WHM Lily cap-prevention dump decision: dump at 3/3, or at 2/3 when the next Lily is
-/// about to tick (so a regen is never wasted while sitting full).
-/// </summary>
+/// <summary>Lilies are dumped at 3/3, or at 2/3 when the next Lily is about to tick.</summary>
 public sealed class LilyOvercapPolicyTests
 {
     [Fact]

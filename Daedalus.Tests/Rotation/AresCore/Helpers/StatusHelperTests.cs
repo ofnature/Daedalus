@@ -6,11 +6,7 @@ using Daedalus.Tests.Mocks;
 
 namespace Daedalus.Tests.Rotation.AresCore.Helpers;
 
-/// <summary>
-/// Tests for AresStatusHelper utility methods.
-/// AresStatusHelper is sealed — status behavior is controlled by setting up
-/// StatusList on mock characters (or passing null to exercise null-guard paths).
-/// </summary>
+/// <summary>AresStatusHelper is sealed, so status reads are driven by the mock characters' StatusList.</summary>
 public class StatusHelperTests
 {
     private readonly AresStatusHelper _helper;
@@ -138,8 +134,8 @@ public class StatusHelperTests
     #region Lookup Helpers — Level Progression
 
     [Theory]
-    [InlineData(70, 7389u)]  // Level 70 = Inner Release
-    [InlineData(6, 38u)]     // Level 6 = Berserk
+    [InlineData(70, 7389u)]  // Inner Release
+    [InlineData(6, 38u)]     // Berserk
     public void GetDamageBuffAction_ReturnsCorrectActionForLevel(byte level, uint expectedActionId)
     {
         var action = WARActions.GetDamageBuffAction(level);

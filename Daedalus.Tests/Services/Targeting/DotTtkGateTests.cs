@@ -48,7 +48,7 @@ public class DotTtkGateTests
     [Fact]
     public void ShouldSkip_UnknownTtk_FailsOpen()
     {
-        // Fresh pulls / non-declining HP report float.MaxValue — opener DoTs must never be skipped.
+        // A fresh pull or non-declining HP reports float.MaxValue.
         var config = new TargetingConfig();
         Assert.False(DotTtkGate.ShouldSkip(TtkReturning(float.MaxValue).Object, config, TargetId));
     }
@@ -65,7 +65,6 @@ public class DotTtkGateTests
     [Fact]
     public void ScholarSeraph_DefaultsToSaveForDamage()
     {
-        // Field regression: OnCooldown default burned Seraph 5s into a pull at full party HP.
         var config = new ScholarConfig();
         Assert.Equal(SeraphUsageStrategy.SaveForDamage, config.SeraphStrategy);
     }

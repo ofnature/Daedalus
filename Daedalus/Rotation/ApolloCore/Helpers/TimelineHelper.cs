@@ -4,23 +4,13 @@ using Daedalus.Timeline.Models;
 
 namespace Daedalus.Rotation.ApolloCore.Helpers;
 
-/// <summary>
-/// Helper class providing unified access to mechanic predictions.
-/// Uses TimelineService when available and high confidence, falls back to BossMechanicDetector.
-/// </summary>
+/// <summary>Mechanic forecasts: the timeline when it is confident, else BossMechanicDetector.</summary>
 public static class TimelineHelper
 {
     /// <summary>
-    /// Checks if a raidwide mechanic is imminent using the best available source.
-    /// Returns true if timeline predicts a raidwide within the preparation window,
-    /// or if the BossMechanicDetector (fallback) predicts one.
+    /// Sources in order: boss engine, timeline, pattern detector. windowSeconds defaults to
+    /// Healing.RaidwidePreparationWindow and does not apply to the pattern detector.
     /// </summary>
-    /// <param name="timelineService">Timeline service (may be null).</param>
-    /// <param name="bossMechanicDetector">Boss mechanic detector for fallback (may be null).</param>
-    /// <param name="config">Full configuration; reads Timeline.* and Healing.* sub-sections.</param>
-    /// <param name="source">Output: source of the prediction ("BossEngine", "Timeline" or "Pattern").</param>
-    /// <param name="windowSeconds">Optional custom window (defaults to config.Healing.RaidwidePreparationWindow).</param>
-    /// <returns>True if a raidwide is imminent.</returns>
     public static bool IsRaidwideImminent(
         ITimelineService? timelineService,
         IBossMechanicDetector? bossMechanicDetector,
@@ -31,8 +21,7 @@ public static class TimelineHelper
         source = "None";
         var window = windowSeconds ?? config.Healing.RaidwidePreparationWindow;
 
-        // Priority 0: the boss engine's own forecast (Minerva). It reads the fight as it happens, so it is there for
-        // fights with no timeline and before any pattern can have been learned.
+        // Minerva's live forecast: covers fights with no timeline and before any pattern is learned.
         if (config.Healing.EnableMechanicAwareness &&
             Daedalus.Services.Combat.FightRaidwideHint.IsWithin(Daedalus.Services.Combat.FightRaidwideHint.SecondsUntil, window))
         {
@@ -40,7 +29,6 @@ public static class TimelineHelper
             return true;
         }
 
-        // Priority 1: Timeline predictions (more accurate when synced)
         if (config.Timeline.EnableTimelinePredictions &&
             timelineService is not null &&
             timelineService.IsActive &&
@@ -56,7 +44,6 @@ public static class TimelineHelper
             }
         }
 
-        // Priority 2: Boss mechanic detector (reactive pattern detection)
         if (config.Healing.EnableMechanicAwareness && bossMechanicDetector is not null)
         {
             if (bossMechanicDetector.IsRaidwideImminent)
@@ -69,16 +56,6 @@ public static class TimelineHelper
         return false;
     }
 
-    /// <summary>
-    /// Checks if a tank buster is imminent using the best available source.
-    /// Returns true if timeline predicts a tank buster within the preparation window,
-    /// or if the BossMechanicDetector (fallback) predicts one.
-    /// </summary>
-    /// <param name="timelineService">Timeline service (may be null).</param>
-    /// <param name="bossMechanicDetector">Boss mechanic detector for fallback (may be null).</param>
-    /// <param name="config">Full configuration; reads Timeline.* and Healing.* sub-sections.</param>
-    /// <param name="source">Output: source of the prediction ("Timeline" or "Pattern").</param>
-    /// <returns>True if a tank buster is imminent.</returns>
     public static bool IsTankBusterImminent(
         ITimelineService? timelineService,
         IBossMechanicDetector? bossMechanicDetector,
@@ -87,7 +64,6 @@ public static class TimelineHelper
     {
         source = "None";
 
-        // Priority 1: Timeline predictions (more accurate when synced)
         if (config.Timeline.EnableTimelinePredictions &&
             timelineService is not null &&
             timelineService.IsActive &&
@@ -103,7 +79,6 @@ public static class TimelineHelper
             }
         }
 
-        // Priority 2: Boss mechanic detector (reactive pattern detection)
         if (config.Healing.EnableMechanicAwareness && bossMechanicDetector is not null)
         {
             if (bossMechanicDetector.IsTankBusterImminent)
@@ -116,20 +91,11 @@ public static class TimelineHelper
         return false;
     }
 
-    /// <summary>
-    /// Gets the next raidwide prediction with timing information.
-    /// Prefers timeline predictions when available and high confidence.
-    /// </summary>
-    /// <param name="timelineService">Timeline service (may be null).</param>
-    /// <param name="bossMechanicDetector">Boss mechanic detector for fallback (may be null).</param>
-    /// <param name="config">Full configuration; reads Timeline.* and Healing.* sub-sections.</param>
-    /// <returns>Prediction info or null if none available.</returns>
     public static (float secondsUntil, float confidence, string name, string source)? GetNextRaidwide(
         ITimelineService? timelineService,
         IBossMechanicDetector? bossMechanicDetector,
         Configuration config)
     {
-        // Priority 1: Timeline predictions
         if (config.Timeline.EnableTimelinePredictions &&
             timelineService is not null &&
             timelineService.IsActive &&
@@ -145,7 +111,6 @@ public static class TimelineHelper
             }
         }
 
-        // Priority 2: Boss mechanic detector
         if (config.Healing.EnableMechanicAwareness && bossMechanicDetector is not null)
         {
             var prediction = bossMechanicDetector.PredictedRaidwide;
@@ -161,20 +126,11 @@ public static class TimelineHelper
         return null;
     }
 
-    /// <summary>
-    /// Gets the next tank buster prediction with timing information.
-    /// Prefers timeline predictions when available and high confidence.
-    /// </summary>
-    /// <param name="timelineService">Timeline service (may be null).</param>
-    /// <param name="bossMechanicDetector">Boss mechanic detector for fallback (may be null).</param>
-    /// <param name="config">Full configuration; reads Timeline.* and Healing.* sub-sections.</param>
-    /// <returns>Prediction info or null if none available.</returns>
     public static (float secondsUntil, float confidence, string name, string source)? GetNextTankBuster(
         ITimelineService? timelineService,
         IBossMechanicDetector? bossMechanicDetector,
         Configuration config)
     {
-        // Priority 1: Timeline predictions
         if (config.Timeline.EnableTimelinePredictions &&
             timelineService is not null &&
             timelineService.IsActive &&
@@ -190,7 +146,6 @@ public static class TimelineHelper
             }
         }
 
-        // Priority 2: Boss mechanic detector
         if (config.Healing.EnableMechanicAwareness && bossMechanicDetector is not null)
         {
             var prediction = bossMechanicDetector.PredictedTankBuster;
@@ -206,13 +161,6 @@ public static class TimelineHelper
         return null;
     }
 
-    /// <summary>
-    /// Checks if the timeline is currently providing high-confidence predictions.
-    /// Used to determine whether to use timeline-based decisions or fall back.
-    /// </summary>
-    /// <param name="timelineService">Timeline service (may be null).</param>
-    /// <param name="config">Full configuration; reads Timeline.* sub-section.</param>
-    /// <returns>True if timeline is active and above confidence threshold.</returns>
     public static bool IsTimelineHighConfidence(
         ITimelineService? timelineService,
         Configuration config)
@@ -223,12 +171,6 @@ public static class TimelineHelper
                timelineService.Confidence >= config.Timeline.TimelineConfidenceThreshold;
     }
 
-    /// <summary>
-    /// Gets a status string for timeline state (for debug display).
-    /// </summary>
-    /// <param name="timelineService">Timeline service (may be null).</param>
-    /// <param name="config">Full configuration; reads Timeline.* sub-section.</param>
-    /// <returns>Human-readable status string.</returns>
     public static string GetTimelineStatus(
         ITimelineService? timelineService,
         Configuration config)

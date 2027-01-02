@@ -12,10 +12,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.PersephoneCore.Modules;
 
-/// <summary>
-/// The Porta Decumana at Lv.50, 2026-09-27: Ruin II was defined as instant and used as the movement filler below Ruin IV,
-/// but it is a 1.5s cast -- every GCD on the move started a cast the next step cancelled, 50 times in six minutes.
-/// </summary>
+// Ruin II is a 1.5s cast, not an instant, so it cannot be the movement filler below Ruin IV.
 public class DamageModuleMovingFillerTests
 {
     private readonly DamageModule _module = new();

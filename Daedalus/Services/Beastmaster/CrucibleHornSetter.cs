@@ -9,13 +9,9 @@ using FFXIVClientStructs.FFXIV.Component.GUI;
 namespace Daedalus.Services.Beastmaster;
 
 /// <summary>
-/// Sets the three Battlehorns on the Crucible's horn screen before each battle (XBMPetParty, mode 2) — the game does
-/// not keep them between battles, and only fills them for you when the whole team is three or fewer.
-/// <para>
-/// Reads the upcoming battle from the stage list (its battle-detail entry), the team and its HP from the pet-party
-/// agent, picks with <see cref="CrucibleHornPlan"/>, and clicks one team member at a time, checking the game's own
-/// selection between clicks. It never starts the battle — that stays the player's button.
-/// </para>
+/// Sets the three Battlehorns on the Crucible's horn screen (XBMPetParty, mode 2) before each battle. The game does not
+/// keep them between battles and only fills them itself when the team is three or fewer. Clicks one team member at a
+/// time, re-reading the game's selection between clicks. It never starts the battle.
 /// </summary>
 public sealed unsafe class CrucibleHornSetter
 {
@@ -32,7 +28,7 @@ public sealed unsafe class CrucibleHornSetter
     private string _doneFor = "";
 
     /// <param name="chosenFor">The player's picks for a battle (Bestiary numbers, 0 = Auto), or null for all Auto.</param>
-    /// <param name="rankOf">A beast's rank as last read (0 when unknown), so the strongest fill the horns.</param>
+    /// <param name="rankOf">A beast's rank as last read, 0 when unknown.</param>
     public CrucibleHornSetter(
         CrucibleIndex index, Action<string> log, Func<CrucibleBoard, int, IReadOnlyList<int>?> chosenFor, Func<int, int> rankOf)
     {
@@ -42,19 +38,17 @@ public sealed unsafe class CrucibleHornSetter
         _chosenFor = chosenFor;
     }
 
-    /// <summary>What it did last, for the Crucible window.</summary>
     public string Status { get; private set; } = "";
 
-    /// <summary>The board's team as the horn screen last listed it, with who is standing; empty until it has been seen.</summary>
+    /// <summary>The team as the horn screen last listed it; empty until seen.</summary>
     public IReadOnlyList<CrucibleTeamMember> LastTeam { get; private set; } = [];
 
-    /// <summary>Which board <see cref="LastTeam"/> belongs to (its index), 0 when none.</summary>
+    /// <summary>Board index of <see cref="LastTeam"/>, 0 when none.</summary>
     public int LastTeamBoard { get; private set; }
 
-    /// <summary>The battle the horns are set for on the open horn screen, 0 while they are not (yet) right.</summary>
+    /// <summary>The battle the horns are set for on the open horn screen, 0 until they are right.</summary>
     public int ReadyBattle { get; private set; }
 
-    /// <summary>When <see cref="ReadyBattle"/> last became set.</summary>
     public DateTime ReadySinceUtc { get; private set; }
 
     /// <summary>Framework thread, every frame.</summary>
@@ -115,9 +109,7 @@ public sealed unsafe class CrucibleHornSetter
                     var neededLater = CrucibleDegreeTeams.NeededLater(CrucibleHints.Degree, board.Index, battle);
                     CrucibleHints.BeastsNeededLater = neededLater;
                     CrucibleHints.BeastsNeededLaterKnown = CrucibleHints.Degree > 0 && CrucibleDegreeTeams.For(CrucibleHints.Degree, battle) != null;
-                    // The debug log keeps this across sessions: which beasts went on the horns, what the plan was, and
-                    // why a planned beast was left off (the Wespe missing from three First Board fights, 2026-11-08,
-                    // could not be explained afterwards).
+                    // Logged so a planned beast left off the horns can be explained later.
                     Daedalus.Rotation.Base.RotationServices.DebugLog?.Log(
                         Daedalus.Services.Debug.DebugLogCategory.Action, Daedalus.Services.Debug.DebugLogSeverity.Info,
                         $"[Crucible] horns for battle {battle} ({Lineup(battle)}), board {board.Index}, degree {CrucibleHints.Degree}: "
@@ -139,7 +131,7 @@ public sealed unsafe class CrucibleHornSetter
             if (addon == null || !addon->IsVisible)
                 return;
 
-            // One click a frame-interval, then re-read: the next toggle is computed from what the game now has.
+            // One click, then re-read: the next toggle is computed from what the game now has.
             Fire(addon, 1, toggles[0]);
             _clicks++;
             _nextClickUtc = DateTime.UtcNow + ClickEvery;
@@ -151,7 +143,7 @@ public sealed unsafe class CrucibleHornSetter
         }
     }
 
-    /// <summary>The horn screen's agent when it is open in mode 2: the team (with life) and the selected positions.</summary>
+    /// <summary>Null unless the horn screen's agent is open in mode 2.</summary>
     private (nint Agent, IReadOnlyList<CrucibleTeamMember> Team, IReadOnlyList<int> Selected)? ReadParty()
     {
         var module = AgentModule.Instance();
@@ -174,8 +166,8 @@ public sealed unsafe class CrucibleHornSetter
     }
 
     /// <summary>
-    /// The battles the stage list offers next: its battle-detail entries (type 3) — one, or both sides of a fork while
-    /// the board layout is up. At horn time it is the battle about to start.
+    /// The stage list's battle-detail entries (type 3): one, or both sides of a fork while the board layout is up.
+    /// At horn time it is the battle about to start.
     /// </summary>
     public static IReadOnlyList<int> UpcomingBattles()
     {
@@ -195,7 +187,6 @@ public sealed unsafe class CrucibleHornSetter
         return battles;
     }
 
-    /// <summary>The board layout (XBMStageDetailList) or the horn screen (XBMPetParty) is on screen.</summary>
     public static bool BoardScreensOpen()
     {
         var manager = RaptureAtkUnitManager.Instance();

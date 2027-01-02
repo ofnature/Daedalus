@@ -13,10 +13,7 @@ using Daedalus.Windows.Config;
 
 namespace Daedalus.Windows;
 
-/// <summary>
-/// Quick-access control panel (styled like the main window) for toggling auto movement on the fly.
-/// Exposes the global master kill-switch plus contextual per-job movement toggles for the active job.
-/// </summary>
+/// <summary>Quick toggles for auto movement, targeting and tank options, plus per-job movement toggles.</summary>
 public sealed class ControlWindow : Window
 {
     private readonly Configuration configuration;
@@ -59,8 +56,6 @@ public sealed class ControlWindow : Window
             configuration.EnableAutoMovement = autoMovement;
         }
 
-        // Max-melee maintenance applies to every melee job and (unlike positional/burst movement) also runs
-        // solo, so surface it as a shared toggle whenever a melee rotation is active.
         if (rotationManager.ActiveRotation is IHasPositionals)
         {
             ImGui.BeginDisabled(!configuration.EnableAutoMovement);
@@ -262,7 +257,6 @@ public sealed class ControlWindow : Window
 
         ImGui.TextDisabled($"{jobName} Movement");
 
-        // Per-job toggles only make sense while the master switch is on.
         ImGui.BeginDisabled(!configuration.EnableAutoMovement);
 
         switch (jobId)

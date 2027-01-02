@@ -11,12 +11,7 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.AstraeaCore.Modules.Healing;
 
 /// <summary>
-/// A placed Earthly Star is set off early when a mob that is in no fight comes near it.
-/// <para>
-/// Eureka Hydatos, 2026-12-12: the check made when the star is placed says nothing about the 20 seconds it
-/// then sits there. Of 65 stars in one afternoon, three burst by themselves on a mob nobody was fighting,
-/// one of them on a pack of three that went for the Astrologian.
-/// </para>
+/// A placed Earthly Star is set off early when an idle mob comes near it.
 /// </summary>
 public class EarthlyStarTripwireTests
 {
@@ -63,7 +58,7 @@ public class EarthlyStarTripwireTests
         Assert.Empty(scheduler.InspectOgcdQueue());
     }
 
-    /// <summary>The burst and the tripwire are both measured from where the star stands, not from the caster.</summary>
+    // The burst and the tripwire are measured from the star, not the caster.
     [Fact]
     public void AsksAboutTheStarsOwnReachAndTheTripwireAroundIt()
     {
@@ -77,7 +72,6 @@ public class EarthlyStarTripwireTests
             AreaSplash.Circle(28f), Star, 0UL, It.IsAny<IPlayerCharacter>()), Times.Once);
     }
 
-    /// <summary>A hurt party sets a mature star off as before; the mobs around it are not asked about.</summary>
     [Fact]
     public void AHurtParty_StillDetonatesAMatureStar_WithoutAsking()
     {

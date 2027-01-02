@@ -5,8 +5,6 @@ namespace Daedalus.Data;
 
 /// <summary>
 /// Monk (MNK) and Pugilist (PGL) action definitions.
-/// Action IDs and data sourced from FFXIV game data.
-/// Named after Kratos, the Greek god of strength and power.
 /// </summary>
 public static class MNKActions
 {
@@ -320,7 +318,7 @@ public static class MNKActions
     };
 
     /// <summary>
-    /// Flint Strike - Blitz when 2 same + 1 different Beast Chakra (Lv.60)
+    /// Flint Strike - Blitz when all 3 Beast Chakra differ (Lv.60)
     /// </summary>
     public static readonly ActionDefinition FlintStrike = new()
     {
@@ -336,11 +334,11 @@ public static class MNKActions
         Radius = 5f,
         MpCost = 0,
         DamagePotency = 600
-        // Requires 2 same + 1 different Beast Chakra
+        // Requires 3 different Beast Chakra
     };
 
     /// <summary>
-    /// Celestial Revolution - Blitz alternative at lower levels (Lv.60)
+    /// Celestial Revolution - Blitz when 2 Beast Chakra match and 1 differs (Lv.60)
     /// </summary>
     public static readonly ActionDefinition CelestialRevolution = new()
     {
@@ -681,15 +679,13 @@ public static class MNKActions
 
     /// <summary>
     /// Steeled Meditation - Generates 1 Chakra per cast (Lv.15+).
-    /// Replaced the old Lv.54 Meditation (3546) in Dawntrail. The game upgrades this server-side
-    /// to Inspirited (Lv.54), Forbidden (Lv.74), and Enlightened (Lv.90) based on level and Chakra
-    /// count, so passing the Steeled base ID is sufficient at all levels. Used out of combat and
-    /// during phase transitions to build toward 5 Chakra for the next pull's Forbidden Chakra.
+    /// The game upgrades it to Inspirited (54), Forbidden (74) and Enlightened (90) Meditation,
+    /// so the base id works at all levels.
     /// </summary>
     public static readonly ActionDefinition Meditation = new()
     {
         ActionId = 36940,
-        Name = "Steeled Meditation", // real sheet name (id audit); base morphs per form
+        Name = "Steeled Meditation",
         MinLevel = 15,
         Category = ActionCategory.GCD,
         TargetType = ActionTargetType.Self,
@@ -833,33 +829,16 @@ public static class MNKActions
 
     #region Lookup Helpers
 
-    /// <summary>
-    /// Gets the best Chakra spender for single target at the player's level.
-    /// </summary>
     public static ActionDefinition GetChakraSpender(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, TheForbiddenChakra, SteelPeak);
 
-    /// <summary>
-    /// Gets the best AoE Chakra spender at the player's level.
-    /// </summary>
     public static ActionDefinition GetAoeChakraSpender(byte level, IActionService? actionService = null)
         => ActionAvailability.FirstAvailable(level, actionService, [Enlightenment, HowlingFist], SteelPeak);
 
-    /// <summary>
-    /// Gets the Opo-opo form AoE action for the player's level.
-    /// </summary>
     public static ActionDefinition GetOpoOpoAoe(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, ShadowOfTheDestroyer, ArmOfTheDestroyer);
 
-    /// <summary>
-    /// Determines the Blitz action based on Beast Chakra configuration.
-    /// </summary>
-    /// <param name="level">Player level.</param>
-    /// <param name="hasLunarNadi">Whether Lunar Nadi is active.</param>
-    /// <param name="hasSolarNadi">Whether Solar Nadi is active.</param>
-    /// <param name="chakra1">First Beast Chakra type.</param>
-    /// <param name="chakra2">Second Beast Chakra type.</param>
-    /// <param name="chakra3">Third Beast Chakra type.</param>
+    /// <summary>The Blitz the three Beast Chakra make; null until all three are filled.</summary>
     public static ActionDefinition? GetBlitzAction(
         byte level,
         bool hasLunarNadi,
@@ -868,15 +847,12 @@ public static class MNKActions
         BeastChakraType chakra2,
         BeastChakraType chakra3)
     {
-        // Need all 3 chakra for a Blitz
         if (chakra1 == BeastChakraType.None || chakra2 == BeastChakraType.None || chakra3 == BeastChakraType.None)
             return null;
 
-        // Phantom Rush requires both Nadi
         if (hasLunarNadi && hasSolarNadi && level >= PhantomRush.MinLevel)
             return PhantomRush;
 
-        // Check if all 3 chakra are the same (Elixir Field/Burst path)
         if (chakra1 == chakra2 && chakra2 == chakra3)
         {
             if (level >= ElixirBurst.MinLevel)
@@ -885,7 +861,6 @@ public static class MNKActions
                 return ElixirField;
         }
 
-        // Check if all 3 chakra are different (Flint Strike/Rising Phoenix path)
         if (chakra1 != chakra2 && chakra2 != chakra3 && chakra1 != chakra3)
         {
             if (level >= RisingPhoenix.MinLevel)
@@ -894,7 +869,7 @@ public static class MNKActions
                 return FlintStrike;
         }
 
-        // Mixed chakra (2 same, 1 different) - Celestial Revolution
+        // 2 same, 1 different
         if (level >= CelestialRevolution.MinLevel)
             return CelestialRevolution;
 

@@ -28,7 +28,7 @@ public sealed record SimFight
 
     /// <summary>
     /// What a point of the familiar's potency is worth in the beastmaster's. The familiar's plain attack does 127-148
-    /// of the beastmaster's potency points on every board (2,981 recorded fights), so one factor serves them all.
+    /// of the beastmaster's potency points on every board, so one factor serves them all.
     /// </summary>
     public double PetPotencyFactor { get; init; } = 1.47;
 
@@ -81,8 +81,8 @@ public sealed class SimResult
 /// Runs the real Beastmaster rotation (<see cref="DamageModule"/> through the real <see cref="RotationScheduler"/>)
 /// against a model of the game, on a clock that is not the wall's.
 /// <para>
-/// The model's rules are the tooltips' (Action sheet, 2026-11-15) and three fits from 677 recorded fights
-/// (<c>burn-reference/bst-sandbox/fit.py</c>): TP comes only from the chain's combo hits (13 and 15), an intentional
+/// The model's rules are the Action sheet tooltips' and three fits from 677 recorded fights: TP comes only from the
+/// chain's combo hits (13 and 15), an intentional
 /// combo's follow-up is 1.5x the axe that completed it and lands 2.1 s later, and the familiar gains 10 TP an attack.
 /// Marked ASSUMED where neither says: an instinctual combo's follow-up (about 1,100 potency, 21 samples), Universality
 /// (about 4,000, 22 samples), the horn cooldown, and what a familiar's potency is worth.
@@ -186,8 +186,6 @@ public sealed class ArtemisSim
         return _result;
     }
 
-    // ── the world: what happens whether or not a button is pressed ──────────────────────────────────
-
     private void World()
     {
         for (var i = _pending.Count - 1; i >= 0; i--)
@@ -254,8 +252,6 @@ public sealed class ArtemisSim
     private void Log(string who, string name, double damage, string note)
         => _result.Events.Add(new SimEvent(Math.Round(_t, 2), who, name, Math.Round(damage, 1), note));
 
-    // ── what the game answers when asked whether an action can be used ──────────────────────────────
-
     private uint Status(uint id)
     {
         const uint Ok = 0, OutOfRange = 562, CannotUseYet = 572, Recasting = 582;
@@ -310,8 +306,6 @@ public sealed class ArtemisSim
             : Math.Clamp((int)((gcdRemaining - 0.5 - 0.1) / 0.7), 0, 2);
         return slots > _ogcdsThisGcd && !(gcdRemaining > 0 && gcdRemaining <= 0.5);
     }
-
-    // ── what pressing a button does ─────────────────────────────────────────────────────────────────
 
     private bool Press(ActionDefinition action, bool gcd)
     {
@@ -500,8 +494,6 @@ public sealed class ArtemisSim
             _shieldCharges--;
         }
     }
-
-    // ── the fakes the rotation reads the game through ───────────────────────────────────────────────
 
     private Mock<IActionService> BuildActionService()
     {

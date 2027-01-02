@@ -3,9 +3,6 @@ namespace Daedalus.Training;
 using System;
 using System.Text.Json.Serialization;
 
-/// <summary>
-/// JSON schema for lesson file deserialization.
-/// </summary>
 public sealed class LessonFileSchema
 {
     [JsonPropertyName("jobPrefix")]
@@ -18,9 +15,6 @@ public sealed class LessonFileSchema
     public LessonJsonSchema[] Lessons { get; set; } = Array.Empty<LessonJsonSchema>();
 }
 
-/// <summary>
-/// JSON schema for a single lesson.
-/// </summary>
 public sealed class LessonJsonSchema
 {
     [JsonPropertyName("lessonId")]
@@ -51,9 +45,6 @@ public sealed class LessonJsonSchema
     public string[] Tips { get; set; } = Array.Empty<string>();
 }
 
-/// <summary>
-/// JSON schema for quiz file deserialization.
-/// </summary>
 public sealed class QuizFileSchema
 {
     [JsonPropertyName("jobPrefix")]
@@ -66,9 +57,6 @@ public sealed class QuizFileSchema
     public QuizJsonSchema[] Quizzes { get; set; } = Array.Empty<QuizJsonSchema>();
 }
 
-/// <summary>
-/// JSON schema for a single quiz.
-/// </summary>
 public sealed class QuizJsonSchema
 {
     [JsonPropertyName("quizId")]
@@ -87,9 +75,6 @@ public sealed class QuizJsonSchema
     public QuestionJsonSchema[] Questions { get; set; } = Array.Empty<QuestionJsonSchema>();
 }
 
-/// <summary>
-/// JSON schema for a single quiz question.
-/// </summary>
 public sealed class QuestionJsonSchema
 {
     [JsonPropertyName("questionId")]

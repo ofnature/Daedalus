@@ -3,11 +3,7 @@ using Daedalus.Services.Action;
 
 namespace Daedalus.Data;
 
-/// <summary>
-/// Dancer (DNC) action definitions.
-/// Action IDs and data sourced from FFXIV game data.
-/// Named after Terpsichore, the Greek muse of dance.
-/// </summary>
+/// <summary>Dancer (DNC) action definitions.</summary>
 public static class DNCActions
 {
     #region Single-Target GCDs
@@ -294,9 +290,8 @@ public static class DNCActions
     };
 
     /// <summary>
-    /// Single Standard Finish - Internal ID when Standard Step completes with 1/2 steps.
-    /// The game picks this variant automatically; Daedalus keeps all variants so action
-    /// tracking / IPC / logging can correctly identify the fired action.
+    /// Single Standard Finish - the id Standard Finish becomes with 1/2 steps. The game picks
+    /// the variant; each is kept so a fired action can be identified.
     /// </summary>
     public static readonly ActionDefinition SingleStandardFinish = new()
     {
@@ -407,8 +402,6 @@ public static class DNCActions
 
     /// <summary>
     /// Quadruple Technical Finish - Internal ID when Technical Step completes with 4/4 steps.
-    /// This is the only variant the rotation should actively target; other variants are
-    /// recorded for logging/IPC correctness when the player drops steps.
     /// </summary>
     public static readonly ActionDefinition QuadrupleTechnicalFinish = new()
     {
@@ -857,10 +850,7 @@ public static class DNCActions
 
     #region Dance Step Enum
 
-    /// <summary>
-    /// Dance step types from the game gauge.
-    /// Values match the game's internal representation.
-    /// </summary>
+    /// <summary>Dance step values as the job gauge stores them.</summary>
     public enum DanceStep : byte
     {
         None = 0,
@@ -874,9 +864,6 @@ public static class DNCActions
 
     #region Lookup Helpers
 
-    /// <summary>
-    /// Gets the action for a dance step value.
-    /// </summary>
     public static ActionDefinition? GetStepAction(byte step) => step switch
     {
         1 => Emboite,
@@ -886,9 +873,6 @@ public static class DNCActions
         _ => null
     };
 
-    /// <summary>
-    /// Gets the proc action for Silken Symmetry based on target count.
-    /// </summary>
     public static ActionDefinition GetSymmetryAction(byte level, int enemyCount, IActionService? actionService = null)
     {
         if (enemyCount >= 3 && ActionAvailability.MeetsLevelAndLearned(level, actionService, RisingWindmill))
@@ -896,9 +880,6 @@ public static class DNCActions
         return ReverseCascade;
     }
 
-    /// <summary>
-    /// Gets the proc action for Silken Flow based on target count.
-    /// </summary>
     public static ActionDefinition GetFlowAction(byte level, int enemyCount, IActionService? actionService = null)
     {
         if (enemyCount >= 3 && ActionAvailability.MeetsLevelAndLearned(level, actionService, Bloodshower))
@@ -906,9 +887,6 @@ public static class DNCActions
         return Fountainfall;
     }
 
-    /// <summary>
-    /// Gets the feather spender based on target count.
-    /// </summary>
     public static ActionDefinition GetFanDance(int enemyCount)
     {
         if (enemyCount >= 3)
@@ -916,9 +894,6 @@ public static class DNCActions
         return FanDance;
     }
 
-    /// <summary>
-    /// Gets the combo starter based on target count.
-    /// </summary>
     public static ActionDefinition GetComboStarter(byte level, int enemyCount, IActionService? actionService = null)
     {
         if (enemyCount >= 3 && ActionAvailability.MeetsLevelAndLearned(level, actionService, Windmill))
@@ -926,9 +901,6 @@ public static class DNCActions
         return Cascade;
     }
 
-    /// <summary>
-    /// Gets the combo finisher based on target count.
-    /// </summary>
     public static ActionDefinition GetComboFinisher(byte level, int enemyCount, IActionService? actionService = null)
     {
         if (enemyCount >= 3 && ActionAvailability.MeetsLevelAndLearned(level, actionService, Bladeshower))

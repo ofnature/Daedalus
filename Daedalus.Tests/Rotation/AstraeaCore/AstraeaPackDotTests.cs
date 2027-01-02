@@ -14,8 +14,7 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.AstraeaCore;
 
 /// <summary>
-/// Combust in a pack Gravity would hit: worth a GCD only on a mob that lives past the break-even (about 6.5 s
-/// per enemy Gravity hits). Saar, 2026-10-05: with Gravity learned, packs got no DoTs at all.
+/// In a Gravity pack, Combust is worth a GCD only on a mob that lives past about 6.5 s per enemy Gravity hits.
 /// </summary>
 public class AstraeaPackDotTests
 {
@@ -28,8 +27,6 @@ public class AstraeaPackDotTests
     [Fact]
     public void FiveOrMoreNeverDots() => Assert.True(AstraeaPackDot.BreakEvenSeconds(5) > AstraeaPackDot.DotDurationSeconds);
 
-    // ── the cutoff the targeting uses ─────────────────────────────────────────────────────
-
     [Fact]
     public void Cutoff_ThePackRaisesTheConfiguredOne()
         => Assert.Equal(19.5f, DotTtkGate.Cutoff(Mock.Of<ITimeToKillService>(), new TargetingConfig(), 19.5f));
@@ -41,8 +38,6 @@ public class AstraeaPackDotTests
 
     [Fact]
     public void Cutoff_NoEstimateNoGate() => Assert.Null(DotTtkGate.Cutoff(null, new TargetingConfig(), 19.5f));
-
-    // ── the module ───────────────────────────────────────────────────────────────────────
 
     private static (Mock<ITargetingService> Targeting, Daedalus.Rotation.Common.Scheduling.RotationScheduler Scheduler,
         Daedalus.Rotation.AstraeaCore.Context.AstraeaContext Context) Pack(int hits, Mock<IBattleNpc> dotTarget)

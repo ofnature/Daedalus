@@ -14,11 +14,6 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.ApolloCore.Modules;
 
-/// <summary>
-/// WHM-specific damage module (scheduler-driven).
-/// Pushes DoT, AoE, and ST damage candidates plus Sacred Sight (Glare IV) and
-/// Afflatus Misery special damage. Damage runs at the lowest priority.
-/// </summary>
 public sealed class DamageModule : BaseDamageModule<IApolloContext>, IApolloModule
 {
     private static readonly string[] _afflatusMiseryFactors =

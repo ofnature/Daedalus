@@ -7,10 +7,7 @@ using Daedalus.Services.Targeting;
 
 namespace Daedalus.Rotation.AsclepiusCore.Helpers;
 
-/// <summary>
-/// Eukrasian Dosis uptime checks for Sage. Scans all in-range enemies for the player's DoT
-/// so pack fights do not re-apply when the enemy strategy flips to a different add.
-/// </summary>
+/// <summary>Eukrasian Dosis uptime checks, scanning every in-range enemy so a target switch does not re-apply it.</summary>
 public static class AsclepiusDotHelper
 {
     private static readonly uint[] EukrasianDosisStatusIds =
@@ -27,8 +24,8 @@ public static class AsclepiusDotHelper
         context.Configuration.Sage.DotRefreshThreshold;
 
     /// <summary>
-    /// True when any in-range enemy still carries a healthy Eukrasian Dosis from this player
-    /// (status scan, then recent-cast estimate when StatusList is stale).
+    /// True when an in-range enemy still carries a healthy Eukrasian Dosis, or the recent-cast estimate says so while the
+    /// status list is stale.
     /// </summary>
     public static bool HasHealthyDotUptime(IAsclepiusContext context, float maxRange)
     {
@@ -49,9 +46,7 @@ public static class AsclepiusDotHelper
         return context.EukrasiaService.GetEstimatedDotRemainingSeconds() >= threshold;
     }
 
-    /// <summary>
-    /// Returns an enemy that needs Eukrasian Dosis, or null when uptime is already healthy.
-    /// </summary>
+    /// <summary>An enemy that needs Eukrasian Dosis, or null when uptime is healthy.</summary>
     public static IBattleChara? FindEnemyNeedingEukrasianDosis(
         IAsclepiusContext context, ActionDefinition dotAction)
     {
@@ -61,8 +56,7 @@ public static class AsclepiusDotHelper
         var threshold = RefreshThreshold(context);
         var dotStatusId = SGEActions.GetDotStatusId(context.Player.Level);
 
-        // No fallback to the plain enemy pick: once uptime is unhealthy, FindEnemyNeedingDot returns null only for
-        // an enemy it skipped on purpose (about to die — the DoT time-to-kill gate), and Dosis beats the DoT there.
+        // No fallback to the plain enemy pick: a null here is an enemy skipped by the DoT time-to-kill gate.
         return context.TargetingService.FindEnemyNeedingDot(
             dotStatusId, threshold, dotAction.Range, context.Player);
     }

@@ -6,9 +6,8 @@ using Xunit;
 namespace Daedalus.Tests.Services.Debuff;
 
 /// <summary>
-/// Tests for DebuffDetectionService priority logic. Exercises the real service — GetDebuffPriority does
-/// not touch the Lumina Status sheet, so a bare IDataManager mock (null sheet) is enough. IsDispellable /
-/// FindHighestPriorityDebuff need real game data and are in-game-validation-only.
+/// GetDebuffPriority does not touch the Lumina Status sheet, so a bare IDataManager mock is enough.
+/// IsDispellable and FindHighestPriorityDebuff need real game data and are not covered here.
 /// </summary>
 public class DebuffDetectionServiceTests
 {
@@ -53,8 +52,8 @@ public class DebuffDetectionServiceTests
     [InlineData(1u)]      // Not in any priority list
     public void GetDebuffPriority_UnknownDebuffs_ReturnMedium(uint statusId)
     {
-        // Unknown dispellable debuffs default to Medium so they cleanse at the default Esuna threshold —
-        // most "esuna check" mechanics use a unique status id and must be cleansed or the party wipes.
+        // Unknown dispellable debuffs default to Medium so they cleanse at the default Esuna threshold:
+        // most "esuna check" mechanics use a unique status id.
         Assert.Equal(DebuffPriority.Medium, GetPriority(statusId));
     }
 

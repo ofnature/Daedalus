@@ -6,9 +6,6 @@ using Daedalus.Timeline.Models;
 
 namespace Daedalus.Windows.Debug.Tabs;
 
-/// <summary>
-/// Timeline tab: fight timeline state, predictions, and simulation controls.
-/// </summary>
 public static class TimelineTab
 {
     public static void Draw(ITimelineService? timelineService, Configuration config)
@@ -19,19 +16,15 @@ public static class TimelineTab
             return;
         }
 
-        // Simulation Controls
         DrawSimulationControls(timelineService);
         ImGui.Spacing();
 
-        // Timeline State
         DrawTimelineState(timelineService);
         ImGui.Spacing();
 
-        // Predictions
         DrawPredictions(timelineService);
         ImGui.Spacing();
 
-        // Upcoming Mechanics
         DrawUpcomingMechanics(timelineService);
     }
 
@@ -52,7 +45,6 @@ public static class TimelineTab
 
             ImGui.Spacing();
 
-            // Time controls
             ImGui.Text(Loc.T(LocalizedStrings.Debug.TimeControls, "Time Controls:"));
             ImGui.SameLine();
 
@@ -99,7 +91,6 @@ public static class TimelineTab
             ImGui.TableSetupColumn("Label", ImGuiTableColumnFlags.WidthFixed, 120);
             ImGui.TableSetupColumn("Value", ImGuiTableColumnFlags.WidthStretch);
 
-            // Active status
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.StatusLabel, "Status:"));
@@ -114,28 +105,24 @@ public static class TimelineTab
                 : Loc.T(LocalizedStrings.Debug.Inactive, "Inactive");
             ImGui.TextColored(statusColor, statusText);
 
-            // Fight name
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Fight, "Fight:"));
             ImGui.TableNextColumn();
             ImGui.Text(string.IsNullOrEmpty(timelineService.FightName) ? Loc.T(LocalizedStrings.Debug.NoneLabel, "None") : timelineService.FightName);
 
-            // Current time
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.TimeLabel, "Time:"));
             ImGui.TableNextColumn();
             ImGui.Text($"{timelineService.CurrentTime:F1}s");
 
-            // Current phase
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Phase, "Phase:"));
             ImGui.TableNextColumn();
             ImGui.Text(string.IsNullOrEmpty(timelineService.CurrentPhase) ? Loc.T(LocalizedStrings.Debug.NoneLabel, "None") : timelineService.CurrentPhase);
 
-            // Confidence
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Confidence, "Confidence:"));
@@ -169,7 +156,6 @@ public static class TimelineTab
             ImGui.TableSetupColumn(Loc.T(LocalizedStrings.Debug.StatusHeader, "Status"), ImGuiTableColumnFlags.WidthFixed, 80);
             ImGui.TableHeadersRow();
 
-            // Next Raidwide
             var raidwide = timelineService.NextRaidwide;
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
@@ -189,7 +175,6 @@ public static class TimelineTab
             ImGui.TableNextColumn();
             DrawImminenceStatus(raidwide);
 
-            // Next Tank Buster
             var tankbuster = timelineService.NextTankBuster;
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
@@ -243,17 +228,14 @@ public static class TimelineTab
             {
                 ImGui.TableNextRow();
 
-                // Time
                 ImGui.TableNextColumn();
                 var timeColor = GetTimeColor(mechanic.SecondsUntil);
                 ImGui.TextColored(timeColor, $"{mechanic.SecondsUntil:F1}s");
 
-                // Type
                 ImGui.TableNextColumn();
                 var typeColor = GetTypeColor(mechanic.Type);
                 ImGui.TextColored(typeColor, mechanic.Type.ToString());
 
-                // Name
                 ImGui.TableNextColumn();
                 ImGui.Text(mechanic.Name);
             }
@@ -293,26 +275,26 @@ public static class TimelineTab
     private static Vector4 GetTimeColor(float seconds)
     {
         if (seconds <= 3f)
-            return new Vector4(1, 0, 0, 1);       // Red - imminent
+            return new Vector4(1, 0, 0, 1);
         if (seconds <= 8f)
-            return new Vector4(1, 1, 0, 1);       // Yellow - soon
+            return new Vector4(1, 1, 0, 1);
         if (seconds <= 15f)
-            return new Vector4(0, 1, 0, 1);       // Green - prepare
-        return new Vector4(0.7f, 0.7f, 0.7f, 1);  // Gray - far
+            return new Vector4(0, 1, 0, 1);
+        return new Vector4(0.7f, 0.7f, 0.7f, 1);
     }
 
     private static Vector4 GetTypeColor(TimelineEntryType type)
     {
         return type switch
         {
-            TimelineEntryType.Raidwide => new Vector4(1, 0.3f, 0.3f, 1),    // Red
-            TimelineEntryType.TankBuster => new Vector4(1, 0.6f, 0, 1),     // Orange
-            TimelineEntryType.Stack => new Vector4(0.3f, 0.3f, 1, 1),       // Blue
-            TimelineEntryType.Spread => new Vector4(0.6f, 0, 1, 1),         // Purple
-            TimelineEntryType.Adds => new Vector4(0, 0.8f, 0.8f, 1),        // Cyan
-            TimelineEntryType.Enrage => new Vector4(1, 0, 0, 1),            // Bright red
-            TimelineEntryType.Phase => new Vector4(0, 1, 0.5f, 1),          // Teal
-            _ => new Vector4(0.7f, 0.7f, 0.7f, 1),                          // Gray
+            TimelineEntryType.Raidwide => new Vector4(1, 0.3f, 0.3f, 1),
+            TimelineEntryType.TankBuster => new Vector4(1, 0.6f, 0, 1),
+            TimelineEntryType.Stack => new Vector4(0.3f, 0.3f, 1, 1),
+            TimelineEntryType.Spread => new Vector4(0.6f, 0, 1, 1),
+            TimelineEntryType.Adds => new Vector4(0, 0.8f, 0.8f, 1),
+            TimelineEntryType.Enrage => new Vector4(1, 0, 0, 1),
+            TimelineEntryType.Phase => new Vector4(0, 1, 0.5f, 1),
+            _ => new Vector4(0.7f, 0.7f, 0.7f, 1),
         };
     }
 }

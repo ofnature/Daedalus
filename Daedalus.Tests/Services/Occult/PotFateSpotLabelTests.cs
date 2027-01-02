@@ -3,11 +3,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Occult;
 
-/// <summary>
-/// Each Horn runs a northern and a southern pot spot, and the coffer tier looks spot-bound —
-/// North Horn's northern spot produced gold, its southern one bronze. So the HUD labels which
-/// spot each FATE is, not just its name.
-/// </summary>
+/// <summary>Each Horn runs a northern and a southern pot spot, and the HUD labels which spot each FATE is.</summary>
 public sealed class PotFateSpotLabelTests
 {
     [Theory]

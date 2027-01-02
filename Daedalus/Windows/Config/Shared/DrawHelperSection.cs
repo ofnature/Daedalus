@@ -6,9 +6,6 @@ using Daedalus.Windows;
 
 namespace Daedalus.Windows.Config.Shared;
 
-/// <summary>
-/// Config section for Draw Helper — world-space visual overlays.
-/// </summary>
 public sealed class DrawHelperSection
 {
     private readonly Configuration config;
@@ -24,7 +21,6 @@ public sealed class DrawHelperSection
     {
         var dh = config.DrawHelper;
 
-        // Master toggle
         ImGui.Separator();
         ImGui.Text(Loc.T(LocalizedStrings.DrawHelper.SectionTitle, "Draw Helper"));
         var drawingEnabled = dh.DrawingEnabled;
@@ -38,7 +34,6 @@ public sealed class DrawHelperSection
 
         ImGui.Spacing();
 
-        // Pictomancy backend
         ImGui.Separator();
         ImGui.Text(Loc.T(LocalizedStrings.DrawHelper.RenderingHeader, "Rendering"));
         var usePicto = dh.UsePictomancy;
@@ -54,7 +49,6 @@ public sealed class DrawHelperSection
 
         ImGui.Spacing();
 
-        // Enemy hitboxes
         ImGui.Separator();
         ImGui.Text(Loc.T(LocalizedStrings.DrawHelper.EnemyHitboxesHeader, "Enemy Hitboxes"));
         var showHitboxes = dh.ShowEnemyHitboxes;
@@ -64,7 +58,6 @@ public sealed class DrawHelperSection
 
         ImGui.Spacing();
 
-        // Melee range
         ImGui.Separator();
         ImGui.Text(Loc.T(LocalizedStrings.DrawHelper.MeleeRangeHeader, "Melee Range"));
         var showMelee = dh.ShowMeleeRange;
@@ -79,7 +72,6 @@ public sealed class DrawHelperSection
 
         ImGui.Spacing();
 
-        // Ranged range
         ImGui.Separator();
         ImGui.Text(Loc.T(LocalizedStrings.DrawHelper.RangedRangeHeader, "Ranged Range"));
         var showRanged = dh.ShowRangedRange;
@@ -93,7 +85,6 @@ public sealed class DrawHelperSection
 
         ImGui.Spacing();
 
-        // Positionals
         ImGui.Separator();
         ImGui.Text(Loc.T(LocalizedStrings.DrawHelper.PositionalsHeader, "Positionals"));
         var showPos = dh.ShowPositionals;
@@ -106,7 +97,6 @@ public sealed class DrawHelperSection
 
         ImGui.Spacing();
 
-        // Astrologian card range
         ImGui.Separator();
         ImGui.Text(Loc.T(LocalizedStrings.DrawHelper.AstCardRangeHeader, "Astrologian Card Range"));
         var showAstCards = dh.ShowAstCardRange;
@@ -130,7 +120,6 @@ public sealed class DrawHelperSection
 
         ImGui.Spacing();
 
-        // Treasure chest lines
         ImGui.Separator();
         ImGui.Text(Loc.T(LocalizedStrings.DrawHelper.TreasureLinesHeader, "Treasure Chests"));
         var showTreasure = dh.ShowTreasureLines;

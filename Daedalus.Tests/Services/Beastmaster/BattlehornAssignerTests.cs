@@ -10,7 +10,7 @@ namespace Daedalus.Tests.Services.Beastmaster;
 /// <summary>
 /// A pretend Bestiary: page turns and right-clicks are recorded, the context menu opens on the tile
 /// clicked, and picking a horn puts the clicked beast on it (or, with <see cref="Sorted"/>, a
-/// different one — what a filtered or sorted Bestiary does).
+/// different one, as a filtered or sorted Bestiary does).
 /// </summary>
 internal sealed class FakeBattlehornGame : IBattlehornGame
 {
@@ -102,7 +102,7 @@ public class BattlehornAssignerTests
         Assert.Equal("Battlehorns match the team.", _assigner.Message);
     }
 
-    /// <summary>The page is 0-based and the tile counts from the page's start (doc §4).</summary>
+    /// <summary>The page is 0-based and the tile counts from the page's start.</summary>
     [Fact]
     public void TurnsToThePageThenClicksTheTile()
     {
@@ -110,7 +110,7 @@ public class BattlehornAssignerTests
         Assert.Equal(new[] { (3, 1), (8, 4) }, _game.Fired);
     }
 
-    /// <summary>Picking the horn a beast is already on frees it — so a matching horn is never clicked.</summary>
+    /// <summary>Picking the horn a beast is already on frees it, so a matching horn is never clicked.</summary>
     [Fact]
     public void NeverTouchesAHornThatAlreadyMatches()
     {
@@ -375,10 +375,7 @@ public class BattlehornOneShotTests
         Assert.NotEqual(16, _game.Horns[0]);
     }
 
-    /// <summary>
-    /// Opening the settings page must not open the Bestiary: before any Set is pressed the setter has
-    /// no request, and is idle — not Busy, so the Set buttons work.
-    /// </summary>
+    /// <summary>Before any Set is pressed the setter has no request and is idle, not Busy.</summary>
     [Fact]
     public void IdleUntilAsked()
     {

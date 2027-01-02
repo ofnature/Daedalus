@@ -148,7 +148,7 @@ public sealed class CombatRetargetPolicyTests
     [Fact]
     public void ShouldRetargetUnreachable_WhenNoReachableAlternative_ReturnsFalse()
     {
-        // The single-far-target case: chasing one out-of-range boss must NOT thrash-retarget.
+        // A single far target stays held.
         var retarget = CombatRetargetPolicy.ShouldRetargetUnreachable(
             featureEnabled: true,
             playerInCombat: true,

@@ -4,10 +4,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.ThanatosCore.Helpers;
 
-/// <summary>
-/// Tests for the content-aware Enshroud low-HP gate: skip the burst on a dying target in dungeons /
-/// open world, but never gate in trials/raids/high-end.
-/// </summary>
 public sealed class ThanatosEnshroudPolicyTests
 {
     [Fact]
@@ -19,7 +15,7 @@ public sealed class ThanatosEnshroudPolicyTests
     [Fact]
     public void DoesNotSkipInDungeon_WhenAHealthyTargetExists()
     {
-        // Healthiest enemy at 80% — a healthy pack must not trip the gate even if some mobs are dying.
+        // The argument is the healthiest enemy's HP, so one healthy mob keeps the gate open.
         Assert.False(ThanatosEnshroudPolicy.ShouldSkipForLowHp(EffectiveDutyProfile.Dungeon, 0.80f, 5f));
     }
 
@@ -35,7 +31,6 @@ public sealed class ThanatosEnshroudPolicyTests
     [InlineData(EffectiveDutyProfile.HighEndRaid)]
     public void NeverGatesInBossContent(EffectiveDutyProfile profile)
     {
-        // Even at 1% HP, big-boss content always bursts.
         Assert.False(ThanatosEnshroudPolicy.ShouldSkipForLowHp(profile, 0.01f, 5f));
     }
 

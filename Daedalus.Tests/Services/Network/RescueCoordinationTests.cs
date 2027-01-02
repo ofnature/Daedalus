@@ -6,11 +6,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Network;
 
-/// <summary>
-/// RescueNeeded/RescueClaim wire plumbing (docs/rescue-plan.md Phase 0): payload round-trips,
-/// receive-path event delivery via <c>CoordinationBus.InjectForTest</c>, and party-group
-/// scoping — a rescue signal is strictly the sending party's business.
-/// </summary>
+/// <summary>RescueNeeded and RescueClaim wire plumbing; a rescue signal stays within the sending party.</summary>
 public sealed class RescueCoordinationTests
 {
     [Fact]
@@ -110,8 +106,7 @@ public sealed class RescueCoordinationTests
     [Fact]
     public void RescueNeeded_LegacyZeroGroupSender_ReachesGroupedReceiver()
     {
-        // 0 matches everyone — a toon whose PartyId briefly reads 0 (zone-in blip) must not
-        // have its cry for help dropped by its own party.
+        // 0 matches everyone, so a toon whose PartyId briefly reads 0 on zone-in is still heard by its party.
         var bus = NewGroupedBus("A@World", groupId: 100);
         var received = 0;
         bus.OnRescueNeeded += (_, _) => received++;
@@ -136,12 +131,11 @@ public sealed class RescueCoordinationTests
     private static CoordinationBus NewBus()
     {
         var log = new Mock<IPluginLog>().Object;
-        // Coordinator is never Start()ed, so Send() no-ops (no socket bind) — safe for unit tests.
+        // The coordinator is never started, so Send() is a no-op and no socket is bound.
         var lan = new LanCoordinator(log, "machine-A", 47200) { SenderId = "Self@World" };
         return new CoordinationBus(log, lan, partyService: null, localMachineId: "machine-A");
     }
 
-    /// <summary>Bus whose local toon has self-registered with the given party group id.</summary>
     private static CoordinationBus NewGroupedBus(string senderId, ulong groupId)
     {
         var log = new Mock<IPluginLog>().Object;
@@ -150,7 +144,7 @@ public sealed class RescueCoordinationTests
         {
             HeartbeatProvider = () => new LanHeartbeatPayload { CharacterName = senderId, PartyGroupId = groupId },
         };
-        bus.Update(); // sends the heartbeat + self-registers the group id
+        bus.Update(); // sends the heartbeat and self-registers the group id
         return bus;
     }
 }

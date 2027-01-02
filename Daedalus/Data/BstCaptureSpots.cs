@@ -5,7 +5,7 @@ namespace Daedalus.Data;
 /// <summary>
 /// Where to catch one Bestiary beast. <see cref="Zone"/> and the map coordinates are the first
 /// overworld spot the guide gives; null when the beast only comes from a duty, a FATE without
-/// coordinates, the Crucible vendor or the start of the job — those rows have text but no flag.
+/// coordinates, the Crucible vendor or the start of the job. Those rows have text but no flag.
 /// </summary>
 public sealed record BstCaptureSpot(int BestiaryNo, string Where, string? Zone, float MapX, float MapY)
 {
@@ -14,9 +14,8 @@ public sealed record BstCaptureSpot(int BestiaryNo, string Where, string? Zone, 
 }
 
 /// <summary>
-/// Capture locations for the 50 beasts, from Icy Veins' <i>Beast Summary</i> (2026-09-10) and the
-/// community's easier alternatives it lists. Coordinates are the map numbers players read
-/// ("X: 22.9 Y: 15.9"). Full notes and the capture rules: docs/beastmaster-rotation-and-pets.md §4b.
+/// Capture locations for the 50 beasts, from Icy Veins' <i>Beast Summary</i> and the easier
+/// alternatives it lists. Coordinates are the map numbers players read ("X: 22.9 Y: 15.9").
 /// </summary>
 public static class BstCaptureSpots
 {

@@ -3,10 +3,8 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.NyxCore.Modules;
 
-/// <summary>
-/// DRK Edge/Flood MP-spend logic (RSR CheckDarkSide parity): refresh Darkside before it lapses, dump MP
-/// near cap outside burst, and spend down to a TBN reserve during burst.
-/// </summary>
+// As RSR CheckDarkSide: refresh Darkside before it lapses, dump MP near cap outside burst, and
+// spend down to a TBN reserve during burst.
 public sealed class NyxDarksideSpendTests
 {
     private const float Gcd = 2.5f;

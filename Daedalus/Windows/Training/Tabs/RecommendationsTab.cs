@@ -7,12 +7,8 @@ using Daedalus.Config;
 using Daedalus.Localization;
 using Daedalus.Services.Training;
 
-/// <summary>
-/// Recommendations tab: displays personalized lesson suggestions based on fight performance.
-/// </summary>
 public static class RecommendationsTab
 {
-    // Colors for UI elements
     private static readonly Vector4 HighPriorityColor = new(0.9f, 0.3f, 0.3f, 1.0f);
     private static readonly Vector4 MediumPriorityColor = new(0.9f, 0.7f, 0.3f, 1.0f);
     private static readonly Vector4 LowPriorityColor = new(0.5f, 0.7f, 0.9f, 1.0f);
@@ -21,20 +17,17 @@ public static class RecommendationsTab
     private static readonly Vector4 TipColor = new(0.6f, 0.4f, 0.9f, 1.0f);
     private static readonly Vector4 MasteryBadgeColor = new(0.4f, 0.8f, 0.6f, 1.0f);
 
-    // Track selected job for mastery-based generation
     private static string selectedJobPrefix = "whm";
     private static string? generateStatusMessage;
     private static bool generateStatusIsError;
 
     public static void Draw(ITrainingService trainingService, TrainingConfig config)
     {
-        // Settings row
         DrawSettings(config);
 
         ImGui.Separator();
         ImGui.Spacing();
 
-        // Get recommendations
         var recommendations = trainingService.GetRecommendations();
 
         if (recommendations.Count == 0)
@@ -43,7 +36,6 @@ public static class RecommendationsTab
             return;
         }
 
-        // Display header based on recommendation sources
         var hasMasteryRecs = recommendations.Any(r => r.IsMasteryDriven);
         var hasIssueRecs = recommendations.Any(r => r.TriggeringIssues.Length > 0);
 
@@ -62,12 +54,10 @@ public static class RecommendationsTab
             ImGui.Spacing();
         }
 
-        // Footer
         ImGui.Spacing();
         ImGui.Separator();
         ImGui.Spacing();
 
-        // Clear dismissed button
         if (config.DismissedRecommendations.Count > 0)
         {
             ImGui.TextColored(NeutralColor, Loc.TFormat(LocalizedStrings.Training.DismissedCountFormat, "{0} dismissed recommendation(s)", config.DismissedRecommendations.Count.ToString()));
@@ -130,7 +120,6 @@ public static class RecommendationsTab
             ImGui.Spacing();
             ImGui.TextColored(TipColor, Loc.T(LocalizedStrings.Training.RecsTip, "Tip: Recommendations are generated after fights based on detected issues, or from concepts you're struggling with."));
 
-            // Generate from Mastery Data section
             ImGui.Spacing();
             ImGui.Separator();
             ImGui.Spacing();
@@ -138,7 +127,6 @@ public static class RecommendationsTab
             ImGui.TextColored(InfoColor, Loc.T(LocalizedStrings.Training.GenerateFromMastery, "Generate from Mastery Data"));
             ImGui.Spacing();
 
-            // Job selector
             ImGui.SetNextItemWidth(100);
             if (ImGui.BeginCombo(Loc.T(LocalizedStrings.Training.Job, "Job") + "##MasteryJob", selectedJobPrefix.ToUpperInvariant()))
             {
@@ -184,7 +172,6 @@ public static class RecommendationsTab
 
     private static void DrawRecommendation(LessonRecommendation rec, ITrainingService trainingService, TrainingConfig config)
     {
-        // Priority badge
         var priorityColor = rec.PriorityLevel switch
         {
             "HIGH" => HighPriorityColor,
@@ -202,46 +189,36 @@ public static class RecommendationsTab
         ImGui.TextColored(priorityColor, $"[{priorityLabel}]");
         ImGui.SameLine();
 
-        // Mastery badge (if mastery-driven)
         if (rec.IsMasteryDriven)
         {
             ImGui.TextColored(MasteryBadgeColor, $"[{Loc.T(LocalizedStrings.Training.MasteryBadge, "MASTERY")}]");
             ImGui.SameLine();
         }
 
-        // Lesson title (as selectable)
         ImGui.TextColored(InfoColor, rec.Lesson.Title);
 
-        // Job badge
         ImGui.SameLine();
         ImGui.TextColored(NeutralColor, $"({rec.Lesson.JobPrefix.ToUpperInvariant()})");
 
-        // Reason
         ImGui.Indent();
         ImGui.TextWrapped(rec.Reason);
 
-        // Triggering issues (if any)
         if (rec.TriggeringIssues.Length > 0)
         {
             var issueNames = string.Join(", ", rec.TriggeringIssues.Select(FormatIssueType));
             ImGui.TextColored(NeutralColor, Loc.TFormat(LocalizedStrings.Training.IssuesPrefix, "Issues: {0}", issueNames));
         }
 
-        // Struggling concepts (if mastery-driven)
         if (rec.StrugglingConcepts.Length > 0)
         {
             var conceptNames = string.Join(", ", rec.StrugglingConcepts.Select(FormatConceptName));
             ImGui.TextColored(MasteryBadgeColor, Loc.TFormat(LocalizedStrings.Training.StrugglingPrefix, "Struggling: {0}", conceptNames));
         }
 
-        // Action buttons
         ImGui.Spacing();
 
-        // View in Lessons button
         if (ImGui.SmallButton(Loc.T(LocalizedStrings.Training.ViewLesson, "View Lesson") + $"##{rec.Lesson.LessonId}"))
         {
-            // Note: This could be enhanced to switch to Lessons tab and select this lesson
-            // For now, just mark the lesson as accessed
         }
 
         if (ImGui.IsItemHovered())
@@ -251,7 +228,6 @@ public static class RecommendationsTab
 
         ImGui.SameLine();
 
-        // Mark Complete button
         if (ImGui.SmallButton(Loc.T(LocalizedStrings.Training.Complete, "Complete") + $"##{rec.Lesson.LessonId}"))
         {
             trainingService.MarkLessonComplete(rec.Lesson.LessonId);
@@ -264,7 +240,6 @@ public static class RecommendationsTab
 
         ImGui.SameLine();
 
-        // Dismiss button
         if (ImGui.SmallButton(Loc.T(LocalizedStrings.Training.Dismiss, "Dismiss") + $"##{rec.Lesson.LessonId}"))
         {
             trainingService.DismissRecommendation(rec.Lesson.LessonId);
@@ -277,7 +252,6 @@ public static class RecommendationsTab
 
         ImGui.Unindent();
 
-        // Separator between recommendations
         ImGui.Spacing();
         ImGui.Separator();
     }

@@ -16,17 +16,9 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.ProteusCore;
 
-/// <summary>
-/// Loadout wave 2 (2026-07-11): the user's 24-slot kit — Bristle-snapshotted DoTs, Mortal Flame
-/// once-latch, White Death / Cold Fog, Matra Magic, Surpanakha dump discipline, offensive oGCDs,
-/// Basic Instinct / Toad Oil, healer kit (Pom Cure / Gobskin / Exuviation), Waning Nocturne
-/// lockout, and the V2.5 freeze→shatter window.
-/// </summary>
-[Collection("BluStaticState")] // BluMimicryCommand is static — serialize with ProteusTests
+[Collection("BluStaticState")] // BluMimicryCommand is static, so serialize with ProteusTests
 public class ProteusLoadoutWave2Tests
 {
-    // ── DoT block ───────────────────────────────────────────────────────────
-
     [Fact]
     public void Damage_BristlePrecedesBreathOfMagic_WhenNoBoost()
     {
@@ -55,8 +47,7 @@ public class ProteusLoadoutWave2Tests
     [Fact]
     public void Damage_BoostArmed_HoldsEverythingButTheDot()
     {
-        // Bristle's boost is eaten by ANY next offensive spell — while armed for a DoT, filler
-        // and weaves must wait (field: three Bristles, zero Breath of Magic).
+        // The next offensive spell of any kind eats Bristle's boost, so filler and weaves wait for the DoT.
         var h = new Harness();
         Mock.Get(h.Context).Setup(x => x.HasBoost).Returns(true);
         h.Damage.CollectCandidates(h.Context, h.Scheduler, isMoving: false);
@@ -65,21 +56,20 @@ public class ProteusLoadoutWave2Tests
         Assert.Contains(gcd, c => c.Behavior == ProteusAbilities.BreathOfMagic);
         Assert.DoesNotContain(gcd, c => c.Behavior == ProteusAbilities.SonicBoom);
         Assert.DoesNotContain(gcd, c => c.Behavior == ProteusAbilities.TheRoseOfDestruction);
-        Assert.Empty(h.Scheduler.InspectOgcdQueue()); // weaves are spells too — they'd eat it
+        Assert.Empty(h.Scheduler.InspectOgcdQueue()); // weaves are spells too
     }
 
     [Fact]
     public void Damage_BristleInFlight_HoldsWeaves_BeforeBoostExists()
     {
-        // The Boost only exists at Bristle's cast END — a weave pushed during the cast lands in
-        // the tail and eats it (field: Glass Dance took the boost meant for Mortal Flame).
+        // Boost appears when Bristle's cast ends; a weave pushed during the cast would land after and eat it.
         var h = new Harness();
         h.Damage.CollectCandidates(h.Context, h.Scheduler, isMoving: false);
         Assert.NotEmpty(h.Scheduler.InspectOgcdQueue()); // pre-Bristle: weaves flow
 
         h.Scheduler.InspectGcdQueue().First(c => c.Behavior == ProteusAbilities.Bristle).OnDispatched!(h.Context);
         h.Scheduler.Reset();
-        h.Damage.CollectCandidates(h.Context, h.Scheduler, isMoving: false); // HasBoost still false — cast in flight
+        h.Damage.CollectCandidates(h.Context, h.Scheduler, isMoving: false); // HasBoost still false, cast in flight
 
         Assert.Empty(h.Scheduler.InspectOgcdQueue());
     }
@@ -131,13 +121,11 @@ public class ProteusLoadoutWave2Tests
         Assert.Contains(h.Scheduler.InspectGcdQueue(), c => c.Behavior == ProteusAbilities.MortalFlame);
     }
 
-    // ── Cone facing (first-field-run fixes) ─────────────────────────────────
-
     [Fact]
     public void Damage_BreathOfMagic_HeldWhenNotFacingTarget()
     {
-        // Self-anchored cone: dispatched on self, the game never auto-faces — firing while
-        // faced away missed 12 straight casts in the field. Rotation 0 = facing +Z; enemy at -Z.
+        // A self-anchored cone is dispatched on self, so the game never auto-faces.
+        // Rotation 0 faces +Z; the enemy is at -Z.
         var h = new Harness();
         h.Enemy.Setup(x => x.Position).Returns(new System.Numerics.Vector3(0f, 0f, -10f));
         h.Damage.CollectCandidates(h.Context, h.Scheduler, isMoving: false);
@@ -146,15 +134,14 @@ public class ProteusLoadoutWave2Tests
         Assert.DoesNotContain(gcd, c => c.Behavior == ProteusAbilities.BreathOfMagic);
         Assert.Contains(gcd, c => c.Behavior == ProteusAbilities.SonicBoom); // targeted casts still flow
         Assert.Contains("turning to face", h.Context.Debug.DamageState);
-        // The nudge must actively rotate us — the self-cast cone never triggers passive recovery.
+        // A self-cast cone never triggers passive facing recovery, so the nudge has to turn us.
         h.ActionService.Verify(x => x.NotifyFacingRejection(4242UL), Moq.Times.AtLeastOnce());
     }
 
     [Fact]
     public void Damage_BreathOfMagic_LatchPreventsChainCast()
     {
-        // Fuse behind the facing gate: one cast per target per 10s window no matter what the
-        // status read claims.
+        // One cast per target per 10s, whatever the status read says.
         var h = new Harness();
         h.Damage.CollectCandidates(h.Context, h.Scheduler, isMoving: false);
         h.Scheduler.InspectGcdQueue().First(c => c.Behavior == ProteusAbilities.BreathOfMagic).OnDispatched!(h.Context);
@@ -177,8 +164,7 @@ public class ProteusLoadoutWave2Tests
     [Fact]
     public void Damage_ColdFog_HeldWhenPackDyingSoon()
     {
-        // 90s cooldown for 15s of White Death — pointless on a melting pack (field run burned
-        // it 2s before combat end).
+        // A 90s cooldown for 15s of White Death is wasted on a pack about to die.
         var h = new Harness();
         h.Targeting.Setup(x => x.FindNearestAggroedEnemy(It.IsAny<float>(), It.IsAny<IPlayerCharacter>()))
             .Returns(h.Enemy.Object);
@@ -191,14 +177,12 @@ public class ProteusLoadoutWave2Tests
         h.Damage.CollectCandidates(h.Context, h.Scheduler, isMoving: false);
         Assert.Contains(h.Scheduler.InspectGcdQueue(), c => c.Behavior == ProteusAbilities.ColdFog);
 
-        packHp = 20_000; // melting: ~2s TTK
+        packHp = 20_000; // about 2s TTK
         now = now.AddSeconds(3);
         h.Scheduler.Reset();
         h.Damage.CollectCandidates(h.Context, h.Scheduler, isMoving: false);
         Assert.DoesNotContain(h.Scheduler.InspectGcdQueue(), c => c.Behavior == ProteusAbilities.ColdFog);
     }
-
-    // ── Cold Fog / White Death ──────────────────────────────────────────────
 
     [Fact]
     public void Damage_WhiteDeath_PushedWhileTouchOfFrost_EvenMoving()
@@ -231,8 +215,6 @@ public class ProteusLoadoutWave2Tests
         Assert.Contains(h.Scheduler.InspectGcdQueue(), c => c.Behavior == ProteusAbilities.ColdFog);
     }
 
-    // ── Nukes ───────────────────────────────────────────────────────────────
-
     [Fact]
     public void Damage_MatraMagic_PushedOffCooldown_HeldOnCooldown()
     {
@@ -245,8 +227,6 @@ public class ProteusLoadoutWave2Tests
         h.Damage.CollectCandidates(h.Context, h.Scheduler, isMoving: false);
         Assert.DoesNotContain(h.Scheduler.InspectGcdQueue(), c => c.Behavior == ProteusAbilities.MatraMagic);
     }
-
-    // ── oGCD weaves ─────────────────────────────────────────────────────────
 
     [Fact]
     public void Damage_OffensiveOgcds_Pushed()
@@ -277,7 +257,7 @@ public class ProteusLoadoutWave2Tests
     [Fact]
     public void Damage_Surpanakha_NeverPressedAtGcdIdle()
     {
-        // Idle press = pure clip: it delays the next GCD for 200p (run 7's combat-open press).
+        // Pressed with the GCD idle it only delays the next GCD.
         var h = new Harness();
         h.ActionService.Setup(x => x.GcdRemaining).Returns(0f);
         h.ActionService.Setup(x => x.GetCurrentCharges(BLUActions.Surpanakha.ActionId)).Returns(4u);
@@ -288,7 +268,7 @@ public class ProteusLoadoutWave2Tests
     [Fact]
     public void Damage_SurpanakhaMidDump_SuppressesAllOtherWeaves()
     {
-        // Fury stack live: the ONLY legal weave is the next Surpanakha — anything else drops it.
+        // Any weave other than the next Surpanakha drops the Fury stack.
         var h = new Harness();
         Mock.Get(h.Context).Setup(x => x.HasSurpanakhasFury).Returns(true);
         h.ActionService.Setup(x => x.GetCurrentCharges(BLUActions.Surpanakha.ActionId)).Returns(1u);
@@ -301,8 +281,6 @@ public class ProteusLoadoutWave2Tests
         Assert.DoesNotContain(ogcd, c => c.Behavior == ProteusAbilities.BothEnds);
     }
 
-    // ── Waning Nocturne lockout ─────────────────────────────────────────────
-
     [Fact]
     public void Damage_WaningNocturne_LocksEverything()
     {
@@ -312,8 +290,6 @@ public class ProteusLoadoutWave2Tests
         Assert.Empty(h.Scheduler.InspectGcdQueue());
         Assert.Empty(h.Scheduler.InspectOgcdQueue());
     }
-
-    // ── Freeze→shatter (V2.5) ───────────────────────────────────────────────
 
     [Fact]
     public void FreezeShatter_StartsWindow_AtMinTargets()
@@ -362,7 +338,7 @@ public class ProteusLoadoutWave2Tests
         h.Damage.CollectCandidates(h.Context, h.Scheduler, isMoving: false);
         h.Scheduler.InspectGcdQueue().First(c => c.Behavior == ProteusAbilities.TheRamsVoice).OnDispatched!(h.Context);
 
-        // Next frame: freeze not applied yet (cast in flight) — nothing may break it.
+        // Next frame the freeze cast is still in flight.
         h.Scheduler.Reset();
         h.Damage.CollectCandidates(h.Context, h.Scheduler, isMoving: false);
         Assert.Empty(h.Scheduler.InspectGcdQueue());
@@ -379,7 +355,7 @@ public class ProteusLoadoutWave2Tests
         h.Damage.CollectCandidates(h.Context, h.Scheduler, isMoving: false);
         h.Scheduler.InspectGcdQueue().First(c => c.Behavior == ProteusAbilities.TheRamsVoice).OnDispatched!(h.Context);
 
-        // 5s later, still no Deep Freeze anywhere → immune. Chain resumes, no Ram's Voice retry.
+        // 5s later and still no Deep Freeze: treated as immune, with no Ram's Voice retry.
         h.Damage.UtcNow = () => now.AddSeconds(5);
         h.Scheduler.Reset();
         h.Damage.CollectCandidates(h.Context, h.Scheduler, isMoving: false);
@@ -406,7 +382,7 @@ public class ProteusLoadoutWave2Tests
 
         Mock.Get(h.Context).Setup(x => x.InCombat).Returns(false);
         h.Scheduler.Reset();
-        h.Damage.CollectCandidates(h.Context, h.Scheduler, isMoving: false); // combat end → reset
+        h.Damage.CollectCandidates(h.Context, h.Scheduler, isMoving: false); // combat end resets it
 
         Mock.Get(h.Context).Setup(x => x.InCombat).Returns(true);
         h.Scheduler.Reset();
@@ -425,8 +401,6 @@ public class ProteusLoadoutWave2Tests
         Assert.DoesNotContain(gcd, c => c.Behavior == ProteusAbilities.TheRamsVoice);
         Assert.Contains(gcd, c => c.Behavior == ProteusAbilities.SonicBoom);
     }
-
-    // ── Moon Flute window (V2.3) ────────────────────────────────────────────
 
     private static Harness FluteReadyHarness()
     {
@@ -483,7 +457,7 @@ public class ProteusLoadoutWave2Tests
 
         h.Damage.CollectCandidates(h.Context, h.Scheduler, isMoving: false); // sample 1
 
-        packHp = 40_000; // melting: 20k HP/s → ~2s TTK, far below the 30s default
+        packHp = 40_000; // 20k HP/s, about 2s TTK, far below the 30s default
         now = now.AddSeconds(3);
         h.Scheduler.Reset();
         h.Damage.CollectCandidates(h.Context, h.Scheduler, isMoving: false); // sample 2 + decision
@@ -512,7 +486,6 @@ public class ProteusLoadoutWave2Tests
                      BLUActions.MatraMagic.ActionId, BLUActions.TheRoseOfDestruction.ActionId,
                      BLUActions.BothEnds.ActionId, BLUActions.GlassDance.ActionId,
                      BLUActions.FeatherRain.ActionId, BLUActions.Surpanakha.ActionId,
-                     // spellbook wave (2026-12-06) pieces
                      BLUActions.BeingMortal.ActionId, BLUActions.SeaShanty.ActionId,
                      BLUActions.Nightbloom.ActionId, BLUActions.TripleTrident.ActionId,
                      BLUActions.PhantomFlurry.ActionId,
@@ -534,14 +507,14 @@ public class ProteusLoadoutWave2Tests
         h.Damage.CollectCandidates(h.Context, h.Scheduler, isMoving: false);
         h.Scheduler.InspectGcdQueue().First(c => c.Behavior == ProteusAbilities.MortalFlame).OnDispatched!(h.Context);
 
-        // Waxing: the unbuffed snapshot is deliberately replaced — one buffed recast allowed.
+        // Under Waxing the unbuffed snapshot is replaced once by a buffed recast.
         Mock.Get(h.Context).Setup(x => x.HasWaxingNocturne).Returns(true);
         h.Scheduler.Reset();
         h.Damage.CollectCandidates(h.Context, h.Scheduler, isMoving: false);
         var buffed = h.Scheduler.InspectGcdQueue().First(c => c.Behavior == ProteusAbilities.MortalFlame);
         buffed.OnDispatched!(h.Context);
 
-        // Still Waxing: the buffed snapshot is never touched again.
+        // The buffed snapshot is never replaced.
         h.Scheduler.Reset();
         h.Damage.CollectCandidates(h.Context, h.Scheduler, isMoving: false);
         Assert.DoesNotContain(h.Scheduler.InspectGcdQueue(), c => c.Behavior == ProteusAbilities.MortalFlame);
@@ -558,17 +531,15 @@ public class ProteusLoadoutWave2Tests
         Assert.DoesNotContain(h.Scheduler.InspectGcdQueue(), c => c.Behavior == ProteusAbilities.ColdFog);
     }
 
-    // ── Missile cheese ──────────────────────────────────────────────────────
-
     [Fact]
     public void Damage_Missile_ProbesUnknownBosses_AndRespectsImmuneVerdict()
     {
-        // Unknown (no ledger data) → probe fires.
+        // No ledger data: the probe fires.
         var h = new Harness();
         h.Damage.CollectCandidates(h.Context, h.Scheduler, isMoving: false);
         Assert.Contains(h.Scheduler.InspectGcdQueue(), c => c.Behavior == ProteusAbilities.Missile);
 
-        // Ledger says Immune → never wasted again.
+        // Ledger says immune.
         var ledger = new Mock<Daedalus.Services.Blu.IDeathImmunityLedger>();
         ledger.Setup(x => x.GetVerdict(It.IsAny<uint>()))
             .Returns(Daedalus.Services.Blu.DeathImmunityVerdict.Immune);
@@ -581,13 +552,11 @@ public class ProteusLoadoutWave2Tests
     [Fact]
     public void Damage_Missile_StopsAtHpFloor_AndIgnoresTrash()
     {
-        // Below the HP floor the normal rotation finishes faster.
         var low = new Harness();
         low.Enemy.Setup(x => x.CurrentHp).Returns(20_000u); // 20% < default 30% floor
         low.Damage.CollectCandidates(low.Context, low.Scheduler, isMoving: false);
         Assert.DoesNotContain(low.Scheduler.InspectGcdQueue(), c => c.Behavior == ProteusAbilities.Missile);
 
-        // Small max-HP targets (trash) never qualify.
         var trash = new Harness();
         trash.Enemy.Setup(x => x.MaxHp).Returns(15_000u);
         trash.Enemy.Setup(x => x.CurrentHp).Returns(15_000u);
@@ -595,21 +564,16 @@ public class ProteusLoadoutWave2Tests
         Assert.DoesNotContain(trash.Scheduler.InspectGcdQueue(), c => c.Behavior == ProteusAbilities.Missile);
     }
 
-    // ── Bad Breath ──────────────────────────────────────────────────────────
-
     [Fact]
     public void Damage_BadBreath_OncePerPack_ViaMalodorousOnTarget()
     {
-        // Freeze→shatter would swallow the pack first — isolate Bad Breath by disabling it.
+        // Freeze and shatter would take the pack first, so it is disabled.
         var h = new Harness(packCount: 3);
         h.Config.BlueMage.EnableFreezeShatter = false;
         h.Damage.CollectCandidates(h.Context, h.Scheduler, isMoving: false);
         Assert.Contains(h.Scheduler.InspectGcdQueue(), c => c.Behavior == ProteusAbilities.BadBreath);
-        // The once-marker is Malodorous on the target — status reads on mocks are empty, so the
-        // positive path is covered here and the suppression path is the live-status read.
+        // The once-marker is Malodorous on the target; mock status reads are empty, so only this path is tested.
     }
-
-    // ── Manual mimicry (BLU Mimicry window) ─────────────────────────────────
 
     [Fact]
     public void Mimicry_ManualRequest_BypassesAutoToggleOff()
@@ -619,14 +583,13 @@ public class ProteusLoadoutWave2Tests
         try
         {
             var h = new Harness();
-            h.Config.BlueMage.EnableMimicry = false; // auto OFF — buttons must still work
+            h.Config.BlueMage.EnableMimicry = false; // auto off; the buttons still work
             Mock.Get(h.Context).Setup(x => x.HasCorrectMimicry).Returns(false);
             Daedalus.Rotation.ProteusCore.Helpers.BluMimicryCommand.Request(BluRole.Tank);
 
             h.Buff.CollectCandidates(h.Context, h.Scheduler, isMoving: false);
 
-            // No Tank in the mocked area — the request must have driven a TANK scan (not the
-            // config role), and the in-duty auto gate must not have eaten it.
+            // No tank is in the mocked area, so the scan reports "Tank" only if the request drove it.
             Assert.Contains("Tank", h.Context.Debug.MimicryState);
             Assert.DoesNotContain("BEFORE queuing", h.Context.Debug.MimicryState);
         }
@@ -639,9 +602,7 @@ public class ProteusLoadoutWave2Tests
     [Fact]
     public void Mimicry_ManualBehavior_HasNoToggle_AutoKeepsIt()
     {
-        // The Toggle gate re-fires at DISPATCH: a manual request routed through the auto
-        // behavior with Auto Mimicry off pushed a candidate the dispatcher silently rejected —
-        // scan found the target, nothing cast, the 4s grace blacklisted it (field, 2026-07-17).
+        // The Toggle gate runs again at dispatch, so a manual request needs a behavior with no toggle.
         Assert.Null(ProteusAbilities.AethericMimicryManual.Toggle);
         Assert.NotNull(ProteusAbilities.AethericMimicry.Toggle);
         Assert.Same(BLUActions.AethericMimicry, ProteusAbilities.AethericMimicryManual.Action);
@@ -668,13 +629,10 @@ public class ProteusLoadoutWave2Tests
         }
     }
 
-    // ── Loadout apply handshake ─────────────────────────────────────────────
-
     [Fact]
     public void Buff_MimicryHeld_WhileLoadoutApplyPending()
     {
-        // The apply deliberately cancels mimicry (game refuses set changes while it's up);
-        // recasting mid-handshake would deadlock it.
+        // The game refuses set changes while mimicry is up, so the apply cancels it; recasting would deadlock.
         var h = new Harness();
         Mock.Get(h.Context).Setup(x => x.HasCorrectMimicry).Returns(false);
         var svc = new Mock<Daedalus.Services.Action.IBluLoadoutService>();
@@ -686,8 +644,6 @@ public class ProteusLoadoutWave2Tests
         Assert.DoesNotContain(h.Scheduler.InspectGcdQueue(), c => c.Behavior == ProteusAbilities.AethericMimicry);
         Assert.Equal("Holding (loadout apply in progress)", h.Context.Debug.MimicryState);
     }
-
-    // ── Buff module: Basic Instinct / Toad Oil ──────────────────────────────
 
     [Fact]
     public void Buff_BasicInstinct_PushedWhenSolo()
@@ -731,12 +687,10 @@ public class ProteusLoadoutWave2Tests
         Assert.DoesNotContain(partyDps.Scheduler.InspectGcdQueue(), c => c.Behavior == ProteusAbilities.ToadOil);
     }
 
-    // ── Solo role ───────────────────────────────────────────────────────────
-
     [Fact]
     public void Solo_MightyGuard_WaitsForBasicInstinct()
     {
-        // MG before BI would cut damage -40% for nothing; BI's +100% cancels the penalty.
+        // Mighty Guard cuts damage by 40%; Basic Instinct's +100% cancels it, so BI goes first.
         var h = new Harness(role: BluRole.Solo);
         h.Buff.CollectCandidates(h.Context, h.Scheduler, isMoving: false);
         var gcd = h.Scheduler.InspectGcdQueue();
@@ -752,26 +706,24 @@ public class ProteusLoadoutWave2Tests
     [Fact]
     public void Solo_FinalSting_OnlyWithinItsWindow()
     {
-        // Default OFF — never fires even in a perfect window.
+        // Off by default.
         var off = new Harness(role: BluRole.Solo);
         off.Enemy.Setup(x => x.CurrentHp).Returns(20_000u); // 20%
         off.Damage.CollectCandidates(off.Context, off.Scheduler, isMoving: false);
         Assert.DoesNotContain(off.Scheduler.InspectGcdQueue(), c => c.Behavior == ProteusAbilities.FinalSting);
 
-        // Enabled + Solo + last enemy at 20% → fires.
         var on = new Harness(role: BluRole.Solo);
         on.Config.BlueMage.EnableFinalSting = true;
         on.Enemy.Setup(x => x.CurrentHp).Returns(20_000u);
         on.Damage.CollectCandidates(on.Context, on.Scheduler, isMoving: false);
         Assert.Contains(on.Scheduler.InspectGcdQueue(), c => c.Behavior == ProteusAbilities.FinalSting);
 
-        // Enabled but target healthy → held.
         var healthy = new Harness(role: BluRole.Solo);
         healthy.Config.BlueMage.EnableFinalSting = true;
         healthy.Damage.CollectCandidates(healthy.Context, healthy.Scheduler, isMoving: false);
         Assert.DoesNotContain(healthy.Scheduler.InspectGcdQueue(), c => c.Behavior == ProteusAbilities.FinalSting);
 
-        // Enabled but not Solo role → never (you don't suicide in a party).
+        // Only in the Solo role.
         var dps = new Harness(role: BluRole.Dps);
         dps.Config.BlueMage.EnableFinalSting = true;
         dps.Enemy.Setup(x => x.CurrentHp).Returns(20_000u);
@@ -800,21 +752,19 @@ public class ProteusLoadoutWave2Tests
 
         var solo = Daedalus.Services.Action.BluLoadoutComposer.ForRole(BluRole.Solo);
         Assert.Equal("Solo", solo.Name);
-        Assert.Equal(24, solo.Core.Length); // exactly the 24 slots
+        Assert.Equal(24, solo.Core.Length);
         Assert.Contains(BLUActions.BasicInstinct.ActionId, solo.Core);
         Assert.Contains(BLUActions.MightyGuard.ActionId, solo.Core);
         Assert.Contains(BLUActions.WhiteWind.ActionId, solo.Core);
         Assert.Contains(BLUActions.FinalSting.ActionId, solo.Core);
-        Assert.DoesNotContain(18316u, solo.Core); // Revenge Blast swapped out
-        Assert.DoesNotContain(11411u, solo.Core); // Off-guard swapped out
+        Assert.DoesNotContain(18316u, solo.Core); // Revenge Blast
+        Assert.DoesNotContain(11411u, solo.Core); // Off-guard
     }
-
-    // ── Healing module: Pom Cure / Gobskin / Exuviation ─────────────────────
 
     [Fact]
     public void Heal_PomCure_RequiresHealerMimicry()
     {
-        // 100p without the mimicry — the module must refuse even with an injured ally.
+        // Pom Cure is only 100 potency without the healer mimicry.
         var h = new Harness(role: BluRole.Healer, playerHpPercent: 40);
         h.Healing.CollectCandidates(h.Context, h.Scheduler, isMoving: false);
         Assert.DoesNotContain(h.Scheduler.InspectGcdQueue(), c => c.Behavior == ProteusAbilities.PomCure);
@@ -870,8 +820,6 @@ public class ProteusLoadoutWave2Tests
         Assert.DoesNotContain(gcd, c => c.Behavior == ProteusAbilities.Gobskin);
     }
 
-    // ── Harness ─────────────────────────────────────────────────────────────
-
     private sealed class Harness
     {
         public IProteusContext Context { get; }
@@ -908,7 +856,7 @@ public class ProteusLoadoutWave2Tests
 
             ActionService = MockBuilders.CreateMockActionService();
             ActionService.Setup(x => x.IsActionLearned(It.IsAny<uint>())).Returns(true);
-            ActionService.Setup(x => x.GcdRemaining).Returns(1.2f); // mid-roll: weave slots open
+            ActionService.Setup(x => x.GcdRemaining).Returns(1.2f); // mid-GCD, so weave slots are open
 
             var hp = (uint)(100000L * playerHpPercent / 100);
             var player = MockBuilders.CreateMockPlayerCharacter(level: 80, currentHp: hp, maxHp: 100000);

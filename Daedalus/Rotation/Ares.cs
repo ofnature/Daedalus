@@ -25,10 +25,6 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation;
 
-/// <summary>
-/// Warrior rotation module (scheduler-driven execution).
-/// Named after Ares, the Greek god of war and battle fury.
-/// </summary>
 [Rotation("Ares", JobRegistry.Warrior, JobRegistry.Marauder, Role = RotationRole.Tank)]
 public sealed class Ares : BaseTankRotation<IAresContext, IAresModule>
 {
@@ -161,7 +157,6 @@ public sealed class Ares : BaseTankRotation<IAresContext, IAresModule>
 
     protected override void ExecuteModules(IAresContext context, bool isMoving, bool inCombat)
     {
-        // Capture WHY the whole rotation stops, so a stall is self-diagnosing in Why Stuck.
         context.Debug.PauseReason = "";
 
         if (Configuration.Targeting.PauseAllOnStandStillPunisher
@@ -191,10 +186,8 @@ public sealed class Ares : BaseTankRotation<IAresContext, IAresModule>
             module.CollectCandidates(context, _scheduler, isMoving);
         }
 
-        // Out of combat the only oGCD candidate is the tank stance (duty-pop stance-on). Two blockers
-        // had to fall: the old `inCombat &&` gate discarded the candidate outright, and CanExecuteOgcd
-        // (weave math) returns 0 slots when the GCD is fully idle — always the case out of combat — so
-        // OOC dispatch bypasses it entirely. In combat, behavior is unchanged.
+        // Out of combat the only oGCD candidate is the tank stance. CanExecuteOgcd reports 0 weave slots
+        // while the GCD is idle, so out-of-combat dispatch skips that check.
         if (!inCombat || ActionService.CanExecuteOgcd)
         {
             _scheduler.DispatchOgcd(context);
@@ -207,10 +200,7 @@ public sealed class Ares : BaseTankRotation<IAresContext, IAresModule>
         }
     }
 
-    /// <summary>
-    /// Pre-pull opener: out of combat with an enemy hard-targeted, throw Tomahawk to start the pull.
-    /// Opt-in (off by default) and only acts on the player's explicit target, so it never auto-pulls.
-    /// </summary>
+    /// <summary>Opt-in pre-pull Tomahawk at the player's own enemy target; it never picks a target itself.</summary>
     private void TryPrePullTomahawk(IAresContext context)
     {
         if (!Configuration.Tank.EnablePrePullTomahawk) return;

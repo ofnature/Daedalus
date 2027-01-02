@@ -3,20 +3,13 @@ using Dalamud.Plugin.Services;
 
 namespace Daedalus.Services.Farm;
 
-/// <summary>Resolved game-side location for a Garland zone name + map coords.</summary>
 public readonly record struct ResolvedZone(uint TerritoryId, uint MapId, ushort SizeFactor, short OffsetX, short OffsetY, string Name);
 
-/// <summary>
-/// Map-coordinate math and zone-name resolution for farm dropper locations.
-/// Garland gives map coordinates (the "X: 27.4 Y: 24.6" numbers players see); converting to world
-/// space needs the target map's SizeFactor and offsets from the Map sheet.
-/// </summary>
+/// <summary>Map-coordinate math (the "X: 27.4" numbers players see) and zone-name lookup for Garland locations.</summary>
 public static class FarmLocationHelper
 {
     /// <summary>
-    /// Inverse of the game's world→map display transform (Dalamud MapUtil.WorldToMap):
-    /// map = 41/c * (c*(world+offset) + 1024)/2048 + 1, c = SizeFactor/100 — verified against
-    /// Dalamud's forward transform in tests.
+    /// Inverse of Dalamud's MapUtil.WorldToMap: map = 41/c * (c*(world+offset) + 1024)/2048 + 1, c = SizeFactor/100.
     /// </summary>
     public static float MapCoordToWorld(float mapCoord, ushort sizeFactor, short offset)
     {
@@ -24,32 +17,17 @@ public static class FarmLocationHelper
         return (mapCoord - 1f) * 2048f / 41f - 1024f / c - offset;
     }
 
-    /// <summary>
-    /// The game's world→map display transform: the "X: 27.4" numbers players read off the map.
-    /// Exact inverse of <see cref="MapCoordToWorld"/>.
-    /// <para>
-    /// Useful as a CHECK on any world↔map work: print this next to the coordinates the game
-    /// itself shows, and a mismatch localises the error immediately instead of leaving an
-    /// overlay that merely looks about right.
-    /// </para>
-    /// </summary>
     public static float WorldToMapCoord(float world, ushort sizeFactor, short offset)
     {
         var c = sizeFactor / 100f;
         return (41f / c * ((c * (world + offset) + 1024f) / 2048f)) + 1f;
     }
 
-    /// <summary>
-    /// World coordinate to a pixel in the 2048px map texture — the inner term of
-    /// <see cref="WorldToMapCoord"/>, which is what an overlay drawn on the map image needs.
-    /// </summary>
+    /// <summary>Pixel in the 2048px map texture.</summary>
     public static float WorldToMapPixel(float world, ushort sizeFactor, short offset)
         => (sizeFactor / 100f * (world + offset)) + 1024f;
 
-    /// <summary>
-    /// Finds the overworld territory whose place name matches a Garland zone name (English).
-    /// Returns null when no territory matches (Garland names occasionally drift).
-    /// </summary>
+    /// <summary>Overworld territory whose English place name matches, or null.</summary>
     public static ResolvedZone? ResolveZoneByName(IDataManager dataManager, string zoneName)
     {
         if (string.IsNullOrWhiteSpace(zoneName))
@@ -69,7 +47,7 @@ public static class FarmLocationHelper
             if (map == null || territory.Map.RowId == 0)
                 continue;
 
-            // Prefer the real overworld instance of the name (towns/duties share place names).
+            // TerritoryIntendedUse 1 is overworld; towns and duties share place names.
             if (territory.TerritoryIntendedUse.RowId != 1)
                 continue;
 
@@ -85,7 +63,6 @@ public static class FarmLocationHelper
         return null;
     }
 
-    /// <summary>Sets the in-game map flag (the red pin) on the given zone's map at map coordinates.</summary>
     public static unsafe bool SetMapFlag(ResolvedZone zone, float mapX, float mapY)
     {
         try

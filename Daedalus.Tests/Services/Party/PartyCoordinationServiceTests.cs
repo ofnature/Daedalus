@@ -9,18 +9,9 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Party;
 
-/// <summary>
-/// Unit tests for PartyCoordinationService.
-/// Only pure-logic methods that do not require live Dalamud IPC are exercised.
-/// All tests use EnablePartyCoordination = true and EnableCooldownCoordination = true
-/// so the guard clauses inside the methods are satisfied.
-/// </summary>
+/// <summary>Covers only the pure-logic methods that need no live Dalamud IPC.</summary>
 public class PartyCoordinationServiceTests
 {
-    // -------------------------------------------------------------------------
-    // Setup helper
-    // -------------------------------------------------------------------------
-
     private static PartyCoordinationService CreateService(
         bool enableCoordination = true,
         int expiryMs = 3000,
@@ -39,43 +30,28 @@ public class PartyCoordinationServiceTests
         return new PartyCoordinationService(config, log.Object, clock);
     }
 
-    // -------------------------------------------------------------------------
-    // WasPartyMitigationUsedRecently — empty state
-    // -------------------------------------------------------------------------
-
     [Fact]
     public void WasPartyMitigationUsedRecently_WhenNoRecentUsage_ReturnsFalse()
     {
-        // Arrange
         var service = CreateService();
 
-        // Act — no cooldowns tracked yet
         var result = service.WasPartyMitigationUsedRecently(withinSeconds: 3f);
 
-        // Assert
         Assert.False(result);
     }
-
-    // -------------------------------------------------------------------------
-    // WasPartyMitigationUsedRecently — after HandleRemoteCooldownUsed
-    // -------------------------------------------------------------------------
 
     [Fact]
     public void WasPartyMitigationUsedRecently_WhenMitigationUsedRecently_ReturnsTrue()
     {
-        // Arrange
         var service = CreateService();
 
-        // Temperance (16536) is a party mitigation in CoordinatedCooldowns.PartyMitigations.
-        // The message must come from a different instance ID so it is not filtered.
+        // Temperance is a party mitigation; a message from our own instance id would be filtered.
         var remoteInstanceId = Guid.NewGuid();
         var message = new CooldownUsedMessage(remoteInstanceId, ActionIds.Temperance, recastTimeMs: 120_000);
 
-        // Act
         service.HandleRemoteCooldownUsed(message);
         var result = service.WasPartyMitigationUsedRecently(withinSeconds: 3f);
 
-        // Assert — zero-second window must never satisfy "within 0 seconds"
         Assert.False(service.WasPartyMitigationUsedRecently(withinSeconds: 0f));
         Assert.True(result);
     }
@@ -83,67 +59,44 @@ public class PartyCoordinationServiceTests
     [Fact]
     public void WasPartyMitigationUsedRecently_WhenCoordinationDisabled_ReturnsFalse()
     {
-        // Arrange — coordination is off; all guard clauses short-circuit to false
         var service = CreateService(enableCoordination: false);
         var remoteInstanceId = Guid.NewGuid();
         var message = new CooldownUsedMessage(remoteInstanceId, ActionIds.Temperance, recastTimeMs: 120_000);
         service.HandleRemoteCooldownUsed(message);
 
-        // Act
         var result = service.WasPartyMitigationUsedRecently(withinSeconds: 3f);
 
-        // Assert
         Assert.False(result);
     }
-
-    // -------------------------------------------------------------------------
-    // GetBurstWindowState — fresh service
-    // -------------------------------------------------------------------------
 
     [Fact]
     public void GetBurstWindowState_WhenNoBurstAnnounced_ReturnsNoInfoState()
     {
-        // Arrange — no remote DPS instances registered, so HasRemoteDps is false.
-        // GetBurstWindowState returns BurstWindowState.NoInfo immediately.
+        // No remote DPS instances are registered, so the state is NoInfo.
         var service = CreateService();
 
-        // Act
         var state = service.GetBurstWindowState();
 
-        // Assert
         Assert.False(state.IsActive);
         Assert.False(state.IsImminent);
         Assert.False(state.HasBurstInfo);
     }
 
-    // -------------------------------------------------------------------------
-    // IsTargetReservedByOther — no reservations
-    // -------------------------------------------------------------------------
-
     [Fact]
     public void IsTargetReservedByOther_WhenNoReservations_ReturnsFalse()
     {
-        // Arrange
         var service = CreateService();
 
-        // Act
         var result = service.IsTargetReservedByOther(entityId: 100u);
 
-        // Assert
         Assert.False(result);
     }
-
-    // -------------------------------------------------------------------------
-    // IsTargetReservedByOther — after HandleRemoteHealIntent
-    // -------------------------------------------------------------------------
 
     [Fact]
     public void IsTargetReservedByOther_AfterRemoteHealIntent_ReturnsTrue()
     {
-        // Arrange
         var service = CreateService();
 
-        // Message must come from a different instance so the self-filter is bypassed.
         var remoteInstanceId = Guid.NewGuid();
         var message = new HealIntentMessage(
             instanceId: remoteInstanceId,
@@ -152,18 +105,15 @@ public class PartyCoordinationServiceTests
             actionId: 1u,
             castTimeMs: 0);
 
-        // Act
         service.HandleRemoteHealIntent(message);
         var result = service.IsTargetReservedByOther(entityId: 100u);
 
-        // Assert
         Assert.True(result);
     }
 
     [Fact]
     public void IsTargetReservedByOther_WhenReservationExpired_ReturnsFalse()
     {
-        // Arrange — expiry set to 1000ms; advance a controllable clock past expiry instead of sleeping
         var fakeTime = DateTime.UtcNow;
         var service = CreateService(expiryMs: 1000, clock: () => fakeTime);
         var remoteInstanceId = Guid.NewGuid();
@@ -176,17 +126,14 @@ public class PartyCoordinationServiceTests
 
         service.HandleRemoteHealIntent(message);
 
-        // Advance clock 2 seconds past the 1000ms expiry window
         fakeTime = fakeTime.AddSeconds(2);
 
-        // Act + Assert
         Assert.False(service.IsTargetReservedByOther(entityId: 0x1111));
     }
 
     [Fact]
     public void IsTargetReservedByOther_ForDifferentEntity_ReturnsFalse()
     {
-        // Arrange — reservation is for entity 100, query is for entity 999
         var service = CreateService();
 
         var remoteInstanceId = Guid.NewGuid();
@@ -199,16 +146,10 @@ public class PartyCoordinationServiceTests
 
         service.HandleRemoteHealIntent(message);
 
-        // Act
         var result = service.IsTargetReservedByOther(entityId: 999u);
 
-        // Assert
         Assert.False(result);
     }
-
-    // -------------------------------------------------------------------------
-    // GetRemotePendingHealAmount — after HandleRemoteHealIntent
-    // -------------------------------------------------------------------------
 
     [Fact]
     public void GetRemotePendingHealAmount_WhenNoReservations_ReturnsZero()
@@ -221,7 +162,6 @@ public class PartyCoordinationServiceTests
     [Fact]
     public void GetRemotePendingHealAmount_AfterRemoteHealIntent_ReturnsEstimatedAmount()
     {
-        // Arrange
         var service = CreateService();
 
         var remoteInstanceId = Guid.NewGuid();
@@ -234,21 +174,14 @@ public class PartyCoordinationServiceTests
 
         service.HandleRemoteHealIntent(message);
 
-        // Act
         var amount = service.GetRemotePendingHealAmount(entityId: 200u);
 
-        // Assert
         Assert.Equal(7500, amount);
     }
-
-    // -------------------------------------------------------------------------
-    // IsPrimaryHealer — fresh service with no remote healers
-    // -------------------------------------------------------------------------
 
     [Fact]
     public void IsPrimaryHealer_WhenNoRemoteHealers_ReturnsTrue()
     {
-        // No competing remote healer roles registered → local instance is primary.
         var service = CreateService();
 
         Assert.True(service.IsPrimaryHealer);
@@ -257,7 +190,6 @@ public class PartyCoordinationServiceTests
     [Fact]
     public void IsPrimaryHealer_WhenCoordinationDisabled_ReturnsTrue()
     {
-        // When coordination is disabled, IsPrimaryHealer always returns true.
         var service = CreateService(enableCoordination: false);
 
         Assert.True(service.IsPrimaryHealer);
@@ -266,16 +198,10 @@ public class PartyCoordinationServiceTests
     [Fact]
     public void IsPrimaryHealer_WhenHealerRoleCoordinationDisabled_ReturnsTrue()
     {
-        // Arrange — party coordination enabled but healer role coord disabled
         var service = CreateService(enableHealerRoleCoord: false);
 
-        // Act + Assert — disabled healer role coordination → local instance treated as primary
         Assert.True(service.IsPrimaryHealer);
     }
-
-    // -------------------------------------------------------------------------
-    // IsPartyCoordinationEnabled
-    // -------------------------------------------------------------------------
 
     [Fact]
     public void IsPartyCoordinationEnabled_WhenConfigTrue_ReturnsTrue()
@@ -293,10 +219,6 @@ public class PartyCoordinationServiceTests
         Assert.False(service.IsPartyCoordinationEnabled);
     }
 
-    // -------------------------------------------------------------------------
-    // RemoteInstanceCount — fresh service
-    // -------------------------------------------------------------------------
-
     [Fact]
     public void RemoteInstanceCount_AfterConstruction_ReturnsZero()
     {
@@ -304,10 +226,6 @@ public class PartyCoordinationServiceTests
 
         Assert.Equal(0, service.RemoteInstanceCount);
     }
-
-    // -------------------------------------------------------------------------
-    // GetRemoteReservations — fresh service
-    // -------------------------------------------------------------------------
 
     [Fact]
     public void GetRemoteReservations_WhenEmpty_ReturnsEmptyDictionary()
@@ -317,28 +235,17 @@ public class PartyCoordinationServiceTests
         Assert.Empty(service.GetRemoteReservations());
     }
 
-    // -------------------------------------------------------------------------
-    // HandleRemoteCooldownUsed — ignores own messages
-    // -------------------------------------------------------------------------
-
     [Fact]
     public void HandleRemoteCooldownUsed_OwnInstanceId_IsIgnored()
     {
-        // Arrange — message has the same InstanceId as the service itself
         var service = CreateService();
         var ownId = service.InstanceId;
         var message = new CooldownUsedMessage(ownId, ActionIds.Temperance, recastTimeMs: 120_000);
 
-        // Act
         service.HandleRemoteCooldownUsed(message);
 
-        // Assert — own message is filtered; no cooldown tracked
         Assert.False(service.WasPartyMitigationUsedRecently(withinSeconds: 3f));
     }
-
-    // -------------------------------------------------------------------------
-    // WasActionUsedByOther — action-specific mit-stack coordination
-    // -------------------------------------------------------------------------
 
     private const uint ReprisalActionId = 7535;
     private const uint FeintActionId = 7549;
@@ -398,8 +305,7 @@ public class PartyCoordinationServiceTests
         var remote = Guid.NewGuid();
         service.HandleRemoteCooldownUsed(new CooldownUsedMessage(remote, ReprisalActionId, recastTimeMs: 60_000));
 
-        // SecondsSinceUsed > 0 (positive elapsed time) so 0-second window cannot satisfy.
-        // Tiny delay ensures the timestamp is in the past by at least one tick.
+        // The delay puts the timestamp at least one tick in the past.
         System.Threading.Thread.Sleep(2);
 
         Assert.False(service.WasActionUsedByOther(ReprisalActionId, withinSeconds: 0f));

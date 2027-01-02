@@ -1,8 +1,6 @@
 namespace Daedalus.Rotation.Common;
 
-/// <summary>
-/// Default self-centered AoE radii for enemy pack counting by role/job family.
-/// </summary>
+/// <summary>Default self-centred AoE radii in yalms, for counting enemies in range.</summary>
 public static class JobAoERadiusYalms
 {
     public const float Melee = 5f;

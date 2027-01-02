@@ -11,10 +11,7 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.ThanatosCore.Modules;
 
-/// <summary>
-/// Handles the Reaper buff management (scheduler-driven).
-/// Manages Arcane Circle (party buff) and Enshroud (burst state).
-/// </summary>
+/// <summary>Reaper Arcane Circle and Enshroud.</summary>
 public sealed class BuffModule : IThanatosModule
 {
     public int Priority => 20;
@@ -122,9 +119,7 @@ public sealed class BuffModule : IThanatosModule
         if (!context.Configuration.Reaper.EnableEnshroud) return;
         var player = context.Player;
         if (player.Level < RPRActions.Enshroud.MinLevel) return;
-        // Level-met but the job quest that unlocks Enshroud may not be done (leveling via AutoDuty).
-        // IsActionReady doesn't check quest unlock, so without this the row would optimistically show
-        // "Ready — queued" while the game silently refuses the cast. Surface it clearly instead.
+        // Enshroud needs a job quest, and IsActionReady does not check quest unlock.
         if (!context.ActionService.IsActionLearned(RPRActions.Enshroud.ActionId))
         {
             context.Debug.EnshroudDecision = "Not unlocked (job quest)";
@@ -145,7 +140,7 @@ public sealed class BuffModule : IThanatosModule
             context.Debug.EnshroudDecision = "Spending Executioner stacks";
             return;
         }
-        // Ideal Host grants a FREE Enshroud (no Shroud cost) — bypass the gauge requirement when it's up.
+        // Ideal Host grants a free Enshroud with no Shroud cost.
         if (!context.HasIdealHost && context.Shroud < context.Configuration.Reaper.ShroudMinGauge)
         {
             context.Debug.EnshroudDecision = $"Need {context.Configuration.Reaper.ShroudMinGauge} Shroud ({context.Shroud}/{context.Configuration.Reaper.ShroudMinGauge})";
@@ -157,9 +152,8 @@ public sealed class BuffModule : IThanatosModule
             return;
         }
 
-        // Auto-config low-HP gate: in dungeon / open-world content, don't blow Enshroud when everything
-        // in range is about to die (the burst would be wasted). Never gates in trials/raids/high-end —
-        // boss HP makes it pointless. Uses the HEALTHIEST enemy so a healthy pack never trips it.
+        // In dungeon and open-world content, skip Enshroud when everything in range is about to die.
+        // Uses the healthiest enemy, so a healthy pack never trips it.
         var hpThreshold = context.Configuration.Reaper.EnshroudSkipBelowTargetHpPercent;
         if (hpThreshold > 0f)
         {
@@ -183,17 +177,8 @@ public sealed class BuffModule : IThanatosModule
             return;
         }
 
-        // By here we have the Shroud gauge (or Ideal Host) and we are NOT pooling for a real burst
-        // window (the ShouldHoldForBurst check above respects the solo fallback), so Enshroud fires.
-        // NOTE: Enshroud is intentionally NOT gated on Death's Design. DD is great to have up during
-        // the burst, and the rotation maintains it separately, but requiring it to ENTER Enshroud
-        // blocked the burst whenever the current target briefly lacked the DoT (target swaps in packs)
-        // — and forcing DD high-priority to satisfy that gate made it re-apply every swap, starving the
-        // Soul Reaver spenders that build Shroud. Decoupling fixes both the burst and Shroud generation.
-
-        // All gates passed — Enshroud is queued. Set the row here (not only in onDispatched) so when it
-        // queues but loses the oGCD weave / never dispatches we see "Ready — queued" instead of a stale
-        // bail reason from an earlier frame. onDispatched overwrites this with "Entering Enshroud".
+        // Not gated on Death's Design: a target swap briefly lacking the DoT would block the burst, and
+        // forcing the DoT to satisfy it starves the Soul Reaver spenders that build Shroud.
         context.Debug.EnshroudDecision = $"Ready — queued (Shroud {context.Shroud}, DD {context.DeathsDesignRemaining:F0}s)";
 
         scheduler.PushOgcd(ThanatosAbilities.Enshroud, player.GameObjectId, priority: 2,

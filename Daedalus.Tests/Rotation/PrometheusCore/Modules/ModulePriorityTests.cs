@@ -2,10 +2,6 @@ using Daedalus.Rotation.PrometheusCore.Modules;
 
 namespace Daedalus.Tests.Rotation.PrometheusCore.Modules;
 
-/// <summary>
-/// Verifies that Prometheus modules have correct priority ordering.
-/// BuffModule (20) fires before DamageModule (30).
-/// </summary>
 public class ModulePriorityTests
 {
     [Fact]

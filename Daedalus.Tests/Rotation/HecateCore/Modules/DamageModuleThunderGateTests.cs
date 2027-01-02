@@ -12,12 +12,8 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.HecateCore.Modules;
 
 /// <summary>
-/// BLM field regression (2026-07-04, Aitiascope): every Thunder spell in the current patch
-/// REQUIRES the Thunderhead proc, but the ice phase kept a pre-Dawntrail "hard cast Thunder"
-/// fallback for when the DoT lapsed with no proc up — the game refused each attempt with
-/// "Cannot use yet" (ActionStatus 572) and the stuck candidate held the GCD hostage
-/// ("Stuck — Thunder IV: ActionStatus 572"). No Thunderhead → no Thunder push, ever; the
-/// phase rotation must keep producing castable GCDs instead.
+/// Every Thunder spell needs the Thunderhead proc; without it the game refuses the cast with
+/// ActionStatus 572.
 /// </summary>
 public class DamageModuleThunderGateTests
 {
@@ -26,7 +22,7 @@ public class DamageModuleThunderGateTests
     [Fact]
     public void IcePhase_DotDownNoThunderhead_NeverPushesThunder()
     {
-        // The exact field state: UI3, hearts full, MP full, DoT missing, no proc.
+        // UI3, hearts full, MP full, DoT missing, no proc.
         var (context, scheduler) = Setup(hasThunderhead: false);
 
         _module.CollectCandidates(context, scheduler, isMoving: false);
@@ -37,8 +33,6 @@ public class DamageModuleThunderGateTests
     [Fact]
     public void IcePhase_DotDownNoThunderhead_StillQueuesACastableGcd()
     {
-        // Removing the fallback must not leave the GCD empty — the fire transition
-        // (or another phase GCD) has to carry the rotation.
         var (context, scheduler) = Setup(hasThunderhead: false);
 
         _module.CollectCandidates(context, scheduler, isMoving: false);
@@ -59,8 +53,7 @@ public class DamageModuleThunderGateTests
     [Fact]
     public void ThunderBehaviors_AllCarryThunderheadProcGate()
     {
-        // Dispatch-level defense in depth: even if a module push slips through, the
-        // scheduler's ProcBuff gate must reject a Thunder without the proc.
+        // The scheduler's ProcBuff gate also rejects a Thunder without the proc.
         Assert.Equal(BLMActions.StatusIds.Thunderhead, HecateAbilities.Thunder.ProcBuff);
         Assert.Equal(BLMActions.StatusIds.Thunderhead, HecateAbilities.Thunder3.ProcBuff);
         Assert.Equal(BLMActions.StatusIds.Thunderhead, HecateAbilities.HighThunder.ProcBuff);
@@ -69,8 +62,7 @@ public class DamageModuleThunderGateTests
         Assert.Equal(BLMActions.StatusIds.Thunderhead, HecateAbilities.HighThunder2.ProcBuff);
     }
 
-    // The expiring-proc pusher refreshed the DoT in every phase whenever it was low, ignoring the
-    // MaintainThunder / ThunderMinTargetHp settings that only the ice-phase branch checked.
+    // The expiring-proc pusher must honour MaintainThunder and ThunderMinTargetHp too.
 
     [Fact]
     public void FirePhase_DotDown_MaintainThunderOff_DoesNotRefresh()

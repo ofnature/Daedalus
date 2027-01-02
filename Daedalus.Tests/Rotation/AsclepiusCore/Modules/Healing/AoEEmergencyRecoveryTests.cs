@@ -13,12 +13,8 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.AsclepiusCore.Modules.Healing;
 
 /// <summary>
-/// Regression suite (2026-07-19 field report — party reduced to 1 HP, two Sages): group heals
-/// didn't flow. The cross-healer AoE reservation serialized recovery (sage A's per-frame
-/// re-reservation continuously vetoed sage B's every AoE heal), and single-target triage
-/// outranked AoE in the weave order. The AoE-emergency state (2+ members critically low, raw
-/// HP) bypasses the min-target/avg-HP gates and the reservation, and pushes AoE heals at
-/// priority 5 — above single-target triage (10).
+/// AoE emergency (2+ members critically low, raw HP) bypasses the min-target and average-HP gates and
+/// the cross-healer reservation, and pushes AoE heals at priority 5, above single-target triage (10).
 /// </summary>
 public class AoEEmergencyRecoveryTests
 {
@@ -37,10 +33,6 @@ public class AoEEmergencyRecoveryTests
         return helper;
     }
 
-    // -------------------------------------------------------------------------
-    // IsAoEEmergency
-    // -------------------------------------------------------------------------
-
     [Fact]
     public void IsAoEEmergency_MultipleCritical_True()
     {
@@ -55,7 +47,6 @@ public class AoEEmergencyRecoveryTests
     public void IsAoEEmergency_SingleCritical_False()
     {
         var config = AsclepiusTestContext.CreateDefaultSageConfiguration();
-        // One member at 1 HP, rest healthy — normal triage territory, not a group emergency.
         var helper = PartyAt(Member(2, 1), Member(3, 50000), Member(4, 50000));
         var player = MockBuilders.CreateMockPlayerCharacter();
 
@@ -66,7 +57,7 @@ public class AoEEmergencyRecoveryTests
     public void IsAoEEmergency_DeadMembersDoNotCount()
     {
         var config = AsclepiusTestContext.CreateDefaultSageConfiguration();
-        // A corpse is a raise problem, not an AoE heal problem.
+        // A dead member does not count towards the emergency.
         var helper = PartyAt(Member(2, 0), Member(3, 1), Member(4, 50000));
         var player = MockBuilders.CreateMockPlayerCharacter();
 
@@ -84,10 +75,6 @@ public class AoEEmergencyRecoveryTests
         Assert.False(AsclepiusPartyMetrics.IsAoEEmergency(helper.Object, player.Object, config.Healing));
     }
 
-    // -------------------------------------------------------------------------
-    // Handler behavior under emergency
-    // -------------------------------------------------------------------------
-
     [Fact]
     public void Ixochole_Emergency_BypassesReservation_AndOutranksSingleTargetTriage()
     {
@@ -103,8 +90,7 @@ public class AoEEmergencyRecoveryTests
             canExecuteOgcd: true,
             addersgallStacks: 3);
 
-        // Another healer's AoE heal already holds the frame reservation — the exact state that
-        // starved sage B in the field. Emergency must fire through it.
+        // Another healer's AoE heal already holds the frame reservation.
         Assert.True(context.HealingCoordination.TryReserveAoEHeal(null, 999u, 100, 0));
 
         var scheduler = SchedulerFactory.CreateForTest(actionService);
@@ -121,7 +107,6 @@ public class AoEEmergencyRecoveryTests
     public void Ixochole_NoEmergency_ReservationStillBlocks()
     {
         var handler = new IxocholeHandler();
-        // Only one critical member — the dedup keeps its normal job on chip damage.
         var partyHelper = PartyAt(Member(2, 15000), Member(3, 30000), Member(4, 30000));
         var actionService = MockBuilders.CreateMockActionService(canExecuteOgcd: true);
 

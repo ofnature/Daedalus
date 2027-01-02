@@ -22,7 +22,7 @@ public sealed record BattlehornTeam(string Id, string Name, string UseFor, int[]
 public sealed record BattlehornTeamResolution(int[] Rows, IReadOnlyList<string> Missing);
 
 /// <summary>
-/// The prebuilt teams, from the community guides summarised in docs/beastmaster-rotation-and-pets.md §5.
+/// The prebuilt teams, from community guides.
 /// Horn order is swap order: horn 1 comes out first, each later horn after a Parting Blow.
 /// </summary>
 public static class BattlehornTeams

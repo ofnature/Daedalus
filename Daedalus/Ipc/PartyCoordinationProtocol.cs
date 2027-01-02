@@ -4,81 +4,57 @@ using System.Text.Json.Serialization;
 
 namespace Daedalus.Ipc;
 
-/// <summary>
-/// Message types for party coordination IPC protocol.
-/// </summary>
+/// <summary>Sent as an integer: never renumber.</summary>
 public enum PartyMessageType
 {
-    /// <summary>Periodic alive signal with instance info.</summary>
     Heartbeat = 0,
 
-    /// <summary>Announce intent to heal a target.</summary>
     HealIntent = 1,
 
-    /// <summary>Announce that a heal has landed.</summary>
     HealLanded = 2,
 
-    /// <summary>Announce major cooldown usage.</summary>
     CooldownUsed = 3,
 
-    /// <summary>Announce intent to cast an AoE heal.</summary>
     AoEHealIntent = 4,
 
-    /// <summary>Announce intent to use a raid buff (for DPS coordination).</summary>
     RaidBuffIntent = 5,
 
-    /// <summary>Announce start of a burst window (when raid buff is activated).</summary>
     BurstWindowStart = 6,
 
-    /// <summary>Broadcast healer gauge state (Lily, Aetherflow, Addersgall counts).</summary>
     GaugeState = 7,
 
-    /// <summary>Declare healer role (primary/secondary).</summary>
     RoleDeclaration = 8,
 
-    /// <summary>Announce ground-targeted effect placement (Asylum, Sacred Soil, etc.).</summary>
     GroundEffectPlaced = 9,
 
-    /// <summary>Announce intent to raise a dead party member.</summary>
     RaiseIntent = 10,
 
-    /// <summary>Announce intent to cleanse a debuff from a party member.</summary>
     CleanseIntent = 11,
 
-    /// <summary>Announce intent to interrupt an enemy cast.</summary>
     InterruptIntent = 12,
 
-    /// <summary>Announce intent to perform a tank swap (Provoke or Shirk).</summary>
     TankSwapIntent = 13,
 
-    /// <summary>Announce intent to spend a one-shot phantom action on an enemy (Occult Missile).</summary>
     PhantomActionIntent = 14,
 }
 
-/// <summary>
-/// Base class for all party coordination messages.
-/// </summary>
 public abstract class PartyMessage
 {
-    /// <summary>Current protocol version. Increment when the message schema changes incompatibly.</summary>
+    /// <summary>Increment on an incompatible schema change; other versions are rejected.</summary>
     public const int CurrentProtocolVersion = 1;
 
-    /// <summary>Optional callback invoked when FromJson rejects a message due to version mismatch.</summary>
     public static Action<int, int>? OnVersionMismatch;
 
-    /// <summary>Unique identifier for this Daedalus instance (stable across frames).</summary>
     [JsonPropertyName("id")]
     public Guid InstanceId { get; set; }
 
-    /// <summary>UTC timestamp when message was created.</summary>
+    /// <summary>Unix time in milliseconds, UTC.</summary>
     [JsonPropertyName("ts")]
     public long Timestamp { get; set; }
 
-    /// <summary>Type discriminator for deserialization.</summary>
     [JsonPropertyName("type")]
     public PartyMessageType MessageType { get; set; }
 
-    /// <summary>Protocol version for schema compatibility checking.</summary>
     [JsonPropertyName("ver")]
     public int ProtocolVersion { get; set; }
 
@@ -90,28 +66,20 @@ public abstract class PartyMessage
         ProtocolVersion = CurrentProtocolVersion;
     }
 
-    /// <summary>
-    /// Serializes the message to JSON.
-    /// </summary>
     public string ToJson()
     {
         return JsonSerializer.Serialize(this, GetType(), PartyMessageJsonContext.Options);
     }
 
-    /// <summary>
-    /// Deserializes a message from JSON.
-    /// Returns null if deserialization fails.
-    /// </summary>
+    /// <summary>Null on a parse failure, an unknown type or another protocol version.</summary>
     public static PartyMessage? FromJson(string json)
     {
         try
         {
-            // First parse to get the type and protocol version
             using var doc = JsonDocument.Parse(json);
             if (!doc.RootElement.TryGetProperty("type", out var typeElement))
                 return null;
 
-            // Reject messages from incompatible schema versions
             if (!doc.RootElement.TryGetProperty("ver", out var verElement) ||
                 verElement.GetInt32() != CurrentProtocolVersion)
             {
@@ -148,20 +116,14 @@ public abstract class PartyMessage
     }
 }
 
-/// <summary>
-/// Periodic heartbeat message announcing instance presence.
-/// </summary>
 public sealed class HeartbeatMessage : PartyMessage
 {
-    /// <summary>Job ID of the player running this instance.</summary>
     [JsonPropertyName("job")]
     public uint JobId { get; set; }
 
-    /// <summary>Entity ID of the local player.</summary>
     [JsonPropertyName("eid")]
     public uint PlayerEntityId { get; set; }
 
-    /// <summary>Whether Daedalus is currently enabled and active.</summary>
     [JsonPropertyName("on")]
     public bool IsEnabled { get; set; }
 
@@ -177,13 +139,8 @@ public sealed class HeartbeatMessage : PartyMessage
     }
 }
 
-/// <summary>
-/// Message announcing intent to heal a target.
-/// Used to reserve targets and prevent double-healing.
-/// </summary>
 public sealed class HealIntentMessage : PartyMessage
 {
-    /// <summary>Entity ID of the heal target.</summary>
     [JsonPropertyName("tid")]
     public uint TargetEntityId { get; set; }
 
@@ -191,7 +148,6 @@ public sealed class HealIntentMessage : PartyMessage
     [JsonPropertyName("amt")]
     public int EstimatedHealAmount { get; set; }
 
-    /// <summary>Action ID being cast.</summary>
     [JsonPropertyName("act")]
     public uint ActionId { get; set; }
 
@@ -212,21 +168,14 @@ public sealed class HealIntentMessage : PartyMessage
     }
 }
 
-/// <summary>
-/// Message announcing that a heal has landed on a target.
-/// Used to clear reservations and track actual healing.
-/// </summary>
 public sealed class HealLandedMessage : PartyMessage
 {
-    /// <summary>Entity ID of the healed target.</summary>
     [JsonPropertyName("tid")]
     public uint TargetEntityId { get; set; }
 
-    /// <summary>Actual heal amount that landed.</summary>
     [JsonPropertyName("amt")]
     public int ActualHealAmount { get; set; }
 
-    /// <summary>Action ID that was used.</summary>
     [JsonPropertyName("act")]
     public uint ActionId { get; set; }
 
@@ -242,13 +191,8 @@ public sealed class HealLandedMessage : PartyMessage
     }
 }
 
-/// <summary>
-/// Message announcing major cooldown usage.
-/// Used to coordinate abilities like Temperance, Liturgy of the Bell, etc.
-/// </summary>
 public sealed class CooldownUsedMessage : PartyMessage
 {
-    /// <summary>Action ID of the cooldown used.</summary>
     [JsonPropertyName("act")]
     public uint ActionId { get; set; }
 
@@ -267,17 +211,11 @@ public sealed class CooldownUsedMessage : PartyMessage
     }
 }
 
-/// <summary>
-/// Message announcing intent to cast an AoE heal.
-/// Used to reserve the entire party and prevent multiple healers from casting AoE heals simultaneously.
-/// </summary>
 public sealed class AoEHealIntentMessage : PartyMessage
 {
-    /// <summary>Action ID of the AoE heal being cast.</summary>
     [JsonPropertyName("act")]
     public uint ActionId { get; set; }
 
-    /// <summary>Heal potency of the AoE heal.</summary>
     [JsonPropertyName("pot")]
     public int HealPotency { get; set; }
 
@@ -297,9 +235,6 @@ public sealed class AoEHealIntentMessage : PartyMessage
     }
 }
 
-/// <summary>
-/// JSON serialization context for party messages.
-/// </summary>
 internal static class PartyMessageJsonContext
 {
     public static readonly JsonSerializerOptions Options = new()
@@ -309,61 +244,38 @@ internal static class PartyMessageJsonContext
     };
 }
 
-/// <summary>
-/// Represents a heal reservation from a remote instance.
-/// </summary>
 public sealed class HealReservation
 {
-    /// <summary>Instance that made the reservation.</summary>
     public Guid InstanceId { get; init; }
 
-    /// <summary>Target entity ID.</summary>
     public uint TargetEntityId { get; init; }
 
-    /// <summary>Estimated heal amount.</summary>
     public int EstimatedHealAmount { get; init; }
 
-    /// <summary>Action being cast.</summary>
     public uint ActionId { get; init; }
 
-    /// <summary>When the reservation was made.</summary>
     public DateTime ReservedAt { get; init; }
 
-    /// <summary>Expected cast completion time.</summary>
     public DateTime ExpectedLandingTime { get; init; }
 }
 
-/// <summary>
-/// Represents a known remote Daedalus instance.
-/// </summary>
 public sealed class RemoteDaedalusInstance
 {
-    /// <summary>Unique instance identifier.</summary>
     public Guid InstanceId { get; init; }
 
-    /// <summary>Job ID of the remote player.</summary>
     public uint JobId { get; set; }
 
-    /// <summary>Entity ID of the remote player.</summary>
     public uint PlayerEntityId { get; set; }
 
-    /// <summary>Whether the remote instance is enabled.</summary>
     public bool IsEnabled { get; set; }
 
-    /// <summary>Last heartbeat received.</summary>
     public DateTime LastHeartbeat { get; set; }
 }
 
-/// <summary>
-/// Tracks a defensive cooldown used by a remote Daedalus instance.
-/// Used to coordinate party mitigation and prevent stacking.
-/// </summary>
 public sealed class RemoteCooldownInfo
 {
-    /// <summary>Instance that used this cooldown.</summary>
     public Guid InstanceId { get; init; }
 
-    /// <summary>Action ID of the cooldown.</summary>
     public uint ActionId { get; init; }
 
     /// <summary>When the cooldown was used (UTC).</summary>
@@ -372,10 +284,6 @@ public sealed class RemoteCooldownInfo
     /// <summary>Recast time in milliseconds.</summary>
     public int RecastTimeMs { get; init; }
 
-    /// <summary>
-    /// Remaining seconds until this cooldown is available again.
-    /// Returns 0 if the cooldown has expired.
-    /// </summary>
     public float RemainingSeconds
     {
         get
@@ -386,60 +294,32 @@ public sealed class RemoteCooldownInfo
         }
     }
 
-    /// <summary>
-    /// Whether this cooldown is still on recast (not available yet).
-    /// </summary>
     public bool IsOnCooldown => RemainingSeconds > 0;
 
-    /// <summary>
-    /// Seconds since this cooldown was used.
-    /// Useful for checking if a mitigation was used "recently".
-    /// </summary>
     public float SecondsSinceUsed => (float)(DateTime.UtcNow - UsedAt).TotalSeconds;
 }
 
-/// <summary>
-/// Represents an AoE heal reservation from a remote instance.
-/// Used to prevent multiple healers from casting party-wide heals simultaneously.
-/// </summary>
 public sealed class AoEHealReservation
 {
-    /// <summary>Instance that made the reservation.</summary>
     public Guid InstanceId { get; init; }
 
-    /// <summary>Action ID of the AoE heal.</summary>
     public uint ActionId { get; init; }
 
-    /// <summary>Heal potency of the AoE heal.</summary>
     public int HealPotency { get; init; }
 
-    /// <summary>When the reservation was made.</summary>
     public DateTime ReservedAt { get; init; }
 
-    /// <summary>When the reservation expires.</summary>
     public DateTime ExpiresAt { get; init; }
 
-    /// <summary>
-    /// Whether this reservation has expired.
-    /// </summary>
     public bool IsExpired => DateTime.UtcNow > ExpiresAt;
 }
 
-/// <summary>
-/// Message announcing intent to use a raid buff.
-/// Used to coordinate DPS burst windows between multiple Daedalus instances.
-/// Unlike defensive cooldowns (which should be staggered), raid buffs benefit from synchronization.
-/// </summary>
 public sealed class RaidBuffIntentMessage : PartyMessage
 {
-    /// <summary>Action ID of the raid buff being activated.</summary>
     [JsonPropertyName("act")]
     public uint ActionId { get; set; }
 
-    /// <summary>
-    /// Seconds until the buff will be activated.
-    /// 0 means immediate activation, positive values indicate delayed activation.
-    /// </summary>
+    /// <summary>Seconds until activation; 0 means now.</summary>
     [JsonPropertyName("delay")]
     public float SecondsUntilActivation { get; set; }
 
@@ -459,13 +339,9 @@ public sealed class RaidBuffIntentMessage : PartyMessage
     }
 }
 
-/// <summary>
-/// Message announcing the start of a burst window.
-/// Sent when a raid buff is actually activated to signal other instances to align their buffs.
-/// </summary>
+/// <summary>Sent when a raid buff actually goes off.</summary>
 public sealed class BurstWindowStartMessage : PartyMessage
 {
-    /// <summary>Action ID of the buff that triggered the burst window.</summary>
     [JsonPropertyName("act")]
     public uint TriggerActionId { get; set; }
 
@@ -473,10 +349,7 @@ public sealed class BurstWindowStartMessage : PartyMessage
     [JsonPropertyName("dur")]
     public float WindowDuration { get; set; }
 
-    /// <summary>
-    /// Whether this is a major burst window (2-minute cooldowns).
-    /// Minor bursts are 60s cooldowns like Lance Charge.
-    /// </summary>
+    /// <summary>A 2-minute burst; minor bursts are 60s buffs like Lance Charge.</summary>
     [JsonPropertyName("major")]
     public bool IsMajorBurst { get; set; }
 
@@ -492,13 +365,8 @@ public sealed class BurstWindowStartMessage : PartyMessage
     }
 }
 
-/// <summary>
-/// Represents the current burst window state for healer consumption.
-/// Healers can query this to optimize shield timing, oGCD holds, and defensive cooldown decisions.
-/// </summary>
 public readonly struct BurstWindowState
 {
-    /// <summary>Whether a burst window is currently active (raid buffs are up).</summary>
     public bool IsActive { get; init; }
 
     /// <summary>Whether a burst is imminent (intent announced but not yet active).</summary>
@@ -510,15 +378,10 @@ public readonly struct BurstWindowState
     /// <summary>Seconds remaining in the current burst window. 0 if not in burst.</summary>
     public float SecondsRemaining { get; init; }
 
-    /// <summary>Number of DPS players with pending burst intents.</summary>
     public int PendingBurstCount { get; init; }
 
-    /// <summary>Whether we have burst info from any remote DPS instances.</summary>
     public bool HasBurstInfo { get; init; }
 
-    /// <summary>
-    /// Creates a default "no burst info" state.
-    /// </summary>
     public static BurstWindowState NoInfo => new()
     {
         IsActive = false,
@@ -530,22 +393,15 @@ public readonly struct BurstWindowState
     };
 }
 
-/// <summary>
-/// Tracks the state of a remote DPS player's raid buffs.
-/// Used to coordinate burst windows between multiple Daedalus instances.
-/// </summary>
 public sealed class RemoteRaidBuffState
 {
-    /// <summary>Instance that owns this state.</summary>
     public Guid InstanceId { get; init; }
 
-    /// <summary>Action ID of the raid buff.</summary>
     public uint ActionId { get; init; }
 
     /// <summary>When the intent was announced (UTC).</summary>
     public DateTime IntentAnnouncedAt { get; init; }
 
-    /// <summary>Seconds until activation was planned.</summary>
     public float PlannedDelaySeconds { get; init; }
 
     /// <summary>When the buff was actually activated (UTC). Null if only intent was announced.</summary>
@@ -557,14 +413,8 @@ public sealed class RemoteRaidBuffState
     /// <summary>Recast time in milliseconds.</summary>
     public int RecastTimeMs { get; init; }
 
-    /// <summary>
-    /// Whether this is just an intent (not yet activated).
-    /// </summary>
     public bool IsIntentOnly => ActivatedAt == null;
 
-    /// <summary>
-    /// Whether the buff is currently active.
-    /// </summary>
     public bool IsBuffActive
     {
         get
@@ -577,10 +427,6 @@ public sealed class RemoteRaidBuffState
         }
     }
 
-    /// <summary>
-    /// Remaining seconds of buff duration.
-    /// Returns 0 if buff is not active.
-    /// </summary>
     public float BuffRemainingSeconds
     {
         get
@@ -593,10 +439,7 @@ public sealed class RemoteRaidBuffState
         }
     }
 
-    /// <summary>
-    /// Remaining seconds until the cooldown is available again.
-    /// Based on activation time if activated, or intent time if still pending.
-    /// </summary>
+    /// <summary>From activation, or from the planned activation while only intended.</summary>
     public float CooldownRemainingSeconds
     {
         get
@@ -608,10 +451,7 @@ public sealed class RemoteRaidBuffState
         }
     }
 
-    /// <summary>
-    /// Whether this intent has expired (activation window passed without activation).
-    /// Intent expires 5 seconds after planned activation time.
-    /// </summary>
+    /// <summary>An intent lapses 5 seconds after its planned activation.</summary>
     public bool IsIntentExpired
     {
         get
@@ -625,28 +465,20 @@ public sealed class RemoteRaidBuffState
     }
 }
 
-/// <summary>
-/// Healer role designation for multi-healer coordination.
-/// </summary>
 public enum HealerRole
 {
     /// <summary>Auto-detect based on job priority.</summary>
     Auto = 0,
 
-    /// <summary>Primary healer - takes lead on healing, higher thresholds.</summary>
+    /// <summary>Leads the healing, with higher thresholds.</summary>
     Primary = 1,
 
-    /// <summary>Secondary healer - assists, lower thresholds, more DPS focus.</summary>
+    /// <summary>Assists, with lower thresholds and more DPS.</summary>
     Secondary = 2,
 }
 
-/// <summary>
-/// Message broadcasting healer gauge state.
-/// Used for resource-aware healing decisions.
-/// </summary>
 public sealed class GaugeStateMessage : PartyMessage
 {
-    /// <summary>Job ID of the healer.</summary>
     [JsonPropertyName("job")]
     public uint JobId { get; set; }
 
@@ -675,20 +507,15 @@ public sealed class GaugeStateMessage : PartyMessage
     }
 }
 
-/// <summary>
-/// Message declaring healer role in the party.
-/// </summary>
 public sealed class RoleDeclarationMessage : PartyMessage
 {
-    /// <summary>Job ID of the healer.</summary>
     [JsonPropertyName("job")]
     public uint JobId { get; set; }
 
-    /// <summary>Declared healer role.</summary>
     [JsonPropertyName("role")]
     public HealerRole Role { get; set; }
 
-    /// <summary>Job priority for auto-detection (lower = higher priority).</summary>
+    /// <summary>Lower value wins auto-detection.</summary>
     [JsonPropertyName("pri")]
     public int JobPriority { get; set; }
 
@@ -704,25 +531,17 @@ public sealed class RoleDeclarationMessage : PartyMessage
     }
 }
 
-/// <summary>
-/// Message announcing ground-targeted effect placement.
-/// Used to prevent overlapping healing zones (Asylum, Sacred Soil, etc.).
-/// </summary>
 public sealed class GroundEffectPlacedMessage : PartyMessage
 {
-    /// <summary>Action ID of the ground effect.</summary>
     [JsonPropertyName("act")]
     public uint ActionId { get; set; }
 
-    /// <summary>X position where effect was placed.</summary>
     [JsonPropertyName("x")]
     public float PositionX { get; set; }
 
-    /// <summary>Y position where effect was placed.</summary>
     [JsonPropertyName("y")]
     public float PositionY { get; set; }
 
-    /// <summary>Z position where effect was placed.</summary>
     [JsonPropertyName("z")]
     public float PositionZ { get; set; }
 
@@ -749,92 +568,59 @@ public sealed class GroundEffectPlacedMessage : PartyMessage
     }
 }
 
-/// <summary>
-/// Tracks gauge state from a remote healer instance.
-/// </summary>
 public sealed class RemoteHealerGaugeState
 {
-    /// <summary>Instance that owns this state.</summary>
     public Guid InstanceId { get; init; }
 
-    /// <summary>Job ID of the healer.</summary>
     public uint JobId { get; init; }
 
-    /// <summary>Primary resource count.</summary>
     public int PrimaryResource { get; set; }
 
-    /// <summary>Secondary resource count.</summary>
     public int SecondaryResource { get; set; }
 
-    /// <summary>Tertiary resource count.</summary>
     public int TertiaryResource { get; set; }
 
-    /// <summary>Last update time.</summary>
     public DateTime LastUpdate { get; set; }
 }
 
-/// <summary>
-/// Tracks role declaration from a remote healer instance.
-/// </summary>
 public sealed class RemoteHealerRole
 {
-    /// <summary>Instance that owns this state.</summary>
     public Guid InstanceId { get; init; }
 
-    /// <summary>Job ID of the healer.</summary>
     public uint JobId { get; init; }
 
-    /// <summary>Declared role.</summary>
     public HealerRole Role { get; set; }
 
-    /// <summary>Job priority for auto-detection.</summary>
     public int JobPriority { get; set; }
 
-    /// <summary>Last update time.</summary>
     public DateTime LastUpdate { get; set; }
 }
 
-/// <summary>
-/// Tracks an active ground effect from a remote healer instance.
-/// </summary>
 public sealed class RemoteGroundEffect
 {
-    /// <summary>Instance that placed this effect.</summary>
     public Guid InstanceId { get; init; }
 
-    /// <summary>Action ID of the ground effect.</summary>
     public uint ActionId { get; init; }
 
-    /// <summary>Center position of the effect.</summary>
     public System.Numerics.Vector3 Position { get; init; }
 
     /// <summary>Radius of the effect in yalms.</summary>
     public float Radius { get; init; }
 
-    /// <summary>When the effect was placed.</summary>
     public DateTime PlacedAt { get; init; }
 
-    /// <summary>When the effect expires.</summary>
     public DateTime ExpiresAt { get; init; }
 
-    /// <summary>Whether this effect has expired.</summary>
     public bool IsExpired => DateTime.UtcNow > ExpiresAt;
 
-    /// <summary>Remaining duration in seconds.</summary>
     public float RemainingSeconds => Math.Max(0, (float)(ExpiresAt - DateTime.UtcNow).TotalSeconds);
 }
 
-/// <summary>
-/// Message announcing intent to raise a dead party member.
-/// Used to reserve raise targets and prevent multiple healers from raising the same target.
-/// </summary>
 public sealed class RaiseIntentMessage : PartyMessage
 {
-    /// <summary>Entity ID of the raise target (the dead player).</summary>
     [JsonPropertyName("tid")]
     public uint TargetEntityId { get; set; }
 
-    /// <summary>Action ID of the raise spell being cast.</summary>
     [JsonPropertyName("act")]
     public uint ActionId { get; set; }
 
@@ -859,56 +645,35 @@ public sealed class RaiseIntentMessage : PartyMessage
     }
 }
 
-/// <summary>
-/// Represents a raise reservation from a remote instance.
-/// Used to prevent multiple healers from raising the same dead party member.
-/// </summary>
 public sealed class RaiseReservation
 {
-    /// <summary>Instance that made the reservation.</summary>
     public Guid InstanceId { get; init; }
 
-    /// <summary>Target entity ID (the dead player).</summary>
     public uint TargetEntityId { get; init; }
 
-    /// <summary>Action ID of the raise spell.</summary>
     public uint ActionId { get; init; }
 
-    /// <summary>When the reservation was made.</summary>
     public DateTime ReservedAt { get; init; }
 
-    /// <summary>Expected cast completion time.</summary>
     public DateTime ExpectedCompletionTime { get; init; }
 
-    /// <summary>Whether this raise is using Swiftcast.</summary>
     public bool UsingSwiftcast { get; init; }
 
-    /// <summary>
-    /// Whether this reservation has expired.
-    /// Reservations expire 500ms after expected completion to account for network delay.
-    /// </summary>
+    /// <summary>Lapses 500 ms after expected completion, to allow for network delay.</summary>
     public bool IsExpired => DateTime.UtcNow > ExpectedCompletionTime.AddMilliseconds(500);
 }
 
-/// <summary>
-/// Message announcing intent to cleanse a debuff from a party member.
-/// Used to reserve cleanse targets and prevent multiple healers from cleansing the same target.
-/// </summary>
 public sealed class CleanseIntentMessage : PartyMessage
 {
-    /// <summary>Entity ID of the cleanse target.</summary>
     [JsonPropertyName("tid")]
     public uint TargetEntityId { get; set; }
 
-    /// <summary>Status ID of the debuff being cleansed.</summary>
     [JsonPropertyName("sid")]
     public uint StatusId { get; set; }
 
-    /// <summary>Action ID of the cleanse spell being cast (Esuna).</summary>
     [JsonPropertyName("act")]
     public uint ActionId { get; set; }
 
-    /// <summary>Priority of the debuff being cleansed.</summary>
     [JsonPropertyName("pri")]
     public int DebuffPriority { get; set; }
 
@@ -925,44 +690,26 @@ public sealed class CleanseIntentMessage : PartyMessage
     }
 }
 
-/// <summary>
-/// Represents a cleanse reservation from a remote instance.
-/// Used to prevent multiple healers from cleansing the same debuff on the same target.
-/// </summary>
 public sealed class CleanseReservation
 {
-    /// <summary>Instance that made the reservation.</summary>
     public Guid InstanceId { get; init; }
 
-    /// <summary>Target entity ID.</summary>
     public uint TargetEntityId { get; init; }
 
-    /// <summary>Status ID of the debuff being cleansed.</summary>
     public uint StatusId { get; init; }
 
-    /// <summary>When the reservation was made.</summary>
     public DateTime ReservedAt { get; init; }
 
-    /// <summary>When the reservation expires.</summary>
     public DateTime ExpiresAt { get; init; }
 
-    /// <summary>
-    /// Whether this reservation has expired.
-    /// </summary>
     public bool IsExpired => DateTime.UtcNow > ExpiresAt;
 }
 
-/// <summary>
-/// Message announcing intent to interrupt an enemy cast.
-/// Used to reserve interrupt targets and prevent multiple instances from interrupting the same enemy cast.
-/// </summary>
 public sealed class InterruptIntentMessage : PartyMessage
 {
-    /// <summary>Entity ID of the enemy being interrupted.</summary>
     [JsonPropertyName("tid")]
     public uint TargetEntityId { get; set; }
 
-    /// <summary>Action ID of the interrupt ability being used.</summary>
     [JsonPropertyName("act")]
     public uint ActionId { get; set; }
 
@@ -982,49 +729,32 @@ public sealed class InterruptIntentMessage : PartyMessage
     }
 }
 
-/// <summary>
-/// Represents an interrupt reservation from a remote instance.
-/// Used to prevent multiple instances from interrupting the same enemy cast.
-/// </summary>
 public sealed class InterruptReservation
 {
-    /// <summary>Instance that made the reservation.</summary>
     public Guid InstanceId { get; init; }
 
-    /// <summary>Entity ID of the enemy being interrupted.</summary>
     public uint TargetEntityId { get; init; }
 
-    /// <summary>Action ID of the interrupt ability.</summary>
     public uint ActionId { get; init; }
 
-    /// <summary>When the reservation was made.</summary>
     public DateTime ReservedAt { get; init; }
 
     /// <summary>When the reservation expires (based on enemy cast time + buffer).</summary>
     public DateTime ExpiresAt { get; init; }
 
-    /// <summary>
-    /// Whether this reservation has expired.
-    /// </summary>
     public bool IsExpired => DateTime.UtcNow > ExpiresAt;
 }
 
 
 /// <summary>
-/// Message announcing intent to spend a one-shot phantom action on a specific enemy.
-/// <para>
-/// Built for Occult Missile, where a fleet of Phantom Blue Mages otherwise fires four at the
-/// same mob in the same frame. Keyed by action as well as target on purpose: two different
-/// phantom actions aimed at one enemy have no reason to block each other.
-/// </para>
+/// Reserves a one-shot phantom action (Occult Missile) on an enemy, keyed by action and target,
+/// so a fleet does not fire several at one mob in the same frame.
 /// </summary>
 public sealed class PhantomActionIntentMessage : PartyMessage
 {
-    /// <summary>Entity ID of the enemy the action is aimed at.</summary>
     [JsonPropertyName("tid")]
     public uint TargetEntityId { get; set; }
 
-    /// <summary>Phantom action ID being spent.</summary>
     [JsonPropertyName("act")]
     public uint ActionId { get; set; }
 
@@ -1039,59 +769,36 @@ public sealed class PhantomActionIntentMessage : PartyMessage
     }
 }
 
-/// <summary>A phantom-action reservation held by a remote instance.</summary>
 public sealed class PhantomActionReservation
 {
-    /// <summary>Instance that made the reservation.</summary>
     public Guid InstanceId { get; init; }
 
-    /// <summary>Entity ID of the enemy the action is aimed at.</summary>
     public uint TargetEntityId { get; init; }
 
-    /// <summary>Phantom action ID being spent.</summary>
     public uint ActionId { get; init; }
 
-    /// <summary>When the reservation was made.</summary>
     public DateTime ReservedAt { get; init; }
 
-    /// <summary>
-    /// When the reservation lapses. Deliberately SHORT — it exists to break up a simultaneous
-    /// volley, not to hand one toon the enemy. Once it lapses the ordinary damage gates decide:
-    /// a Missile that landed has already dropped the target below the health floor, and one
-    /// that missed leaves it fair game for the next toon.
-    /// </summary>
+    /// <summary>Kept short: it only breaks up a simultaneous volley; after it lapses the normal damage gates decide.</summary>
     public DateTime ExpiresAt { get; init; }
 
-    /// <summary>Whether this reservation has lapsed.</summary>
     public bool IsExpired => DateTime.UtcNow > ExpiresAt;
 }
 
-/// <summary>
-/// Message announcing intent to perform a tank swap (Provoke or Shirk).
-/// Used to coordinate tank swaps between two Daedalus tank instances.
-/// </summary>
 public sealed class TankSwapIntentMessage : PartyMessage
 {
-    /// <summary>Entity ID of the boss being swapped on.</summary>
     [JsonPropertyName("tid")]
     public uint TargetEntityId { get; set; }
 
-    /// <summary>
-    /// True if this tank wants to take aggro (Provoke), false if giving aggro (Shirk).
-    /// </summary>
+    /// <summary>True to take aggro (Provoke), false to give it (Shirk).</summary>
     [JsonPropertyName("take")]
     public bool IntendToTakeAggro { get; set; }
 
-    /// <summary>
-    /// True if this is a confirmation of a remote swap request, false if initiating.
-    /// </summary>
+    /// <summary>True when confirming a remote swap request.</summary>
     [JsonPropertyName("conf")]
     public bool IsConfirmation { get; set; }
 
-    /// <summary>
-    /// Priority/urgency of the swap request (higher = more urgent).
-    /// Used to resolve conflicts when both tanks request simultaneously.
-    /// </summary>
+    /// <summary>Higher is more urgent; breaks ties when both tanks request at once.</summary>
     [JsonPropertyName("pri")]
     public int SwapPriority { get; set; }
 
@@ -1108,40 +815,23 @@ public sealed class TankSwapIntentMessage : PartyMessage
     }
 }
 
-/// <summary>
-/// Represents a tank swap reservation from a remote instance.
-/// Used to coordinate Provoke and Shirk between two Daedalus tanks.
-/// </summary>
 public sealed class TankSwapReservation
 {
-    /// <summary>Instance that made the reservation.</summary>
     public Guid InstanceId { get; init; }
 
-    /// <summary>Entity ID of the boss being swapped on.</summary>
     public uint TargetEntityId { get; init; }
 
-    /// <summary>True if the remote tank wants to take aggro (Provoke).</summary>
     public bool IntendToTakeAggro { get; init; }
 
-    /// <summary>True if this is a confirmation of our swap request.</summary>
     public bool IsConfirmation { get; init; }
 
-    /// <summary>Priority of the swap request.</summary>
     public int SwapPriority { get; init; }
 
-    /// <summary>When the reservation was made.</summary>
     public DateTime ReservedAt { get; init; }
 
-    /// <summary>When the reservation expires.</summary>
     public DateTime ExpiresAt { get; init; }
 
-    /// <summary>
-    /// Whether this reservation has expired.
-    /// </summary>
     public bool IsExpired => DateTime.UtcNow > ExpiresAt;
 
-    /// <summary>
-    /// Remaining seconds until this reservation expires.
-    /// </summary>
     public float RemainingSeconds => Math.Max(0, (float)(ExpiresAt - DateTime.UtcNow).TotalSeconds);
 }

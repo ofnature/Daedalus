@@ -3,18 +3,10 @@ using Daedalus.Services.Action;
 
 namespace Daedalus.Data;
 
-/// <summary>
-/// Paladin (PLD) and Gladiator (GLA) action definitions.
-/// Action IDs and data sourced from FFXIV game data.
-/// Named after Themis, the Greek goddess of divine law and order.
-/// </summary>
 public static class PLDActions
 {
     #region Combo Actions (GCD)
 
-    /// <summary>
-    /// Fast Blade - Basic combo starter (Lv.1)
-    /// </summary>
     public static readonly ActionDefinition FastBlade = new()
     {
         ActionId = 9,
@@ -30,9 +22,6 @@ public static class PLDActions
         DamagePotency = 200
     };
 
-    /// <summary>
-    /// Riot Blade - Combo from Fast Blade (Lv.4), restores MP
-    /// </summary>
     public static readonly ActionDefinition RiotBlade = new()
     {
         ActionId = 15,
@@ -46,13 +35,8 @@ public static class PLDActions
         Range = 3f,
         MpCost = 0,
         DamagePotency = 140, // 300 when combo
-        // Combos from Fast Blade
     };
 
-    /// <summary>
-    /// Royal Authority - Combo finisher from Riot Blade (Lv.60)
-    /// Grants 3 stacks of Sword Oath (enables Atonement)
-    /// </summary>
     public static readonly ActionDefinition RoyalAuthority = new()
     {
         ActionId = 3539,
@@ -66,15 +50,10 @@ public static class PLDActions
         Range = 3f,
         MpCost = 0,
         DamagePotency = 140, // 440 when combo
-        // Combos from Riot Blade
         AppliedStatusId = 1902, // Sword Oath (3 stacks)
         AppliedStatusDuration = 30f
     };
 
-    /// <summary>
-    /// Rage of Halone - Combo finisher from Riot Blade (Lv.26)
-    /// Pre-level 60 finisher
-    /// </summary>
     public static readonly ActionDefinition RageOfHalone = new()
     {
         ActionId = 21,
@@ -88,17 +67,12 @@ public static class PLDActions
         Range = 3f,
         MpCost = 0,
         DamagePotency = 100, // 330 when combo
-        // Combos from Riot Blade
     };
 
     #endregion
 
     #region DoT Actions (GCD)
 
-    /// <summary>
-    /// Goring Blade - DoT combo action (Lv.54)
-    /// Now a standalone action, not part of main combo
-    /// </summary>
     public static readonly ActionDefinition GoringBlade = new()
     {
         ActionId = 3538,
@@ -117,10 +91,8 @@ public static class PLDActions
     };
 
     /// <summary>
-    /// Blade of Honor - burst finisher granted after Blade of Valor (Lv.100).
-    /// oGCD (1s recast). It replaces the Imperator slot when "Blade of Honor Ready" is
-    /// active; it cannot be hotbarred and has no reliable standalone status id, so readiness
-    /// is detected via GetAdjustedActionId(Imperator) == BladeOfHonor (RSR parity).
+    /// Replaces the Imperator slot when ready and has no reliable status id: detect it with
+    /// GetAdjustedActionId(Imperator) == BladeOfHonor.
     /// </summary>
     public static readonly ActionDefinition BladeOfHonor = new()
     {
@@ -135,16 +107,13 @@ public static class PLDActions
         Range = 3f,
         MpCost = 0,
         DamagePotency = 1000,
-        Radius = 5f // Small AoE around target
+        Radius = 5f
     };
 
     #endregion
 
     #region Atonement Actions (GCD)
 
-    /// <summary>
-    /// Atonement - Spender for Sword Oath stacks (Lv.76)
-    /// </summary>
     public static readonly ActionDefinition Atonement = new()
     {
         ActionId = 16460,
@@ -160,9 +129,6 @@ public static class PLDActions
         DamagePotency = 440
     };
 
-    /// <summary>
-    /// Supplication - Follow-up to Atonement (Lv.76)
-    /// </summary>
     public static readonly ActionDefinition Supplication = new()
     {
         ActionId = 36918,
@@ -178,9 +144,6 @@ public static class PLDActions
         DamagePotency = 460
     };
 
-    /// <summary>
-    /// Sepulchre - Follow-up to Supplication (Lv.76)
-    /// </summary>
     public static readonly ActionDefinition Sepulchre = new()
     {
         ActionId = 36919,
@@ -200,9 +163,6 @@ public static class PLDActions
 
     #region AoE Combo Actions (GCD)
 
-    /// <summary>
-    /// Total Eclipse - AoE combo starter (Lv.6)
-    /// </summary>
     public static readonly ActionDefinition TotalEclipse = new()
     {
         ActionId = 7381,
@@ -219,9 +179,6 @@ public static class PLDActions
         DamagePotency = 100
     };
 
-    /// <summary>
-    /// Prominence - AoE combo from Total Eclipse (Lv.40)
-    /// </summary>
     public static readonly ActionDefinition Prominence = new()
     {
         ActionId = 16457,
@@ -236,16 +193,12 @@ public static class PLDActions
         Radius = 5f,
         MpCost = 0,
         DamagePotency = 100, // 170 when combo
-        // Combos from Total Eclipse
     };
 
     #endregion
 
     #region Magic Phase Actions (GCD)
 
-    /// <summary>
-    /// Holy Spirit - Magic attack during Requiescat (Lv.64)
-    /// </summary>
     public static readonly ActionDefinition HolySpirit = new()
     {
         ActionId = 7384,
@@ -261,9 +214,6 @@ public static class PLDActions
         DamagePotency = 400
     };
 
-    /// <summary>
-    /// Holy Circle - Magic AoE during Requiescat (Lv.72)
-    /// </summary>
     public static readonly ActionDefinition HolyCircle = new()
     {
         ActionId = 16458,
@@ -280,9 +230,6 @@ public static class PLDActions
         DamagePotency = 200
     };
 
-    /// <summary>
-    /// Confiteor - Magic burst finisher during Requiescat (Lv.80)
-    /// </summary>
     public static readonly ActionDefinition Confiteor = new()
     {
         ActionId = 16459,
@@ -291,17 +238,14 @@ public static class PLDActions
         Category = ActionCategory.GCD,
         TargetType = ActionTargetType.SingleEnemy,
         EffectTypes = ActionEffectType.Damage,
-        CastTime = 0f, // Instant
+        CastTime = 0f,
         RecastTime = 2.5f,
         Range = 25f,
-        Radius = 5f, // AoE around target
+        Radius = 5f,
         MpCost = 0, // Requiescat only
         DamagePotency = 940
     };
 
-    /// <summary>
-    /// Blade of Faith - Confiteor combo 1 (Lv.90)
-    /// </summary>
     public static readonly ActionDefinition BladeOfFaith = new()
     {
         ActionId = 25748,
@@ -316,12 +260,8 @@ public static class PLDActions
         Radius = 5f,
         MpCost = 0,
         DamagePotency = 740,
-        // Combos from Confiteor
     };
 
-    /// <summary>
-    /// Blade of Truth - Confiteor combo 2 (Lv.90)
-    /// </summary>
     public static readonly ActionDefinition BladeOfTruth = new()
     {
         ActionId = 25749,
@@ -336,12 +276,8 @@ public static class PLDActions
         Radius = 5f,
         MpCost = 0,
         DamagePotency = 840,
-        // Combos from Blade of Faith
     };
 
-    /// <summary>
-    /// Blade of Valor - Confiteor combo 3 (Lv.90)
-    /// </summary>
     public static readonly ActionDefinition BladeOfValor = new()
     {
         ActionId = 25750,
@@ -356,16 +292,12 @@ public static class PLDActions
         Radius = 5f,
         MpCost = 0,
         DamagePotency = 940,
-        // Combos from Blade of Truth
     };
 
     #endregion
 
     #region oGCD Damage
 
-    /// <summary>
-    /// Circle of Scorn - DoT oGCD (Lv.50)
-    /// </summary>
     public static readonly ActionDefinition CircleOfScorn = new()
     {
         ActionId = 23,
@@ -384,9 +316,6 @@ public static class PLDActions
         AppliedStatusDuration = 15f
     };
 
-    /// <summary>
-    /// Expiacion - Single target oGCD (Lv.86)
-    /// </summary>
     public static readonly ActionDefinition Expiacion = new()
     {
         ActionId = 25747,
@@ -398,14 +327,11 @@ public static class PLDActions
         CastTime = 0f,
         RecastTime = 25f,
         Range = 3f,
-        Radius = 5f, // AoE around target
+        Radius = 5f,
         MpCost = 0,
         DamagePotency = 450
     };
 
-    /// <summary>
-    /// Spirits Within - Single target oGCD (Lv.30)
-    /// </summary>
     public static readonly ActionDefinition SpiritsWithin = new()
     {
         ActionId = 29,
@@ -421,10 +347,6 @@ public static class PLDActions
         DamagePotency = 270
     };
 
-    /// <summary>
-    /// Intervene - Gap closer (Lv.74)
-    /// 2 charges
-    /// </summary>
     public static readonly ActionDefinition Intervene = new()
     {
         ActionId = 16461,
@@ -444,10 +366,6 @@ public static class PLDActions
 
     #region Buff Actions (oGCD)
 
-    /// <summary>
-    /// Fight or Flight - Damage buff (Lv.2)
-    /// +25% damage for 20s
-    /// </summary>
     public static readonly ActionDefinition FightOrFlight = new()
     {
         ActionId = 20,
@@ -463,10 +381,6 @@ public static class PLDActions
         AppliedStatusDuration = 20f
     };
 
-    /// <summary>
-    /// Requiescat - Magic phase enabler (Lv.68)
-    /// Enables magic attacks and makes them instant/free
-    /// </summary>
     public static readonly ActionDefinition Requiescat = new()
     {
         ActionId = 7383,
@@ -485,10 +399,8 @@ public static class PLDActions
     };
 
     /// <summary>
-    /// Imperator - Lv.96 upgrade of Requiescat. Defined so the rotation can probe
-    /// GetAdjustedActionId(Imperator) == BladeOfHonor to detect the "Blade of Honor Ready"
-    /// proc (the action replaces the Imperator slot). RSR parity: PaladinRotation.BladeOfHonorReady.
-    /// Dispatch still goes through Requiescat (the game auto-upgrades the cast at Lv.96+).
+    /// Defined for the Blade of Honor probe. Dispatch goes through Requiescat, which the game
+    /// upgrades to Imperator at Lv.96.
     /// </summary>
     public static readonly ActionDefinition Imperator = new()
     {
@@ -508,10 +420,6 @@ public static class PLDActions
         AppliedStatusDuration = 30f
     };
 
-    /// <summary>
-    /// Iron Will - Tank stance (Lv.10)
-    /// Toggle - increases enmity
-    /// </summary>
     public static readonly ActionDefinition IronWill = new()
     {
         ActionId = 28,
@@ -530,10 +438,6 @@ public static class PLDActions
 
     #region Defensive Actions (oGCD)
 
-    /// <summary>
-    /// Sheltron - Oath Gauge shield (Lv.35)
-    /// Costs 50 Oath Gauge
-    /// </summary>
     public static readonly ActionDefinition Sheltron = new()
     {
         ActionId = 3542,
@@ -549,9 +453,6 @@ public static class PLDActions
         AppliedStatusDuration = 6f
     };
 
-    /// <summary>
-    /// Holy Sheltron - Enhanced Sheltron (Lv.82)
-    /// </summary>
     public static readonly ActionDefinition HolySheltron = new()
     {
         ActionId = 25746,
@@ -567,10 +468,6 @@ public static class PLDActions
         AppliedStatusDuration = 8f
     };
 
-    /// <summary>
-    /// Sentinel - Major defensive cooldown (Lv.38)
-    /// 30% damage reduction for 15s
-    /// </summary>
     public static readonly ActionDefinition Sentinel = new()
     {
         ActionId = 17,
@@ -586,10 +483,6 @@ public static class PLDActions
         AppliedStatusDuration = 15f
     };
 
-    /// <summary>
-    /// Guardian - Enhanced Sentinel (Lv.92)
-    /// 40% damage reduction for 15s
-    /// </summary>
     public static readonly ActionDefinition Guardian = new()
     {
         ActionId = 36920,
@@ -605,10 +498,6 @@ public static class PLDActions
         AppliedStatusDuration = 15f
     };
 
-    /// <summary>
-    /// Bulwark - AoE block (Lv.52)
-    /// 100% block rate for 10s
-    /// </summary>
     public static readonly ActionDefinition Bulwark = new()
     {
         ActionId = 22,
@@ -624,10 +513,6 @@ public static class PLDActions
         AppliedStatusDuration = 10f
     };
 
-    /// <summary>
-    /// Hallowed Ground - Invulnerability (Lv.50)
-    /// 10s of immunity
-    /// </summary>
     public static readonly ActionDefinition HallowedGround = new()
     {
         ActionId = 30,
@@ -637,16 +522,12 @@ public static class PLDActions
         TargetType = ActionTargetType.Self,
         EffectTypes = ActionEffectType.Buff,
         CastTime = 0f,
-        RecastTime = 420f, // 7 minutes
+        RecastTime = 420f,
         MpCost = 0,
         AppliedStatusId = 82, // Hallowed Ground
         AppliedStatusDuration = 10f
     };
 
-    /// <summary>
-    /// Divine Veil - Party shield (Lv.56)
-    /// Shield barrier for party when triggered by healing
-    /// </summary>
     public static readonly ActionDefinition DivineVeil = new()
     {
         ActionId = 3540,
@@ -663,10 +544,6 @@ public static class PLDActions
         AppliedStatusDuration = 30f
     };
 
-    /// <summary>
-    /// Passage of Arms - Directional defense (Lv.70)
-    /// Party members behind you take 15% less damage
-    /// </summary>
     public static readonly ActionDefinition PassageOfArms = new()
     {
         ActionId = 7385,
@@ -682,10 +559,6 @@ public static class PLDActions
         AppliedStatusDuration = 18f
     };
 
-    /// <summary>
-    /// Cover - Protect party member (Lv.45)
-    /// Take damage for a party member
-    /// </summary>
     public static readonly ActionDefinition Cover = new()
     {
         ActionId = 27,
@@ -702,10 +575,6 @@ public static class PLDActions
         AppliedStatusDuration = 12f
     };
 
-    /// <summary>
-    /// Clemency - Self/ally heal (Lv.58)
-    /// GCD heal with cast time
-    /// </summary>
     public static readonly ActionDefinition Clemency = new()
     {
         ActionId = 3541,
@@ -725,10 +594,6 @@ public static class PLDActions
 
     #region Role Actions (oGCD)
 
-    /// <summary>
-    /// Shield Lob - Ranged attack (Lv.15)
-    /// 20y range, 150 potency. Used to pull targets or deal ranged damage when out of melee range.
-    /// </summary>
     public static readonly ActionDefinition ShieldLob = new()
     {
         ActionId = 24,
@@ -748,19 +613,16 @@ public static class PLDActions
 
     #region Status IDs
 
-    /// <summary>
-    /// Status IDs for buff/debuff tracking.
-    /// </summary>
     public static class StatusIds
     {
         public const uint IronWill = 79;
         public const uint FightOrFlight = 76;
         public const uint Requiescat = 1368;
-        public const uint SwordOath = 1902; // Dawntrail: Atonement Ready (was 3-stack Sword Oath pre-7.0)
+        public const uint SwordOath = 1902; // same id as AtonementReady
         public const uint AtonementReady = 1902;
         public const uint DivineMight = 2673; // Granted by Royal Authority; makes next Holy Spirit instant
         public const uint GoringBladeDot = 725;
-        public const uint GoringBladeReady = 3847; // Granted by Fight or Flight (Enhanced Fight or Flight, Lv.54); enables Goring Blade
+        public const uint GoringBladeReady = 3847; // Granted by Fight or Flight from Lv.54; enables Goring Blade
         public const uint CircleOfScornDot = 248;
         public const uint Sheltron = 1856;
         public const uint HolySheltron = 2674;
@@ -780,9 +642,6 @@ public static class PLDActions
 
     #region Lookup Helpers
 
-    /// <summary>
-    /// Gets the best single-target combo finisher for the player's level.
-    /// </summary>
     public static ActionDefinition GetComboFinisher(byte level, IActionService? actionService = null)
     {
         if (ActionAvailability.MeetsLevelAndLearned(level, actionService, RoyalAuthority))
@@ -792,15 +651,9 @@ public static class PLDActions
         return RiotBlade;
     }
 
-    /// <summary>
-    /// Gets the best single-target damage GCD for the player's level (non-combo).
-    /// </summary>
     public static ActionDefinition GetSheltronAction(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, HolySheltron, Sheltron);
 
-    /// <summary>
-    /// Gets the best defensive oGCD for the player's level.
-    /// </summary>
     public static ActionDefinition GetSentinelAction(byte level, IActionService? actionService = null)
         => ActionAvailability.Pick(level, actionService, Guardian, Sentinel);
 

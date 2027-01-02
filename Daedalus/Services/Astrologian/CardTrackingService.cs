@@ -9,11 +9,6 @@ using DalamudDrawType = Dalamud.Game.ClientState.JobGauge.Enums.DrawType;
 
 namespace Daedalus.Services.Astrologian;
 
-/// <summary>
-/// Tracks Astrologian's card system for Dawntrail.
-/// In Dawntrail, AST draws 4 cards at once and plays them individually.
-/// Uses Dalamud's IJobGauges for reliable gauge access.
-/// </summary>
 public sealed class CardTrackingService : ICardTrackingService
 {
     private const float FallbackCooldownSeconds = 120f;
@@ -25,56 +20,30 @@ public sealed class CardTrackingService : ICardTrackingService
         _jobGauges = jobGauges;
     }
 
-    /// <summary>
-    /// Gets the AST gauge from Dalamud.
-    /// </summary>
     private ASTGauge Gauge => _jobGauges.Get<ASTGauge>();
 
-    /// <summary>
-    /// The three drawn cards, read the same way the obsolete <c>ASTGauge.DrawnCards</c> did.
-    /// </summary>
+    /// <summary>The three hand cards, read as the obsolete <c>ASTGauge.DrawnCards</c> did.</summary>
     private DalamudCardType[] DrawnCards()
     {
         var gauge = Gauge;
         return [gauge.Card1, gauge.Card2, gauge.Card3];
     }
 
-    /// <summary>
-    /// Gets the first available card type from the hand.
-    /// Prioritizes Balance > Spear for general usage.
-    /// </summary>
+    /// <summary>TheBalance if any astral card is in hand, else TheSpear if any umbral card.</summary>
     public ASTActions.CardType CurrentCard => GetCurrentCard();
 
-    /// <summary>
-    /// Gets the currently drawn Minor Arcana card type.
-    /// </summary>
     public ASTActions.CardType MinorArcanaCard => GetMinorArcanaCard();
 
-    /// <summary>
-    /// Returns true if any card is available to play.
-    /// </summary>
     public bool HasCard => HasBalance || HasSpear;
 
-    /// <summary>
-    /// Returns true if a Minor Arcana card is available.
-    /// </summary>
     public bool HasMinorArcana => MinorArcanaCard != ASTActions.CardType.None;
 
-    /// <summary>
-    /// Returns true if we have an astral card available (for Play I / melee DPS buff).
-    /// In Dawntrail, astral cards are: Balance, Bole, Arrow.
-    /// </summary>
+    /// <summary>Any astral card (Balance, Bole, Arrow), played with Play I.</summary>
     public bool HasBalance => HasAnyAstralCard();
 
-    /// <summary>
-    /// Returns true if we have an umbral card available (for Play II / ranged DPS buff).
-    /// In Dawntrail, umbral cards are: Spear, Ewer, Spire.
-    /// </summary>
+    /// <summary>Any umbral card (Spear, Ewer, Spire), played with Play II.</summary>
     public bool HasSpear => HasAnyUmbralCard();
 
-    /// <summary>
-    /// Gets whether we have a Lord of Crowns (damage) or Lady of Crowns (heal).
-    /// </summary>
     public bool HasLord => MinorArcanaCard == ASTActions.CardType.Lord;
     public bool HasLady => MinorArcanaCard == ASTActions.CardType.Lady;
 
@@ -91,72 +60,34 @@ public sealed class CardTrackingService : ICardTrackingService
     /// <summary>Umbral draw is the next valid draw and won't overdraw astral cards.</summary>
     public bool CanUmbralDraw => CanDraw(DalamudDrawType.Umbral, DalamudCardType.Balance);
 
-    /// <summary>
-    /// Gets the number of seals currently collected (0-3).
-    /// Note: Seal system was removed in Dawntrail.
-    /// </summary>
+    // The seal system does not exist in Dawntrail; the seal members always read empty.
     public int SealCount => GetSealCount();
 
-    /// <summary>
-    /// Gets the number of unique seals collected (for Astrodyne optimization).
-    /// Note: Seal system was removed in Dawntrail.
-    /// </summary>
     public int UniqueSealCount => GetUniqueSealCount();
 
-    /// <summary>
-    /// Gets whether we have each type of seal.
-    /// Note: Seal system was removed in Dawntrail.
-    /// </summary>
     public bool HasLunarSeal => GetHasSeal(ASTActions.SealType.Lunar);
     public bool HasSolarSeal => GetHasSeal(ASTActions.SealType.Solar);
     public bool HasCelestialSeal => GetHasSeal(ASTActions.SealType.Celestial);
 
-    /// <summary>
-    /// Returns true if we can use Astrodyne (have 3 seals).
-    /// Note: Seal system was removed in Dawntrail, returns false.
-    /// </summary>
     public bool CanUseAstrodyne => SealCount >= 3;
 
-    /// <summary>
-    /// Returns true if we have Divining status (can use Oracle).
-    /// </summary>
     public bool HasDiviningStatus => GetHasDiviningStatus();
 
-    /// <summary>
-    /// Gets the card type that should be played for a melee DPS target.
-    /// </summary>
     public bool IsMeleeCard => CurrentCard == ASTActions.CardType.TheBalance;
 
-    /// <summary>
-    /// Gets the card type that should be played for a ranged DPS target.
-    /// </summary>
     public bool IsRangedCard => CurrentCard == ASTActions.CardType.TheSpear;
 
-    /// <summary>
-    /// Gets the count of astral cards in hand (Balance, Bole, Arrow).
-    /// </summary>
+    /// <summary>Astral cards in hand.</summary>
     public int BalanceCount => CountAstralCards();
 
-    /// <summary>
-    /// Gets the count of umbral cards in hand (Spear, Ewer, Spire).
-    /// </summary>
+    /// <summary>Umbral cards in hand.</summary>
     public int SpearCount => CountUmbralCards();
 
-    /// <summary>
-    /// Gets the total number of cards currently in hand.
-    /// </summary>
     public int TotalCardsInHand => GetTotalCardsInHand();
 
-    /// <summary>
-    /// Gets the raw card types in hand for debugging.
-    /// Shows actual enum values to diagnose card detection issues.
-    /// </summary>
+    /// <summary>Card enum names and values, for debugging.</summary>
     public string RawCardTypes => GetRawCardTypes();
 
-    /// <summary>
-    /// Gets the seal type that would be generated by the current card.
-    /// Note: Seal system was removed in Dawntrail.
-    /// </summary>
     public ASTActions.SealType GetSealForCurrentCard()
     {
         return CurrentCard switch
@@ -167,12 +98,6 @@ public sealed class CardTrackingService : ICardTrackingService
         };
     }
 
-    /// <summary>
-    /// Gets the first playable card from the hand.
-    /// In Dawntrail, AST has cards in hand after drawing.
-    /// Astral cards (Balance, Bole, Arrow) are played with Play I for melee DPS.
-    /// Umbral cards (Spear, Ewer, Spire) are played with Play II for ranged DPS.
-    /// </summary>
     private ASTActions.CardType GetCurrentCard()
     {
         try
@@ -181,8 +106,6 @@ public sealed class CardTrackingService : ICardTrackingService
             if (cards == null || cards.Length == 0)
                 return ASTActions.CardType.None;
 
-            // Find the first playable card
-            // Priority: Astral (melee) first, then Umbral (ranged)
             // Astral cards: Balance(1), Bole(2), Arrow(3)
             if (cards.Any(c => c == DalamudCardType.Balance || c == DalamudCardType.Bole || c == DalamudCardType.Arrow))
                 return ASTActions.CardType.TheBalance;
@@ -199,9 +122,6 @@ public sealed class CardTrackingService : ICardTrackingService
         }
     }
 
-    /// <summary>
-    /// Checks if a specific card type exists in the current hand.
-    /// </summary>
     private bool GetHasCardType(DalamudCardType cardType)
     {
         try
@@ -218,10 +138,6 @@ public sealed class CardTrackingService : ICardTrackingService
         }
     }
 
-    /// <summary>
-    /// Checks if any astral card (Balance, Bole, Arrow) is in hand.
-    /// These are played with Play I for melee DPS buff.
-    /// </summary>
     private bool HasAnyAstralCard()
     {
         try
@@ -238,10 +154,6 @@ public sealed class CardTrackingService : ICardTrackingService
         }
     }
 
-    /// <summary>
-    /// Checks if any umbral card (Spear, Ewer, Spire) is in hand.
-    /// These are played with Play II for ranged DPS buff.
-    /// </summary>
     private bool HasAnyUmbralCard()
     {
         try
@@ -258,9 +170,6 @@ public sealed class CardTrackingService : ICardTrackingService
         }
     }
 
-    /// <summary>
-    /// Counts how many of a specific card type are in the current hand.
-    /// </summary>
     private int CountCardType(DalamudCardType cardType)
     {
         try
@@ -277,9 +186,6 @@ public sealed class CardTrackingService : ICardTrackingService
         }
     }
 
-    /// <summary>
-    /// Counts astral cards (Balance, Bole, Arrow) in hand.
-    /// </summary>
     private int CountAstralCards()
     {
         try
@@ -296,9 +202,6 @@ public sealed class CardTrackingService : ICardTrackingService
         }
     }
 
-    /// <summary>
-    /// Counts umbral cards (Spear, Ewer, Spire) in hand.
-    /// </summary>
     private int CountUmbralCards()
     {
         try
@@ -315,9 +218,6 @@ public sealed class CardTrackingService : ICardTrackingService
         }
     }
 
-    /// <summary>
-    /// Gets the total number of non-None cards in hand.
-    /// </summary>
     private int GetTotalCardsInHand()
     {
         try
@@ -334,9 +234,6 @@ public sealed class CardTrackingService : ICardTrackingService
         }
     }
 
-    /// <summary>
-    /// Gets a string representation of raw card types for debugging.
-    /// </summary>
     private string GetRawCardTypes()
     {
         try
@@ -349,7 +246,6 @@ public sealed class CardTrackingService : ICardTrackingService
             if (nonEmpty.Count == 0)
                 return "None";
 
-            // Show both enum name and numeric value for debugging
             return string.Join(", ", nonEmpty.Select(c => $"{c}({(int)c})"));
         }
         catch (Exception ex)
@@ -377,9 +273,6 @@ public sealed class CardTrackingService : ICardTrackingService
         }
     }
 
-    /// <summary>
-    /// Gets the Minor Arcana card from the job gauge.
-    /// </summary>
     private ASTActions.CardType GetMinorArcanaCard()
     {
         try
@@ -399,56 +292,34 @@ public sealed class CardTrackingService : ICardTrackingService
         }
     }
 
-    /// <summary>
-    /// Gets the total number of seals from the job gauge.
-    /// Note: The seal system was removed in Dawntrail (7.0). Returns 0.
-    /// </summary>
     private static int GetSealCount()
     {
-        // Seal system was removed in Dawntrail - return 0 for compatibility
         return 0;
     }
 
-    /// <summary>
-    /// Gets the number of unique seals from the job gauge.
-    /// Note: The seal system was removed in Dawntrail (7.0). Returns 0.
-    /// </summary>
     private static int GetUniqueSealCount()
     {
-        // Seal system was removed in Dawntrail - return 0 for compatibility
         return 0;
     }
 
-    /// <summary>
-    /// Checks if a specific seal type is collected.
-    /// Note: The seal system was removed in Dawntrail (7.0). Returns false.
-    /// </summary>
     private static bool GetHasSeal(ASTActions.SealType sealType)
     {
-        // Seal system was removed in Dawntrail - return false for compatibility
         return false;
     }
 
-    /// <summary>
-    /// Checks if Divining status is active (Oracle proc).
-    /// </summary>
+    // TODO: read the Divining status off the player so Oracle can fire.
     private static unsafe bool GetHasDiviningStatus()
     {
-        // This would check player status effects for the Divining buff
-        // For now, return false - actual implementation would use status checks
         return false;
     }
 
-    /// <summary>
-    /// Gets the remaining cooldown on Astral Draw.
-    /// </summary>
     public unsafe float GetDrawCooldownRemaining()
     {
         try
         {
             var actionManager = ActionManager.Instance();
             if (actionManager == null)
-                return 55f; // Assume worst case
+                return 55f;
 
             var recastGroup = actionManager->GetRecastGroup(1, ASTActions.AstralDraw.ActionId);
             var recastInfo = actionManager->GetRecastGroupDetail(recastGroup);
@@ -464,9 +335,6 @@ public sealed class CardTrackingService : ICardTrackingService
         }
     }
 
-    /// <summary>
-    /// Gets the remaining cooldown on Divination.
-    /// </summary>
     public unsafe float GetDivinationCooldownRemaining()
     {
         try
@@ -489,9 +357,6 @@ public sealed class CardTrackingService : ICardTrackingService
         }
     }
 
-    /// <summary>
-    /// Gets the remaining cooldown on Astrodyne.
-    /// </summary>
     public unsafe float GetAstrodyneCooldownRemaining()
     {
         try
@@ -515,49 +380,24 @@ public sealed class CardTrackingService : ICardTrackingService
     }
 }
 
-/// <summary>
-/// Interface for card tracking service.
-/// </summary>
 public interface ICardTrackingService
 {
-    /// <summary>
-    /// Gets the first available card type to play.
-    /// </summary>
     ASTActions.CardType CurrentCard { get; }
 
-    /// <summary>
-    /// Gets the currently drawn Minor Arcana card type.
-    /// </summary>
     ASTActions.CardType MinorArcanaCard { get; }
 
-    /// <summary>
-    /// Returns true if any card is available to play.
-    /// </summary>
     bool HasCard { get; }
 
-    /// <summary>
-    /// Returns true if a Minor Arcana card is available.
-    /// </summary>
     bool HasMinorArcana { get; }
 
-    /// <summary>
-    /// Returns true if we have The Balance card available.
-    /// </summary>
+    /// <summary>Any astral card.</summary>
     bool HasBalance { get; }
 
-    /// <summary>
-    /// Returns true if we have The Spear card available.
-    /// </summary>
+    /// <summary>Any umbral card.</summary>
     bool HasSpear { get; }
 
-    /// <summary>
-    /// Gets whether we have Lord of Crowns.
-    /// </summary>
     bool HasLord { get; }
 
-    /// <summary>
-    /// Gets whether we have Lady of Crowns.
-    /// </summary>
     bool HasLady { get; }
 
     bool HasTheBalance { get; }
@@ -569,80 +409,37 @@ public interface ICardTrackingService
     bool CanAstralDraw { get; }
     bool CanUmbralDraw { get; }
 
-    /// <summary>
-    /// Gets the number of seals currently collected.
-    /// </summary>
     int SealCount { get; }
 
-    /// <summary>
-    /// Gets the number of unique seals collected.
-    /// </summary>
     int UniqueSealCount { get; }
 
-    /// <summary>
-    /// Gets whether we have each type of seal.
-    /// </summary>
     bool HasLunarSeal { get; }
     bool HasSolarSeal { get; }
     bool HasCelestialSeal { get; }
 
-    /// <summary>
-    /// Returns true if we can use Astrodyne.
-    /// </summary>
     bool CanUseAstrodyne { get; }
 
-    /// <summary>
-    /// Returns true if we have Divining status.
-    /// </summary>
     bool HasDiviningStatus { get; }
 
-    /// <summary>
-    /// Gets whether the current card is for melee DPS.
-    /// </summary>
     bool IsMeleeCard { get; }
 
-    /// <summary>
-    /// Gets whether the current card is for ranged DPS.
-    /// </summary>
     bool IsRangedCard { get; }
 
-    /// <summary>
-    /// Gets the count of Balance cards in hand.
-    /// </summary>
+    /// <summary>Astral cards in hand.</summary>
     int BalanceCount { get; }
 
-    /// <summary>
-    /// Gets the count of Spear cards in hand.
-    /// </summary>
+    /// <summary>Umbral cards in hand.</summary>
     int SpearCount { get; }
 
-    /// <summary>
-    /// Gets the total number of cards in hand.
-    /// </summary>
     int TotalCardsInHand { get; }
 
-    /// <summary>
-    /// Gets the raw card types for debugging.
-    /// </summary>
     string RawCardTypes { get; }
 
-    /// <summary>
-    /// Gets the seal type that would be generated by the current card.
-    /// </summary>
     ASTActions.SealType GetSealForCurrentCard();
 
-    /// <summary>
-    /// Gets the remaining cooldown on Astral Draw.
-    /// </summary>
     float GetDrawCooldownRemaining();
 
-    /// <summary>
-    /// Gets the remaining cooldown on Divination.
-    /// </summary>
     float GetDivinationCooldownRemaining();
 
-    /// <summary>
-    /// Gets the remaining cooldown on Astrodyne.
-    /// </summary>
     float GetAstrodyneCooldownRemaining();
 }

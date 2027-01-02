@@ -28,8 +28,6 @@ public sealed class WorldLineSelectorTests
     private static IGameObject Carrot(Vector3 position, bool dead = false) =>
         Obj(ObjectKind.EventObj, position, dead: dead, baseId: WorldLineSelector.CarrotBaseId);
 
-    // ── Treasure coffers ──
-
     [Fact]
     public void IsChestLineCandidate_AcceptsTreasureInRange()
     {
@@ -50,10 +48,7 @@ public sealed class WorldLineSelectorTests
         Assert.False(WorldLineSelector.IsChestLineCandidate(obj, Vector3.Zero, 100f));
     }
 
-    /// <summary>
-    /// Gold coffers are EventObj, not Treasure — field-confirmed. Keying chests on ObjectKind
-    /// alone silently skipped the most valuable chest in the zone.
-    /// </summary>
+    /// <summary>Gold coffers are EventObj, not Treasure, so ObjectKind alone misses them.</summary>
     [Fact]
     public void IsChestLineCandidate_AcceptsGoldCofferEventObject()
     {
@@ -89,7 +84,7 @@ public sealed class WorldLineSelectorTests
         Assert.False(WorldLineSelector.IsChestLineCandidate(carrot, Vector3.Zero, 100f));
     }
 
-    /// <summary>An opened coffer stops being targetable — the line should drop with it.</summary>
+    /// <summary>An opened coffer stops being targetable, and its line drops with it.</summary>
     [Fact]
     public void IsChestLineCandidate_RejectsOpenedCoffer()
     {
@@ -106,7 +101,7 @@ public sealed class WorldLineSelectorTests
         Assert.False(WorldLineSelector.IsChestLineCandidate(chest, Vector3.Zero, 100f));
     }
 
-    /// <summary>Vertical separation counts — a coffer on the floor below should not draw through the ceiling.</summary>
+    /// <summary>Vertical separation counts: a coffer on the floor below does not draw through the ceiling.</summary>
     [Fact]
     public void IsChestLineCandidate_MeasuresDistanceInThreeDimensions()
     {
@@ -124,18 +119,13 @@ public sealed class WorldLineSelectorTests
         Assert.False(WorldLineSelector.IsChestLineCandidate(chest, Vector3.Zero, 0f));
     }
 
-    // ── Occult carrot spots ──
-
     [Fact]
     public void IsCarrotLineCandidate_AcceptsCarrotInRange()
     {
         Assert.True(WorldLineSelector.IsCarrotLineCandidate(Carrot(new Vector3(0f, 0f, 12f)), Vector3.Zero, 100f));
     }
 
-    /// <summary>
-    /// Carrots are not reliably targetable, so the filter must not require it — this is the case
-    /// an IsTargetable-based filter got wrong.
-    /// </summary>
+    /// <summary>Carrots are not reliably targetable, so the filter must not require it.</summary>
     [Fact]
     public void IsCarrotLineCandidate_AcceptsUntargetableCarrot()
     {
@@ -168,8 +158,6 @@ public sealed class WorldLineSelectorTests
         Assert.False(WorldLineSelector.IsCarrotLineCandidate(Carrot(new Vector3(0f, 0f, 120f)), Vector3.Zero, 100f));
     }
 
-    // ── Coffer tiers ──
-
     [Theory]
     [InlineData(1596u, TreasureTier.Bronze)]
     [InlineData(1597u, TreasureTier.Silver)]
@@ -180,8 +168,6 @@ public sealed class WorldLineSelectorTests
     {
         Assert.Equal(expected, WorldLineSelector.TierFromSceneryId(sceneryId));
     }
-
-    // ── Label diagnostic ──
 
     [Theory]
     [InlineData(ObjectKind.Treasure)]

@@ -11,14 +11,8 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.HermesCore.Modules;
 
-/// <summary>
-/// Leaving combat must clear the mudra sequence even when NO mudra has been pressed yet.
-/// A sequence goes active the moment an aim is picked, so MudraCount == 0 is the state holding
-/// a DECISION made against the last pull's enemy count and Kassatsu state. It used to survive
-/// combat ending, and a re-pull inside MudraHelper's 7s window resumed the stale aim — Katon at
-/// a single mob, or a Goka Mekkyaku aim with Kassatsu long gone. Chain-pulling trash hits that
-/// window constantly. Matches RSR `cb2e8fbc`, which made its equivalent clear unconditional.
-/// </summary>
+// A sequence is active as soon as an aim is picked, so leaving combat must clear it even with no
+// mudra pressed; otherwise a re-pull inside MudraHelper's 7s window resumes the stale aim.
 [Collection("HermesMudraStaticState")] // HermesNinjutsuMudraExecutor holds per-frame statics
 public class NinjutsuModuleCombatEndTests
 {
@@ -45,8 +39,7 @@ public class NinjutsuModuleCombatEndTests
     public void CombatEnds_WithAimButNoMudraPressed_ClearsTheSequence()
     {
         var helper = new MudraHelper();
-        helper.StartSequence(NINActions.NinjutsuType.Katon); // AoE aim from the pull that just died
-        Assert.True(helper.IsSequenceActive);
+        helper.StartSequence(NINActions.NinjutsuType.Katon);        Assert.True(helper.IsSequenceActive);
         Assert.Equal(0, helper.MudraCount);
 
         new NinjutsuModule().CollectCandidates(
@@ -56,10 +49,7 @@ public class NinjutsuModuleCombatEndTests
         Assert.Equal(NINActions.NinjutsuType.None, helper.TargetNinjutsu);
     }
 
-    /// <summary>
-    /// Nothing was committed to the game, so there is no desync to back off from — arming the
-    /// abort cooldown here would only delay the NEXT pull's opening ninjutsu by ~45 frames.
-    /// </summary>
+    // Nothing reached the game, so the abort cooldown would only delay the next pull's ninjutsu.
     [Fact]
     public void CombatEnds_WithNoMudraPressed_DoesNotArmTheAbortCooldown()
     {
@@ -72,10 +62,7 @@ public class NinjutsuModuleCombatEndTests
         Assert.Equal(0, context.Debug.NinjutsuAbortCooldownFrames);
     }
 
-    /// <summary>
-    /// A half-pressed sequence DID register signs with the game, so that path keeps its cooldown
-    /// — this is the pre-existing behaviour and must not regress.
-    /// </summary>
+    // A half-pressed sequence registered signs with the game, so it keeps the cooldown.
     [Fact]
     public void CombatEnds_WithMudraAlreadyPressed_ClearsAndKeepsTheCooldown()
     {
@@ -104,10 +91,6 @@ public class NinjutsuModuleCombatEndTests
         Assert.Equal("Not in combat", context.Debug.NinjutsuState);
     }
 
-    /// <summary>
-    /// The regression this fixes end to end: the stale AoE aim must not survive into a fresh
-    /// single-target pull that starts inside the 7s sequence window.
-    /// </summary>
     [Fact]
     public void StaleAoeAim_DoesNotSurviveIntoTheNextPull()
     {

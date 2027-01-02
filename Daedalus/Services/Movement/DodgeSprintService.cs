@@ -5,8 +5,6 @@ using FFXIVClientStructs.FFXIV.Client.Game;
 
 namespace Daedalus.Services.Movement;
 
-/// <summary>Everything the dodge-sprint decision needs, gathered by <see cref="DodgeSprintService"/>. Pure data so the
-/// policy is unit-testable.</summary>
 public readonly record struct DodgeSprintSituation(
     bool Enabled,
     bool Wanted,
@@ -32,14 +30,10 @@ public enum DodgeSprintDecision
 }
 
 /// <summary>
-/// Sprinting out of a mechanic the dodge cannot walk out of in time. Minerva knows how far the way out is and when the
-/// ground fires, and asks (<c>Minerva.Hints.WantSprint</c>); the button is ours. Eale's Arresting Gaze, 2026-10-03: the
-/// way out of the cone was 18.4y with 2.9s left, walking covers 17.4y, and Rosa was paralysed a yalm and a half short;
-/// she sprinted half a second before the hit. Sprint at the start covers about 22y.
+/// Sprints when <c>Minerva.Hints.WantSprint</c> says the way out of a mechanic is too far to walk in time.
 /// </summary>
 public static class DodgeSprintPolicy
 {
-    /// <summary>Between attempts: an action that did not go out is tried again a moment later, not every frame.</summary>
     public const double RetrySeconds = 0.5;
 
     public static DodgeSprintDecision Decide(in DodgeSprintSituation s)
@@ -54,7 +48,6 @@ public static class DodgeSprintPolicy
             : DodgeSprintDecision.Sprint;
 }
 
-/// <summary>Presses Sprint when Minerva says the dodge needs it. See <see cref="DodgeSprintPolicy"/> for when.</summary>
 public sealed unsafe class DodgeSprintService
 {
     /// <summary>Sprint: action 3, status 50.</summary>
@@ -66,7 +59,6 @@ public sealed unsafe class DodgeSprintService
     private readonly IPluginLog? _log;
     private DateTime _lastAttempt = DateTime.MinValue;
 
-    /// <summary>The last decision, for the debug readout.</summary>
     public DodgeSprintDecision LastDecision { get; private set; } = DodgeSprintDecision.NotWanted;
 
     public DodgeSprintService(Func<bool> enabled, Func<bool> wanted, Func<bool> mounted, IPluginLog? log = null)

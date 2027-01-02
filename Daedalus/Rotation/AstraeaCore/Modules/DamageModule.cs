@@ -13,9 +13,6 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.AstraeaCore.Modules;
 
-/// <summary>
-/// Astrologian-specific damage module (scheduler-driven).
-/// </summary>
 public sealed class DamageModule : BaseDamageModule<IAstraeaContext>, IAstraeaModule
 {
     private readonly IBurstWindowService? _burstWindowService;
@@ -100,10 +97,9 @@ public sealed class DamageModule : BaseDamageModule<IAstraeaContext>, IAstraeaMo
         if (!AstraeaCardHelper.ShouldPlayLord(context, _burstWindowService)) return;
         if (!ActionAvailability.MeetsLevelAndLearned(player.Level, context.ActionService, ASTActions.LordOfCrowns)) return;
 
-        // A 20y burst around the Astrologian, not a targeted skill: it needs an enemy inside that ring.
+        // Lord of Crowns hits 20y around the caster and takes no target: it needs an enemy inside that ring.
         if (context.TargetingService.CountEnemiesInRange(ASTActions.LordOfCrowns.Radius, player) < 1) return;
 
-        // 20 yalms around the Astrologian herself: the widest stray hit there is.
         if (context.TargetingService.SplashWouldPullIdleEnemy(ASTActions.LordOfCrowns.Radius, player))
         {
             SetDpsState(context, "Lord of Crowns: held (would hit an unpulled mob)");
@@ -157,8 +153,6 @@ public sealed class DamageModule : BaseDamageModule<IAstraeaContext>, IAstraeaMo
             : context.TargetingService.FindEnemyNeedingDot(dotStatusId, DoTRefreshThreshold(context), dotAction.Range, context.Player);
         if (target == null)
         {
-            // "No target" used to cover the normal case too — the DoT already ticking with more than the
-            // refresh window left — which read as "never dots" (Saar, Forgiven Dissonance, 2026-10-05).
             var ours = context.TargetingService.GetBestStatusRemainingFromSourceOnAnyEnemy(
                 [dotStatusId], context.Player.EntityId, dotAction.Range, context.Player);
             SetDpsState(context, ours > 0f ? $"DoT: up ({ours:0}s left)" : "DoT: no target (none in range, or dying)");
@@ -183,7 +177,7 @@ public sealed class DamageModule : BaseDamageModule<IAstraeaContext>, IAstraeaMo
         var aoeAction = GetAoEDamageAction(context);
         if (aoeAction == null)
         {
-            // Gravity is a job-quest unlock (Lv45): without it the pack counters below never update.
+            // Gravity is a Lv45 job-quest unlock.
             SetAoEDpsState(context, "No AoE spell learned (Gravity: job quest)");
             return;
         }
@@ -191,8 +185,7 @@ public sealed class DamageModule : BaseDamageModule<IAstraeaContext>, IAstraeaMo
         var aoeCastTime = context.HasSwiftcast ? 0f : aoeAction.CastTime;
         if (MechanicCastGate.ShouldBlock(context, aoeCastTime)) { SetAoEDpsState(context, MechanicCastGate.FormatBlockedState(context, aoeCastTime)); return; }
 
-        // Gravity hits 8y around its TARGET. Counting around the Astrologian (as the shared module does
-        // for self-centred AoEs) meant a healer standing back never saw a pack, and spread Combust instead.
+        // Gravity hits 8y around its target, so count the pack around the target, not the caster.
         var (best, hits) = context.TargetingService.FindBestAoETarget(aoeAction.Radius, aoeAction.Range, context.Player);
         SetAoEDpsEnemyCount(context, hits);
         SetAoEDpsEngagedCount(context, context.TargetingService.CountEnemyPack(aoeAction.Range, context.Player).Engaged);

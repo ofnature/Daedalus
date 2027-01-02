@@ -8,15 +8,9 @@ using Dalamud.Plugin.Services;
 namespace Daedalus.Services.Positional.Navigation;
 
 /// <summary>
-/// Minerva IPC adapter, answering the same questions <see cref="BossModSafetyService"/> does.
-/// Fail-open throughout: an unavailable read is "safe", because a mechanics engine that cannot be
-/// reached must not become a rotation that never presses anything.
-/// <para>
-/// The two engines do NOT expose the same shape, and pretending otherwise would be the bug. BMR
-/// answers "is THAT position safe" because it pathfinds; Minerva answers "can I stand HERE and
-/// cast for N seconds" from geometry, and does its own dodging. Where the mapping is exact this
-/// uses it; where it is not, this says so rather than inventing an answer — see each member.
-/// </para>
+/// Minerva IPC adapter for the <see cref="IBossModSafetyService"/> questions; fails open throughout.
+/// Minerva answers "can I stand here and cast for N seconds" rather than BMR's "is that position safe",
+/// so some members are approximations, noted on each.
 /// </summary>
 public sealed class MinervaSafetyService : IBossModSafetyService
 {
@@ -46,10 +40,8 @@ public sealed class MinervaSafetyService : IBossModSafetyService
     public bool IsAvailable => IsPluginLoaded(PluginInternalName);
 
     /// <summary>
-    /// A per-frame reader of Minerva's <c>minerva.MustNotTurn</c> flag: true while a gaze constrains facing.
-    /// Shared data rather than an IPC call because this is read every frame from the auto-face latch; the
-    /// array is one instance shared with Minerva, whichever plugin created it first, so it needs no
-    /// availability check -- with Minerva absent it simply stays false.
+    /// Reader of the shared-data flag <c>minerva.MustNotTurn</c> (bool[1]), true while a gaze constrains facing.
+    /// Whichever plugin creates the array first owns it; with Minerva absent it stays false.
     /// </summary>
     public Func<bool> MustNotTurnReader()
     {
@@ -58,9 +50,8 @@ public sealed class MinervaSafetyService : IBossModSafetyService
     }
 
     /// <summary>
-    /// A per-frame reader of Minerva's <c>minerva.MustNotAct</c> flag: true while any action would punish.
-    /// Minerva raises it before the status is on the character -- Pyretic is decided when the cast goes off and
-    /// shows half a second later, and an action in that half second kills.
+    /// Reader of the shared-data flag <c>minerva.MustNotAct</c> (bool[1]), true while any action would punish.
+    /// It rises before the status (Pyretic shows about half a second after the cast resolves).
     /// </summary>
     public Func<bool> MustNotActReader()
     {
@@ -68,38 +59,24 @@ public sealed class MinervaSafetyService : IBossModSafetyService
         return () => flag.Length != 0 && flag[0];
     }
 
-    /// <summary>
-    /// Minerva has no "next damage" gate. The nearest honest equivalent is the lead time before
-    /// acting is punished, which is what the rotation actually does with this number.
-    /// </summary>
+    /// <summary>Approximation: Minerva has no next-damage gate, so this is the lead time before acting is punished.</summary>
     public float NextDamageInSeconds => ReadSeconds(EnsureSecondsUntilMustNotAct());
 
-    /// <summary>Seconds until the next raidwide the module has announced (<c>Minerva.Hints.SecondsUntilRaidwide</c>).</summary>
     public float NextRaidwideInSeconds
         => ReadSeconds(Ensure(ref _secondsUntilRaidwide, "Minerva.Hints.SecondsUntilRaidwide"));
 
-    /// <summary>Lead time before movement is punished — Minerva's analogue of a zone activating.</summary>
+    /// <summary>Approximation: the lead time before movement is punished.</summary>
     public float ForbiddenZoneActivationInSeconds => ReadSeconds(EnsureSecondsUntilMustNotMove());
 
-    /// <summary>
-    /// Minerva does not publish a zone COUNT, only whether movement is currently punished. One is
-    /// enough for every consumer here — they all ask "are there any", never how many.
-    /// </summary>
+    /// <summary>Approximation: Minerva publishes no count, so 1 while movement is punished; callers only test for any.</summary>
     public int ForbiddenZonesCount => ReadMustNotMove() ? 1 : 0;
 
-    /// <summary>
-    /// Minerva is steering the character this frame (<c>Minerva.IsSteering</c>). Read for the same
-    /// reason BMR's IsNavigating is: with <see cref="RequestPositional"/> wired, Minerva moves for
-    /// positionals too, and Daedalus's own hop has to stand down while it does or the two fight over
-    /// one character.
-    /// </summary>
+    /// <summary><c>Minerva.IsSteering</c>; Minerva also moves for positionals, so Daedalus's own hop stands down.</summary>
     public bool IsBmrNavigating => ReadBool(ref _isSteering, "Minerva.IsSteering");
 
     /// <summary>
-    /// Ask Minerva to prefer these sides for the next few seconds (<c>Minerva.RequestPositional</c>;
-    /// mask: Front 1, Flank 2, Rear 4). The Minerva-side twin of pushing DesiredPositional into BMR's AI.
-    /// Re-assert every frame the side is still wanted; it expires on its own, so a rotation that stops
-    /// asking stops steering. False when Minerva is not there to ask.
+    /// <c>Minerva.RequestPositional</c>, mask Front 1, Flank 2, Rear 4. Expires on its own, so re-assert every frame
+    /// the side is wanted. False when Minerva is absent.
     /// </summary>
     public bool RequestPositional(int mask, double seconds)
     {
@@ -117,11 +94,6 @@ public sealed class MinervaSafetyService : IBossModSafetyService
         }
     }
 
-    /// <summary>
-    /// Ask Minerva to stop uptime steering for a hardcast (<c>Minerva.RequestHold</c>). Danger still
-    /// moves the character. Timed and re-asserted rather than latched; asking for 0 releases early.
-    /// False when Minerva is not there to ask.
-    /// </summary>
     public bool RequestHold(double seconds)
     {
         if (!IsAvailable)
@@ -139,10 +111,8 @@ public sealed class MinervaSafetyService : IBossModSafetyService
     }
 
     /// <summary>
-    /// Ask Minerva to walk this toon to within <paramref name="range"/> yalms of a point and keep it there
-    /// (<c>Minerva.RequestStandNear</c>) -- a corpse to Phoenix Down. It replaces Minerva's uptime goal while it
-    /// lasts; danger still moves the character. Timed and re-asserted; asking for 0 releases early. False when
-    /// Minerva is not there to ask, or is a build without the endpoint.
+    /// <c>Minerva.RequestStandNear</c>: keep this toon within <paramref name="range"/> yalms of a point, replacing
+    /// the uptime goal. Timed and re-asserted; 0 releases. False when Minerva or the endpoint is absent.
     /// </summary>
     public bool RequestStandNear(Vector3 point, float range, double seconds)
     {
@@ -175,7 +145,6 @@ public sealed class MinervaSafetyService : IBossModSafetyService
         }
     }
 
-    /// <summary>Observability only, and Minerva publishes no equivalent.</summary>
     public Vector3? BmrNaviTarget => null;
 
     private ICallGateSubscriber<ulong[]>? _forbiddenTargets;
@@ -183,10 +152,7 @@ public sealed class MinervaSafetyService : IBossModSafetyService
     private ICallGateSubscriber<bool>? _isConnected;
     private ICallGateSubscriber<string>? _activeModule;
 
-    /// <summary>
-    /// The fight module Minerva is running (<c>Minerva.ActiveModule</c>, its type name), only while
-    /// <c>Minerva.IsConnected</c>; empty otherwise, or when Minerva is absent or throws.
-    /// </summary>
+    /// <summary><c>Minerva.ActiveModule</c>, read only while <c>Minerva.IsConnected</c>.</summary>
     public string FightModuleName
     {
         get
@@ -207,30 +173,18 @@ public sealed class MinervaSafetyService : IBossModSafetyService
     private ICallGateSubscriber<ulong>? _interactTarget;
     private ICallGateSubscriber<bool>? _wantSprint;
 
-    /// <summary>The dodge's way out is longer than walking covers before the ground fires (<c>Minerva.Hints.WantSprint</c>):
-    /// press Sprint. False when Minerva is absent or throws.</summary>
+    /// <summary><c>Minerva.Hints.WantSprint</c>: the dodge is too long to walk before the ground fires.</summary>
     public bool WantSprint => ReadBool(ref _wantSprint, "Minerva.Hints.WantSprint");
     private ICallGateSubscriber<ulong>? _pullTarget;
 
-    /// <summary>
-    /// The object the fight needs this toon to click (<c>Minerva.Hints.InteractTarget</c>): an Empty Vessel, a fruit, a
-    /// lever. 0 for none, and when Minerva is absent or throws.
-    /// </summary>
+    /// <summary><c>Minerva.Hints.InteractTarget</c>: the object the fight needs this toon to click; 0 for none.</summary>
     public ulong InteractTargetId => ReadId(ref _interactTarget, "Minerva.Hints.InteractTarget");
 
-    /// <summary>
-    /// The boss this toon has to pull because nobody else will (<c>Minerva.Hints.PullTarget</c>): a boss fight not
-    /// started, and only Trust or Duty Support NPCs in the party. 0 for none, and when Minerva is absent or throws.
-    /// </summary>
     public ulong PullTargetId => ReadId(ref _pullTarget, "Minerva.Hints.PullTarget");
 
+    // Tuple shape is the wire contract of Minerva.Hints.RoleplayActions.
     private ICallGateSubscriber<(uint, ulong, float, Vector3, float)[]>? _roleplayActions;
 
-    /// <summary>
-    /// What the character you are playing in a quest battle should use now, best first
-    /// (<c>Minerva.Hints.RoleplayActions</c>): Minerva's module runs that character's kit. Empty outside such a fight,
-    /// and when Minerva is absent or throws.
-    /// </summary>
     public Daedalus.Rotation.Roleplay.RoleplayRequest[] RoleplayActions
     {
         get
@@ -270,10 +224,8 @@ public sealed class MinervaSafetyService : IBossModSafetyService
         }
     }
 
-    /// <summary>The module's "never attack" list: invincible or forbidden outright.</summary>
     public ulong[] ForbiddenTargets => ReadIds(ref _forbiddenTargets, "Minerva.Hints.ForbiddenTargets");
 
-    /// <summary>The module's "attack first" list, best first; only enemies a module explicitly raised.</summary>
     public ulong[] PriorityTargets => ReadIds(ref _priorityTargets, "Minerva.Hints.PriorityTargets");
 
     private ulong[] ReadIds(ref ICallGateSubscriber<ulong[]>? slot, string name)
@@ -294,10 +246,7 @@ public sealed class MinervaSafetyService : IBossModSafetyService
     public void BeginUpdateSnapshot()
         => _snapshotMustNotMoveIn = ForbiddenZoneActivationInSeconds;
 
-    /// <summary>
-    /// A telegraph appeared since the snapshot: the time until movement is punished has jumped
-    /// DOWN, meaning something new is landing sooner than it was a tick ago.
-    /// </summary>
+    /// <summary>True when the time until movement is punished dropped since the snapshot.</summary>
     public bool ShouldAbortMovement()
     {
         if (!IsAvailable)
@@ -308,18 +257,8 @@ public sealed class MinervaSafetyService : IBossModSafetyService
     }
 
     /// <summary>
-    /// "Can I stand here for <paramref name="imminentWindowSeconds"/>?" — which is exactly what
-    /// <c>Minerva.MaxCastTime</c> answers, in the same units, for the spot the player occupies.
-    /// <para>
-    /// Two questions, two answers. First, is the destination inside anything Minerva forbids right
-    /// now (<c>Minerva.Hints.IsPositionSafe</c>)? A forbidden destination is Unsafe whatever the
-    /// time budget says: Minerva's own walk-back refuses such cells, and without this check the
-    /// max-melee approach walked straight back into a Body Slam the dodge had just stepped out of
-    /// (Eureka Orthos, 2026-09-06). Second, how long can the CURRENT spot be stood on
-    /// (<c>Minerva.MaxCastTime</c>) — exact only where the player already stands, which is the
-    /// hard-cast case every other caller asks about. Minerva still does the dodging; this only
-    /// keeps Daedalus from undoing one.
-    /// </para>
+    /// Unsafe when <c>Minerva.Hints.IsPositionSafe</c> forbids the destination. The time budget comes from
+    /// <c>Minerva.MaxCastTime</c>, which is exact only for the spot the player stands on.
     /// </summary>
     public PositionSafety QueryPositionSafety(
         Vector3 destination,
@@ -339,7 +278,6 @@ public sealed class MinervaSafetyService : IBossModSafetyService
         return ReadMustNotMove() ? PositionSafety.Unsafe : PositionSafety.Imminent;
     }
 
-    /// <summary>Minerva's dash test: the destination is clear and the straight line there stays on the arena.</summary>
     public bool IsSegmentSafe(Vector3 from, Vector3 to)
     {
         if (!IsAvailable)
@@ -411,10 +349,7 @@ public sealed class MinervaSafetyService : IBossModSafetyService
         }
     }
 
-    /// <summary>
-    /// Minerva reports "nothing pending" as NaN and "no limit" as float.MaxValue. Both mean the
-    /// same thing to every caller here — no constraint — so both become MaxValue.
-    /// </summary>
+    // Minerva reports "nothing pending" as NaN and "no limit" as MaxValue; both become MaxValue.
     private float ReadSeconds(ICallGateSubscriber<float>? gate)
     {
         if (gate is null)

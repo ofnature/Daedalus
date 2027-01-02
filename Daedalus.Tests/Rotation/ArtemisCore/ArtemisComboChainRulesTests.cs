@@ -6,8 +6,8 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.ArtemisCore;
 
 /// <summary>
-/// Chain building from TPLemontFFXIV's combo guide (2026-11-07): intentional and instinctual links alternate, a held
-/// link must not let a live chain lapse, and the level 50 infinity line runs pet → you → Cheer → pet → Rally → finisher.
+/// Intentional and instinctual links alternate, a held link must not let a live chain lapse, and the level 50 infinity
+/// line runs pet, you, Cheer, pet, Rally, finisher.
 /// </summary>
 public sealed class ArtemisComboChainRulesTests
 {
@@ -21,8 +21,6 @@ public sealed class ArtemisComboChainRulesTests
     private static ArtemisGauge Gauge(int mastered, int natural, InstinctAffinity lit = InstinctAffinity.None)
         => new(Tp: 0, PetTp: 0, PetTpAtLastUse: 0, ActiveBattlehorn: 0, ComboState: 0, Affinity: lit, ChainCount: 0,
             KinshipBattlehorn: 0, KinshipClassification: 0, NaturalInstinct: natural, MasteredInstinct: mastered);
-
-    // --- Two intentional combos can't come back to back ---
 
     [Fact]
     public void AfterAnIntentionalLinkTheNextCannotBeIntentional()
@@ -83,8 +81,6 @@ public sealed class ArtemisComboChainRulesTests
     public void PreviousInCycleUndoesNextInCycle(InstinctAffinity heart)
         => Assert.Equal(heart, BSTActions.PreviousInCycle(BSTActions.NextInCycle(heart)));
 
-    // --- A held link must not let a live chain lapse ---
-
     [Fact]
     public void ALiveChainIsSavedOnlyAtTheLastMoment()
     {
@@ -116,8 +112,6 @@ public sealed class ArtemisComboChainRulesTests
         => Assert.Equal(InstinctAffinity.None,
             ArtemisCooldownRules.ExtensionAffinity(InstinctAffinity.Rampant, InstinctAffinity.Volant, _ => false));
 
-    // --- The familiar's Trick on its own ---
-
     [Fact]
     public void ATrickOnTheHeartBeforeItsColourIsIntentional()
     {
@@ -126,8 +120,6 @@ public sealed class ArtemisComboChainRulesTests
         Assert.False(ArtemisCooldownRules.TrickWouldBeIntentional(InstinctAffinity.None, InstinctAffinity.Eldritch));
         Assert.False(ArtemisCooldownRules.TrickWouldBeIntentional(InstinctAffinity.Durant, InstinctAffinity.None));
     }
-
-    // --- The level 50 infinity line ---
 
     [Fact]
     public void TheInfinityLineNeedsTwoDiamondsAPetChargeRallyAndCheer()

@@ -12,13 +12,8 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.IrisCore.Modules;
 
-/// <summary>
-/// Regression guards for the Subtractive Palette press (the "subtractive never fired" bug, 2026-07-01).
-/// The old gates were inverted: Spectrum RETURNED instead of pressing (Spectrum makes the press free —
-/// RSR: PaletteGauge >= 50 || HasSubtractiveSpectrum), and a circular "SavePaletteForComet" hold waited
-/// on black paint, which only exists AFTER the press. Net effect in-game: an entire fight with 75 gauge
-/// and a free Spectrum proc and zero subtractive casts.
-/// </summary>
+// Subtractive Palette is usable at PaletteGauge >= 50 or with Subtractive Spectrum (as in RSR).
+// Black paint only exists after the press, so no hold may wait on it.
 public class BuffModuleSubtractiveTests
 {
     private readonly BuffModule _module = new();
@@ -26,7 +21,7 @@ public class BuffModuleSubtractiveTests
     [Fact]
     public void SubtractivePalette_Pushed_WhenSpectrumUp_EvenAtLowGauge()
     {
-        // Spectrum (from Starry Muse) = free press. Old code returned when Spectrum was up.
+        // Spectrum (from Starry Muse) makes the press free.
         var scheduler = Collect(paletteGauge: 25, hasSubtractiveSpectrum: true);
         Assert.Contains(scheduler.InspectOgcdQueue(), c => c.Behavior == IrisAbilities.SubtractivePalette);
     }
@@ -34,8 +29,6 @@ public class BuffModuleSubtractiveTests
     [Fact]
     public void SubtractivePalette_Pushed_At75GaugeOutsideBurst()
     {
-        // The exact in-game failure: 75 gauge, no black paint, outside burst — the circular
-        // "save for Comet" hold (waiting for black paint that only the press creates) blocked this forever.
         var scheduler = Collect(paletteGauge: 75);
         Assert.Contains(scheduler.InspectOgcdQueue(), c => c.Behavior == IrisAbilities.SubtractivePalette);
     }
@@ -43,8 +36,7 @@ public class BuffModuleSubtractiveTests
     [Fact]
     public void SubtractivePalette_NotPushed_WhileMonochromeTonesUp()
     {
-        // Black paint unspent — the game disallows the press until Comet in Black consumes it
-        // (RSR ActionCheck: !HasMonochromeTones).
+        // The game disallows the press until Comet in Black spends the black paint.
         var scheduler = Collect(paletteGauge: 100, hasMonochromeTones: true);
         Assert.DoesNotContain(scheduler.InspectOgcdQueue(), c => c.Behavior == IrisAbilities.SubtractivePalette);
     }
@@ -52,7 +44,7 @@ public class BuffModuleSubtractiveTests
     [Fact]
     public void SubtractivePalette_Held_BelowPoolThresholdOutsideBurst_WithoutSpectrum()
     {
-        // Pooling preserved: 50-74 gauge outside burst with no Spectrum still holds for the burst window.
+        // 50-74 gauge outside burst without Spectrum pools for the burst window.
         var scheduler = Collect(paletteGauge: 60);
         Assert.DoesNotContain(scheduler.InspectOgcdQueue(), c => c.Behavior == IrisAbilities.SubtractivePalette);
     }

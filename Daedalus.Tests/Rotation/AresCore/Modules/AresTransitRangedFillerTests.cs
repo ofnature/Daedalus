@@ -12,11 +12,8 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.AresCore.Modules;
 
 /// <summary>
-/// W2W transit ranged filler (2026-07-01). During wall-to-wall transit AutoDuty drops the hard
-/// target, IsDamageTargetingPaused kills the whole damage module, and the chasing pack got ZERO
-/// GCDs — a 12-14% uptime hole on both GNB and WAR W2W validation runs. The filler fires the
-/// ranged GCD via FindNearbyEnemy (which bypasses the pause and only returns in-combat enemies,
-/// so nothing new is ever pulled). Same shape on all four tanks; WAR is the representative test.
+/// In wall-to-wall transit AutoDuty drops the hard target and damage targeting is paused; the filler fires the ranged
+/// GCD at FindNearbyEnemy, which returns only in-combat enemies. All four tanks share it; WAR stands in for them.
 /// </summary>
 public class AresTransitRangedFillerTests
 {
@@ -50,7 +47,7 @@ public class AresTransitRangedFillerTests
     [Fact]
     public void TransitFiller_NothingPushed_WhenNoChasingEnemy()
     {
-        // Paused AND nothing in combat nearby (true idle) — filler stays silent.
+        // Paused and nothing in combat nearby.
         var targeting = MockBuilders.CreateMockTargetingService();
         targeting.Setup(x => x.IsDamageTargetingPaused()).Returns(true);
         targeting.Setup(x => x.FindNearbyEnemy(It.IsAny<float>(), It.IsAny<IPlayerCharacter>()))
@@ -67,8 +64,7 @@ public class AresTransitRangedFillerTests
     [Fact]
     public void TransitFiller_AlsoFires_WhenNothingInEngageRange()
     {
-        // Not paused, but FindEnemyForAction + FindEnemy(20y) both come up empty (mobs trailing
-        // further back) — the engageTarget==null dead-end must also try the filler.
+        // Not paused, but FindEnemyForAction and FindEnemy(20y) both come up empty: the filler still runs.
         var chasing = CreateMockEnemy();
         var targeting = MockBuilders.CreateMockTargetingService();
         targeting.Setup(x => x.IsDamageTargetingPaused()).Returns(false);
@@ -92,10 +88,7 @@ public class AresTransitRangedFillerTests
     [Fact]
     public void StickyTargetBeyondMelee_DemotedToRangedFiller_NotComboGcds()
     {
-        // The exact Why-Stuck state from the DRK W2W run: FindEnemyForAction returned a sticky target
-        // 15.6y away, the module took the in-melee path, and combo GCDs ("Syphon Strike: out of range
-        // 16y > 3y") failed range at dispatch forever. Beyond-melee targets must demote to the
-        // out-of-melee branch (ranged GCD), never the melee combo.
+        // A sticky target 15.6 y away takes the out-of-melee branch (ranged GCD), never the melee combo.
         var farEnemy = CreateMockEnemy();
         farEnemy.Setup(x => x.Position).Returns(new System.Numerics.Vector3(16f, 0f, 0f));
         farEnemy.Setup(x => x.HitboxRadius).Returns(0.5f);

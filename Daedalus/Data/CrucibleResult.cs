@@ -5,11 +5,11 @@ using System.Linq;
 namespace Daedalus.Data;
 
 /// <summary>
-/// A board's result screen (<c>XBMResult</c>), read the moment it opens: the autopilot closes it within seconds.
-/// Layout from recordings (2026-10-27): [0] board, [1] mode, [2] performance (completion + spaces), [3] completion %,
-/// [4] completion points, [5]/[6] enemies "x n" / points, [7]/[8] elites, [9]/[10] bosses, [11] remaining HP, [12] its
-/// points (0 under a floor that differs by board), [13] bonus total, [14] bonus
-/// count, bonus names at 15+i and points at 31+i, [58] remnant name, [63] remnant count, [68] TOTAL, [69] rank.
+/// A board's result screen (<c>XBMResult</c>), read the moment it opens since the autopilot closes it within seconds.
+/// Values: [0] board, [1] mode, [2] performance (completion + spaces), [3] completion %, [4] completion points,
+/// [5]/[6] enemies "x n" / points, [7]/[8] elites, [9]/[10] bosses, [11] remaining HP, [12] its points (0 under a floor
+/// that differs by board), [13] bonus total, [14] bonus count, bonus names at 15+i and points at 31+i, [58] remnant
+/// name, [63] remnant count, [68] total, [69] rank.
 /// </summary>
 public sealed record CrucibleRunResult(
     string Board,
@@ -32,12 +32,10 @@ public sealed record CrucibleRunResult(
     int RemainingHp = 0,
     int HpPoints = 0);
 
-/// <summary>What the result window says about a run. Pure.</summary>
 public static class CrucibleResultRules
 {
     /// <summary>
-    /// The score that guarantees Legendary, by board (XBMContent row): the Console Games Wiki's per-board pages and the
-    /// community score sheet (lowest Legendary seen 17,500 / 17,512 / 17,875; Master's 18,750 / 18,500).
+    /// The score that guarantees Legendary, by XBMContent row, from the Console Games Wiki and the community score sheet.
     /// </summary>
     public static int LegendaryLine(int boardIndex) => boardIndex switch
     {
@@ -48,7 +46,7 @@ public static class CrucibleResultRules
         _ => 0,
     };
 
-    /// <summary>The bonus a result-screen name stands for ("Beast Squad III", "Self-preservation"…), or null.</summary>
+    /// <summary>The bonus a result-screen name stands for ("Beast Squad III", "Self-preservation"), or null.</summary>
     public static CrucibleBonus? ParseBonus(string name)
     {
         var key = new string(name.Where(char.IsLetter).ToArray());
@@ -61,7 +59,6 @@ public static class CrucibleResultRules
         return null;
     }
 
-    // Bonuses that exclude each other: earning one closes the rest of its group.
     private static readonly CrucibleBonus[][] Exclusive =
     [
         [CrucibleBonus.NoBeastLeftBehind, CrucibleBonus.WillingSacrificeI, CrucibleBonus.WillingSacrificeII, CrucibleBonus.WillingSacrificeIII],
@@ -75,9 +72,8 @@ public static class CrucibleResultRules
     ];
 
     /// <summary>
-    /// The bonuses this board pays that the run did not earn and could still have, worth most first. A group the run
-    /// already scored in (a Squad tier, a Gambit, No Beast Left Behind / Willing Sacrifice…) offers only its better
-    /// members; Degree bonuses are left out (a Standard run cannot earn them).
+    /// Bonuses this board pays that the run did not earn, worth most first. A group the run already scored in offers
+    /// only its better members; Degree bonuses are left out.
     /// </summary>
     public static IReadOnlyList<(CrucibleBonus Bonus, int Points)> Missed(CrucibleBoard board, IEnumerable<string> earnedNames)
     {
@@ -101,14 +97,13 @@ public static class CrucibleResultRules
         return missed.OrderByDescending(m => m.Item2).ThenBy(m => m.Item1).ToList();
     }
 
-    /// <summary>"Beast Squad III" from <see cref="CrucibleBonus.BeastSquadIII"/>, for the window.</summary>
+    /// <summary>"Beast Squad III" from <see cref="CrucibleBonus.BeastSquadIII"/>.</summary>
     public static string Label(CrucibleBonus bonus)
     {
         var name = bonus.ToString();
         var chars = new List<char>(name.Length + 4);
         for (var i = 0; i < name.Length; i++)
         {
-            // A space before a capital that follows a lowercase letter: "BeastSquadIII" → "Beast Squad III".
             if (i > 0 && char.IsUpper(name[i]) && char.IsLower(name[i - 1]))
                 chars.Add(' ');
             chars.Add(name[i]);

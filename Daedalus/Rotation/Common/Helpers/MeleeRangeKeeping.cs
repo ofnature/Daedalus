@@ -1,15 +1,9 @@
 namespace Daedalus.Rotation.Common.Helpers;
 
 /// <summary>
-/// Whether max-melee range-keeping (walking in when the target is out of reach) may run. Pure.
-/// <para>
-/// The general rule: the master movement toggle and the Maintain-max-melee switch, not for limited jobs
-/// (<see cref="LimitedJobContentPolicy.AllowsAutoMovement"/>), and not solo under Solo Position Lock. The Crucible is
-/// the exception — it is Beastmaster's own content, it is melee and it is solo, and nothing else puts the axe in
-/// reach: field 2026-10-25, Saar's Beastmaster stood out of range ("submitted but not cast" every 5 s, "Target out of
-/// range"), fights ran 4 minutes instead of 1.5 and the run died at the Banemite every time. On a board, the
-/// Beastmaster's own "keep in melee range" setting stands in for the general switches.
-/// </para>
+/// Whether max-melee range keeping (walking in when the target is out of reach) may run. On a Crucible
+/// board the Beastmaster's "keep in melee range" setting replaces the general switches and the limited-job
+/// rule, since nothing else brings it into reach there.
 /// </summary>
 public static class MeleeRangeKeeping
 {

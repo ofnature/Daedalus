@@ -10,11 +10,7 @@ using Daedalus.Rotation.Common.Helpers;
 
 namespace Daedalus.Services.Sage;
 
-/// <summary>
-/// Manages Sage's Kardia system.
-/// Kardia places a buff on a target that heals them when the Sage deals damage.
-/// Can be swapped between targets with a 5 second cooldown.
-/// </summary>
+/// <summary>Sage Kardia placement tracking. Swaps share a 5 s cooldown.</summary>
 public sealed class KardiaManager : IKardiaManager
 {
     private readonly IPartyList _partyList;
@@ -23,40 +19,23 @@ public sealed class KardiaManager : IKardiaManager
     private DateTime _sessionResetTime = DateTime.MinValue;
     private ulong _lastKnownKardiaTarget;
     private uint _lastKnownEntityId;
-    // Bearer latch: set once Kardion is confirmed on an ally (usually the tank, but any bearer after
-    // a smart swap). Survives Trust status-scan flicker; invalidated when the bearer leaves/dies.
+    // Set once Kardion is confirmed on an ally (any bearer, not only the tank). Survives Trust status-scan flicker.
     private bool _tankKardionConfirmed;
     private uint _confirmedTankEntityId;
     private DateTime _bearerAbsentSinceUtc = DateTime.MinValue;
 
-    /// <summary>
-    /// Cooldown between Kardia target swaps.
-    /// </summary>
     public const float SwapCooldown = 5f;
 
-    /// <summary>
-    /// Grace period after a territory change before placing Kardia. Gives the new zone's
-    /// party/tank time to spawn so the buff lands on the real tank instead of being wasted
-    /// on self (or a stale target) during the zone-in window.
-    /// </summary>
+    // Wait after a zone change so the new party's tank has spawned before Kardia is placed.
     public const float PostZoneWarmupSeconds = 5f;
 
-    /// <summary>
-    /// How long the confirmed bearer must be continuously unresolvable (object table + party list)
-    /// before the latch is dropped. Absorbs single-frame object-table flicker during transitions
-    /// while still catching a bearer that actually left the zone. A DEAD bearer invalidates
-    /// immediately — Kardion strips on death.
-    /// </summary>
+    // How long the confirmed bearer may be unresolvable before the latch drops (absorbs object-table flicker).
+    // A dead bearer drops it at once: Kardion strips on death.
     public const float BearerAbsenceGraceSeconds = 3f;
 
-    /// <summary>
-    /// Kardia heal potency per damage action.
-    /// </summary>
     public const int KardiaHealPotency = 170;
 
-    /// <summary>
-    /// Soteria healing boost percentage per stack.
-    /// </summary>
+    // Kardia healing bonus while Soteria is up, as a fraction.
     public const float SoteriaBoostPerStack = 0.70f;
 
     public KardiaManager(IPartyList partyList, IObjectTable objectTable)
@@ -65,27 +44,16 @@ public sealed class KardiaManager : IKardiaManager
         _objectTable = objectTable;
     }
 
-    /// <summary>
-    /// Gets the object ID of the current Kardia target.
-    /// Returns 0 if no Kardia is placed.
-    /// </summary>
+    /// <summary>Game object id of the Kardia target; 0 when none.</summary>
     public ulong CurrentKardiaTarget => _lastKnownKardiaTarget;
 
-    /// <summary>
-    /// Returns true if Kardion (2605) is on a tracked ally.
-    /// </summary>
+    /// <summary>True if Kardion (status 2605) is on a tracked ally.</summary>
     public bool HasKardia => _hasKardionPlaced;
 
     private bool _hasKardionPlaced;
 
-    /// <summary>
-    /// Returns true if Kardia swap is off cooldown.
-    /// </summary>
     public bool CanSwapKardia => (DateTime.Now - _lastSwapTime).TotalSeconds >= SwapCooldown;
 
-    /// <summary>
-    /// Gets the time remaining until Kardia can be swapped.
-    /// </summary>
     public float SwapCooldownRemaining
     {
         get
@@ -95,11 +63,7 @@ public sealed class KardiaManager : IKardiaManager
         }
     }
 
-    /// <summary>
-    /// Updates the known Kardia target from status effects.
-    /// Call this each frame to keep track of current Kardia placement.
-    /// </summary>
-    /// <param name="player">The Sage player character.</param>
+    /// <summary>Refreshes Kardia placement from status effects; call every frame.</summary>
     public void UpdateKardiaTarget(IPlayerCharacter player)
     {
         if (player == null)
@@ -110,9 +74,7 @@ public sealed class KardiaManager : IKardiaManager
             return;
         }
 
-        // The latch asserts "Kardion is on the confirmed bearer" — verify that bearer still exists
-        // BEFORE trusting it. Without this, a tank leaving the zone left a phantom latch that kept
-        // reporting placement while dispatch churned over fallback targets (chain-cast bug).
+        // Verify the latched bearer still exists before trusting the latch.
         InvalidateLatchIfBearerGone(player);
 
         var tank = FindTankAlly(player);
@@ -120,7 +82,7 @@ public sealed class KardiaManager : IKardiaManager
 
         if (_tankKardionConfirmed)
         {
-            // Latched bearer placement survives Trust status scan failures and Kardia recast windows.
+            // The latch survives Trust status-scan failures and Kardia recast windows.
             _hasKardionPlaced = true;
             if (_lastKnownKardiaTarget == 0 && tank != null)
                 RememberBearer(tank.GameObjectId, tank.EntityId);
@@ -205,13 +167,7 @@ public sealed class KardiaManager : IKardiaManager
         _bearerAbsentSinceUtc = DateTime.MinValue;
     }
 
-    /// <summary>
-    /// Mid-zone latch invalidation: drops the bearer latch (and the placement memory built on it)
-    /// when the confirmed bearer is dead (Kardion strips on death — immediate) or has been
-    /// unresolvable for <see cref="BearerAbsenceGraceSeconds"/> (left the zone / despawned; the
-    /// grace absorbs object-table flicker). Without this the latch was only cleared on territory
-    /// change, so a tank leaving mid-zone left the manager asserting a phantom placement.
-    /// </summary>
+    /// <summary>Drops the bearer latch when the bearer is dead, or unresolvable for <see cref="BearerAbsenceGraceSeconds"/>.</summary>
     private void InvalidateLatchIfBearerGone(IPlayerCharacter player)
     {
         if (!_tankKardionConfirmed || _confirmedTankEntityId == 0)
@@ -229,7 +185,7 @@ public sealed class KardiaManager : IKardiaManager
                 return;
             }
 
-            // Dead bearer: the buff is gone with certainty — no grace needed.
+            // Kardion strips on death, so no grace.
             ClearBearerState();
             return;
         }
@@ -261,10 +217,7 @@ public sealed class KardiaManager : IKardiaManager
         return _objectTable.SearchByEntityId(_confirmedTankEntityId) as IBattleChara;
     }
 
-    /// <summary>
-    /// True during the post-territory-change grace period, when Kardia placement should
-    /// wait for the new zone's party/tank to finish loading.
-    /// </summary>
+    /// <summary>True during the grace after a zone change, while the new party loads.</summary>
     public bool IsPostZoneWarmupActive =>
         (DateTime.Now - _sessionResetTime).TotalSeconds < PostZoneWarmupSeconds;
 
@@ -305,10 +258,7 @@ public sealed class KardiaManager : IKardiaManager
         (_lastKnownKardiaTarget != 0 && _lastKnownKardiaTarget == target.GameObjectId)
         || (_lastKnownEntityId != 0 && _lastKnownEntityId == target.EntityId);
 
-    /// <summary>
-    /// Aligns manager memory with a live Kardion bearer detected outside RecordSwap
-    /// (status scan / inference). Does not affect swap cooldown.
-    /// </summary>
+    /// <summary>Syncs memory with a bearer found by status scan or inference; does not touch the swap cooldown.</summary>
     public void SyncDetectedBearer(ulong bearerGameObjectId)
     {
         if (bearerGameObjectId == 0)
@@ -317,12 +267,7 @@ public sealed class KardiaManager : IKardiaManager
         RememberBearer(bearerGameObjectId);
     }
 
-    /// <summary>
-    /// Latches recast suppression once Kardion is confirmed on a bearer (the tank in the normal
-    /// case, but any ally after a smart swap — the name is historical). Survives brief status-scan
-    /// flicker on trust allies between frames; invalidated when the bearer dies or leaves the zone
-    /// (see <see cref="InvalidateLatchIfBearerGone"/>).
-    /// </summary>
+    /// <summary>Latches Kardion as confirmed on this bearer (any ally, despite the name) to suppress recasts.</summary>
     public void ConfirmTankKardion(IBattleChara tank)
     {
         if (tank == null)
@@ -334,17 +279,11 @@ public sealed class KardiaManager : IKardiaManager
         RememberBearer(tank.GameObjectId, tank.EntityId);
     }
 
-    /// <summary>
-    /// Returns true when tank Kardion was confirmed and should suppress recasts on that entity.
-    /// </summary>
     public bool IsTankKardionLatched(uint targetEntityId) =>
         _tankKardionConfirmed
         && _confirmedTankEntityId != 0
         && targetEntityId == _confirmedTankEntityId;
 
-    /// <summary>
-    /// Action-layer gate: resolves <paramref name="targetGameObjectId"/> and applies recast rules.
-    /// </summary>
     public bool ShouldBlockKardiaUse(IPlayerCharacter player, ulong targetGameObjectId)
     {
         if (targetGameObjectId == 0)
@@ -362,10 +301,7 @@ public sealed class KardiaManager : IKardiaManager
         return _tankKardionConfirmed;
     }
 
-    /// <summary>
-    /// Single gate for redundant Kardia casts — live Kardion, recent swap memory,
-    /// Sage self-buff (trust-safe), or a latched tank confirmation from an earlier frame.
-    /// </summary>
+    /// <summary>Single gate for redundant Kardia casts.</summary>
     public bool ShouldBlockKardiaRecast(
         IPlayerCharacter player,
         IBattleChara target,
@@ -383,10 +319,8 @@ public sealed class KardiaManager : IKardiaManager
             return true;
         }
 
-        // Trust allies often omit Kardion (2605) from status lists. The Sage Kardia buff (2604)
-        // is always readable — when it is up and we are placing on the tank, do not recast.
-        // Inference yields to a tracked bearer: when memory says Kardion sits on someone ELSE
-        // (post smart-swap), "must be on the tank" is contradicted and must not block the cast.
+        // Trust allies often omit Kardion (2605) from status lists, but the Sage's Kardia buff (2604) is readable.
+        // The inference yields when memory says Kardion sits on someone else after a smart swap.
         if (tank != null
             && target.EntityId == tank.EntityId
             && (_lastKnownKardiaTarget == 0 || _lastKnownKardiaTarget == target.GameObjectId)
@@ -408,10 +342,6 @@ public sealed class KardiaManager : IKardiaManager
         return false;
     }
 
-    /// <summary>
-    /// True when Kardion is already on <paramref name="target"/> — live status, recent cast,
-    /// or tracked bearer. Used to suppress redundant Kardia presses on the same ally.
-    /// </summary>
     public bool IsKardionOnTarget(
         IPlayerCharacter player,
         IBattleChara target,
@@ -421,8 +351,7 @@ public sealed class KardiaManager : IKardiaManager
     {
         if (target.EntityId == player.EntityId)
         {
-            // Solo (no party, no trust): the only valid Kardia target is the Sage.
-            // The Kardia self-buff (2604) is the placement signal, so suppress respam once it is up.
+            // Solo: Kardia sits on the Sage, and the self-buff (2604) is the placement signal.
             return IsSolo(player) && AsclepiusStatusHelper.HasKardia(player);
         }
 
@@ -453,19 +382,12 @@ public sealed class KardiaManager : IKardiaManager
         return false;
     }
 
-    /// <summary>
-    /// Records that a Kardia swap was performed.
-    /// </summary>
-    /// <param name="newTargetId">The object ID of the new Kardia target.</param>
     public void RecordSwap(ulong newTargetId)
     {
         _lastSwapTime = DateTime.Now;
         RememberBearer(newTargetId);
     }
 
-    /// <summary>
-    /// Records that a Kardia swap was performed.
-    /// </summary>
     public void RecordSwap(ulong newTargetId, uint entityId)
     {
         _lastSwapTime = DateTime.Now;
@@ -488,26 +410,17 @@ public sealed class KardiaManager : IKardiaManager
     {
     }
 
-    /// <summary>
-    /// Returns true if we should swap Kardia to a new target.
-    /// </summary>
-    /// <param name="currentTargetHpPercent">HP percentage of current Kardia target.</param>
-    /// <param name="newTargetHpPercent">HP percentage of potential new target.</param>
-    /// <param name="swapThreshold">HP threshold below which to consider swapping.</param>
-    /// <param name="newTargetIsTank">Whether the new target is a tank (prefer returning Kardia to tank).</param>
     public bool ShouldSwapKardia(float currentTargetHpPercent, float newTargetHpPercent, float swapThreshold, bool newTargetIsTank = false)
     {
         if (!CanSwapKardia)
             return false;
 
-        // Swap TO a non-tank: current target is healthy, new target is urgently low
         if (currentTargetHpPercent > swapThreshold && newTargetHpPercent < swapThreshold)
         {
-            // Require a meaningful HP difference to avoid constant swapping
+            // Minimum HP gap, so Kardia does not swap back and forth.
             return currentTargetHpPercent - newTargetHpPercent > 0.15f;
         }
 
-        // Swap BACK to tank: current (non-tank) target is healthy, return Kardia to tank
         if (newTargetIsTank && currentTargetHpPercent > swapThreshold)
         {
             return true;
@@ -516,10 +429,6 @@ public sealed class KardiaManager : IKardiaManager
         return false;
     }
 
-    /// <summary>
-    /// Checks if a party member has Soteria active (from this Sage).
-    /// </summary>
-    /// <param name="player">The Sage player character.</param>
     public bool HasSoteriaActive(IPlayerCharacter player)
     {
         if (player == null)
@@ -534,10 +443,6 @@ public sealed class KardiaManager : IKardiaManager
         return false;
     }
 
-    /// <summary>
-    /// Gets the number of Soteria stacks remaining.
-    /// </summary>
-    /// <param name="player">The Sage player character.</param>
     public int GetSoteriaStacks(IPlayerCharacter player)
     {
         if (player == null)
@@ -552,10 +457,6 @@ public sealed class KardiaManager : IKardiaManager
         return 0;
     }
 
-    /// <summary>
-    /// Checks if Philosophia is active (party-wide Kardia effect).
-    /// </summary>
-    /// <param name="player">The Sage player character.</param>
     public bool HasPhilosophiaActive(IPlayerCharacter player)
     {
         if (player == null)
@@ -570,9 +471,7 @@ public sealed class KardiaManager : IKardiaManager
         return false;
     }
 
-    /// <summary>
-    /// True when the Sage has no party and no trust allies — Kardia should sit on the Sage.
-    /// </summary>
+    /// <summary>True with no party and no Trust allies; Kardia then sits on the Sage.</summary>
     public bool IsSolo(IPlayerCharacter player)
     {
         if (_partyList.Length > 0)
@@ -586,8 +485,7 @@ public sealed class KardiaManager : IKardiaManager
 
     private IBattleChara? FindTankAlly(IPlayerCharacter player)
     {
-        // Route through the shared resolver so multi-tank parties pick the MAIN tank (aggro /
-        // off-tank designation) — the manager's latch must track the same tank the module targets.
+        // Use the shared resolver so multi-tank parties latch the same main tank the module targets.
         IBattleChara? fallback = null;
         var allies = new List<IBattleChara>();
         foreach (var ally in EnumerateAllies(player))
@@ -643,78 +541,34 @@ public sealed class KardiaManager : IKardiaManager
     }
 }
 
-/// <summary>
-/// Interface for Kardia management service.
-/// </summary>
 public interface IKardiaManager
 {
-    /// <summary>
-    /// Gets the object ID of the current Kardia target.
-    /// </summary>
     ulong CurrentKardiaTarget { get; }
 
-    /// <summary>
-    /// Returns true if Kardia is currently placed on a target.
-    /// </summary>
     bool HasKardia { get; }
 
-    /// <summary>
-    /// Returns true if Kardia swap is off cooldown.
-    /// </summary>
     bool CanSwapKardia { get; }
 
-    /// <summary>
-    /// Gets the time remaining until Kardia can be swapped.
-    /// </summary>
     float SwapCooldownRemaining { get; }
 
-    /// <summary>
-    /// Updates the known Kardia target from status effects.
-    /// </summary>
     void UpdateKardiaTarget(IPlayerCharacter player);
 
-    /// <summary>
-    /// Records that a Kardia swap was performed.
-    /// </summary>
     void RecordSwap(ulong newTargetId);
 
-    /// <summary>
-    /// Records that a Kardia swap was performed with a stable entity id.
-    /// </summary>
     void RecordSwap(ulong newTargetId, uint entityId);
 
-    /// <summary>
-    /// Aligns manager memory with a live Kardion bearer from status scan.
-    /// </summary>
     void SyncDetectedBearer(ulong bearerGameObjectId);
 
-    /// <summary>
-    /// Latches tank Kardion placement so OOC casts stay suppressed across status flicker.
-    /// </summary>
     void ConfirmTankKardion(IBattleChara tank);
 
-    /// <summary>
-    /// True when a prior tank Kardion confirmation is latched for this entity.
-    /// </summary>
     bool IsTankKardionLatched(uint targetEntityId);
 
-    /// <summary>Clears latched tank state (duty exit, disconnect, etc.).</summary>
     void ResetSession();
 
-    /// <summary>
-    /// True during the post-territory-change grace period, when Kardia placement should
-    /// wait for the new zone's party/tank to finish loading.
-    /// </summary>
     bool IsPostZoneWarmupActive { get; }
 
-    /// <summary>
-    /// Action-layer gate for a target game object id.
-    /// </summary>
     bool ShouldBlockKardiaUse(IPlayerCharacter player, ulong targetGameObjectId);
 
-    /// <summary>
-    /// Returns true when a Kardia cast on <paramref name="target"/> should be suppressed.
-    /// </summary>
     bool ShouldBlockKardiaRecast(
         IPlayerCharacter player,
         IBattleChara target,
@@ -722,9 +576,6 @@ public interface IKardiaManager
         IPartyList partyList,
         IBattleChara? tank = null);
 
-    /// <summary>
-    /// True when Kardion is already on the target (status, inference, or recent cast memory).
-    /// </summary>
     bool IsKardionOnTarget(
         IPlayerCharacter player,
         IBattleChara target,
@@ -732,23 +583,11 @@ public interface IKardiaManager
         IPartyList partyList,
         IBattleChara? tank = null);
 
-    /// <summary>
-    /// Returns true if we should swap Kardia to a new target.
-    /// </summary>
     bool ShouldSwapKardia(float currentTargetHpPercent, float newTargetHpPercent, float swapThreshold, bool newTargetIsTank = false);
 
-    /// <summary>
-    /// Checks if Soteria is active.
-    /// </summary>
     bool HasSoteriaActive(IPlayerCharacter player);
 
-    /// <summary>
-    /// Gets the number of Soteria stacks remaining.
-    /// </summary>
     int GetSoteriaStacks(IPlayerCharacter player);
 
-    /// <summary>
-    /// Checks if Philosophia is active.
-    /// </summary>
     bool HasPhilosophiaActive(IPlayerCharacter player);
 }

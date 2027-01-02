@@ -11,10 +11,6 @@ using Daedalus.Services.Action;
 
 namespace Daedalus.Windows;
 
-/// <summary>
-/// Visual feed showing actions Daedalus has just executed.
-/// Fades icons over a configurable window so players can see what the bot pressed.
-/// </summary>
 public sealed class ActionFeedWindow : Window, IDisposable
 {
     private readonly Configuration _configuration;
@@ -170,8 +166,7 @@ public sealed class ActionFeedWindow : Window, IDisposable
                 ImGui.EndTooltip();
             }
 
-            // Border tint: gold for GCD (the identity accent), blue for oGCD — a category
-            // distinction, not a status, so the status ramp stays out of it. Fade rides alpha.
+            // Gold border for GCDs, blue for oGCDs; the fade rides alpha.
             var gcdTint = Common.DaedalusTheme.AccentGold;
             var borderColor = entry.IsGcd
                 ? new Vector4(gcdTint.X, gcdTint.Y, gcdTint.Z, fade)
@@ -192,7 +187,6 @@ public sealed class ActionFeedWindow : Window, IDisposable
             }
         }
 
-        // Persist drag position
         var windowPos = ImGui.GetWindowPos();
         if (Math.Abs(windowPos.X - cfg.X) > 0.5f || Math.Abs(windowPos.Y - cfg.Y) > 0.5f)
         {

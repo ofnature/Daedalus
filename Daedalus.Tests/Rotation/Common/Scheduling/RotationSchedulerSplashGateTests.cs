@@ -14,9 +14,7 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.Common.Scheduling;
 
 /// <summary>
-/// The dispatch gate that keeps a splashing attack off a mob in no fight at all. Eureka Pyros, 2026-12-07:
-/// Hammer Stamp, Mog of the Ages and Phlegma never ask how many enemies there are, so the enemy-count guard
-/// never saw them, and each brought a fresh mob onto its caster.
+/// The dispatch gate that keeps a splashing attack from pulling an idle mob.
 /// </summary>
 public sealed class RotationSchedulerSplashGateTests
 {
@@ -79,7 +77,6 @@ public sealed class RotationSchedulerSplashGateTests
         }
     }
 
-    /// <summary>The splash is passed over and the single-target attack behind it goes out instead.</summary>
     [Fact]
     public void ASplashThatWouldHitAnIdleMob_IsHeld_AndTheNextAttackFires()
     {
@@ -103,7 +100,6 @@ public sealed class RotationSchedulerSplashGateTests
         Assert.Equal(SplashActionId, result.Winner!.Action.ActionId);
     }
 
-    /// <summary>Turned off (mob farming wants the extra pull), nothing is even asked.</summary>
     [Fact]
     public void WithTheSettingOff_TheSplashFires_AndNothingIsScanned()
     {
@@ -116,7 +112,7 @@ public sealed class RotationSchedulerSplashGateTests
             It.IsAny<AreaSplash>(), It.IsAny<Vector3>(), It.IsAny<ulong>(), It.IsAny<IPlayerCharacter>()), Times.Never);
     }
 
-    /// <summary>The area is asked about where the TARGET stands, and the target itself is named so it never counts.</summary>
+    // The area is centred on the target, and the target itself is excluded.
     [Fact]
     public void TheQuestionIsAskedAtTheTargetsPosition_NamingTheTarget()
     {
@@ -128,10 +124,7 @@ public sealed class RotationSchedulerSplashGateTests
             FiveYalmCircle, TargetPosition, TargetId, It.IsAny<IPlayerCharacter>()), Times.Once);
     }
 
-    /// <summary>
-    /// The shape is read for the action the button currently fires (Living Muse is Pom Muse, Astral Flow is
-    /// Deathflare), not for the button.
-    /// </summary>
+    // The shape is read for the action the button currently fires (Living Muse fires Pom Muse).
     [Fact]
     public void TheShapeIsReadForTheAdjustedAction()
     {
@@ -145,7 +138,6 @@ public sealed class RotationSchedulerSplashGateTests
         Assert.Contains(result.GateFailReasons, r => r.Contains("Splash would pull an idle mob"));
     }
 
-    /// <summary>A self-targeted or ground-targeted candidate (TargetId 0) is not this gate's business.</summary>
     [Fact]
     public void ACandidateWithNoTarget_IsNotGated()
     {

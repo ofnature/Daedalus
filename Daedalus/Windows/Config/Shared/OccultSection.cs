@@ -7,12 +7,8 @@ using Daedalus.Services.Occult;
 namespace Daedalus.Windows.Config.Shared;
 
 /// <summary>
-/// Occult Crescent config section: phantom-layer master toggles, per-phantom-job
-/// option groups, and — for jobs the character has not unlocked — where to get them.
-/// Live level/locked chips come from PhantomJobService and only resolve in zone;
-/// outside the zone every job renders neutrally with its unlock source for reference.
-/// The roster is split South Horn / North Horn (24 jobs in one list buries whichever
-/// zone you are actually standing in), and the zone you are in is listed first.
+/// Occult Crescent: phantom-layer toggles, per-phantom-job options and unlock sources.
+/// Job levels and lock states come from PhantomJobService and only resolve in zone.
 /// </summary>
 public sealed class OccultSection
 {
@@ -92,8 +88,6 @@ public sealed class OccultSection
 
         ImGui.Spacing();
 
-        // Split rosters: 24 jobs in one flat list buries whichever zone you're actually in.
-        // The zone you're standing in leads.
         var northFirst = inZone && snapshot!.TerritoryId == PhantomJobData.NorthHornTerritoryId;
         if (northFirst)
         {
@@ -154,11 +148,7 @@ public sealed class OccultSection
         ImGui.Spacing();
     }
 
-    /// <summary>
-    /// Where each Phantom Blue Mage spell is learned. This job is the one that cannot be worked
-    /// out in game — it levels by learning from enemies rather than by earning experience, and
-    /// nothing in the UI says which enemy teaches what.
-    /// </summary>
+    /// <summary>Where each Phantom Blue Mage spell is learned; the game does not show which enemy teaches what.</summary>
     private void DrawBlueMageSpellSources()
     {
         ImGui.TextColored(Dim,
@@ -184,8 +174,7 @@ public sealed class OccultSection
 
         foreach (var s in PhantomBlueMageSources.All)
         {
-            // Slotted on the duty bar is the closest thing to a "you have this" signal we can
-            // read — you cannot slot a spell you have not learned.
+            // Slotted is the only readable "learned" signal: an unlearned spell cannot be slotted.
             var have = phantomJobService?.IsSlotted(s.ActionId) == true;
             var tooEarly = level > 0 && level < s.RequiredLevel;
             var colour = have ? Green : tooEarly ? Dim : ImGui.GetStyle().Colors[(int)ImGuiCol.Text];

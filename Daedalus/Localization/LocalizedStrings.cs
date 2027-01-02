@@ -1,14 +1,10 @@
 ﻿namespace Daedalus.Localization;
 
-/// <summary>
-/// Localization string key constants organized by domain.
-/// Keys follow the pattern: category.section.element
-/// </summary>
+/// <summary>Localization key constants; keys follow category.section.element.</summary>
 public static class LocalizedStrings
 {
     #region Main Window (ui.main.*)
 
-    /// <summary>Keys for the main window UI.</summary>
     public static class Main
     {
         public const string Status = "ui.main.status";
@@ -44,7 +40,6 @@ public static class LocalizedStrings
 
     #region Parser (ui.parser.* / config.parser.*)
 
-    /// <summary>Keys for the DPS parser window and its settings.</summary>
     public static class Parser
     {
         public const string WindowTitle = "ui.parser.window_title";
@@ -86,7 +81,6 @@ public static class LocalizedStrings
 
     #region Config Window (config.*)
 
-    /// <summary>Keys for the config window header and footer.</summary>
     public static class Config
     {
         public const string WindowTitle = "config.window_title";
@@ -109,23 +103,19 @@ public static class LocalizedStrings
         public const string OverwriteWarning = "config.overwrite_warning";
         public const string PreservedSettings = "config.preserved_settings";
 
-        // Search
         public const string SearchPlaceholder = "config.search.placeholder";
         public const string SearchNoResults = "config.search.no_results";
         public const string SearchClearTooltip = "config.search.clear_tooltip";
 
-        // Update checker
         public const string CheckForUpdates = "config.check_for_updates";
         public const string Checking = "config.checking";
         public const string UpToDate = "config.up_to_date";
         public const string UpdateAvailable = "config.update_available";
         public const string CheckFailed = "config.check_failed";
 
-        // Search result count and clear button
         public const string SearchResultCount = "config.search.result_count";
         public const string ClearSearch = "config.search.clear_button";
 
-        // Import / Export
         public const string ExportConfig  = "config.export_config";
         public const string ImportConfig  = "config.import_config";
         public const string ExportSuccess = "config.export_success";
@@ -134,7 +124,6 @@ public static class LocalizedStrings
         public const string ImportPartyCoordWarning = "config.import.party_coord_warning";
     }
 
-    /// <summary>Keys for config sidebar navigation.</summary>
     public static class Sidebar
     {
         public const string General = "config.sidebar.general";
@@ -161,7 +150,6 @@ public static class LocalizedStrings
         public const string DarkKnight = "config.sidebar.dark_knight";
         public const string Gunbreaker = "config.sidebar.gunbreaker";
 
-        // Melee DPS
         public const string MeleeDps = "config.sidebar.melee_dps";
         public const string Dragoon = "config.sidebar.dragoon";
         public const string Ninja = "config.sidebar.ninja";
@@ -170,13 +158,11 @@ public static class LocalizedStrings
         public const string Reaper = "config.sidebar.reaper";
         public const string Viper = "config.sidebar.viper";
 
-        // Ranged Physical DPS
         public const string RangedDps = "config.sidebar.ranged_dps";
         public const string Machinist = "config.sidebar.machinist";
         public const string Bard = "config.sidebar.bard";
         public const string Dancer = "config.sidebar.dancer";
 
-        // Casters
         public const string Casters = "config.sidebar.casters";
         public const string BlackMage = "config.sidebar.black_mage";
         public const string Summoner = "config.sidebar.summoner";
@@ -184,7 +170,6 @@ public static class LocalizedStrings
         public const string Pictomancer = "config.sidebar.pictomancer";
     }
 
-    /// <summary>Keys for general settings section.</summary>
     public static class General
     {
         public const string Header = "config.general.header";
@@ -205,7 +190,6 @@ public static class LocalizedStrings
         public const string AutoDutyDetectedProfile = "config.general.auto_duty_detected_profile";
     }
 
-    /// <summary>Keys for window behavior settings.</summary>
     public static class Window
     {
         public const string Section = "config.window.section";
@@ -215,7 +199,6 @@ public static class LocalizedStrings
         public const string ShowDuringCutsceneDesc = "config.window.show_during_cutscenes_desc";
     }
 
-    /// <summary>Keys for Draw Helper overlay settings section.</summary>
     public static class DrawHelper
     {
         public const string SectionTitle = "DrawHelper.SectionTitle";
@@ -254,7 +237,6 @@ public static class LocalizedStrings
         public const string LabelWorldObjectsDesc = "DrawHelper.LabelWorldObjectsDesc";
     }
 
-    /// <summary>Keys for targeting settings section.</summary>
     public static class Targeting
     {
         public const string Header = "config.targeting.header";
@@ -306,7 +288,6 @@ public static class LocalizedStrings
         public const string RetargetUnreachableTargetDesc = "config.targeting.retarget_unreachable_target_desc";
     }
 
-    /// <summary>Keys for consumables config section.</summary>
     public static class Consumables
     {
         public const string ConsumablesNav = "Config.Consumables.Nav";
@@ -317,7 +298,6 @@ public static class LocalizedStrings
         public const string WarnOnEmptyInventoryDesc = "Config.Consumables.WarnOnEmptyInventory.Desc";
     }
 
-    /// <summary>Keys for role action settings section.</summary>
     public static class RoleActions
     {
         public const string Header = "config.role_actions.header";
@@ -348,7 +328,6 @@ public static class LocalizedStrings
         public const string RescueWarning = "config.role_actions.rescue_warning";
     }
 
-    /// <summary>Keys for resurrection settings.</summary>
     public static class Resurrection
     {
         public const string Section = "config.resurrection.section";
@@ -367,7 +346,6 @@ public static class LocalizedStrings
         public const string MinMpForRaiseDesc = "config.resurrection.min_mp_for_raise_desc";
     }
 
-    /// <summary>Keys for language settings.</summary>
     public static class Language
     {
         public const string Section = "config.language.section";
@@ -380,7 +358,6 @@ public static class LocalizedStrings
 
     #region Healing Settings (config.healing.*)
 
-    /// <summary>Keys for healing configuration.</summary>
     public static class Healing
     {
         public const string Section = "config.healing.section";
@@ -399,7 +376,6 @@ public static class LocalizedStrings
 
     #region Damage Settings (config.damage.*)
 
-    /// <summary>Keys for damage configuration.</summary>
     public static class Damage
     {
         public const string Section = "config.damage.section";
@@ -413,7 +389,6 @@ public static class LocalizedStrings
 
     #region Buff Settings (config.buffs.*)
 
-    /// <summary>Keys for buff/cooldown configuration.</summary>
     public static class Buffs
     {
         public const string Section = "config.buffs.section";
@@ -426,7 +401,6 @@ public static class LocalizedStrings
 
     #region Defensive Settings (config.defensive.*)
 
-    /// <summary>Keys for defensive cooldown configuration.</summary>
     public static class Defensive
     {
         public const string Section = "config.defensive.section";
@@ -439,7 +413,6 @@ public static class LocalizedStrings
 
     #region Job-Specific (config.job.*)
 
-    /// <summary>Keys for White Mage specific settings.</summary>
     public static class WhiteMage
     {
         public const string Header = "config.job.whm.header";
@@ -457,13 +430,11 @@ public static class LocalizedStrings
         public const string DivineBenison = "config.job.whm.divine_benison";
         public const string LiturgyOfTheBell = "config.job.whm.liturgy_of_the_bell";
 
-        // Section headers
         public const string HealingSection = "config.job.whm.healing_section";
         public const string DefensiveSection = "config.job.whm.defensive_section";
         public const string DamageSection = "config.job.whm.damage_section";
         public const string DoTSection = "config.job.whm.dot_section";
 
-        // Sub-section labels
         public const string SingleTarget = "config.job.whm.single_target";
         public const string AoEHealing = "config.job.whm.aoe_healing";
         public const string LilyHeals = "config.job.whm.lily_heals";
@@ -484,7 +455,6 @@ public static class LocalizedStrings
         public const string TimelineIntegrationLabel = "config.job.whm.timeline_integration_label";
         public const string ExperimentalLabel = "config.job.whm.experimental_label";
 
-        // Ability descriptions
         public const string CureIIIDesc = "config.job.whm.cure_iii_desc";
         public const string LilyHealsDesc = "config.job.whm.lily_heals_desc";
         public const string OgcdHealsDesc = "config.job.whm.ogcd_heals_desc";
@@ -522,7 +492,6 @@ public static class LocalizedStrings
         public const string DpsPriorityBalanced = "config.whm.dps_priority_balanced";
         public const string DpsPriorityDpsFirst = "config.whm.dps_priority_dps_first";
 
-        // Lily strategy
         public const string LilyStrategyLabel = "config.job.whm.lily_strategy_label";
         public const string LilyStrategyAggressive = "config.job.whm.lily_strategy_aggressive";
         public const string LilyStrategyBalanced = "config.job.whm.lily_strategy_balanced";
@@ -530,23 +499,19 @@ public static class LocalizedStrings
         public const string LilyStrategyDisabled = "config.job.whm.lily_strategy_disabled";
         public const string ConservativeHpThreshold = "config.job.whm.conservative_hp_threshold";
 
-        // Emergency thresholds
         public const string OgcdEmergencyLabel = "config.job.whm.ogcd_emergency_label";
         public const string GcdEmergencyLabel = "config.job.whm.gcd_emergency_label";
         public const string BenedictionThresholdLabel = "config.job.whm.benediction_threshold_label";
         public const string AoEMinTargetsLabel = "config.job.whm.aoe_min_targets_label";
         public const string AoEHpThresholdLabel = "config.job.whm.aoe_hp_threshold_label";
 
-        // Advanced healing settings
         public const string AdvancedHealingSettings = "config.job.whm.advanced_healing_settings";
 
-        // DPS priority descriptions
         public const string DpsPriorityHealFirstDesc = "config.job.whm.dps_priority_heal_first_desc";
         public const string DpsPriorityBalancedDesc = "config.job.whm.dps_priority_balanced_desc";
         public const string DpsPriorityDpsFirstDesc = "config.job.whm.dps_priority_dps_first_desc";
     }
 
-    /// <summary>Keys for Scholar specific settings.</summary>
     public static class Scholar
     {
         public const string Header = "config.job.sch.header";
@@ -557,14 +522,12 @@ public static class LocalizedStrings
         public const string Expedient = "config.job.sch.expedient";
         public const string Protraction = "config.job.sch.protraction";
 
-        // Section headers
         public const string HealingSection = "config.job.sch.healing_section";
         public const string FairySection = "config.job.sch.fairy_section";
         public const string ShieldsSection = "config.job.sch.shields_section";
         public const string AetherflowSection = "config.job.sch.aetherflow_section";
         public const string DamageSection = "config.job.sch.damage_section";
 
-        // Sub-section labels
         public const string GcdHeals = "config.job.sch.gcd_heals";
         public const string OgcdHeals = "config.job.sch.ogcd_heals";
         public const string SingleTargetThresholds = "config.job.sch.single_target_thresholds";
@@ -572,7 +535,6 @@ public static class LocalizedStrings
         public const string RecitationPriorityLabel = "config.job.sch.recitation_priority_label";
         public const string SacredSoilLabel = "config.job.sch.sacred_soil_label";
 
-        // Healing abilities
         public const string EnablePhysick = "config.job.sch.enable_physick";
         public const string EnableAdloquium = "config.job.sch.enable_adloquium";
         public const string EnableSuccor = "config.job.sch.enable_succor";
@@ -586,7 +548,6 @@ public static class LocalizedStrings
         public const string RecitationTargetDesc = "config.job.sch.recitation_target_desc";
         public const string ExcogitationDesc = "config.job.sch.excogitation_desc";
 
-        // Fairy section
         public const string AutoSummonFairy = "config.job.sch.auto_summon_fairy";
         public const string AutoSummonFairyDesc = "config.job.sch.auto_summon_fairy_desc";
         public const string EnableFairyAbilities = "config.job.sch.enable_fairy_abilities";
@@ -601,7 +562,6 @@ public static class LocalizedStrings
         public const string SeraphismLabel = "config.job.sch.seraphism_label";
         public const string SeraphismStrategy = "config.job.sch.seraphism_strategy";
 
-        // Shields section
         public const string EmergencyTactics = "config.job.sch.emergency_tactics";
         public const string EmergencyTacticsDesc = "config.job.sch.emergency_tactics_desc";
         public const string DeploymentTactics = "config.job.sch.deployment_tactics";
@@ -611,7 +571,6 @@ public static class LocalizedStrings
         public const string ExpedientLabel = "config.job.sch.expedient_label";
         public const string EnableExpedient = "config.job.sch.enable_expedient";
 
-        // Aetherflow section
         public const string AetherflowStrategy = "config.job.sch.aetherflow_strategy";
         public const string StrategyBalanced = "config.job.sch.strategy_balanced";
         public const string StrategyHealingPriority = "config.job.sch.strategy_healing_priority";
@@ -632,7 +591,6 @@ public static class LocalizedStrings
         public const string EnableLucidDreaming = "config.job.sch.enable_lucid_dreaming";
         public const string LucidMpThreshold = "config.job.sch.lucid_mp_threshold";
 
-        // Damage section
         public const string SingleTargetDamage = "config.job.sch.single_target_damage";
         public const string EnableBroilRuin = "config.job.sch.enable_broil_ruin";
         public const string BroilRuinDesc = "config.job.sch.broil_ruin_desc";
@@ -652,7 +610,6 @@ public static class LocalizedStrings
         public const string BanefulImpactionDesc = "config.job.sch.baneful_impaction_desc";
     }
 
-    /// <summary>Keys for Astrologian specific settings.</summary>
     public static class Astrologian
     {
         public const string Header = "config.job.ast.header";
@@ -663,7 +620,6 @@ public static class LocalizedStrings
         public const string Exaltation = "config.job.ast.exaltation";
         public const string Macrocosmos = "config.job.ast.macrocosmos";
 
-        // Section headers
         public const string HealingSection = "config.job.ast.healing_section";
         public const string EarthlyStarSection = "config.job.ast.earthly_star_section";
         public const string HoroscopeSection = "config.job.ast.horoscope_section";
@@ -674,7 +630,6 @@ public static class LocalizedStrings
         public const string LightspeedSection = "config.job.ast.lightspeed_section";
         public const string DamageSection = "config.job.ast.damage_section";
 
-        // Sub-section labels
         public const string GcdHeals = "config.job.ast.gcd_heals";
         public const string AoEHeals = "config.job.ast.aoe_heals";
         public const string OgcdHeals = "config.job.ast.ogcd_heals";
@@ -688,7 +643,6 @@ public static class LocalizedStrings
         public const string MpManagement = "config.job.ast.mp_management";
         public const string CollectiveUnconsciousLabel = "config.job.ast.collective_unconscious_label";
 
-        // GCD Heals
         public const string EnableBenefic = "config.job.ast.enable_benefic";
         public const string EnableBeneficII = "config.job.ast.enable_benefic_ii";
         public const string EnableAspectedBenefic = "config.job.ast.enable_aspected_benefic";
@@ -697,7 +651,6 @@ public static class LocalizedStrings
         public const string EnableAspectedHelios = "config.job.ast.enable_aspected_helios";
         public const string AspectedHeliosDesc = "config.job.ast.aspected_helios_desc";
 
-        // oGCD Heals
         public const string EnableEssentialDignity = "config.job.ast.enable_essential_dignity";
         public const string EssentialDignityDesc = "config.job.ast.essential_dignity_desc";
         public const string EnableCelestialIntersection = "config.job.ast.enable_celestial_intersection";
@@ -707,7 +660,6 @@ public static class LocalizedStrings
         public const string EnableExaltation = "config.job.ast.enable_exaltation";
         public const string ExaltationDesc = "config.job.ast.exaltation_desc";
 
-        // Thresholds
         public const string BeneficThreshold = "config.job.ast.benefic_threshold";
         public const string BeneficIIThreshold = "config.job.ast.benefic_ii_threshold";
         public const string AspectedBeneficThreshold = "config.job.ast.aspected_benefic_threshold";
@@ -719,7 +671,6 @@ public static class LocalizedStrings
         public const string AoEMinTargets = "config.job.ast.aoe_min_targets";
         public const string AoEMinTargetsDesc = "config.job.ast.aoe_min_targets_desc";
 
-        // Earthly Star
         public const string EnableEarthlyStar = "config.job.ast.enable_earthly_star";
         public const string EarthlyStarDesc = "config.job.ast.earthly_star_desc";
         public const string Placement = "config.job.ast.placement";
@@ -734,7 +685,6 @@ public static class LocalizedStrings
         public const string EmergencyThreshold = "config.job.ast.emergency_threshold";
         public const string EmergencyThresholdDesc = "config.job.ast.emergency_threshold_desc";
 
-        // Horoscope
         public const string EnableHoroscope = "config.job.ast.enable_horoscope";
         public const string HoroscopeDesc = "config.job.ast.horoscope_desc";
         public const string AutoCastHoroscope = "config.job.ast.auto_cast_horoscope";
@@ -743,7 +693,6 @@ public static class LocalizedStrings
         public const string HoroscopeThresholdDesc = "config.job.ast.horoscope_threshold_desc";
         public const string HoroscopeMinTargets = "config.job.ast.horoscope_min_targets";
 
-        // Macrocosmos
         public const string EnableMacrocosmos = "config.job.ast.enable_macrocosmos";
         public const string MacrocosmosDesc = "config.job.ast.macrocosmos_desc";
         public const string AutoUseMacrocosmos = "config.job.ast.auto_use_macrocosmos";
@@ -751,7 +700,6 @@ public static class LocalizedStrings
         public const string MacrocosmosThresholdDesc = "config.job.ast.macrocosmos_threshold_desc";
         public const string MacrocosmosMinTargets = "config.job.ast.macrocosmos_min_targets";
 
-        // Neutral Sect
         public const string EnableNeutralSect = "config.job.ast.enable_neutral_sect";
         public const string NeutralSectDesc = "config.job.ast.neutral_sect_desc";
         public const string Strategy = "config.job.ast.strategy";
@@ -763,7 +711,6 @@ public static class LocalizedStrings
         public const string EnableSunSign = "config.job.ast.enable_sun_sign";
         public const string SunSignDesc = "config.job.ast.sun_sign_desc";
 
-        // Cards
         public const string EnableCards = "config.job.ast.enable_cards";
         public const string EnableCardsDesc = "config.job.ast.enable_cards_desc";
         public const string CardStrategy = "config.job.ast.card_strategy";
@@ -782,20 +729,17 @@ public static class LocalizedStrings
         public const string EnableOracle = "config.job.ast.enable_oracle";
         public const string OracleDesc = "config.job.ast.oracle_desc";
 
-        // Synastry
         public const string EnableSynastry = "config.job.ast.enable_synastry";
         public const string SynastryDesc = "config.job.ast.synastry_desc";
         public const string SynastryThreshold = "config.job.ast.synastry_threshold";
         public const string SynastryThresholdDesc = "config.job.ast.synastry_threshold_desc";
 
-        // Lightspeed
         public const string EnableLightspeed = "config.job.ast.enable_lightspeed";
         public const string LightspeedDesc = "config.job.ast.lightspeed_desc";
         public const string LightspeedStrategyOnCooldown = "config.job.ast.lightspeed_on_cooldown";
         public const string LightspeedStrategySaveForMovement = "config.job.ast.lightspeed_save_for_movement";
         public const string LightspeedStrategySaveForRaise = "config.job.ast.lightspeed_save_for_raise";
 
-        // Damage
         public const string EnableMalefic = "config.job.ast.enable_malefic";
         public const string MaleficDesc = "config.job.ast.malefic_desc";
         public const string EnableCombust = "config.job.ast.enable_combust";
@@ -810,7 +754,6 @@ public static class LocalizedStrings
         public const string CollectiveUnconsciousThreshold = "config.job.ast.collective_unconscious_threshold";
     }
 
-    /// <summary>Keys for Sage specific settings.</summary>
     public static class Sage
     {
         public const string Header = "config.job.sge.header";
@@ -824,7 +767,6 @@ public static class LocalizedStrings
         public const string Krasis = "config.job.sge.krasis";
         public const string Pepsis = "config.job.sge.pepsis";
 
-        // Section headers
         public const string KardiaSection = "config.job.sge.kardia_section";
         public const string AddersgallSection = "config.job.sge.addersgall_section";
         public const string HealingSection = "config.job.sge.healing_section";
@@ -832,7 +774,6 @@ public static class LocalizedStrings
         public const string BuffsSection = "config.job.sge.buffs_section";
         public const string DamageSection = "config.job.sge.damage_section";
 
-        // Sub-section labels
         public const string GcdHeals = "config.job.sge.gcd_heals";
         public const string AddersgallHeals = "config.job.sge.addersgall_heals";
         public const string FreeOgcds = "config.job.sge.free_ogcds";
@@ -844,7 +785,6 @@ public static class LocalizedStrings
         public const string SpecialAbilities = "config.job.sge.special_abilities";
         public const string MpManagement = "config.job.sge.mp_management";
 
-        // Kardia section
         public const string AutoApplyKardia = "config.job.sge.auto_apply_kardia";
         public const string AutoApplyKardiaDesc = "config.job.sge.auto_apply_kardia_desc";
         public const string EnableKardiaSwapping = "config.job.sge.enable_kardia_swapping";
@@ -856,7 +796,6 @@ public static class LocalizedStrings
         public const string SoteriaThreshold = "config.job.sge.soteria_threshold";
         public const string SoteriaThresholdDesc = "config.job.sge.soteria_threshold_desc";
 
-        // Addersgall section
         public const string StackReserve = "config.job.sge.stack_reserve";
         public const string StackReserveDesc = "config.job.sge.stack_reserve_desc";
         public const string PreventAddersgallCap = "config.job.sge.prevent_addersgall_cap";
@@ -868,7 +807,6 @@ public static class LocalizedStrings
         public const string RhizomataMinFreeSlots = "config.job.sge.rhizomata_min_free_slots";
         public const string RhizomataMinFreeSlotsDesc = "config.job.sge.rhizomata_min_free_slots_desc";
 
-        // GCD Heals
         public const string EnableDiagnosis = "config.job.sge.enable_diagnosis";
         public const string DiagnosisDesc = "config.job.sge.diagnosis_desc";
         public const string EnableEukrasianDiagnosis = "config.job.sge.enable_eukrasian_diagnosis";
@@ -878,7 +816,6 @@ public static class LocalizedStrings
         public const string EnableEukrasianPrognosis = "config.job.sge.enable_eukrasian_prognosis";
         public const string EukrasianPrognosisDesc = "config.job.sge.eukrasian_prognosis_desc";
 
-        // Addersgall Heals
         public const string EnableDruochole = "config.job.sge.enable_druochole";
         public const string DruocholeDesc = "config.job.sge.druochole_desc";
         public const string EnableTaurochole = "config.job.sge.enable_taurochole";
@@ -888,7 +825,6 @@ public static class LocalizedStrings
         public const string EnableKerachole = "config.job.sge.enable_kerachole";
         public const string KeracholeDesc = "config.job.sge.kerachole_desc";
 
-        // Free oGCDs
         public const string EnablePhysisII = "config.job.sge.enable_physis_ii";
         public const string PhysisIIDesc = "config.job.sge.physis_ii_desc";
         public const string EnableHolos = "config.job.sge.enable_holos";
@@ -898,7 +834,6 @@ public static class LocalizedStrings
         public const string EnablePneuma = "config.job.sge.enable_pneuma";
         public const string PneumaDesc = "config.job.sge.pneuma_desc";
 
-        // Thresholds
         public const string DiagnosisThreshold = "config.job.sge.diagnosis_threshold";
         public const string EukrasianDiagnosisThreshold = "config.job.sge.eukrasian_diagnosis_threshold";
         public const string DruocholeThreshold = "config.job.sge.druochole_threshold";
@@ -913,7 +848,6 @@ public static class LocalizedStrings
         public const string PepsisThreshold = "config.job.sge.pepsis_threshold";
         public const string PepsisThresholdDesc = "config.job.sge.pepsis_threshold_desc";
 
-        // Shields section
         public const string EnableHaima = "config.job.sge.enable_haima";
         public const string HaimaDesc = "config.job.sge.haima_desc";
         public const string HaimaThreshold = "config.job.sge.haima_threshold";
@@ -925,7 +859,6 @@ public static class LocalizedStrings
         public const string AvoidOverwritingShields = "config.job.sge.avoid_overwriting_shields";
         public const string AvoidOverwritingShieldsDesc = "config.job.sge.avoid_overwriting_shields_desc";
 
-        // Buffs section
         public const string EnableZoe = "config.job.sge.enable_zoe";
         public const string ZoeDesc = "config.job.sge.zoe_desc";
         public const string ZoeStrategy = "config.job.sge.zoe_strategy";
@@ -942,7 +875,6 @@ public static class LocalizedStrings
         public const string PhilosophiaThreshold = "config.job.sge.philosophia_threshold";
         public const string PhilosophiaThresholdDesc = "config.job.sge.philosophia_threshold_desc";
 
-        // Damage section
         public const string EnableDosis = "config.job.sge.enable_dosis";
         public const string DosisDesc = "config.job.sge.dosis_desc";
         public const string EnableEukrasianDosis = "config.job.sge.enable_eukrasian_dosis";
@@ -961,7 +893,6 @@ public static class LocalizedStrings
         public const string LucidMpThreshold = "config.job.sge.lucid_mp_threshold";
     }
 
-    /// <summary>Keys for Melee shared settings.</summary>
     public static class MeleeShared
     {
         public const string Header = "config.job.melee_shared.header";
@@ -976,7 +907,6 @@ public static class LocalizedStrings
         public const string EnableTrueNorthDescription = "config.job.melee_shared.enable_true_north_desc";
     }
 
-    /// <summary>Keys for Tank shared settings.</summary>
     public static class RangedShared
     {
         public const string Header = "config.job.ranged_shared.header";
@@ -987,7 +917,6 @@ public static class LocalizedStrings
         public const string EnablePeloton = "config.job.ranged_shared.enable_peloton";
     }
 
-    /// <summary>Keys for Caster shared settings (BLM/SMN/RDM/PCT).</summary>
     public static class CasterShared
     {
         public const string Header = "config.job.caster_shared.header";
@@ -1018,7 +947,6 @@ public static class LocalizedStrings
         public const string TankBusterWindow = "config.job.healer_shared.tank_buster_window";
     }
 
-    /// <summary>Keys for the shared Timeline Integration settings section.</summary>
     public static class Timeline
     {
         public const string SectionHeader = "config.timeline.section_header";
@@ -1040,7 +968,6 @@ public static class LocalizedStrings
         public const string Invulnerability = "config.job.tank.invulnerability";
         public const string ReprisalThreshold = "config.job.tank.reprisal_threshold";
 
-        // Shared tank section headers and labels
         public const string SharedHeader = "config.job.tank.shared_header";
         public const string SharedDescription = "config.job.tank.shared_description";
         public const string EnableMitigation = "config.job.tank.enable_mitigation";
@@ -1076,7 +1003,6 @@ public static class LocalizedStrings
         public const string MtOtRoleDesc = "config.job.tank.mt_ot_role_desc";
     }
 
-    /// <summary>Keys for Paladin specific settings.</summary>
     public static class Paladin
     {
         public const string MitigationSection = "config.job.pld.mitigation_section";
@@ -1107,7 +1033,6 @@ public static class LocalizedStrings
         public const string TotalEclipseCombo = "config.job.pld.total_eclipse_combo";
         public const string CircleOfScorn = "config.job.pld.circle_of_scorn";
 
-        // Job-specific toggles
         public const string EnableCover = "config.job.pld.enable_cover";
         public const string EnableCoverDesc = "config.job.pld.enable_cover_desc";
         public const string EnableDivineVeil = "config.job.pld.enable_divine_veil";
@@ -1118,7 +1043,6 @@ public static class LocalizedStrings
         public const string ClemencyThresholdDesc = "config.job.pld.clemency_threshold_desc";
     }
 
-    /// <summary>Keys for Warrior specific settings.</summary>
     public static class Warrior
     {
         public const string MitigationSection = "config.job.war.mitigation_section";
@@ -1153,7 +1077,6 @@ public static class LocalizedStrings
         public const string DecimateInnerRelease = "config.job.war.decimate_inner_release";
         public const string Orogeny = "config.job.war.orogeny";
 
-        // Job-specific toggles
         public const string EnableNascentFlash = "config.job.war.enable_nascent_flash";
         public const string EnableNascentFlashDesc = "config.job.war.enable_nascent_flash_desc";
         public const string EnableHolmgang = "config.job.war.enable_holmgang";
@@ -1161,23 +1084,19 @@ public static class LocalizedStrings
         public const string BeastGaugeCap = "config.job.war.beast_gauge_cap";
         public const string BeastGaugeCapDesc = "config.job.war.beast_gauge_cap_desc";
 
-        // Buff toggles
         public const string EnableInnerRelease = "config.job.war.enable_inner_release";
         public const string EnableInfuriate = "config.job.war.enable_infuriate";
 
-        // Mitigation toggles
         public const string EnableVengeance = "config.job.war.enable_vengeance";
         public const string EnableBloodWhetting = "config.job.war.enable_blood_whetting";
         public const string EnableThrillOfBattle = "config.job.war.enable_thrill_of_battle";
         public const string EnableShakeItOff = "config.job.war.enable_shake_it_off";
         public const string EnableEquilibrium = "config.job.war.enable_equilibrium";
 
-        // Damage toggles
         public const string EnableOrogeny = "config.job.war.enable_orogeny";
         public const string EnableOnslaught = "config.job.war.enable_onslaught";
     }
 
-    /// <summary>Keys for Dark Knight specific settings.</summary>
     public static class DarkKnight
     {
         public const string MitigationSection = "config.job.drk.mitigation_section";
@@ -1218,7 +1137,6 @@ public static class LocalizedStrings
         public const string FloodOfShadow = "config.job.drk.flood_of_shadow";
         public const string AbyssalDrain = "config.job.drk.abyssal_drain";
 
-        // Job-specific toggles
         public const string EnableLivingDead = "config.job.drk.enable_living_dead";
         public const string EnableLivingDeadDesc = "config.job.drk.enable_living_dead_desc";
         public const string EnableDarkMissionary = "config.job.drk.enable_dark_missionary";
@@ -1231,7 +1149,6 @@ public static class LocalizedStrings
         public const string BloodGaugeCapDesc = "config.job.drk.blood_gauge_cap_desc";
     }
 
-    /// <summary>Keys for Gunbreaker specific settings.</summary>
     public static class Gunbreaker
     {
         public const string MitigationSection = "config.job.gnb.mitigation_section";
@@ -1271,7 +1188,6 @@ public static class LocalizedStrings
         public const string FatedCircle = "config.job.gnb.fated_circle";
         public const string BowShock = "config.job.gnb.bow_shock";
 
-        // Job-specific toggles
         public const string EnableHeartOfLight = "config.job.gnb.enable_heart_of_light";
         public const string EnableHeartOfLightDesc = "config.job.gnb.enable_heart_of_light_desc";
         public const string EnableHeartOfCorundum = "config.job.gnb.enable_heart_of_corundum";
@@ -1288,15 +1204,11 @@ public static class LocalizedStrings
         public const string EnableContinuation = "config.job.gnb.enable_continuation";
         public const string EnableSuperbolide = "config.job.gnb.enable_superbolide";
 
-        // Section labels for ability groups
         public const string BuffAbilitiesLabel = "config.job.gnb.buff_abilities_label";
         public const string DamageOgcdLabel = "config.job.gnb.damage_ogcd_label";
         public const string GapCloserLabel = "config.job.gnb.gap_closer_label";
     }
 
-    // ===== MELEE DPS =====
-
-    /// <summary>Keys for shared melee DPS settings.</summary>
     public static class MeleeDps
     {
         public const string Header = "config.melee_dps.header";
@@ -1318,7 +1230,6 @@ public static class LocalizedStrings
         public const string ArcaneCircle = "config.melee_dps.arcane_circle";
     }
 
-    /// <summary>Keys for Dragoon specific settings.</summary>
     public static class Dragoon
     {
         public const string DamageSection = "config.job.drg.damage_section";
@@ -1361,7 +1272,6 @@ public static class LocalizedStrings
         public const string EnableFeint = "config.job.drg.enable_feint";
     }
 
-    /// <summary>Keys for Ninja specific settings.</summary>
     public static class Ninja
     {
         public const string DamageSection = "config.job.nin.damage_section";
@@ -1421,7 +1331,6 @@ public static class LocalizedStrings
         public const string EnableFeint = "config.job.nin.enable_feint";
     }
 
-    /// <summary>Keys for Samurai specific settings.</summary>
     public static class Samurai
     {
         public const string DamageSection = "config.job.sam.damage_section";
@@ -1484,7 +1393,6 @@ public static class LocalizedStrings
         public const string EnableFeint = "config.job.sam.enable_feint";
     }
 
-    /// <summary>Keys for Monk specific settings.</summary>
     public static class Monk
     {
         public const string DamageSection = "config.job.mnk.damage_section";
@@ -1533,7 +1441,6 @@ public static class LocalizedStrings
         public const string EnableFeint = "config.job.mnk.enable_feint";
     }
 
-    /// <summary>Keys for Reaper specific settings.</summary>
     public static class Reaper
     {
         public const string DamageSection = "config.job.rpr.damage_section";
@@ -1589,7 +1496,6 @@ public static class LocalizedStrings
         public const string EnableFeint = "config.job.rpr.enable_feint";
     }
 
-    /// <summary>Keys for Viper specific settings.</summary>
     public static class Viper
     {
         public const string DamageSection = "config.job.vpr.damage_section";
@@ -1641,9 +1547,6 @@ public static class LocalizedStrings
         public const string UseReawakenDuringBurstDesc = "config.job.vpr.use_reawaken_during_burst_desc";
     }
 
-    // ===== RANGED PHYSICAL DPS =====
-
-    /// <summary>Keys for shared ranged physical DPS settings.</summary>
     public static class RangedDps
     {
         public const string Header = "config.ranged_dps.header";
@@ -1668,7 +1571,6 @@ public static class LocalizedStrings
         public const string TechnicalFinish = "config.ranged_dps.technical_finish";
     }
 
-    /// <summary>Keys for Machinist specific settings.</summary>
     public static class Machinist
     {
         public const string DamageSection = "config.job.mch.damage_section";
@@ -1731,7 +1633,6 @@ public static class LocalizedStrings
         public const string HyperchargeSection = "config.job.mch.hypercharge_section";
     }
 
-    /// <summary>Keys for Bard specific settings.</summary>
     public static class Bard
     {
         public const string DamageSection = "config.job.brd.damage_section";
@@ -1803,7 +1704,6 @@ public static class LocalizedStrings
         public const string EnableHeadGrazeDesc = "config.job.brd.enable_head_graze_desc";
     }
 
-    /// <summary>Keys for Dancer specific settings.</summary>
     public static class Dancer
     {
         public const string DamageSection = "config.job.dnc.damage_section";
@@ -1868,9 +1768,6 @@ public static class LocalizedStrings
         public const string EnableHeadGrazeDesc = "config.job.dnc.enable_head_graze_desc";
     }
 
-    // ===== CASTERS =====
-
-    /// <summary>Keys for shared caster settings.</summary>
     public static class Caster
     {
         public const string Header = "config.caster.header";
@@ -1897,7 +1794,6 @@ public static class LocalizedStrings
         public const string BurstNote = "config.caster.burst_note";
     }
 
-    /// <summary>Keys for Black Mage specific settings.</summary>
     public static class BlackMage
     {
         public const string DamageSection = "config.job.blm.damage_section";
@@ -1934,7 +1830,6 @@ public static class LocalizedStrings
         public const string EnableAddle = "config.job.blm.enable_addle";
     }
 
-    /// <summary>Keys for Summoner specific settings.</summary>
     public static class Summoner
     {
         public const string DamageSection = "config.job.smn.damage_section";
@@ -1977,7 +1872,6 @@ public static class LocalizedStrings
         public const string EnableAddle = "config.job.smn.enable_addle";
     }
 
-    /// <summary>Keys for Red Mage specific settings.</summary>
     public static class RedMage
     {
         public const string DamageSection = "config.job.rdm.damage_section";
@@ -2018,7 +1912,6 @@ public static class LocalizedStrings
         public const string EnableAddle = "config.job.rdm.enable_addle";
     }
 
-    /// <summary>Keys for Pictomancer specific settings.</summary>
     public static class Pictomancer
     {
         public const string DamageSection = "config.job.pct.damage_section";
@@ -2104,25 +1997,21 @@ public static class LocalizedStrings
 
     #region Analytics Window (analytics.*)
 
-    /// <summary>Keys for analytics window.</summary>
     public static class Analytics
     {
-        // Window
         public const string WindowTitle = "analytics.window_title";
 
-        // Tabs
         public const string RealtimeTab = "analytics.tab.realtime";
         public const string FightSummaryTab = "analytics.tab.fight_summary";
         public const string HistoryTab = "analytics.tab.history";
         public const string FFlogsTab = "analytics.tab.fflogs";
 
-        // Legacy keys (kept for compatibility)
+        // Legacy keys, kept for compatibility.
         public const string Realtime = "analytics.realtime";
         public const string History = "analytics.history";
         public const string FightSummary = "analytics.fight_summary";
         public const string FFLogs = "analytics.fflogs";
 
-        // Settings dropdown
         public const string SectionVisibility = "analytics.section_visibility";
         public const string RealtimeTabLabel = "analytics.realtime_tab_label";
         public const string FightSummaryTabLabel = "analytics.fight_summary_tab_label";
@@ -2138,7 +2027,6 @@ public static class LocalizedStrings
         public const string Trends = "analytics.trends";
         public const string EnableTracking = "analytics.enable_tracking";
 
-        // Realtime tab content
         public const string NotInCombat = "analytics.not_in_combat";
         public const string Status = "analytics.status";
         public const string Tracking = "analytics.tracking";
@@ -2161,7 +2049,6 @@ public static class LocalizedStrings
         public const string Drift = "analytics.drift";
         public const string NA = "analytics.na";
 
-        // Fight Summary tab
         public const string NoFightData = "analytics.no_fight_data";
         public const string CompleteCombat = "analytics.complete_combat";
         public const string LastFight = "analytics.last_fight";
@@ -2180,7 +2067,6 @@ public static class LocalizedStrings
         public const string Duration = "analytics.duration";
         public const string TotalHealing = "analytics.total_healing";
 
-        // Downtime Analysis
         public const string NoDowntime = "analytics.no_downtime";
         public const string TotalDowntime = "analytics.total_downtime";
         public const string Movement = "analytics.movement";
@@ -2195,7 +2081,6 @@ public static class LocalizedStrings
         public const string TipMovement = "analytics.tip_movement";
         public const string Tip = "analytics.tip";
 
-        // Cooldown Analysis
         public const string CooldownAnalysis = "analytics.cooldown_analysis";
         public const string NoCooldownData = "analytics.no_cooldown_data";
         public const string UsesFormat = "analytics.uses_format";
@@ -2206,11 +2091,9 @@ public static class LocalizedStrings
         public const string Sustained = "analytics.sustained";
         public const string PerfectUsage = "analytics.perfect_usage";
 
-        // Issues
         public const string IssuesFormat = "analytics.issues_format";
         public const string NoIssues = "analytics.no_issues";
 
-        // History tab
         public const string PerformanceTrends = "analytics.performance_trends";
         public const string NeedSessionsForTrends = "analytics.need_sessions_for_trends";
         public const string SessionsCount = "analytics.sessions_count";
@@ -2224,7 +2107,6 @@ public static class LocalizedStrings
         public const string Time = "analytics.time";
         public const string GcdPercent = "analytics.gcd_percent";
 
-        // FFLogs tab
         public const string FFlogsServiceNotInit = "analytics.fflogs_service_not_init";
         public const string FFlogsSetup = "analytics.fflogs_setup";
         public const string FFlogsIntro = "analytics.fflogs_intro";
@@ -2272,7 +2154,6 @@ public static class LocalizedStrings
         public const string CharacterFound = "analytics.character_found";
         public const string CharacterNotFound = "analytics.character_not_found";
 
-        // Pull History
         public const string PullHistoryTab = "analytics.pull_history_tab";
         public const string NoPullHistory = "analytics.no_pull_history";
         public const string TrendLabel = "analytics.trend_label";
@@ -2282,7 +2163,6 @@ public static class LocalizedStrings
 
     #region Fight Summary (FightSummary.*)
 
-    /// <summary>Keys for the post-combat fight summary popup.</summary>
     public static class FightSummary
     {
         public const string WindowTitle = "FightSummary.WindowTitle";
@@ -2313,7 +2193,6 @@ public static class LocalizedStrings
 
     #region Training Window (training.*)
 
-    /// <summary>Keys for training window.</summary>
     public static class Training
     {
         public const string WindowTitle = "training.window_title";
@@ -2330,7 +2209,6 @@ public static class LocalizedStrings
         public const string Strict = "training.personality.strict";
         public const string Silent = "training.personality.silent";
 
-        // Tab names
         public const string LiveCoachingTab = "training.tab.live_coaching";
         public const string RecommendedTab = "training.tab.recommended";
         public const string LessonsTab = "training.tab.lessons";
@@ -2338,13 +2216,11 @@ public static class LocalizedStrings
         public const string ProgressTab = "training.tab.progress";
         public const string SkillLevelTab = "training.tab.skill_level";
 
-        // Header
         public const string EnableTrainingMode = "training.enable_training_mode";
         public const string EnableTrainingModeTooltip = "training.enable_training_mode_tooltip";
         public const string Clear = "training.clear";
         public const string ClearTooltip = "training.clear_tooltip";
 
-        // Settings dropdown
         public const string DisplayOptions = "training.display_options";
         public const string ShowAlternatives = "training.show_alternatives";
         public const string ShowTips = "training.show_tips";
@@ -2364,7 +2240,6 @@ public static class LocalizedStrings
         public const string SectionTips = "training.section.tips";
         public const string SectionRecentHistory = "training.section.recent_history";
 
-        // Coaching Hints
         public const string CoachingHintsHeader = "training.coaching_hints_header";
         public const string ShowCoachingHints = "training.show_coaching_hints";
         public const string ShowCoachingHintsTooltip = "training.show_coaching_hints_tooltip";
@@ -2373,7 +2248,6 @@ public static class LocalizedStrings
         public const string CoachingPersonalityHeader = "training.coaching_personality_header";
         public const string PersonalityTooltip = "training.personality_tooltip";
 
-        // Progress tab
         public const string LearningProgress = "training.learning_progress";
         public const string ConceptsFormat = "training.concepts_format";
         public const string ProgressFormat = "training.progress_format";
@@ -2382,7 +2256,6 @@ public static class LocalizedStrings
         public const string MarkLearned = "training.mark_learned";
         public const string NeedsReview = "training.needs_review";
 
-        // Live Coaching tab
         public const string InCombatActive = "training.in_combat_active";
         public const string WaitingForCombat = "training.waiting_for_combat";
         public const string DecisionsLabel = "training.decisions_label";
@@ -2412,7 +2285,6 @@ public static class LocalizedStrings
         public const string SecondsAgo = "training.seconds_ago";
         public const string MinutesAgo = "training.minutes_ago";
 
-        // Recommendations tab
         public const string BasedOnBoth = "training.based_on_both";
         public const string BasedOnMastery = "training.based_on_mastery";
         public const string BasedOnPerformance = "training.based_on_performance";
@@ -2453,7 +2325,6 @@ public static class LocalizedStrings
         public const string IssueHighOverheal = "training.issue_high_overheal";
         public const string IssueCappedResources = "training.issue_capped_resources";
 
-        // Lessons tab
         public const string NoLessonsAvailable = "training.no_lessons_available";
         public const string LessonsHeader = "training.lessons_header";
         public const string PrerequisitesNotMet = "training.prerequisites_not_met";
@@ -2485,7 +2356,6 @@ public static class LocalizedStrings
         public const string SkillAdvanced = "training.skill_advanced";
         public const string SkillUnknown = "training.skill_unknown";
 
-        // Quizzes tab
         public const string NoQuizzesAvailable = "training.no_quizzes_available";
         public const string QuizzesHeader = "training.quizzes_header";
         public const string BestScoreFormat = "training.best_score_format";
@@ -2521,7 +2391,6 @@ public static class LocalizedStrings
         public const string BackToResults = "training.back_to_results";
         public const string ExitQuiz = "training.exit_quiz";
 
-        // Skill Progress tab - Adaptive Explanations
         public const string AdaptiveExplanations = "training.adaptive_explanations";
         public const string EnableAdaptiveVerbosity = "training.enable_adaptive_verbosity";
         public const string AdaptiveVerbosityTooltip = "training.adaptive_verbosity_tooltip";
@@ -2532,7 +2401,6 @@ public static class LocalizedStrings
         public const string Advanced = "training.advanced";
         public const string SkillOverrideTooltip = "training.skill_override_tooltip";
 
-        // Skill Progress tab - Focus Areas
         public const string FocusAreasFormat = "training.focus_areas_format";
         public const string ConceptSuccessFormat = "training.concept_success_format";
         public const string Study = "training.study";
@@ -2541,7 +2409,6 @@ public static class LocalizedStrings
         public const string RecentlyMasteredFormat = "training.recently_mastered_format";
         public const string PlayToBuildMastery = "training.play_to_build_mastery";
 
-        // Skill Progress tab - Job Skill Levels
         public const string SkillLevelsByJob = "training.skill_levels_by_job";
         public const string EnableAdaptiveToSeeSkills = "training.enable_adaptive_to_see_skills";
         public const string NoProgressYet = "training.no_progress_yet";
@@ -2566,7 +2433,6 @@ public static class LocalizedStrings
         public const string StrugglingFormat = "training.struggling_format";
         public const string MasteredFormat = "training.mastered_format";
 
-        // Skill Progress tab - Mastery Details
         public const string ConceptMasteryDetails = "training.concept_mastery_details";
         public const string MasteredCountFormat = "training.mastered_count_format";
         public const string NeedsPracticeCountFormat = "training.needs_practice_count_format";
@@ -2575,7 +2441,6 @@ public static class LocalizedStrings
         public const string DevelopingTooltip = "training.developing_tooltip";
         public const string PlayMoreToBuildMastery = "training.play_more_to_build_mastery";
 
-        // Skill Progress tab - Knowledge Retention
         public const string KnowledgeRetention = "training.knowledge_retention";
         public const string TrackKnowledgeRetention = "training.track_knowledge_retention";
         public const string RetentionTooltip = "training.retention_tooltip";
@@ -2593,7 +2458,6 @@ public static class LocalizedStrings
         public const string JobQuizFormat = "training.job_quiz_format";
         public const string TakeQuiz = "training.take_quiz";
 
-        // Hint overlay
         public const string HintDismiss = "training.hint_dismiss";
         public const string HintEscToCloseAll = "training.hint_esc_to_close_all";
     }
@@ -2602,13 +2466,11 @@ public static class LocalizedStrings
 
     #region UI Helpers (ui.helpers.*)
 
-    /// <summary>Keys for UI helper methods.</summary>
     public static class Helpers
     {
         public const string JobHeaderFormat = "ui.helpers.job_header_format";
         public const string Settings = "ui.helpers.settings";
 
-        // Action tooltip labels
         public const string TooltipGcd = "ui.helpers.tooltip_gcd";
         public const string TooltipOgcd = "ui.helpers.tooltip_ogcd";
         public const string TooltipCast = "ui.helpers.tooltip_cast";
@@ -2621,7 +2483,6 @@ public static class LocalizedStrings
 
     #region Common (common.*)
 
-    /// <summary>Keys for common UI elements.</summary>
     public static class Common
     {
         public const string Yes = "common.yes";
@@ -2652,15 +2513,12 @@ public static class LocalizedStrings
 
     #region Debug Window (debug.*)
 
-    /// <summary>Keys for the debug window.</summary>
     public static class Debug
     {
-        // Window
         public const string WindowTitle = "debug.window_title";
         public const string SectionVisibility = "debug.section_visibility";
         public const string SectionVisibilityDesc = "debug.section_visibility_desc";
 
-        // Tab names
         public const string TabOverview = "debug.tab.overview";
         public const string TabWhyStuck = "debug.tab.why_stuck";
         public const string TabDebugLog = "debug.tab.debug_log";
@@ -2675,13 +2533,10 @@ public static class LocalizedStrings
         public const string TabChecklist = "debug.tab.checklist";
         public const string TabSmartAoE = "debug.tab.smart_aoe";
 
-        // Job details fallbacks
         public const string NoDebugInfoForJob = "debug.job.no_debug_info";
 
-        // Checklist tab
         public const string ResetCounts = "debug.reset_counts";
 
-        // Section visibility labels
         public const string OverviewTabLabel = "debug.visibility.overview_tab";
         public const string WhyStuckTabLabel = "debug.visibility.why_stuck_tab";
         public const string HealingTabLabel = "debug.visibility.healing_tab";
@@ -2691,7 +2546,6 @@ public static class LocalizedStrings
         public const string ActionsTabLabel = "debug.visibility.actions_tab";
         public const string PerformanceTabLabel = "debug.visibility.performance_tab";
 
-        // Section names (for visibility toggles)
         public const string GcdPlanning = "debug.section.gcd_planning";
         public const string QuickStats = "debug.section.quick_stats";
         public const string GcdPriorityChain = "debug.section.gcd_priority_chain";
@@ -2717,7 +2571,6 @@ public static class LocalizedStrings
         public const string Statistics = "debug.section.statistics";
         public const string Downtime = "debug.section.downtime";
 
-        // Overview tab
         public const string State = "debug.overview.state";
         public const string PlannedAction = "debug.overview.planned_action";
         public const string Dps = "debug.overview.dps";
@@ -2731,7 +2584,6 @@ public static class LocalizedStrings
         public const string Weave = "debug.overview.weave";
         public const string Last = "debug.overview.last";
 
-        // Overview tab format strings
         public const string AttemptsFormat = "debug.overview.attempts_format";
         public const string SuccessFormat = "debug.overview.success_format";
         public const string RateFormat = "debug.overview.rate_format";
@@ -2743,7 +2595,6 @@ public static class LocalizedStrings
         public const string Yes = "debug.common.yes";
         public const string No = "debug.common.no";
 
-        // Why Stuck tab
         public const string CurrentState = "debug.why_stuck.current_state";
         public const string GcdReady = "debug.why_stuck.gcd_ready";
         public const string GcdStateFormat = "debug.why_stuck.gcd_state_format";
@@ -2789,7 +2640,6 @@ public static class LocalizedStrings
         public const string SacredSightFormat = "debug.why_stuck.sacred_sight_format";
         public const string SacredSightZero = "debug.why_stuck.sacred_sight_zero";
 
-        // Actions tab
         public const string GcdStateDetails = "debug.actions.gcd_state_details";
         public const string CurrentStateLabel = "debug.actions.current_state";
         public const string GcdRemaining = "debug.actions.gcd_remaining";
@@ -2813,7 +2663,6 @@ public static class LocalizedStrings
         public const string ValueHeader = "debug.actions.value_header";
         public const string YesUpper = "debug.common.yes_upper";
 
-        // Healing tab
         public const string NotLoggedIn = "debug.healing.not_logged_in";
         public const string LevelFormat = "debug.healing.level_format";
         public const string GcdHealsSingle = "debug.healing.gcd_heals_single";
@@ -2863,7 +2712,6 @@ public static class LocalizedStrings
         public const string SlotsFormat = "debug.healing.slots_format";
         public const string WeaveLabel = "debug.healing.weave_label";
 
-        // Overheal tab
         public const string Summary = "debug.overheal.summary";
         public const string SessionDuration = "debug.overheal.session_duration";
         public const string TotalHealing = "debug.overheal.total_healing";
@@ -2883,7 +2731,6 @@ public static class LocalizedStrings
         public const string ResetStatistics = "debug.overheal.reset_statistics";
         public const string ResetStatisticsDesc = "debug.overheal.reset_statistics_desc";
 
-        // Performance tab
         public const string TopFail = "debug.performance.top_fail";
         public const string GcdReadyDowntimeLabel = "debug.performance.gcd_ready_downtime";
         public const string GcdActive = "debug.performance.gcd_active";
@@ -2919,7 +2766,6 @@ public static class LocalizedStrings
         public const string ValidMembers = "debug.performance.valid_members";
         public const string ShadowHpHeader = "debug.performance.shadow_hp_header";
 
-        // Timeline tab
         public const string TimelineNotAvailable = "debug.timeline.not_available";
         public const string SimulationControls = "debug.timeline.simulation_controls";
         public const string SimulationActive = "debug.timeline.simulation_active";
@@ -2953,7 +2799,6 @@ public static class LocalizedStrings
         public const string Prepare = "debug.timeline.prepare";
         public const string Upcoming = "debug.timeline.upcoming";
 
-        // Job tab common
         public const string RotationNotActive = "debug.job.rotation_not_active";
         public const string SwitchToJob = "debug.job.switch_to_job";
         public const string Gauge = "debug.job.gauge";
@@ -2995,7 +2840,6 @@ public static class LocalizedStrings
         public const string EnemiesFormat = "debug.job.enemies_format";
         public const string HpFormat = "debug.job.hp_format";
 
-        // Scholar tab
         public const string ScholarNotActive = "debug.scholar.not_active";
         public const string SwitchToScholar = "debug.scholar.switch_to";
         public const string Aetherflow = "debug.scholar.aetherflow";
@@ -3020,7 +2864,6 @@ public static class LocalizedStrings
         public const string EnergyDrain = "debug.scholar.energy_drain";
         public const string LucidDreaming = "debug.scholar.lucid_dreaming";
 
-        // Astrologian tab
         public const string AstrologianNotActive = "debug.astrologian.not_active";
         public const string SwitchToAstrologian = "debug.astrologian.switch_to";
         public const string Cards = "debug.astrologian.cards";
@@ -3045,7 +2888,6 @@ public static class LocalizedStrings
         public const string Synastry = "debug.astrologian.synastry";
         public const string Lightspeed = "debug.astrologian.lightspeed";
 
-        // Dragoon tab
         public const string DragoonNotActive = "debug.dragoon.not_active";
         public const string SwitchToDragoon = "debug.dragoon.switch_to";
         public const string DragonState = "debug.dragoon.dragon_state";
@@ -3064,7 +2906,6 @@ public static class LocalizedStrings
         public const string WheelInMotion = "debug.dragoon.wheel_in_motion";
         public const string DraconianFire = "debug.dragoon.draconian_fire";
 
-        // Black Mage tab
         public const string BlackMageNotActive = "debug.black_mage.not_active";
         public const string SwitchToBlackMage = "debug.black_mage.switch_to";
         public const string ElementState = "debug.black_mage.element_state";
@@ -3092,7 +2933,6 @@ public static class LocalizedStrings
         public const string TargetSection = "debug.black_mage.target_section";
         public const string StacksFormat = "debug.black_mage.stacks_format";
 
-        // Ninja tab
         public const string NinjaNotActive = "debug.ninja.not_active";
         public const string SwitchToNinja = "debug.ninja.switch_to";
         public const string Mudra = "debug.ninja.mudra";
@@ -3114,7 +2954,6 @@ public static class LocalizedStrings
         public const string KunaisBane = "debug.ninja.kunais_bane";
         public const string Dokumori = "debug.ninja.dokumori";
 
-        // Samurai tab
         public const string SamuraiNotActive = "debug.samurai.not_active";
         public const string SwitchToSamurai = "debug.samurai.switch_to";
         public const string Sen = "debug.samurai.sen";
@@ -3131,7 +2970,6 @@ public static class LocalizedStrings
         public const string Higanbana = "debug.samurai.higanbana";
         public const string RemainingFormat = "debug.samurai.remaining_format";
 
-        // Monk tab
         public const string MonkNotActive = "debug.monk.not_active";
         public const string SwitchToMonk = "debug.monk.switch_to";
         public const string Form = "debug.monk.form";
@@ -3154,7 +2992,6 @@ public static class LocalizedStrings
         public const string WindsRumination = "debug.monk.winds_rumination";
         public const string Demolish = "debug.monk.demolish";
 
-        // Reaper tab
         public const string ReaperNotActive = "debug.reaper.not_active";
         public const string SwitchToReaper = "debug.reaper.switch_to";
         public const string Soul = "debug.reaper.soul";
@@ -3175,7 +3012,6 @@ public static class LocalizedStrings
         public const string Oblatio = "debug.reaper.oblatio";
         public const string Soulsow = "debug.reaper.soulsow";
 
-        // Viper tab
         public const string ViperNotActive = "debug.viper.not_active";
         public const string SwitchToViper = "debug.viper.switch_to";
         public const string SerpentOffering = "debug.viper.serpent_offering";
@@ -3194,7 +3030,6 @@ public static class LocalizedStrings
         public const string TwinfangReady = "debug.viper.twinfang_ready";
         public const string TwinbloodReady = "debug.viper.twinblood_ready";
 
-        // Machinist tab
         public const string MachinistNotActive = "debug.machinist.not_active";
         public const string SwitchToMachinist = "debug.machinist.switch_to";
         public const string Heat = "debug.machinist.heat";
@@ -3215,7 +3050,6 @@ public static class LocalizedStrings
         public const string Wildfire = "debug.machinist.wildfire";
         public const string Bioblaster = "debug.machinist.bioblaster";
 
-        // Bard tab
         public const string BardNotActive = "debug.bard.not_active";
         public const string SwitchToBard = "debug.bard.switch_to";
         public const string Song = "debug.bard.song";
@@ -3237,7 +3071,6 @@ public static class LocalizedStrings
         public const string CausticBite = "debug.bard.caustic_bite";
         public const string Stormbite = "debug.bard.stormbite";
 
-        // Dancer tab
         public const string DancerNotActive = "debug.dancer.not_active";
         public const string SwitchToDancer = "debug.dancer.switch_to";
         public const string Dance = "debug.dancer.dance";
@@ -3261,7 +3094,6 @@ public static class LocalizedStrings
         public const string TargetPartner = "debug.dancer.target_partner";
         public const string DancePartner = "debug.dancer.dance_partner";
 
-        // Summoner tab
         public const string SummonerNotActive = "debug.summoner.not_active";
         public const string SwitchToSummoner = "debug.summoner.switch_to";
         public const string DemiSummon = "debug.summoner.demi_summon";
@@ -3290,7 +3122,6 @@ public static class LocalizedStrings
         public const string AstralFlow = "debug.summoner.astral_flow";
         public const string RadiantAegis = "debug.summoner.radiant_aegis";
 
-        // Red Mage tab
         public const string RedMageNotActive = "debug.red_mage.not_active";
         public const string SwitchToRedMage = "debug.red_mage.switch_to";
         public const string Mana = "debug.red_mage.mana";
@@ -3320,7 +3151,6 @@ public static class LocalizedStrings
         public const string CorpsACorps = "debug.red_mage.corps_a_corps";
         public const string Engagement = "debug.red_mage.engagement";
 
-        // Pictomancer tab
         public const string PictomancerNotActive = "debug.pictomancer.not_active";
         public const string SwitchToPictomancer = "debug.pictomancer.switch_to";
         public const string Canvas = "debug.pictomancer.canvas";
@@ -3354,7 +3184,6 @@ public static class LocalizedStrings
         public const string TemperaCoat = "debug.pictomancer.tempera_coat";
         public const string Smudge = "debug.pictomancer.smudge";
 
-        // White Mage tab
         public const string WhiteMageNotActive = "debug.white_mage.not_active";
         public const string SwitchToWhiteMage = "debug.white_mage.switch_to";
         public const string WhmPlanningState = "debug.white_mage.planning_state";
@@ -3371,7 +3200,6 @@ public static class LocalizedStrings
         public const string WhmDefensive = "debug.white_mage.defensive";
         public const string WhmMisery = "debug.white_mage.misery";
 
-        // Sage tab
         public const string SageNotActive = "debug.sage.not_active";
         public const string SwitchToSage = "debug.sage.switch_to";
         public const string SgeAddersgall = "debug.sage.addersgall";
@@ -3404,7 +3232,6 @@ public static class LocalizedStrings
         public const string SgeToxikon = "debug.sage.toxikon";
         public const string SgePsyche = "debug.sage.psyche";
 
-        // Tank common
         public const string TankStatus = "debug.tank.status";
         public const string IsMainTankLabel = "debug.tank.is_main_tank";
         public const string MainTankValue = "debug.tank.main_tank";
@@ -3419,7 +3246,6 @@ public static class LocalizedStrings
         public const string EnmityStateLabel = "debug.tank.enmity_state";
         public const string ExecutionFlowHeader = "debug.tank.execution_flow";
 
-        // Warrior tab
         public const string WarriorNotActive = "debug.warrior.not_active";
         public const string SwitchToWarrior = "debug.warrior.switch_to";
         public const string BeastGaugeLabel = "debug.warrior.beast_gauge";
@@ -3431,7 +3257,6 @@ public static class LocalizedStrings
         public const string PrimalRendReady = "debug.warrior.primal_rend_ready";
         public const string PrimalRuinationReady = "debug.warrior.primal_ruination_ready";
 
-        // Dark Knight tab
         public const string DarkKnightNotActive = "debug.dark_knight.not_active";
         public const string SwitchToDarkKnight = "debug.dark_knight.switch_to";
         public const string BloodGaugeLabel = "debug.dark_knight.blood_gauge";
@@ -3453,7 +3278,6 @@ public static class LocalizedStrings
         public const string DrkOblation = "debug.dark_knight.oblation";
         public const string SaltedEarth = "debug.dark_knight.salted_earth";
 
-        // Paladin tab
         public const string PaladinNotActive = "debug.paladin.not_active";
         public const string SwitchToPaladin = "debug.paladin.switch_to";
         public const string OathGaugeLabel = "debug.paladin.oath_gauge";
@@ -3471,7 +3295,6 @@ public static class LocalizedStrings
         public const string GcdRemainingLabel = "debug.paladin.gcd_remaining";
         public const string ExecutionFlowLabel = "debug.paladin.execution_flow";
 
-        // Gunbreaker tab
         public const string GunbreakerNotActive = "debug.gunbreaker.not_active";
         public const string SwitchToGunbreaker = "debug.gunbreaker.switch_to";
         public const string CartridgesLabel = "debug.gunbreaker.cartridges";
@@ -3497,7 +3320,6 @@ public static class LocalizedStrings
 
     #region Overlay Window (ui.overlay.*)
 
-    /// <summary>Keys for the overlay HUD window and overlay-related config settings.</summary>
     public static class Overlay
     {
         public const string NoRotation = "ui.overlay.no_rotation";
@@ -3527,7 +3349,6 @@ public static class LocalizedStrings
 
     #region Welcome Window (ui.welcome.*)
 
-    /// <summary>Keys for the first-run welcome/onboarding window.</summary>
     public static class Welcome
     {
         public const string Title = "ui.welcome.title";
@@ -3558,7 +3379,6 @@ public static class LocalizedStrings
 
     #region Party Coordination Settings (config.party_coord.*)
 
-    /// <summary>Keys for Party Coordination settings.</summary>
     public static class PartyCoordination
     {
         public const string SectionTitle = "config.party_coord.section_title";
@@ -3580,7 +3400,6 @@ public static class LocalizedStrings
         public const string HealReservationExpiryDesc = "config.party_coord.heal_reservation_expiry_desc";
     }
 
-    /// <summary>Keys for Changelog window.</summary>
     public static class Changelog
     {
         public const string NoChangelog = "Changelog.NoChangelog";

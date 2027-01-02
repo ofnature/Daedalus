@@ -14,20 +14,14 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.NikeCore.Modules;
 
-/// <summary>
-/// Samurai below max level: packs before Fuga (Lv26) fall back to the single-target combo; Fuga is aimed at
-/// the enemy (hostile-only on the game sheet) while Fuko stays self-centred; Tsubame-gaeshi and its Kaeshi
-/// follow-ups unlock at Lv74 (game sheet), not 76; and at Lv40-49, where Sen caps at Getsu+Ka, single target
-/// spends 2 Sen on Tenka Goken instead of holding them forever.
-/// </summary>
+// Fuga is Lv26 and hostile-targeted, Fuko is self-centred, Tsubame-gaeshi and its Kaeshi are Lv74
+// (game sheet), and at Lv40-49 Sen caps at Getsu+Ka, so 2 Sen go on Tenka Goken.
 public class NikeLowLevelFixesTests
 {
     private const ulong EnemyId = 99999UL;
     private const ulong PlayerId = 1UL; // MockBuilders.CreateMockPlayerCharacter
 
     private readonly DamageModule _module = new();
-
-    // --- AoE below Fuga ---
 
     [Fact]
     public void Lv20_Pack_QueuesHakaze_NotFuga()
@@ -59,8 +53,6 @@ public class NikeLowLevelFixesTests
         Assert.DoesNotContain(gcd, c => c.Behavior == NikeAbilities.Hakaze);
     }
 
-    // --- Starter target ---
-
     [Theory]
     [InlineData(26)]
     [InlineData(60)]
@@ -85,8 +77,6 @@ public class NikeLowLevelFixesTests
         Assert.Equal(ActionTargetType.SingleEnemy, SAMActions.Fuga.TargetType);
         Assert.Equal(8f, SAMActions.Fuga.Range);
     }
-
-    // --- Tsubame-gaeshi at 74 ---
 
     [Fact]
     public void Tsubame_MinLevels_MatchGameSheet()
@@ -119,8 +109,6 @@ public class NikeLowLevelFixesTests
 
         Assert.DoesNotContain(gcd, c => c.Behavior == NikeAbilities.KaeshiSetsugekka);
     }
-
-    // --- 2 Sen below Midare ---
 
     [Fact]
     public void Lv45_GetsuKa_SingleTarget_QueuesTenkaGoken()

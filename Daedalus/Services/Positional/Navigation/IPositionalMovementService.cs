@@ -1,9 +1,6 @@
 namespace Daedalus.Services.Positional.Navigation;
 
-/// <summary>
-/// Coordinates when/where/safe/execute for positional vNav repositioning.
-/// Fail-open: any constraint failure skips movement without stalling rotation.
-/// </summary>
+/// <summary>Positional vNav repositioning; any failed constraint skips the move without stalling the rotation.</summary>
 public interface IPositionalMovementService
 {
     PositionalMovementState State { get; }

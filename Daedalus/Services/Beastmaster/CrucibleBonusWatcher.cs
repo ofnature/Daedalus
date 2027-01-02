@@ -9,13 +9,10 @@ using static Daedalus.Services.Beastmaster.CrucibleAddons;
 namespace Daedalus.Services.Beastmaster;
 
 /// <summary>
-/// Feeds a <see cref="CrucibleBonusTracker"/> from the game while a board runs, so the Crucible tab can show which bonuses
-/// are still intact the moment one is lost (two Board 1 runs on 2026-10-27 missed Legendary by one lost bonus each).
-/// Watched: a familiar knocked out (its HP reaching 0 in combat, unless Parting Blow or Tempered Release was just used —
-/// a retreat, Wespe's Final Sting and a battle's end read 0 too), a new status on the beastmaster
-/// (Damage Down / Vulnerability Up cost Unbeastable), a Crucible item leaving the HUD outside the loot and shop screens
-/// (used), live HP, the HUD's held tokens / gear / items (a fall in tokens = spent), the campsite window's per-beast
-/// "times fed" counters (a rise = a feed), and — from the autopilot — gear taken and a rest.
+/// Feeds a <see cref="CrucibleBonusTracker"/> while a board runs. Watched: a familiar knocked out (HP 0 in combat,
+/// unless Parting Blow or Tempered Release was just used, since a retreat, Wespe's Final Sting and a battle's end read 0
+/// too), new statuses on the beastmaster, a Crucible item leaving the HUD outside the loot and shop screens, live HP,
+/// held tokens, gear and items, the campsite's per-beast "times fed" counters, and gear taken and rests from the autopilot.
 /// </summary>
 public sealed unsafe class CrucibleBonusWatcher
 {
@@ -31,8 +28,8 @@ public sealed unsafe class CrucibleBonusWatcher
     private int? _tokens;
     private int _fedSeen = -1;
 
-    /// <param name="statusName">English Status sheet name by id (the tracker matches "Damage Down" / "Vulnerability Up").</param>
-    /// <param name="roster">The beasts registered for a board (the team set at Team Composition).</param>
+    /// <param name="statusName">English Status sheet name by id; the tracker matches "Damage Down" and "Vulnerability Up".</param>
+    /// <param name="roster">The beasts registered for a board at Team Composition.</param>
     public CrucibleBonusWatcher(Func<uint, string> statusName, Func<CrucibleBoard, IReadOnlyList<int>> roster, Action<string> log)
     {
         _statusName = statusName;
@@ -40,22 +37,16 @@ public sealed unsafe class CrucibleBonusWatcher
         _log = log;
     }
 
-    /// <summary>The run being tracked (kept after the board ends, until the next one starts), or null.</summary>
+    /// <summary>Kept after the board ends, until the next one starts.</summary>
     public static CrucibleBonusTracker? Tracker { get; private set; }
 
-    /// <summary>The autopilot took a piece of beast gear.</summary>
     public void GearTaken() => Tracker?.GearAcquired();
 
-    /// <summary>The autopilot rested at a campsite.</summary>
     public void Rested() => Tracker?.Rested();
 
-    /// <summary>The board's result screen was read: the run finished.</summary>
     public void Finished() => Tracker?.Finished();
 
-    /// <summary>
-    /// Seconds since Parting Blow or Tempered Release (Wespe's Final Sting takes it out for the battle) went on cooldown,
-    /// whichever was later; null when neither is cooling down.
-    /// </summary>
+    /// <summary>Seconds since the later of Parting Blow or Tempered Release went on cooldown; null when neither is.</summary>
     private static float? SecondsSinceRetreat()
     {
         var am = FFXIVClientStructs.FFXIV.Client.Game.ActionManager.Instance();
@@ -78,7 +69,7 @@ public sealed unsafe class CrucibleBonusWatcher
     {
         if (board == null || player == null)
         {
-            _boardIndex = 0; // off the board: the next board entered is a new run
+            _boardIndex = 0; // the next board entered is a new run
             return;
         }
 
@@ -89,7 +80,7 @@ public sealed unsafe class CrucibleBonusWatcher
             Tracker = new CrucibleBonusTracker(board, kins);
             _statusesSeen.Clear();
             foreach (var s in player.StatusList)
-                _statusesSeen.Add(s.StatusId); // what is already on at the start was not gained on the board
+                _statusesSeen.Add(s.StatusId); // already on at the start, so not gained on the board
             _familiarId = 0;
             _familiarDown = false;
             _heldItems = -1;
@@ -101,9 +92,8 @@ public sealed unsafe class CrucibleBonusWatcher
         var tracker = Tracker;
         if (tracker == null)
             return;
-        tracker.SetDegree(CrucibleHints.Degree); // the layout agent's, read a frame or two after the board loads
+        tracker.SetDegree(CrucibleHints.Degree); // read a frame or two after the board loads
 
-        // New statuses on the beastmaster.
         var now = new HashSet<uint>();
         foreach (var s in player.StatusList)
         {
@@ -121,7 +111,6 @@ public sealed unsafe class CrucibleBonusWatcher
         _statusesSeen.Clear();
         _statusesSeen.UnionWith(now);
 
-        // A familiar knocked out: its HP reaches 0 (a retreat removes it from the world instead).
         var familiar = FamiliarLookup.Find(objects, player);
         if (familiar != null)
         {
@@ -147,7 +136,7 @@ public sealed unsafe class CrucibleBonusWatcher
             player.MaxHp > 0 ? player.CurrentHp * 100f / player.MaxHp : 0f,
             familiar is { MaxHp: > 0 } f ? [f.CurrentHp * 100f / f.MaxHp] : []);
 
-        // Feeds: the campsite / team window counts each beast's feeds; a rise in the total is a feed.
+        // A rise in the camp window's total feed count is a feed.
         var camp = Visible("XBMPetParty");
         if (camp != null && camp->AtkValuesCount > CrucibleAutoPilotRules.PetPartyCountIndex)
         {
@@ -187,7 +176,7 @@ public sealed unsafe class CrucibleBonusWatcher
 
         _heldItems = held;
 
-        // Held gear and tokens (Walking Armory, Habitual Hoarder, Rolling in Riches); a fall in tokens was spent.
+        // A fall in tokens was spent.
         var gear = 0;
         for (var slot = 0; slot < CrucibleAutoPilotRules.HudGearSlots; slot++)
         {

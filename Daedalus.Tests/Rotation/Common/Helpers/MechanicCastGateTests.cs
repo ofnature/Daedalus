@@ -144,7 +144,7 @@ public class MechanicCastGateTests
     [Fact]
     public void Moving_HardCast_ReturnsTrue()
     {
-        // No mechanic at all — movement alone must block a hard-cast (AutoDuty vNav interrupting casts).
+        // No mechanic: movement alone blocks a hard cast.
         var ctx = BuildContext(raidwide: null, tankbuster: null, isMoving: true);
         Assert.True(MechanicCastGate.ShouldBlock(ctx.Object, castTime: 2.5f));
     }
@@ -152,7 +152,6 @@ public class MechanicCastGateTests
     [Fact]
     public void Moving_InstantCast_ReturnsFalse()
     {
-        // Instants are still allowed while moving (DoT refresh, Swiftcast'd nukes).
         var ctx = BuildContext(isMoving: true);
         Assert.False(MechanicCastGate.ShouldBlock(ctx.Object, castTime: 0f));
     }
@@ -160,7 +159,7 @@ public class MechanicCastGateTests
     [Fact]
     public void Moving_BlocksEvenWhenTimelineGateDisabled()
     {
-        // Movement blocking is unconditional — independent of the mechanic-aware-casting config.
+        // Movement blocks casts even with mechanic-aware casting off.
         var ctx = BuildContext(enableGate: false, enablePredictions: false, timelineNull: true, isMoving: true);
         Assert.True(MechanicCastGate.ShouldBlock(ctx.Object, castTime: 2.5f));
     }

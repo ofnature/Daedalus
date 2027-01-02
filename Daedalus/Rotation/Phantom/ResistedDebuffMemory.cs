@@ -5,13 +5,8 @@ using Daedalus.Services;
 namespace Daedalus.Rotation.Phantom;
 
 /// <summary>
-/// Enemies that resisted one debuff-only action, so it is never cast at them again.
-/// <para>
-/// A debuff action is paced on "the target doesn't have the debuff yet", and an enemy that resists or
-/// is immune never gets it — so without this the gate stays open and the cast repeats for as long as
-/// the enemy lives. The game's own answer comes back in the action-effect packet
-/// (<see cref="LocalActionOutcome.StatusResisted"/> / <see cref="LocalActionOutcome.NoEffect"/>).
-/// </para>
+/// Enemies that resisted a debuff-only action. Its gate is "target lacks the debuff", which an immune enemy
+/// never gets, so without this the cast repeats for as long as the enemy lives.
 /// </summary>
 public sealed class ResistedDebuffMemory
 {
@@ -22,7 +17,6 @@ public sealed class ResistedDebuffMemory
 
     public int Count => _resisted.Count;
 
-    /// <summary>Feed every local action outcome; only this action's resists are kept.</summary>
     public void Observe(uint actionId, uint targetEntityId, LocalActionOutcome outcome)
     {
         if (actionId == _actionId
@@ -32,7 +26,7 @@ public sealed class ResistedDebuffMemory
 
     public bool HasResisted(uint targetEntityId) => _resisted.Contains(targetEntityId);
 
-    /// <summary>Forget enemies that are gone, so a reused entity id starts fresh.</summary>
+    /// <summary>Forgets enemies that are gone, so a reused entity id starts fresh.</summary>
     public void Prune(Func<uint, bool> stillAlive)
         => _resisted.RemoveWhere(id => !stillAlive(id));
 }

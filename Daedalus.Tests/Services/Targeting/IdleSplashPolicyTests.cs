@@ -6,14 +6,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Targeting;
 
-/// <summary>
-/// Area attacks stay off mobs that are in no fight at all.
-/// <para>
-/// Field 2026-11-28, Eureka Pagos, where mobs stand close together: Lord of Crowns, Gravity, Outburst, Ruin IV,
-/// Pom Muse and Mog of the Ages were each the first thing to touch a mob that then joined the fight, and the
-/// mob went for the healer or caster who had cast it.
-/// </para>
-/// </summary>
+/// <summary>Area attacks stay off mobs that are in no fight at all.</summary>
 public sealed class IdleSplashPolicyTests
 {
     private const float Radius = 5f;
@@ -24,16 +17,11 @@ public sealed class IdleSplashPolicyTests
     private static AoEAnchorPolicy.Bystander Idle(float x, float hitbox = 0f)
         => new(new Vector3(x, 0f, 0f), hitbox);
 
-    // ── what counts as idle ──────────────────────────────────────────────────────────────────
-
     [Fact]
     public void AMobWithNoFlagAndNoTargetIsIdle()
         => Assert.True(IdleSplashPolicy.IsIdle(ownCombatFlag: false, hasTarget: false, isHardTarget: false, isTrainingDummy: false));
 
-    /// <summary>
-    /// A mob a stranger is fighting is already in a fight: clipping it pulls nothing, and FATEs and critical
-    /// encounters are made of exactly these.
-    /// </summary>
+    // A mob a stranger is fighting is already in a fight, so clipping it pulls nothing.
     [Theory]
     [InlineData(true, false)]
     [InlineData(false, true)]
@@ -41,19 +29,16 @@ public sealed class IdleSplashPolicyTests
     public void AMobInAnyFightIsNotIdle(bool ownCombatFlag, bool hasTarget)
         => Assert.False(IdleSplashPolicy.IsIdle(ownCombatFlag, hasTarget, isHardTarget: false, isTrainingDummy: false));
 
-    /// <summary>The player's own hard target is deliberate, pulled or not.</summary>
     [Fact]
     public void TheHardTargetIsNeverIdle()
         => Assert.False(IdleSplashPolicy.IsIdle(false, false, isHardTarget: true, isTrainingDummy: false));
 
-    /// <summary>Three dummies in a row: only the one being hit is in combat, and the area rotation must still run.</summary>
+    // Of three dummies in a row only the one being hit is in combat.
     [Fact]
     public void AStrikingDummyIsNeverIdle()
         => Assert.False(IdleSplashPolicy.IsIdle(false, false, isHardTarget: false, isTrainingDummy: true));
 
-    // ── what a held area attack is worth ─────────────────────────────────────────────────────
-
-    /// <summary>Capped at one: every "three or more" check falls to the single-target line.</summary>
+    // Capped at one, so every "three or more" check falls to the single-target line.
     [Theory]
     [InlineData(5, 1)]
     [InlineData(2, 1)]
@@ -66,9 +51,6 @@ public sealed class IdleSplashPolicyTests
     public void WithNothingToClipTheCountIsUntouched()
         => Assert.Equal(5, IdleSplashPolicy.Credit(5, wouldClipIdle: false));
 
-    // ── where a targeted circle may be aimed ─────────────────────────────────────────────────
-
-    /// <summary>THE case: the best cluster has an idle mob standing in it, a smaller one does not.</summary>
     [Fact]
     public void TheCircleGoesWhereNoIdleMobStands()
     {
@@ -79,7 +61,6 @@ public sealed class IdleSplashPolicyTests
         Assert.Equal(2, hits);
     }
 
-    /// <summary>Nowhere clear: no circle at all, and the caller falls back to single target.</summary>
     [Fact]
     public void WithAnIdleMobInEveryCircleThereIsNoAim()
     {
@@ -89,7 +70,6 @@ public sealed class IdleSplashPolicyTests
         Assert.Equal(0, hits);
     }
 
-    /// <summary>The splash reaches a big mob's edge before its centre.</summary>
     [Theory]
     [InlineData(7.9f, 3f, true)]   // centre 7.9y away, 3y hitbox: the 5y circle touches it
     [InlineData(8.1f, 3f, false)]
@@ -106,14 +86,11 @@ public sealed class IdleSplashPolicyTests
         Assert.Equal(2, hits);
     }
 
-    // ── wiring ───────────────────────────────────────────────────────────────────────────────
-
-    /// <summary>On unless turned off: off, a stray hit kept bringing mobs onto healers and casters.</summary>
     [Fact]
     public void ItIsOnByDefault()
         => Assert.True(new TargetingConfig().AvoidSplashOnIdleEnemies);
 
-    /// <summary>All three shared area decisions go through the guard, or a job's area attack slips past it.</summary>
+    // All three shared area decisions go through the guard.
     [Fact]
     public void EveryAreaDecisionAsks()
     {
@@ -124,7 +101,7 @@ public sealed class IdleSplashPolicyTests
         Assert.Contains("if (!_configuration.Targeting.AvoidSplashOnIdleEnemies)", source);
     }
 
-    /// <summary>Lord of Crowns fires on "anything here?", so the capped count alone would let it through.</summary>
+    // Lord of Crowns fires on any enemy in range, so the capped count alone would let it through.
     [Fact]
     public void LordOfCrownsAsksForItself()
     {

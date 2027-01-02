@@ -15,11 +15,7 @@ using Daedalus.Windows.Common;
 
 namespace Daedalus.Windows;
 
-/// <summary>
-/// LAN party coordination window — visible while the LAN coordinator is enabled. Shows every toon
-/// (grouped per machine, local first) from heartbeat data: online dot, name (or scrambled alias),
-/// job, HP bar, assigned role slot; status bar with connection state / peer count / port / latency.
-/// </summary>
+/// <summary>LAN party coordination window: heartbeat roster per machine, target modes, burst and BLU controls.</summary>
 public sealed class LanPartyWindow : Window, IDisposable
 {
     private static readonly Vector4 Green = DaedalusTheme.StatusGreen;
@@ -29,7 +25,7 @@ public sealed class LanPartyWindow : Window, IDisposable
     private static readonly Vector4 Dim = DaedalusTheme.TextSecondary;
     private static readonly Vector4 HpColor = DaedalusTheme.StatusGreen;
 
-    // Mythological aliases for the scramble toggle — assigned first-seen, stable per session.
+    // Aliases for the scramble toggle, assigned first-seen and stable per session.
     private static readonly string[] AliasPool =
     [
         "Eos", "Iris", "Dike", "Selene", "Helios", "Nyx", "Rhea", "Metis",
@@ -37,7 +33,7 @@ public sealed class LanPartyWindow : Window, IDisposable
         "Maia", "Clio", "Erato", "Thalia", "Urania", "Calliope", "Astraea", "Hemera",
     ];
 
-    // Greek places for machine names under the scramble toggle (hostnames identify the PC).
+    // Machine names are scrambled too, since hostnames identify the PC.
     private static readonly string[] MachineAliasPool =
     [
         "Olympus", "Delphi", "Ithaca", "Crete", "Rhodes", "Sparta", "Argos", "Thebes",
@@ -53,11 +49,9 @@ public sealed class LanPartyWindow : Window, IDisposable
     private readonly Dictionary<string, string> _aliases = new();
     private readonly Dictionary<string, string> _machineAliases = new();
 
-    // Party-group indicator: distinct color per in-game party, assigned first-seen (session-stable).
     private readonly Dictionary<ulong, int> _groupColorIndex = new();
 
-    /// <summary>Session-stable index for a party group id — drives both the roster dot color and
-    /// the burst strip's per-group letter, so the two always agree.</summary>
+    /// <summary>Session-stable index per party group; the roster dot and the burst letter share it.</summary>
     private int GetGroupIndex(ulong groupId)
     {
         if (!_groupColorIndex.TryGetValue(groupId, out var idx))
@@ -70,19 +64,17 @@ public sealed class LanPartyWindow : Window, IDisposable
     }
     private static readonly Vector4[] GroupPalette =
     [
-        new(0.85f, 0.65f, 0.20f, 1f), // gold
-        new(0.35f, 0.75f, 0.75f, 1f), // teal
-        new(0.70f, 0.50f, 0.90f, 1f), // purple
-        new(0.90f, 0.55f, 0.40f, 1f), // coral
+        new(0.85f, 0.65f, 0.20f, 1f),
+        new(0.35f, 0.75f, 0.75f, 1f),
+        new(0.70f, 0.50f, 0.90f, 1f),
+        new(0.90f, 0.55f, 0.40f, 1f),
     ];
 
-    /// <summary>One coordination event surfaced in the alert feed.</summary>
     private readonly record struct AlertEntry(DateTime Time, string Text, Vector4 Color);
 
     private readonly List<AlertEntry> _alerts = new();
     private const int MaxAlerts = 6;
 
-    // Majority enemy target among in-combat DPS this frame — drives the per-row "off" marker.
     private ulong _majorityTargetId;
 
     public LanPartyWindow(CoordinationBus bus, LanCoordinator lan, Configuration config, Action save,
@@ -100,7 +92,6 @@ public sealed class LanPartyWindow : Window, IDisposable
         Size = new Vector2(420, 380);
         SizeCondition = ImGuiCond.FirstUseEver;
 
-        // Surface the coordination signals the bus already raises but nothing displayed.
         _bus.OnHealerDown += OnHealerDownAlert;
         _bus.OnPhoenixDown += OnPhoenixDownAlert;
         _bus.OnTankSwapActivity += OnTankSwapAlert;
@@ -126,8 +117,7 @@ public sealed class LanPartyWindow : Window, IDisposable
             _alerts.RemoveRange(MaxAlerts, _alerts.Count - MaxAlerts);
     }
 
-    // Bus events fire from CoordinationBus.Update on the framework thread — same thread as Draw, so
-    // mutating the alert list here needs no synchronization.
+    // Bus events fire from CoordinationBus.Update on the framework thread, same as Draw, so no locking.
     private void OnHealerDownAlert(string sender, LanMessage msg)
         => PushAlert(msg.Payload.Length > 0 ? $"all healers down: {msg.Payload}" : "all healers down", Red);
 
@@ -138,8 +128,6 @@ public sealed class LanPartyWindow : Window, IDisposable
 
     private void OnAddSpawnAlert(string sender, LanMessage msg) => PushAlert("add spawn", Yellow);
 
-    // Burst validation feed: every window open (who fired it, which party it reached) and every
-    // cross-party signal the group gate dropped — the in-game proof that scoping works.
     private void OnBurstFireAlert(string sender, ulong group)
         => PushAlert($"burst window open — {SenderDisplayName(sender)} {DescribeSignalReach(group)}", DaedalusTheme.AccentGold);
 
@@ -163,7 +151,6 @@ public sealed class LanPartyWindow : Window, IDisposable
 
     public override void Draw()
     {
-        // Rounded frames/bars/grabs for the whole window — closes most of the gap to the mockup.
         ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding, 4f);
         ImGui.PushStyleVar(ImGuiStyleVar.ChildRounding, 4f);
         ImGui.PushStyleVar(ImGuiStyleVar.GrabRounding, 4f);
@@ -216,14 +203,10 @@ public sealed class LanPartyWindow : Window, IDisposable
         DrawToggles();
     }
 
-    /// <summary>The local territory id — set by Plugin (the window has no IClientState).</summary>
+    /// <summary>Local territory id, set by Plugin because the window has no IClientState.</summary>
     public static Func<ushort>? TerritorySource;
 
-    /// <summary>
-    /// BLU v3.5 pre-pull checklist: inside a Coil turn with BLU toons on the bus, show each
-    /// utility slot's deterministic carrier assignment — red when fewer capable toons than the
-    /// fight needs (fix loadouts BEFORE the pull; the mechanics themselves stay manual).
-    /// </summary>
+    /// <summary>Pre-pull check in a Coil turn: each BLU utility slot's carrier, red when too few toons can cover it.</summary>
     private void DrawBluCoilAssignments(LanPeerInfo[] roster, DateTime now)
     {
         var territory = TerritorySource?.Invoke() ?? 0;
@@ -282,12 +265,7 @@ public sealed class LanPartyWindow : Window, IDisposable
     private string DisplayName(string senderId)
         => _config.PartyCoordination.LanScrambleNames ? AliasFor(senderId) : senderId.Split('@')[0];
 
-    /// <summary>
-    /// BLU fleet controls (v3.4): fleet-wide mimicry buttons (every BLU box scans + casts its own
-    /// mimicry / removes it) and the manual FLEET STING trigger — plans the stinger order from the
-    /// advertised capabilities and the operator's CURRENT TARGET, then broadcasts it. Ctrl-gated:
-    /// the cast kills every planned stinger.
-    /// </summary>
+    /// <summary>BLU fleet controls: fleet-wide mimicry, shatter owner and the ctrl-gated fleet sting on the current target.</summary>
     private void DrawBluFleetControls(LanPeerInfo[] roster, DateTime now)
     {
         var bluRoster = roster
@@ -317,9 +295,7 @@ public sealed class LanPartyWindow : Window, IDisposable
         if (ImGui.IsItemHovered())
             ImGui.SetTooltip("Every BLU box applies the command to ITSELF (scan + cast / targetless removal).");
 
-        // Freeze/shatter owner pick: the chosen toon outranks the automatic election (a
-        // preference bit on its heartbeat — every box converges within ~2s). "Auto" restores
-        // the SenderId-sort election among capable toons.
+        // The pick is a heartbeat preference bit that outranks the SenderId-sort election; Auto clears it.
         ImGui.TextUnformatted("Shatter:");
         ImGui.SameLine();
         var currentPick = bluRoster.FirstOrDefault(p =>
@@ -345,7 +321,6 @@ public sealed class LanPartyWindow : Window, IDisposable
             ImGui.SetTooltip("Which toon starts the freeze and shatters (Ram's Voice → Ultravibration)."
                 + "\nAuto = first capable toon alphabetically. The pick survives until changed or the boxes restart.");
 
-        // Fleet sting: plan from the operator's current target.
         var boss = _targetManager.Target as Dalamud.Game.ClientState.Objects.Types.IBattleNpc;
         var estSting = Daedalus.Rotation.ProteusCore.Helpers.FinalStingCalculator.Estimate(
             _config.BlueMage.FinalStingBaselineDamage, _config.BlueMage.FinalStingBaselinePotency);
@@ -385,18 +360,11 @@ public sealed class LanPartyWindow : Window, IDisposable
         && !role.Contains("Tank", StringComparison.OrdinalIgnoreCase)
         && !role.Contains("Heal", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>
-    /// Who the coordinator actually moves under Focus: DPS and healers, never a tank. Mirrors
-    /// <see cref="PartyTargetingCoordinator.IsEligible"/> for Focus, so the readout counts the same
-    /// toons the mode commands — a healer that has obeyed used to be missing from the tally.
-    /// </summary>
+    /// <summary>Focus moves DPS and healers, never tanks; mirrors <see cref="PartyTargetingCoordinator.IsEligible"/>.</summary>
     private static bool FollowsFocus(string role) =>
         role.Length > 0 && !role.Contains("Tank", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>
-    /// Majority enemy target among fresh, in-combat DPS toons, plus how many distinct enemies the DPS
-    /// are spread across. Drives the focused/split summary and the per-row off-target marker.
-    /// </summary>
+    /// <summary>Majority target among fresh in-combat DPS toons, and how many distinct enemies they are on.</summary>
     private (ulong majority, int distinct, int eligible) ComputeTargetAgreement(LanPeerInfo[] roster, DateTime now)
     {
         var counts = new Dictionary<ulong, int>();
@@ -422,10 +390,7 @@ public sealed class LanPartyWindow : Window, IDisposable
         return (majority, counts.Count, eligible);
     }
 
-    /// <summary>
-    /// Mode-aware compliance line: under Focus it reads "Focus: X/N DPS on {enemy} · {toon} down ·
-    /// MT holds boss"; without a mode it falls back to the focused/split summary.
-    /// </summary>
+    /// <summary>Target compliance line for the current party target mode.</summary>
     private void DrawAgreement(LanPeerInfo[] roster, DateTime now, int distinctTargets, int eligibleDps)
     {
         var mode = _bus.CurrentTargetMode;
@@ -490,12 +455,7 @@ public sealed class LanPartyWindow : Window, IDisposable
     private bool HasProtectedTank(LanPeerInfo[] roster, DateTime now) =>
         roster.Any(p => !p.IsStale(now) && p.Role == "Tank" && p.SenderId != _bus.OffTankSenderId);
 
-    /// <summary>
-    /// Bordered burst strip (mock parity): per-PARTY readiness rows (matching the wire's group
-    /// scoping) + per-toon pips + a gold Force button. Pips go through the icon font — the game
-    /// font lacks ⚡ and renders it as "=" boxes: gold bolt = ready, red circle = not ready.
-    /// Flips to a BURST OPEN banner while the window is live.
-    /// </summary>
+    /// <summary>Burst readiness per party with per-toon pips; pips use the icon font because the game font lacks the bolt glyph.</summary>
     private void DrawBurstStrip(LanPeerInfo[] roster, DateTime now, HashSet<string> burstReady)
     {
         if (roster.Length == 0)
@@ -503,8 +463,6 @@ public sealed class LanPartyWindow : Window, IDisposable
 
         var fresh = roster.Where(p => !p.IsStale(now)).ToArray();
 
-        // One row per in-game party (first-seen order — same letters/colors as the roster dots),
-        // ungrouped toons pooled on a last row. Single-bucket fleets collapse to the classic row.
         var buckets = fresh
             .GroupBy(p => p.PartyGroupId)
             .OrderBy(g => g.Key == 0 ? int.MaxValue : GetGroupIndex(g.Key))
@@ -585,7 +543,6 @@ public sealed class LanPartyWindow : Window, IDisposable
             }
         }
 
-        // Gold Force button flush right, like the mock.
         const string forceLabel = "Force burst now";
         var buttonWidth = ImGui.CalcTextSize(forceLabel).X + ImGui.GetStyle().FramePadding.X * 2f;
         var rightX = ImGui.GetWindowContentRegionMax().X - buttonWidth;
@@ -620,8 +577,7 @@ public sealed class LanPartyWindow : Window, IDisposable
         foreach (var alert in _alerts)
         {
             var age = (int)Math.Max(0, (now - alert.Time).TotalSeconds);
-            // Alerts capture raw names at event time; scramble is applied at draw so the toggle
-            // covers alerts that fired before it was switched on.
+            // Alerts keep raw names; scramble applies at draw so it covers earlier alerts.
             ImGui.TextColored(alert.Color, scramble ? ScrambleNamesIn(alert.Text) : alert.Text);
             ImGui.SameLine();
             ImGui.TextColored(DaedalusTheme.TextDisabled, $"{age}s ago");
@@ -644,7 +600,6 @@ public sealed class LanPartyWindow : Window, IDisposable
         ImGui.SameLine();
         ImGui.TextColored(Dim, $"  Peers: {_bus.PeerToonCount}  Port: {_config.PartyCoordination.LanPort}");
 
-        // Latency sits flush right, like the mock.
         var latency = _bus.RemoteLatencyMs;
         if (latency > 0)
         {
@@ -667,7 +622,7 @@ public sealed class LanPartyWindow : Window, IDisposable
         ImGui.SameLine();
         DrawModeSegmented(mode);
 
-        // Off-tank picker: right-aligned on the same row (label + 150px combo).
+        // Label plus the 150px combo.
         const float offTankBlock = 216f;
         var rightX = ImGui.GetWindowContentRegionMax().X - offTankBlock;
         if (rightX > ImGui.GetCursorPosX())
@@ -695,15 +650,7 @@ public sealed class LanPartyWindow : Window, IDisposable
         LimitBreakRole.Caster,
     ];
 
-    /// <summary>
-    /// Fleet limit-break call, one button per role. The bar is shared and only one toon can spend
-    /// it, so the button names the ROLE and the matching toon fires — the game picks the tier and
-    /// the actual action itself.
-    /// <para>
-    /// A role with nobody in the roster to answer it is shown disabled rather than hidden, so it
-    /// is obvious the button exists and why it cannot be pressed.
-    /// </para>
-    /// </summary>
+    /// <summary>Fleet limit-break call by role; the matching toon fires and the game picks the tier.</summary>
     private void DrawLimitBreakControls()
     {
         ImGui.AlignTextToFramePadding();
@@ -734,8 +681,6 @@ public sealed class LanPartyWindow : Window, IDisposable
             ImGui.SameLine();
         }
 
-        // The outcome line matters: a limit break that quietly doesn't go off looks exactly like
-        // one nobody called for.
         var outcome = _limitBreak.LastOutcome;
         if (outcome.Length > 0)
             ImGui.TextColored(_limitBreak.IsArmed ? Yellow : Dim, outcome);
@@ -743,10 +688,7 @@ public sealed class LanPartyWindow : Window, IDisposable
             ImGui.TextColored(Dim, "no call yet");
     }
 
-    /// <summary>
-    /// Level-syncs every toon in the group to the FATE it is standing in (the game's /levelsync on). One press,
-    /// one try per toon: a toon that has not reached the FATE yet needs another press.
-    /// </summary>
+    /// <summary>Level-syncs every toon to the FATE it stands in, one try per press.</summary>
     private void DrawFateSyncButton()
     {
         if (ImGui.Button("FATE sync"))
@@ -759,10 +701,7 @@ public sealed class LanPartyWindow : Window, IDisposable
                 + "by the game — press again once it has arrived. Already-synced toons stay synced.");
     }
 
-    /// <summary>
-    /// This toon's own manual targeting: the Current Target strategy under a plainer name. Local to the
-    /// toon whose window this is — it is a setting, not a signal, and nothing is sent to the fleet.
-    /// </summary>
+    /// <summary>This toon's Current Target strategy; a local setting, nothing is sent to the fleet.</summary>
     private void DrawManualTargetingToggle()
     {
         var manual = _config.Targeting.EnemyStrategy == EnemyTargetingStrategy.CurrentTarget;
@@ -780,11 +719,7 @@ public sealed class LanPartyWindow : Window, IDisposable
                 + "fight the next mob is selected for you. Off returns to the strategy you had.");
     }
 
-    /// <summary>
-    /// Manual coordinated tank swap — arms the swap on every tank box (which then run the
-    /// Provoke/Shirk handshake per live aggro). Needs two tanks; shown disabled otherwise so the
-    /// feature is discoverable instead of silently missing.
-    /// </summary>
+    /// <summary>Arms the coordinated Provoke/Shirk swap on every tank box; needs two tanks.</summary>
     private void DrawSwapTanksButton()
     {
         var tankCount = _bus.Roster.Count(p => p.Role == "Tank");
@@ -822,10 +757,6 @@ public sealed class LanPartyWindow : Window, IDisposable
         ("Kill Adds", PartyTargetMode.KillAdds),
     ];
 
-    /// <summary>
-    /// Segmented mode control — buttons sit flush (1px gutter) so they read as one pill; the active
-    /// segment is a solid gold fill with dark text, matching the mockup.
-    /// </summary>
     private void DrawModeSegmented(PartyTargetMode current)
     {
         ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, new Vector2(1f, ImGui.GetStyle().ItemSpacing.Y));
@@ -939,7 +870,6 @@ public sealed class LanPartyWindow : Window, IDisposable
                 _bus.BroadcastTargetMode(PartyTargetMode.Focus, enemy.GameObjectId, _bus.OffTankSenderId);
             if (active) ImGui.PopStyleColor(2);
 
-            // Flow chips horizontally; keep the next on this row only if it fits before the edge.
             if (i + 1 < enemies.Length)
             {
                 var next = enemies[i + 1];
@@ -1003,10 +933,7 @@ public sealed class LanPartyWindow : Window, IDisposable
         return senderId;
     }
 
-    /// <summary>
-    /// Roster grouped per machine, each group in its own table so the role / name / job / HP / slot /
-    /// status columns line up (a proportional font makes space-padding useless — tables are the fix).
-    /// </summary>
+    /// <summary>Roster grouped per machine, one table per machine so the columns line up.</summary>
     private void DrawRoster(LanPeerInfo[] roster, DateTime now, Daedalus.Config.PartyCoordinationConfig cfg,
         HashSet<string> burstReady)
     {
@@ -1074,9 +1001,7 @@ public sealed class LanPartyWindow : Window, IDisposable
         ImGui.AlignTextToFramePadding();
         ImGui.TextUnformatted(name);
 
-        // Party-group column: same-colored dot = same in-game party. Invite actions moved to
-        // Charon (Group Management) — this window is a pure status/coordination display; the
-        // roster IPC carries contentId/worldId for Charon's native invites.
+        // Same-coloured dot means same in-game party.
         ImGui.TableNextColumn();
         if (peer.PartyGroupId != 0)
         {
@@ -1092,14 +1017,12 @@ public sealed class LanPartyWindow : Window, IDisposable
         ImGui.TableNextColumn();
         if (isDead)
         {
-            // A synced toon at 0 HP is dead — dark empty bar with red DEAD text (mock parity).
             ImGui.PushStyleColor(ImGuiCol.Text, Red);
             ImGui.ProgressBar(0f, new Vector2(-1f, 14f), "DEAD");
             ImGui.PopStyleColor();
         }
         else if (showHp && !compact)
         {
-            // Stale data renders a grey bar — the number is a memory, not a reading.
             ImGui.PushStyleColor(ImGuiCol.PlotHistogram, state == SyncState.Synced ? HpColor : Grey);
             ImGui.ProgressBar(Math.Clamp(peer.HpPercent, 0f, 1f), new Vector2(-1f, 14f), $"{peer.HpPercent:P0}");
             ImGui.PopStyleColor();
@@ -1120,7 +1043,6 @@ public sealed class LanPartyWindow : Window, IDisposable
     private void DrawRowStatus(LanPeerInfo peer, SyncState state, Vector4 stateColor, string diagnosis,
         bool isDead, IReadOnlyCollection<string> burstReady)
     {
-        // Burst-ready pip: this toon has signaled its burst cooldowns are up this cycle.
         if (burstReady.Contains(peer.SenderId))
         {
             ImGui.TextColored(DaedalusTheme.AccentGold, "⚡");
@@ -1133,7 +1055,6 @@ public sealed class LanPartyWindow : Window, IDisposable
             return;
         }
 
-        // Focus compliance marker: a DPS actually on the party focus target (mock's "→ focus").
         if (_bus.CurrentTargetMode == PartyTargetMode.Focus
             && _bus.FocusTargetId != 0
             && IsDpsRole(peer.Role)
@@ -1143,7 +1064,6 @@ public sealed class LanPartyWindow : Window, IDisposable
             return;
         }
 
-        // Off-target marker: an in-combat DPS on a different enemy than the party majority.
         if (IsDpsRole(peer.Role) && peer.InCombat && peer.TargetId != 0
             && _majorityTargetId != 0 && peer.TargetId != _majorityTargetId)
         {
@@ -1151,9 +1071,7 @@ public sealed class LanPartyWindow : Window, IDisposable
             return;
         }
 
-        // Synced toons show their LAST BURST instead of a static "synced" (user ask, raid prep):
-        // gold "BURST" while the window runs, "burst Xs/Xm ago" dim after, plain "synced" until
-        // the toon's first window. Heartbeat age (≤5s here) is folded in so the number is honest.
+        // Heartbeat age is added so the burst age is current.
         if (state == SyncState.Synced && peer.SecondsSinceLastBurst > 0f)
         {
             var burstAge = peer.SecondsSinceLastBurst + (float)(DateTime.UtcNow - peer.LastSeenUtc).TotalSeconds;
@@ -1174,10 +1092,7 @@ public sealed class LanPartyWindow : Window, IDisposable
 
     private enum SyncState { NoData, Synced, SyncIssue, ConnectionLost }
 
-    /// <summary>
-    /// Heartbeat freshness → sync state. Thresholds mirror the bus: fresh under 5s, stale 5-15s,
-    /// beyond that the peer is effectively gone (the roster drops it entirely at 30s).
-    /// </summary>
+    /// <summary>Heartbeat age to sync state, thresholds as the bus uses (the roster drops a peer at 30s).</summary>
     private static (SyncState state, Vector4 color, string diagnosis) SyncStateFor(LanPeerInfo peer, DateTime now)
     {
         if (peer.Role.Length == 0 && peer.JobAbbrev.Length == 0)
@@ -1191,10 +1106,7 @@ public sealed class LanPartyWindow : Window, IDisposable
         return (SyncState.ConnectionLost, Red, $"lost {age:F0}s ago");
     }
 
-    /// <summary>
-    /// Role glyph (T/H/D) doubling as sync health: filled chip in the state color when we have
-    /// data, hollow grey outline while negotiating. Legend lives in the (?) tooltip below.
-    /// </summary>
+    /// <summary>Role glyph (T/H/D) filled in the sync-state colour, hollow grey while negotiating.</summary>
     private static void DrawRoleSyncIcon(string role, SyncState state, Vector4 color)
     {
         var glyph = role.Contains("Tank", StringComparison.OrdinalIgnoreCase) ? "T"
@@ -1258,7 +1170,7 @@ public sealed class LanPartyWindow : Window, IDisposable
         if (changed) _save();
     }
 
-    /// <summary>Plain-text roster for sharing/debugging. Respects the scramble toggle.</summary>
+    /// <summary>Plain-text roster for the clipboard; respects the scramble toggle.</summary>
     private string BuildPartyDataText()
     {
         var cfg = _config.PartyCoordination;
@@ -1274,7 +1186,6 @@ public sealed class LanPartyWindow : Window, IDisposable
         return sb.ToString();
     }
 
-    /// <summary>Session-consistent alias: same toon always gets the same mythological name.</summary>
     private string AliasFor(string senderId)
     {
         if (_aliases.TryGetValue(senderId, out var alias))
@@ -1282,13 +1193,12 @@ public sealed class LanPartyWindow : Window, IDisposable
 
         alias = AliasPool[_aliases.Count % AliasPool.Length];
         if (_aliases.Count >= AliasPool.Length)
-            alias += $" {_aliases.Count / AliasPool.Length + 1}"; // pool exhausted — suffix
+            alias += $" {_aliases.Count / AliasPool.Length + 1}";
 
         _aliases[senderId] = alias;
         return alias;
     }
 
-    /// <summary>Session-consistent machine alias — hostnames identify the PC, so scramble covers them too.</summary>
     private string MachineAliasFor(string machineId)
     {
         if (_machineAliases.TryGetValue(machineId, out var alias))
@@ -1302,10 +1212,6 @@ public sealed class LanPartyWindow : Window, IDisposable
         return alias;
     }
 
-    /// <summary>
-    /// Replaces every known roster character name in <paramref name="text"/> with its alias.
-    /// Applied at DRAW time so alerts captured before the scramble toggle flipped stay covered.
-    /// </summary>
     private string ScrambleNamesIn(string text)
     {
         foreach (var peer in _bus.Roster)

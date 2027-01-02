@@ -18,15 +18,8 @@ using Daedalus.Tests.Mocks;
 
 namespace Daedalus.Tests.Rotation.AstraeaCore;
 
-/// <summary>
-/// Factory for creating AstraeaContext instances with mocked dependencies.
-/// </summary>
 public static class AstraeaTestContext
 {
-    /// <summary>
-    /// Creates an AstraeaContext with fully mocked dependencies.
-    /// The partyHelper parameter accepts a TestableAstraeaPartyHelper with pre-configured members.
-    /// </summary>
     public static AstraeaContext Create(
         Configuration? config = null,
         TestableAstraeaPartyHelper? partyHelper = null,
@@ -87,7 +80,6 @@ public static class AstraeaTestContext
         var actionTracker = MockBuilders.CreateMockActionTracker(config);
         var statusHelper = new AstraeaStatusHelper();
 
-        // Default party helper with empty members (no one needs healing)
         partyHelper ??= new TestableAstraeaPartyHelper(
             new List<IBattleChara>(), config);
 
@@ -140,11 +132,7 @@ public static class AstraeaTestContext
             debugState: debugState ?? new AstraeaDebugState());
     }
 
-    /// <summary>
-    /// Creates an AstraeaContext with a real TestableAstraeaPartyHelper using the given members.
-    /// Use this overload for regression tests that need real party counting logic.
-    /// All other dependencies are still mocked.
-    /// </summary>
+    /// <summary>Uses a real TestableAstraeaPartyHelper; everything else is mocked.</summary>
     public static AstraeaContext CreateWithRealPartyHelper(
         TestableAstraeaPartyHelper realPartyHelper,
         Configuration? config = null,
@@ -233,9 +221,6 @@ public static class AstraeaTestContext
             debugState: new AstraeaDebugState());
     }
 
-    /// <summary>
-    /// Creates a default Configuration with all Astrologian settings enabled.
-    /// </summary>
     public static Configuration CreateDefaultAstrologianConfiguration()
     {
         var config = new Configuration
@@ -302,9 +287,6 @@ public static class AstraeaTestContext
         return config;
     }
 
-    /// <summary>
-    /// Creates a mock ICardTrackingService with configurable card state.
-    /// </summary>
     public static Mock<ICardTrackingService> CreateMockCardService(
         bool hasCard = false,
         int sealCount = 0,
@@ -349,9 +331,6 @@ public static class AstraeaTestContext
         return mock;
     }
 
-    /// <summary>
-    /// Creates a mock IEarthlyStarService with configurable star state.
-    /// </summary>
     public static Mock<IEarthlyStarService> CreateMockEarthlyStarService(
         bool isStarPlaced = false,
         bool isStarMature = false,
@@ -367,10 +346,7 @@ public static class AstraeaTestContext
         return mock;
     }
 
-    /// <summary>
-    /// Creates a party of N healthy members (96% HP) plus M injured members (50% HP).
-    /// The real CalculatePartyHealthMetrics counts them using the 0.95 injured threshold.
-    /// </summary>
+    /// <summary>Healthy members are at 96% HP, above the 0.95 injured threshold.</summary>
     public static TestableAstraeaPartyHelper CreatePartyWithInjured(
         int healthyCount,
         int injuredCount,

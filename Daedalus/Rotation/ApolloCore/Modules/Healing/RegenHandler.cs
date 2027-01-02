@@ -10,9 +10,6 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.ApolloCore.Modules.Healing;
 
-/// <summary>
-/// Handles Regen HoT maintenance with tank priority.
-/// </summary>
 public sealed class RegenHandler : IHealingHandler
 {
     public HealingPriority Priority => HealingPriority.Regen;

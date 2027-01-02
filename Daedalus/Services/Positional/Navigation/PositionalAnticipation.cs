@@ -2,24 +2,18 @@ using Daedalus.Services.Positional;
 
 namespace Daedalus.Services.Positional.Navigation;
 
-/// <summary>Why a positional finisher is anticipated on the next GCD.</summary>
 public enum PositionalAnticipationReason
 {
     ComboSetup,
     MeikyoSen,
 }
 
-/// <summary>
-/// Predicted positional requirement ~one GCD ahead of the finisher.
-/// </summary>
+/// <summary>Positional requirement predicted about one GCD ahead of the finisher.</summary>
 public readonly record struct PositionalAnticipation(
     PositionalType Required,
     uint UpcomingFinisherActionId,
     PositionalAnticipationReason Reason);
 
-/// <summary>
-/// Job-neutral inputs for anticipation providers (SAM, NIN, …).
-/// </summary>
 public readonly record struct PositionalAnticipationContext(
     uint LastComboAction,
     int PlayerLevel,
@@ -31,7 +25,6 @@ public readonly record struct PositionalAnticipationContext(
     bool HasGetsuSen = false,
     bool HasKaSen = false,
     bool HasSetsuSen = false,
-    /// <summary>When true, skip Meikyo Sen-based anticipation (Avarice profile.Meikyo).</summary>
     bool SuppressMeikyoAnticipation = false,
     bool HasFugetsu = false,
     float FugetsuRemainingSeconds = 0f,
@@ -39,9 +32,6 @@ public readonly record struct PositionalAnticipationContext(
     float FukaRemainingSeconds = 0f,
     int Kazematoi = 0);
 
-/// <summary>
-/// Job-specific logic for when a positional finisher is imminent.
-/// </summary>
 public interface IPositionalAnticipationProvider
 {
     PositionalAnticipation? GetAnticipatedPositional(in PositionalAnticipationContext context);

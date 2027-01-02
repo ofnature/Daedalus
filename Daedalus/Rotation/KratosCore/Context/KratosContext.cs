@@ -20,10 +20,6 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation.KratosCore.Context;
 
-/// <summary>
-/// Monk-specific context implementation.
-/// Provides all state needed for Kratos rotation modules.
-/// </summary>
 public sealed class KratosContext : IKratosContext
 {
     #region IRotationContext Implementation
@@ -53,7 +49,7 @@ public sealed class KratosContext : IKratosContext
     public IPluginLog? Log { get; }
 
     public (float avgHpPercent, float lowestHpPercent, int injuredCount) PartyHealthMetrics { get; }
-    public bool HasSwiftcast => false; // Melee DPS don't use Swiftcast
+    public bool HasSwiftcast => false;
 
     #endregion
 
@@ -71,13 +67,11 @@ public sealed class KratosContext : IKratosContext
 
     #region IKratosContext Implementation
 
-    // Form state
     public MonkForm CurrentForm { get; }
     public bool HasFormlessFist { get; }
     public bool HasPerfectBalance { get; }
     public int PerfectBalanceStacks { get; }
 
-    // Chakra
     public int Chakra { get; }
     public byte BeastChakra1 { get; }
     public byte BeastChakra2 { get; }
@@ -87,7 +81,6 @@ public sealed class KratosContext : IKratosContext
     public bool HasSolarNadi { get; }
     public bool HasBothNadi { get; }
 
-    // Buffs
     public bool HasDisciplinedFist { get; }
     public float DisciplinedFistRemaining { get; }
     public bool HasLeadenFist { get; }
@@ -96,26 +89,21 @@ public sealed class KratosContext : IKratosContext
     public bool HasBrotherhood { get; }
     public bool HasRiddleOfWind { get; }
 
-    // Procs
     public bool HasRaptorsFury { get; }
     public bool HasCoeurlsFury { get; }
     public bool HasOpooposFury { get; }
     public bool HasFiresRumination { get; }
     public bool HasWindsRumination { get; }
 
-    // DoT
     public bool HasDemolishOnTarget { get; }
     public float DemolishRemaining { get; }
 
-    // Helpers
     public KratosStatusHelper StatusHelper { get; }
     public MeleeDpsPartyHelper PartyHelper { get; }
     public KratosDebugState Debug { get; }
 
-    // Party Coordination
     public IPartyCoordinationService? PartyCoordinationService { get; }
 
-    // Training
     public ITrainingService? TrainingService { get; }
 
     #endregion
@@ -189,18 +177,15 @@ public sealed class KratosContext : IKratosContext
         PartyHelper = partyHelper;
         Debug = debugState;
 
-        // Combo state
         ComboStep = comboStep;
         LastComboAction = lastComboAction;
         ComboTimeRemaining = comboTimeRemaining;
 
-        // Positional state
         IsAtRear = isAtRear;
         IsAtFlank = isAtFlank;
         TargetHasPositionalImmunity = targetHasPositionalImmunity;
         HasTrueNorth = statusHelper.HasTrueNorth(player);
 
-        // Chakra state
         Chakra = chakra;
         BeastChakra1 = beastChakra[0];
         BeastChakra2 = beastChakra[1];
@@ -210,13 +195,11 @@ public sealed class KratosContext : IKratosContext
         HasSolarNadi = hasSolarNadi;
         HasBothNadi = hasLunarNadi && hasSolarNadi;
 
-        // Form state
         CurrentForm = statusHelper.GetCurrentForm(player);
         HasFormlessFist = statusHelper.HasFormlessFist(player);
         HasPerfectBalance = statusHelper.HasPerfectBalance(player);
         PerfectBalanceStacks = statusHelper.GetPerfectBalanceStacks(player);
 
-        // Buff state
         HasDisciplinedFist = statusHelper.HasDisciplinedFist(player);
         DisciplinedFistRemaining = statusHelper.GetDisciplinedFistRemaining(player);
         HasLeadenFist = statusHelper.HasLeadenFist(player);
@@ -225,23 +208,19 @@ public sealed class KratosContext : IKratosContext
         HasBrotherhood = statusHelper.HasBrotherhood(player);
         HasRiddleOfWind = statusHelper.HasRiddleOfWind(player);
 
-        // Proc state
         HasRaptorsFury = statusHelper.HasRaptorsFury(player);
         HasCoeurlsFury = statusHelper.HasCoeurlsFury(player);
         HasOpooposFury = statusHelper.HasOpooposFury(player);
         HasFiresRumination = statusHelper.HasFiresRumination(player);
         HasWindsRumination = statusHelper.HasWindsRumination(player);
 
-        // Calculate party health metrics
         PartyHealthMetrics = CalculatePartyHealth(player);
 
-        // Get current target for DoT tracking using game API range check for accuracy
         _currentTarget = targetingService.FindEnemyForAction(
             configuration.Targeting.EnemyStrategy,
             MNKActions.Bootshine.ActionId,
             player);
 
-        // DoT state
         if (_currentTarget != null)
         {
             HasDemolishOnTarget = statusHelper.HasDemolish(_currentTarget, player.EntityId);
@@ -253,7 +232,6 @@ public sealed class KratosContext : IKratosContext
             DemolishRemaining = 0f;
         }
 
-        // Update debug state
         UpdateDebugState();
     }
 
@@ -292,20 +270,17 @@ public sealed class KratosContext : IKratosContext
 
     private void UpdateDebugState()
     {
-        // Form
         Debug.CurrentForm = CurrentForm;
         Debug.HasPerfectBalance = HasPerfectBalance;
         Debug.PerfectBalanceStacks = PerfectBalanceStacks;
         Debug.HasFormlessFist = HasFormlessFist;
 
-        // Chakra
         Debug.Chakra = Chakra;
         Debug.BeastChakraState = KratosDebugState.FormatBeastChakra(BeastChakra1, BeastChakra2, BeastChakra3);
         Debug.BeastChakraCount = BeastChakraCount;
         Debug.HasLunarNadi = HasLunarNadi;
         Debug.HasSolarNadi = HasSolarNadi;
 
-        // Buffs
         Debug.HasDisciplinedFist = HasDisciplinedFist;
         Debug.DisciplinedFistRemaining = DisciplinedFistRemaining;
         Debug.HasLeadenFist = HasLeadenFist;
@@ -314,24 +289,20 @@ public sealed class KratosContext : IKratosContext
         Debug.HasBrotherhood = HasBrotherhood;
         Debug.HasRiddleOfWind = HasRiddleOfWind;
 
-        // Procs
         Debug.HasRaptorsFury = HasRaptorsFury;
         Debug.HasCoeurlsFury = HasCoeurlsFury;
         Debug.HasOpooposFury = HasOpooposFury;
         Debug.HasFiresRumination = HasFiresRumination;
         Debug.HasWindsRumination = HasWindsRumination;
 
-        // DoT
         Debug.HasDemolishOnTarget = HasDemolishOnTarget;
         Debug.DemolishRemaining = DemolishRemaining;
 
-        // Positional
         Debug.IsAtRear = IsAtRear;
         Debug.IsAtFlank = IsAtFlank;
         Debug.HasTrueNorth = HasTrueNorth;
         Debug.TargetHasPositionalImmunity = TargetHasPositionalImmunity;
 
-        // Target
         Debug.CurrentTarget = _currentTarget?.Name?.TextValue ?? "None";
     }
 }

@@ -6,9 +6,6 @@ using Daedalus.Localization;
 
 namespace Daedalus.Windows.Config.DPS;
 
-/// <summary>
-/// Renders the Reaper (Thanatos) settings section.
-/// </summary>
 public sealed class ReaperSection
 {
     private readonly Configuration config;

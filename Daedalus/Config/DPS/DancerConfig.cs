@@ -2,16 +2,12 @@ using System;
 
 namespace Daedalus.Config.DPS;
 
-/// <summary>
-/// Dancer (Terpsichore) configuration options.
-/// Controls dance timing, proc management, and partner selection.
-/// </summary>
 public sealed class DancerConfig
 {
-    /// <summary>Curing Waltz self/party heal when own HP drops below the threshold.</summary>
+    /// <summary>Curing Waltz when own HP drops below the threshold.</summary>
     public bool EnableCuringWaltz { get; set; } = true;
 
-    /// <summary>HP percentage threshold to trigger Curing Waltz (0.0 to 1.0). Default 0.60.</summary>
+    /// <summary>HP fraction (0 to 1).</summary>
     private float _curingWaltzHpThreshold = 0.60f;
     public float CuringWaltzHpThreshold
     {
@@ -21,86 +17,46 @@ public sealed class DancerConfig
 
     #region Damage Toggles
 
-    /// <summary>
-    /// Whether to use AoE rotation.
-    /// </summary>
     public bool EnableAoERotation { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use proc weaponskills (Reverse Cascade, etc.).
-    /// </summary>
+    /// <summary>Proc weaponskills (Reverse Cascade, etc.).</summary>
     public bool EnableProcs { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Saber Dance.
-    /// </summary>
     public bool EnableSaberDance { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Starfall Dance.
-    /// </summary>
     public bool EnableStarfallDance { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Tillana.
-    /// </summary>
     public bool EnableTillana { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Last Dance.
-    /// </summary>
     public bool EnableLastDance { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Fan Dance abilities.
-    /// </summary>
     public bool EnableFanDance { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Fan Dance IV.
-    /// </summary>
     public bool EnableFanDanceIV { get; set; } = true;
 
     #endregion
 
     #region Dance Toggles
 
-    /// <summary>
-    /// Whether to use Standard Step.
-    /// </summary>
     public bool EnableStandardStep { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Technical Step.
-    /// </summary>
     public bool EnableTechnicalStep { get; set; } = true;
 
     #endregion
 
     #region Buff Toggles
 
-    /// <summary>
-    /// Whether to use Devilment.
-    /// </summary>
     public bool EnableDevilment { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Flourish.
-    /// </summary>
     public bool EnableFlourish { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Finishing Move (follow-up after Last Dance Ready).
-    /// </summary>
+    /// <summary>Finishing Move, the follow-up once Last Dance Ready is up.</summary>
     public bool EnableFinishingMove { get; set; } = true;
 
     #endregion
 
     #region Esprit Gauge Settings
 
-    /// <summary>
-    /// Minimum Esprit gauge to use Saber Dance.
-    /// </summary>
     private int _saberDanceMinGauge = 50;
     public int SaberDanceMinGauge
     {
@@ -108,9 +64,6 @@ public sealed class DancerConfig
         set => _saberDanceMinGauge = Math.Clamp(value, 50, 100);
     }
 
-    /// <summary>
-    /// Esprit threshold to dump gauge before overcapping.
-    /// </summary>
     private int _espritOvercapThreshold = 85;
     public int EspritOvercapThreshold
     {
@@ -118,18 +71,13 @@ public sealed class DancerConfig
         set => _espritOvercapThreshold = Math.Clamp(value, 50, 100);
     }
 
-    /// <summary>
-    /// Save Esprit for Technical Finish windows.
-    /// </summary>
+    /// <summary>Save Esprit for Technical Finish windows.</summary>
     public bool SaveEspritForBurst { get; set; } = true;
 
     #endregion
 
     #region Feather Gauge Settings
 
-    /// <summary>
-    /// Minimum Feather stacks to use Fan Dance.
-    /// </summary>
     private int _fanDanceMinFeathers = 1;
     public int FanDanceMinFeathers
     {
@@ -137,9 +85,6 @@ public sealed class DancerConfig
         set => _fanDanceMinFeathers = Math.Clamp(value, 1, 4);
     }
 
-    /// <summary>
-    /// Feather threshold to dump before overcapping.
-    /// </summary>
     private int _featherOvercapThreshold = 3;
     public int FeatherOvercapThreshold
     {
@@ -147,28 +92,17 @@ public sealed class DancerConfig
         set => _featherOvercapThreshold = Math.Clamp(value, 1, 4);
     }
 
-    /// <summary>
-    /// Save Feathers for burst windows.
-    /// </summary>
     public bool SaveFeathersForBurst { get; set; } = true;
 
     #endregion
 
     #region Dance Settings
 
-    /// <summary>
-    /// Use Standard Step on cooldown.
-    /// </summary>
     public bool UseStandardStepOnCooldown { get; set; } = true;
 
-    /// <summary>
-    /// Delay Standard Step if Technical Step is coming soon.
-    /// </summary>
     public bool DelayStandardForTechnical { get; set; } = true;
 
-    /// <summary>
-    /// Seconds to hold Standard Step waiting for Technical.
-    /// </summary>
+    /// <summary>Seconds Standard Step may be held waiting for Technical Step.</summary>
     private float _standardHoldForTechnical = 5.0f;
     public float StandardHoldForTechnical
     {
@@ -180,15 +114,10 @@ public sealed class DancerConfig
 
     #region Burst Window Settings
 
-    /// <summary>
-    /// Pool Esprit gauge for raid buff burst windows.
-    /// When enabled, uses Saber Dance at 50+ during burst (vs 80+ normally).
-    /// </summary>
+    /// <summary>Pool Esprit for raid buff windows: Saber Dance at 50+ during burst instead of 80+.</summary>
     public bool EnableBurstPooling { get; set; } = true;
 
-    /// <summary>
-    /// Maximum seconds to hold Technical Step waiting for party buffs.
-    /// </summary>
+    /// <summary>Seconds Technical Step may be held waiting for party buffs.</summary>
     private float _technicalHoldTime = 3.0f;
     public float TechnicalHoldTime
     {
@@ -196,33 +125,21 @@ public sealed class DancerConfig
         set => _technicalHoldTime = Math.Clamp(value, 0f, 10f);
     }
 
-    /// <summary>
-    /// Use Devilment after Technical Finish.
-    /// </summary>
     public bool UseDevilmentAfterTechnical { get; set; } = true;
 
     #endregion
 
     #region Partner Settings
 
-    /// <summary>
-    /// How to select dance partner.
-    /// </summary>
     public PartnerSelection PartnerSelectionMode { get; set; } = PartnerSelection.HighestDps;
 
-    /// <summary>
-    /// Automatically re-partner if the current partner dies, leaves, or a strictly higher-priority
-    /// partner becomes available.
-    /// </summary>
+    /// <summary>Re-partner when the partner dies or leaves, or a strictly higher-priority partner becomes available.</summary>
     public bool AutoRepartner { get; set; } = true;
 
     #endregion
 
     #region AoE Settings
 
-    /// <summary>
-    /// Minimum enemies for AoE rotation.
-    /// </summary>
     private int _aoEMinTargets = 3;
     public int AoEMinTargets
     {
@@ -234,33 +151,20 @@ public sealed class DancerConfig
 
     #region Utility Settings
 
-    // Head Graze moved to RangedSharedConfig.
 
     #endregion
 }
 
-/// <summary>
-/// Dance partner selection mode.
-/// </summary>
 public enum PartnerSelection
 {
-    /// <summary>
-    /// Select highest DPS party member.
-    /// </summary>
     HighestDps,
 
-    /// <summary>
-    /// Select first melee DPS found.
-    /// </summary>
+    /// <summary>First melee DPS found.</summary>
     MeleePriority,
 
-    /// <summary>
-    /// Select first ranged DPS found.
-    /// </summary>
+    /// <summary>First ranged DPS found.</summary>
     RangedPriority,
 
-    /// <summary>
-    /// Never auto-select partner (manual only).
-    /// </summary>
+    /// <summary>Never auto-select a partner.</summary>
     Manual
 }

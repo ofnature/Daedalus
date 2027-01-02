@@ -4,40 +4,28 @@ using Dalamud.Interface;
 
 namespace Daedalus.Windows.Common;
 
-/// <summary>
-/// The Daedalus visual identity — single source of truth for every window's colors and the
-/// small shared drawing idioms. Palette and layout rules: .cursor/rules/SKILL.md; approved
-/// mockups: docs/ui-mockups/. Greek-pantheon tactical HUD: dark layers, gold accents, status
-/// colors reserved for actual status.
-/// </summary>
+/// <summary>Shared colors and drawing helpers for every Daedalus window.</summary>
 public static class DaedalusTheme
 {
-    // Background layers
     public static readonly Vector4 BgDeep  = new(0.08f, 0.08f, 0.10f, 1.00f);
     public static readonly Vector4 BgPanel = new(0.12f, 0.12f, 0.15f, 1.00f);
     public static readonly Vector4 BgRow   = new(0.15f, 0.15f, 0.18f, 0.60f);
 
-    // Accent — gold/amber
     public static readonly Vector4 AccentGold = new(0.85f, 0.65f, 0.20f, 1.00f);
     public static readonly Vector4 AccentDim  = new(0.55f, 0.42f, 0.13f, 1.00f);
-    /// <summary>10% gold wash for selected sidebar items / active rows.</summary>
+    /// <summary>Gold at 10% alpha, for selected rows.</summary>
     public static readonly Vector4 AccentWash = new(0.85f, 0.65f, 0.20f, 0.10f);
 
-    // Status
     public static readonly Vector4 StatusGreen  = new(0.20f, 0.75f, 0.35f, 1.00f);
     public static readonly Vector4 StatusYellow = new(0.85f, 0.75f, 0.10f, 1.00f);
     public static readonly Vector4 StatusRed    = new(0.85f, 0.25f, 0.20f, 1.00f);
     public static readonly Vector4 StatusGrey   = new(0.45f, 0.45f, 0.50f, 1.00f);
 
-    // Text
     public static readonly Vector4 TextPrimary   = new(0.92f, 0.90f, 0.85f, 1.00f);
     public static readonly Vector4 TextSecondary = new(0.60f, 0.58f, 0.55f, 1.00f);
     public static readonly Vector4 TextDisabled  = new(0.35f, 0.35f, 0.38f, 1.00f);
 
-    /// <summary>
-    /// Gold-accented section header. This Dalamud ImGui binding has no SeparatorText, so it is
-    /// hand-drawn: gold label with a hairline continuing to the right edge.
-    /// </summary>
+    /// <summary>Gold section header drawn by hand: this ImGui binding has no SeparatorText.</summary>
     public static void GoldHeader(string label)
     {
         ImGui.Spacing();
@@ -52,7 +40,7 @@ public static class DaedalusTheme
         ImGui.Spacing();
     }
 
-    /// <summary>Hover-help marker: dim "(?)" that shows a tooltip. Call after SameLine().</summary>
+    /// <summary>Dim "(?)" with a tooltip; call after SameLine().</summary>
     public static void HelpMarker(string tooltip)
     {
         ImGui.TextDisabled("(?)");
@@ -60,11 +48,7 @@ public static class DaedalusTheme
             ImGui.SetTooltip(tooltip);
     }
 
-    /// <summary>
-    /// Colored FontAwesome status icon (Check / Circle / Times etc.). The default game font lacks
-    /// the ✔/✗ glyphs — they render as "=" boxes — so status marks must go through the icon font.
-    /// Caller continues the row with SameLine() as usual.
-    /// </summary>
+    /// <summary>The game font lacks the check and cross glyphs, so status marks use the icon font.</summary>
     public static void StatusIcon(FontAwesomeIcon icon, Vector4 color)
     {
         ImGui.PushFont(UiBuilder.IconFont);
@@ -72,16 +56,12 @@ public static class DaedalusTheme
         ImGui.PopFont();
     }
 
-    /// <summary>Colored status dot + optional label in the same color.</summary>
     public static void StatusDot(Vector4 color, string? label = null)
     {
         ImGui.TextColored(color, label is null ? "●" : $"● {label}");
     }
 
-    /// <summary>
-    /// Rounded status pill ("● Label"): dark fill, border tinted with the status color,
-    /// text in the status color. Returns true when clicked.
-    /// </summary>
+    /// <summary>Rounded status pill; returns true when clicked.</summary>
     public static bool StatusChip(string label, Vector4 color, string id)
     {
         var text = $"● {label}";
@@ -102,7 +82,7 @@ public static class DaedalusTheme
         return clicked;
     }
 
-    /// <summary>HP percentage → status color (green &gt; 50%, yellow &gt; 25%, red below).</summary>
+    /// <summary>hpPercent is 0 to 1.</summary>
     public static Vector4 HpColor(float hpPercent) =>
         hpPercent > 0.5f ? StatusGreen : hpPercent > 0.25f ? StatusYellow : StatusRed;
 }

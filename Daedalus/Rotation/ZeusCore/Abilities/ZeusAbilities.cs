@@ -3,15 +3,8 @@ using Daedalus.Rotation.Common.Scheduling;
 
 namespace Daedalus.Rotation.ZeusCore.Abilities;
 
-/// <summary>
-/// Declarative <see cref="AbilityBehavior"/> for every ability the Dragoon
-/// rotation fires. Modules push these into the scheduler; the scheduler runs
-/// gates and dispatches the winner.
-/// </summary>
 public static class ZeusAbilities
 {
-    // --- Single-target combo GCDs ---
-
     public static readonly AbilityBehavior TrueThrust = new()
     {
         Action = DRGActions.TrueThrust,
@@ -30,7 +23,6 @@ public static class ZeusAbilities
         Toggle = null,
     };
 
-    // FullThrust → HeavensThrust at Lv.86
     public static readonly AbilityBehavior VorpalFinisher = new()
     {
         Action = DRGActions.FullThrust,
@@ -38,7 +30,6 @@ public static class ZeusAbilities
         LevelReplacements = new[] { ((byte)86, DRGActions.HeavensThrust) },
     };
 
-    // ChaosThrust → ChaoticSpring at Lv.86
     public static readonly AbilityBehavior DisembowelFinisher = new()
     {
         Action = DRGActions.ChaosThrust,
@@ -46,11 +37,7 @@ public static class ZeusAbilities
         LevelReplacements = new[] { ((byte)86, DRGActions.ChaoticSpring) },
     };
 
-    // --- Positional combo continuations (steps 4-5) ---
-    // NO ProcBuff gates: Dawntrail 7.0 REMOVED the Fang and Claw Bared / Wheel in Motion
-    // statuses — these are plain combo continuations now (RSR: ComboIds). Gating on the
-    // dead statuses silenced steps 4-5 at every level 56+.
-
+    // Steps 4 and 5 are plain combo continuations with no proc status to gate on.
     public static readonly AbilityBehavior FangAndClaw = new()
     {
         Action = DRGActions.FangAndClaw,
@@ -69,8 +56,6 @@ public static class ZeusAbilities
         Toggle = null,
     };
 
-    // --- AoE combo ---
-
     public static readonly AbilityBehavior DoomSpike = new()
     {
         Action = DRGActions.DoomSpike,
@@ -88,8 +73,6 @@ public static class ZeusAbilities
         Action = DRGActions.CoerthanTorment,
         Toggle = cfg => cfg.Dragoon.EnableAoERotation,
     };
-
-    // --- Jump line (Jump → HighJump at Lv.74) ---
 
     public static readonly AbilityBehavior Jump = new()
     {
@@ -121,11 +104,9 @@ public static class ZeusAbilities
     {
         Action = DRGActions.RiseOfTheDragon,
         Toggle = cfg => cfg.Dragoon.EnableDragonfireDive,
-        // Dragon's Flight from Dragonfire Dive — NOT Draconian Fire (the combo-starter morph).
+        // Dragon's Flight from Dragonfire Dive; Draconian Fire is the combo-starter morph.
         ProcBuff = DRGActions.StatusIds.DragonsFlight,
     };
-
-    // --- Life of the Dragon ---
 
     public static readonly AbilityBehavior Geirskogul = new()
     {
@@ -158,8 +139,6 @@ public static class ZeusAbilities
         Toggle = cfg => cfg.Dragoon.EnableWyrmwindThrust,
     };
 
-    // --- Buffs ---
-
     public static readonly AbilityBehavior LifeSurge = new()
     {
         Action = DRGActions.LifeSurge,
@@ -178,15 +157,12 @@ public static class ZeusAbilities
         Toggle = cfg => cfg.Dragoon.EnableBattleLitany,
     };
 
-    // --- Ranged filler ---
-
     public static readonly AbilityBehavior PiercingTalon = new()
     {
         Action = DRGActions.PiercingTalon,
         Toggle = null,
     };
 
-    // --- Role ---
     public static readonly AbilityBehavior SecondWind = new() { Action = RoleActions.SecondWind, Toggle = cfg => cfg.MeleeShared.EnableSecondWind };
     public static readonly AbilityBehavior Bloodbath = new() { Action = RoleActions.Bloodbath, Toggle = cfg => cfg.MeleeShared.EnableBloodbath };
     public static readonly AbilityBehavior Feint = new() { Action = RoleActions.Feint, Toggle = cfg => cfg.Dragoon.EnableFeint };

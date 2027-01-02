@@ -3,19 +3,16 @@ using Daedalus.Models.Action;
 namespace Daedalus.Data;
 
 /// <summary>
-/// Blue Mage action definitions — the core kit Proteus rotates with. Every id, cast time, range,
-/// radius, MP cost and status id here was pulled from the game sheets via XIVAPI (2026-07-02);
-/// none are guessed. BLU availability is NOT level-based: a spell is usable iff it is learned
-/// (spellbook) AND slotted in the active set — the scheduler's dispatch-time status gate handles
-/// the slotted check, modules gate pushes on <c>IsActionLearned</c>. The full 124-spell table with
-/// learn sources lives in <see cref="BLUSpellbook"/>.
+/// Blue Mage core kit, values from the game sheets. Availability is not level-based: a spell must be
+/// learned and slotted. The scheduler's dispatch gate checks slotting; modules gate on
+/// <c>IsActionLearned</c>. The full spell table is <see cref="BLUSpellbook"/>.
 /// </summary>
 public static partial class BLUActions
 {
-    // BLU GCD recast is a fixed 2.5s (no skill/spell speed scaling).
+    // Fixed; BLU GCDs do not scale with spell speed.
     private const float BluRecast = 2.5f;
 
-    /// <summary>#1 — starter spell, granted at job unlock. Hardcast ST fallback filler.</summary>
+    /// <summary>#1: granted at job unlock; hardcast single-target fallback.</summary>
     public static readonly ActionDefinition WaterCannon = new()
     {
         ActionId = 11385,
@@ -31,7 +28,7 @@ public static partial class BLUActions
         DamagePotency = 200
     };
 
-    /// <summary>#63 — primary ST filler: 1.0s cast, 25y, the BLU "Glare".</summary>
+    /// <summary>#63: main single-target filler.</summary>
     public static readonly ActionDefinition SonicBoom = new()
     {
         ActionId = 18308,
@@ -47,7 +44,7 @@ public static partial class BLUActions
         DamagePotency = 210
     };
 
-    /// <summary>#105 — tank-role filler: INSTANT, 3y melee. Low dropoff under Mighty Guard.</summary>
+    /// <summary>#105: tank-role filler, instant melee.</summary>
     public static readonly ActionDefinition GoblinPunch = new()
     {
         ActionId = 34563,
@@ -63,7 +60,7 @@ public static partial class BLUActions
         DamagePotency = 220 // 400 when a tank-mimicry stance is active
     };
 
-    /// <summary>#11 — AoE filler: 6y point-blank SELF AoE (count MUST be player-anchored).</summary>
+    /// <summary>#11: AoE filler around the caster, so count targets around the player.</summary>
     public static readonly ActionDefinition Plaincracker = new()
     {
         ActionId = 11391,
@@ -80,7 +77,7 @@ public static partial class BLUActions
         DamagePotency = 220
     };
 
-    /// <summary>#9 — ST DoT: applies Bleeding (status 1714, 30s). FindEnemyNeedingDot pattern.</summary>
+    /// <summary>#9: applies Bleeding (status 1714, 30s).</summary>
     public static readonly ActionDefinition SongOfTorment = new()
     {
         ActionId = 11386,
@@ -93,10 +90,10 @@ public static partial class BLUActions
         RecastTime = BluRecast,
         Range = 25f,
         MpCost = 400,
-        DamagePotency = 50 // + Bleeding 50p/tick 30s
+        DamagePotency = 50 // plus Bleeding 50p per tick
     };
 
-    /// <summary>#90 — 30s-cooldown ST nuke (own recast group, safe to IsActionReady-check).</summary>
+    /// <summary>#90: own recast group, so IsActionReady is safe.</summary>
     public static readonly ActionDefinition TheRoseOfDestruction = new()
     {
         ActionId = 23275,
@@ -112,7 +109,7 @@ public static partial class BLUActions
         DamagePotency = 400
     };
 
-    /// <summary>#30 — tank stance: -40% damage dealt, +tank defense/enmity. Status 1719. GCD cast.</summary>
+    /// <summary>#30: tank stance (status 1719), -40% damage dealt.</summary>
     public static readonly ActionDefinition MightyGuard = new()
     {
         ActionId = 11417,
@@ -126,7 +123,7 @@ public static partial class BLUActions
         MpCost = 700
     };
 
-    /// <summary>#29 — tankbuster mitigation: ~90% reduction for 10s, locks movement. Status 1722.</summary>
+    /// <summary>#29: about 90% reduction for 10s and locks movement (status 1722).</summary>
     public static readonly ActionDefinition Diamondback = new()
     {
         ActionId = 11424,
@@ -140,7 +137,7 @@ public static partial class BLUActions
         MpCost = 3000
     };
 
-    /// <summary>#13 — party heal: 15y self-centered AoE, heals ~= caster current HP. Expensive.</summary>
+    /// <summary>#13: heals the party for about the caster's current HP.</summary>
     public static readonly ActionDefinition WhiteWind = new()
     {
         ActionId = 11406,
@@ -156,10 +153,8 @@ public static partial class BLUActions
     };
 
     /// <summary>
-    /// #77 — copies the targeted player's ROLE: Tank (status 2124) / DPS (2125) / Healer (2126).
-    /// Ally-targeted, 25y. PERMANENT until recast — survives death AND zoning, so it is grabbed
-    /// once in town and holds for the whole session. The Proteus role dropdown decides which
-    /// archetype to scan for (Mimicry Helper parity).
+    /// #77: copies the target's role, Tank (2124), DPS (2125) or Healer (2126). Lasts until recast,
+    /// through death and zoning. The Proteus role setting decides which role to look for.
     /// </summary>
     public static readonly ActionDefinition AethericMimicry = new()
     {
@@ -175,11 +170,7 @@ public static partial class BLUActions
         MpCost = 300
     };
 
-    /// <summary>
-    /// #39 — Moon Flute: +50% damage for 15s, then a 15s full action lockout. NOT used by the v1
-    /// rotation (the burst planner is a later milestone — see burn-reference/proteus-plan.md);
-    /// defined so the checklist and future planner have the verified id.
-    /// </summary>
+    /// <summary>#39: +50% damage for 15s, then 15s with no actions. Not used by the rotation.</summary>
     public static readonly ActionDefinition MoonFlute = new()
     {
         ActionId = 11415,
@@ -193,10 +184,7 @@ public static partial class BLUActions
         MpCost = 500
     };
 
-    // ── Loadout wave 2 (2026-07-11) — the user's 24-slot farm/support kit. Every value below
-    // re-verified against the Action sheet via XIVAPI on this date; statuses in StatusIds. ──
-
-    /// <summary>#12 — +50% potency on the NEXT offensive magic spell (Boost 1716). DoT snapshotter.</summary>
+    /// <summary>#12: next offensive magic spell +50% (Boost 1716); DoTs snapshot it.</summary>
     public static readonly ActionDefinition Bristle = new()
     {
         ActionId = 11393,
@@ -210,7 +198,7 @@ public static partial class BLUActions
         MpCost = 200
     };
 
-    /// <summary>#109 — 120p/tick 60s DoT (own status 3712), 10y self-anchored cone.</summary>
+    /// <summary>#109: 120p per tick, 60s DoT (own status 3712), cone from the caster.</summary>
     public static readonly ActionDefinition BreathOfMagic = new()
     {
         ActionId = 34567,
@@ -225,10 +213,7 @@ public static partial class BLUActions
         MpCost = 300
     };
 
-    /// <summary>
-    /// #121 — INFINITE 40p fire DoT (status 3643), 25y ST. Cast ONCE per target — any recast
-    /// replaces the snapshot (re-applying unbuffed destroys a buffed one).
-    /// </summary>
+    /// <summary>#121: 40p DoT with no end (status 3643). Cast once per target; a recast replaces the snapshot.</summary>
     public static readonly ActionDefinition MortalFlame = new()
     {
         ActionId = 34579,
@@ -243,8 +228,7 @@ public static partial class BLUActions
         MpCost = 500
     };
 
-    /// <summary>#100 — 120s-recast ST nuke (50p ×8). Shares its recast group with Dragon Force /
-    /// Angel's Snack — gate via GetCooldownRemaining, never IsActionReady (MCH FMF lesson).</summary>
+    /// <summary>#100: 8 hits of 50p. Shares its recast with Dragon Force and Angel's Snack, so gate on GetCooldownRemaining, not IsActionReady.</summary>
     public static readonly ActionDefinition MatraMagic = new()
     {
         ActionId = 23285,
@@ -260,7 +244,7 @@ public static partial class BLUActions
         DamagePotency = 400
     };
 
-    /// <summary>#44 — instant 30s-recast oGCD, GROUND-PLACED at the target (30y reach, 5y splash).</summary>
+    /// <summary>#44: ground-placed at the target.</summary>
     public static readonly ActionDefinition FeatherRain = new()
     {
         ActionId = 11426,
@@ -277,7 +261,7 @@ public static partial class BLUActions
         DamagePotency = 220
     };
 
-    /// <summary>#48 — instant 90s-recast oGCD, 350p self-anchored 12y ice AoE.</summary>
+    /// <summary>#48: AoE around the caster.</summary>
     public static readonly ActionDefinition GlassDance = new()
     {
         ActionId = 11430,
@@ -293,7 +277,7 @@ public static partial class BLUActions
         DamagePotency = 350
     };
 
-    /// <summary>#102 — instant 120s-recast oGCD, 600p self-anchored 20y line AoE.</summary>
+    /// <summary>#102: line AoE from the caster.</summary>
     public static readonly ActionDefinition BothEnds = new()
     {
         ActionId = 23287,
@@ -310,8 +294,8 @@ public static partial class BLUActions
     };
 
     /// <summary>
-    /// #78 — instant oGCD, 4 CHARGES (30s each), 16y self-anchored cone. Each press buffs the next
-    /// (Surpanakha's Fury 2130); ANY other action drops the stack — dump all 4 back-to-back only.
+    /// #78: 4 charges. Each press buffs the next (Surpanakha's Fury 2130) and any other action drops
+    /// the stack, so use all 4 back to back.
     /// </summary>
     public static readonly ActionDefinition Surpanakha = new()
     {
@@ -328,8 +312,7 @@ public static partial class BLUActions
         DamagePotency = 200
     };
 
-    /// <summary>#84 — 90s-recast self buff (Cold Fog 2493, 5s): take a hit within the window to gain
-    /// Touch of Frost (2494, 15s), which unlocks White Death spam.</summary>
+    /// <summary>#84: a hit taken within 5s (2493) grants Touch of Frost (2494, 15s), which enables White Death.</summary>
     public static readonly ActionDefinition ColdFog = new()
     {
         ActionId = 23267,
@@ -343,7 +326,7 @@ public static partial class BLUActions
         MpCost = 300
     };
 
-    /// <summary>#84b — INSTANT 400p ST filler while Touch of Frost is up (Cold Fog transform).</summary>
+    /// <summary>#84b: Cold Fog's follow-up while Touch of Frost is up.</summary>
     public static readonly ActionDefinition WhiteDeath = new()
     {
         ActionId = 23268,
@@ -359,7 +342,7 @@ public static partial class BLUActions
         DamagePotency = 400
     };
 
-    /// <summary>#28 — 220p 8y self-anchored cone + Slow/Blind/Paralysis/Poison/Malodorous (1715).</summary>
+    /// <summary>#28: cone that applies Slow, Blind, Paralysis, Poison and Malodorous (1715).</summary>
     public static readonly ActionDefinition BadBreath = new()
     {
         ActionId = 11388,
@@ -375,7 +358,7 @@ public static partial class BLUActions
         DamagePotency = 220
     };
 
-    /// <summary>#91 — solo-only permanent buff (2498): +100% damage while no party members present.</summary>
+    /// <summary>#91: permanent buff (2498), +100% damage while not in a party.</summary>
     public static readonly ActionDefinition BasicInstinct = new()
     {
         ActionId = 23276,
@@ -389,7 +372,7 @@ public static partial class BLUActions
         MpCost = 500
     };
 
-    /// <summary>#32 — +20% evasion 180s self buff (1737). Tank/solo maintenance.</summary>
+    /// <summary>#32: +20% evasion for 180s (1737).</summary>
     public static readonly ActionDefinition ToadOil = new()
     {
         ActionId = 11410,
@@ -403,7 +386,7 @@ public static partial class BLUActions
         MpCost = 500
     };
 
-    /// <summary>#58 — ST heal, 100p → 500p under Mimicry:Healer (worthless without it), 30y, 1.5s.</summary>
+    /// <summary>#58: 100p heal, 500p under Mimicry: Healer.</summary>
     public static readonly ActionDefinition PomCure = new()
     {
         ActionId = 18303,
@@ -418,8 +401,7 @@ public static partial class BLUActions
         MpCost = 200
     };
 
-    /// <summary>#59 — party barrier 20y (Gobskin 2114), 100p → 250p under Mimicry:Healer. Does NOT
-    /// stack with SCH/SGE shields.</summary>
+    /// <summary>#59: party barrier (2114), 100p or 250p under Mimicry: Healer. Does not stack with SCH or SGE shields.</summary>
     public static readonly ActionDefinition Gobskin = new()
     {
         ActionId = 18304,
@@ -434,8 +416,7 @@ public static partial class BLUActions
         MpCost = 200
     };
 
-    /// <summary>#73 — 6y self-anchored AoE heal (50p → 300p under Mimicry:Healer) that also removes
-    /// ONE detrimental effect from nearby party — the BLU esuna.</summary>
+    /// <summary>#73: AoE heal (50p, 300p under Mimicry: Healer) that removes one detrimental effect from each nearby member.</summary>
     public static readonly ActionDefinition Exuviation = new()
     {
         ActionId = 18318,
@@ -450,7 +431,7 @@ public static partial class BLUActions
         MpCost = 200
     };
 
-    /// <summary>#33 — 220p 6y self AoE + Deep Freeze 12s (1731). The freeze half of freeze→shatter.</summary>
+    /// <summary>#33: applies Deep Freeze (1731, 12s); the freeze before Ultravibration.</summary>
     public static readonly ActionDefinition TheRamsVoice = new()
     {
         ActionId = 11419,
@@ -466,8 +447,7 @@ public static partial class BLUActions
         DamagePotency = 220
     };
 
-    /// <summary>#92 — 120s-recast 6y self AoE: instantly KILLS frozen/petrified enemies. The shatter.
-    /// Recast-group GCD — gate via GetCooldownRemaining, never IsActionReady.</summary>
+    /// <summary>#92: kills frozen or petrified enemies. Recast-group GCD, so gate on GetCooldownRemaining, not IsActionReady.</summary>
     public static readonly ActionDefinition Ultravibration = new()
     {
         ActionId = 23277,
@@ -483,9 +463,8 @@ public static partial class BLUActions
     };
 
     /// <summary>
-    /// #35 — deals 50% of the target's CURRENT HP (the death-family cheese: shares one immunity
-    /// flag with Tail Screw/Launcher/Level 5 Death/Ultravibration). Plain GCD, spammable — the
-    /// Missile chain halves a vulnerable boss every cast. XIVAPI-verified 2026-07-12.
+    /// #35: deals 50% of the target's current HP. Shares one immunity flag with Tail Screw, Launcher,
+    /// Level 5 Death and Ultravibration.
     /// </summary>
     public static readonly ActionDefinition Missile = new()
     {
@@ -501,10 +480,7 @@ public static partial class BLUActions
         MpCost = 300
     };
 
-    /// <summary>
-    /// #8 — ~2000p 3y MELEE execute that KO's the caster and applies Brush with Death (2127,
-    /// 10min reuse lockout). Solo-role execute only, config-gated OFF by default.
-    /// </summary>
+    /// <summary>#8: melee execute that kills the caster and applies Brush with Death (2127, 10 min lockout).</summary>
     public static readonly ActionDefinition FinalSting = new()
     {
         ActionId = 11407,
@@ -520,10 +496,8 @@ public static partial class BLUActions
     };
 
     /// <summary>
-    /// #70 — ally-targeted party mitigation: 5% damage reduction (15% under Mimicry: Tank on the
-    /// CASTER — the BLU "Intervention"), 25y, 1.0s cast GCD. Sheet-verified via XIVAPI 2026-07-15
-    /// (Cast100ms=10, Recast100ms=25, Range=25). The v3.3 coordinator weaves it onto the tank when
-    /// BMR forecasts a tankbuster.
+    /// #70: 5% damage reduction on an ally, 15% when the caster has Mimicry: Tank. The coordinator
+    /// casts it on the tank when BMR forecasts a tankbuster.
     /// </summary>
     public static readonly ActionDefinition Cactguard = new()
     {
@@ -539,11 +513,7 @@ public static partial class BLUActions
         MpCost = 200
     };
 
-    /// <summary>
-    /// #72 — the BLU raise: 10s hardcast (Swiftcast-able), 25y, 1000 MP, own 300s recast
-    /// (shares nothing). XIVAPI-verified 2026-07-18 (Cast100ms=100, Recast100ms=3000). The
-    /// fleet-sting design reserves a healer-mimic for exactly these cleanup raises.
-    /// </summary>
+    /// <summary>#72: the BLU raise; Swiftcast works, own recast group.</summary>
     public static readonly ActionDefinition AngelWhisper = new()
     {
         ActionId = 18317,
@@ -558,26 +528,23 @@ public static partial class BLUActions
         MpCost = 1000
     };
 
-    /// <summary>
-    /// Coil utility spells the v3 coordinator ASSIGNS but never automates (checklist + capability
-    /// bits only — see the LAN spec's do-not-implement list). Ids from <see cref="BLUSpellbook"/>.
-    /// </summary>
+    /// <summary>Coil utility spells the coordinator assigns but never casts; ids from <see cref="BLUSpellbook"/>.</summary>
     public static class UtilityIds
     {
-        /// <summary>#67 — Level 5 Death (T5 adds/tornado, T13 add spawns ×2 carriers).</summary>
+        /// <summary>#67: T5 adds and tornado, T13 add spawns (2 carriers).</summary>
         public const uint Level5Death = 18312;
-        /// <summary>#31 — Sticky Tongue (T9 golem drag — exactly 2 carriers).</summary>
+        /// <summary>#31: T9 golem drag, exactly 2 carriers.</summary>
         public const uint StickyTongue = 11412;
-        /// <summary>#61 — Avail (T13 Earth Shaker redirect).</summary>
+        /// <summary>#61: T13 Earth Shaker redirect.</summary>
         public const uint Avail = 18306;
     }
 
-    /// <summary>Status ids — verified against the Status sheet (2026-07-02; wave 2 re-verified 2026-07-11).</summary>
+    /// <summary>Ids from the Status sheet.</summary>
     public static class StatusIds
     {
         public const uint MightyGuard = 1719;
         public const uint Diamondback = 1722;
-        /// <summary>Song of Torment's DoT — SHARED with Nightbloom/Aetherial Spark.</summary>
+        /// <summary>Song of Torment's DoT, shared with Nightbloom and Aetherial Spark.</summary>
         public const uint Bleeding = 1714;
         public const uint AethericMimicryTank = 2124;
         public const uint AethericMimicryDps = 2125;
@@ -587,47 +554,44 @@ public static partial class BLUActions
         public const uint Boost = 1716;
         /// <summary>Moon Flute +50% window (15s).</summary>
         public const uint WaxingNocturne = 1718;
-        /// <summary>Moon Flute lockout (15s) — no actions at all.</summary>
+        /// <summary>Moon Flute lockout (15s): no actions at all.</summary>
         public const uint WaningNocturne = 1727;
-        /// <summary>Ram's Voice freeze (12s, breaks on damage) — Ultravibration's trigger.</summary>
+        /// <summary>Ram's Voice freeze (12s, breaks on damage); Ultravibration's trigger.</summary>
         public const uint DeepFreeze = 1731;
         public const uint ToadOil = 1737;
         public const uint Gobskin = 2114;
-        /// <summary>Surpanakha stacking buff — any other action drops it.</summary>
+        /// <summary>Any other action drops the stack.</summary>
         public const uint SurpanakhasFury = 2130;
         public const uint BasicInstinct = 2498;
-        /// <summary>Cold Fog armed window (5s) — take a hit to convert.</summary>
+        /// <summary>Armed window (5s): take a hit to gain Touch of Frost.</summary>
         public const uint ColdFog = 2493;
-        /// <summary>White Death enabled (15s).</summary>
+        /// <summary>Enables White Death (15s).</summary>
         public const uint TouchOfFrost = 2494;
-        /// <summary>Bad Breath's damage-down debuff — the once-per-pack marker.</summary>
+        /// <summary>Bad Breath's damage-down debuff, the once-per-pack marker.</summary>
         public const uint Malodorous = 1715;
         /// <summary>Breath of Magic DoT (60s, own status).</summary>
         public const uint BreathOfMagic = 3712;
-        /// <summary>Mortal Flame infinite DoT. Sheet row 3643 confirmed via XIVAPI (name+description);
-        /// the module keeps a per-target once-latch anyway so a wrong id can't chain-cast.
-        /// FIELD-CONFIRMED 2026-07-12 (first run: one cast, stuck, never re-pushed).</summary>
+        /// <summary>Mortal Flame's infinite DoT; the module also keeps a per-target once-latch.</summary>
         public const uint MortalFlame = 3643;
-        /// <summary>Final Sting / Self-destruct aftermath — 10min reuse lockout (verified 2127).</summary>
+        /// <summary>After Final Sting or Self-destruct: 10 min reuse lockout.</summary>
         public const uint BrushWithDeath = 2127;
 
-        // ── Spellbook wave (2026-12-06) — ids read from the installed client's Status sheet. ──
-        /// <summary>Whistle: next PHYSICAL spell +80% (30s). Cannot stack with Boost.</summary>
+        /// <summary>Whistle: next physical spell +80% (30s). Cannot stack with Boost.</summary>
         public const uint Harmonized = 2118;
-        /// <summary>Tingle: next PHYSICAL spell +100 potency per hit (15s).</summary>
+        /// <summary>Tingle: next physical spell +100 potency per hit (15s).</summary>
         public const uint Tingling = 2492;
-        /// <summary>Winged Reprobation stacks (the 4th cast converts them).</summary>
+        /// <summary>The 4th cast converts the stacks.</summary>
         public const uint WingedReprobation = 3640;
-        /// <summary>Winged Redemption (10s) — Conviction Marcato hits for 440p.</summary>
+        /// <summary>10s: Conviction Marcato hits for 440p.</summary>
         public const uint WingedRedemption = 3641;
-        /// <summary>Phantom Flurry's 5s channel — any other action or movement ends it.</summary>
+        /// <summary>5s channel; any other action or movement ends it.</summary>
         public const uint PhantomFlurry = 2502;
-        /// <summary>Chelonian Gate's 10s stance — any action or movement ends it.</summary>
+        /// <summary>10s stance; any action or movement ends it.</summary>
         public const uint ChelonianGate = 2496;
-        /// <summary>Chelonian Gate absorbed 30% max HP — Divine Cataract is castable.</summary>
+        /// <summary>Chelonian Gate absorbed 30% max HP; Divine Cataract is castable.</summary>
         public const uint AuspiciousTrance = 2497;
         public const uint DragonForce = 2500;
-        /// <summary>Devour's +20% max HP (the row beside Cactguard 2119 / Harmonized 2118).</summary>
+        /// <summary>Devour's +20% max HP (Cactguard is 2119).</summary>
         public const uint DevourHpBoost = 2120;
         public const uint OffGuard = 1717;
         public const uint PeculiarLight = 1721;

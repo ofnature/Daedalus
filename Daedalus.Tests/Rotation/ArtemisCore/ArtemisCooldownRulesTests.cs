@@ -7,32 +7,25 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.ArtemisCore;
 
-/// <summary>
-/// Five Beastmaster buttons the rotation never pressed: Rally, Rallying Cheer, Shield Charge, Borrow and the
-/// action Beast Mode becomes. Action data is the game's own (Action sheet, read 2026-10-11).
-/// </summary>
 public class ArtemisCooldownRulesTests
 {
     private const double Starved = ArtemisCooldownRules.StarvedSeconds;
 
-    // ── Rally ────────────────────────────────────────────────────────────────────────────
-
-    /// <summary>The axes spend the whole bar, so the refill goes in right after one has emptied it.</summary>
+    // The axes spend the whole bar, so the refill goes in right after one has emptied it.
     [Fact]
     public void Rally_WhenTheAxesHaveRunDryAndDiamondsAreBanked()
         => Assert.True(ArtemisCooldownRules.ShouldRally(true, true, Starved, pairing: true, masteredEstimate: 2));
 
-    /// <summary>With TP still in the bar there is nothing to refill; Rally would overcap it.</summary>
     [Fact]
     public void Rally_NotWhileAnAxeCanStillBeUsed()
         => Assert.False(ArtemisCooldownRules.ShouldRally(true, true, axeStarvedSeconds: 0, true, 3));
 
-    /// <summary>An action is unusable for a moment in any animation lock. That is not an empty bar.</summary>
+    // Any animation lock makes an action unusable for a moment; that is not an empty bar.
     [Fact]
     public void Rally_NotOnAMomentaryRefusal()
         => Assert.False(ArtemisCooldownRules.ShouldRally(true, true, axeStarvedSeconds: 0.3, true, 3));
 
-    /// <summary>40 TP for a two-minute button: wait for the combos to bank something first.</summary>
+    // 40 TP for a two-minute button: let the combos bank something first.
     [Theory]
     [InlineData(0, false)]
     [InlineData(1, false)]
@@ -41,7 +34,6 @@ public class ArtemisCooldownRulesTests
     public void Rally_WaitsForDiamondsWhileCombosAreBeingPaired(int mastered, bool expected)
         => Assert.Equal(expected, ArtemisCooldownRules.ShouldRally(true, true, Starved, pairing: true, mastered));
 
-    /// <summary>No familiar, no Trick combos, no diamonds coming: the flat 40 TP beats an idle button.</summary>
     [Fact]
     public void Rally_WithoutPairingDoesNotWaitForDiamondsThatWillNeverCome()
         => Assert.True(ArtemisCooldownRules.ShouldRally(true, true, Starved, pairing: false, masteredEstimate: 0));
@@ -53,8 +45,6 @@ public class ArtemisCooldownRulesTests
         Assert.False(ArtemisCooldownRules.ShouldRally(true, ready: false, Starved, false, 3));
     }
 
-    // ── Rallying Cheer ───────────────────────────────────────────────────────────────────
-
     [Theory]
     [InlineData(true, true, true, 1.0, true)]
     [InlineData(true, true, true, 0.2, false)]  // Trick still usable, or only just refused
@@ -65,15 +55,10 @@ public class ArtemisCooldownRulesTests
         => Assert.Equal(expected,
             ArtemisCooldownRules.ShouldRallyingCheer(enabled, ready, hasFamiliar, trickStarved));
 
-    // ── Shield Charge ────────────────────────────────────────────────────────────────────
-
     private static ShieldChargeUse Charge(int charges, float edge, bool dashSafe = true, bool gapClose = true)
         => ArtemisCooldownRules.DecideShieldCharge(true, gapClose, true, charges, edge, rangeYalms: 20f, dashSafe);
 
-    /// <summary>
-    /// Field 2026-10-25: the GCD gaps in a Board 1 clear were the beastmaster running after spread adds. A target 5-20y
-    /// off is closed with the rush, even on the last charge.
-    /// </summary>
+    // A target 5-20 y off is closed with the rush, even on the last charge.
     [Theory]
     [InlineData(1, 8f)]
     [InlineData(3, 15f)]
@@ -81,7 +66,7 @@ public class ArtemisCooldownRulesTests
     public void ShieldCharge_ClosesAGap(int charges, float edge)
         => Assert.Equal(ShieldChargeUse.GapClose, Charge(charges, edge));
 
-    /// <summary>Unsafe dash (dodge in progress, bad landing, not your target, moving away): nothing.</summary>
+    // Unsafe: dodge in progress, bad landing, not the target, moving away.
     [Fact]
     public void ShieldCharge_NoGapCloseWhenTheDashIsUnsafe()
         => Assert.Equal(ShieldChargeUse.None, Charge(3, 10f, dashSafe: false));
@@ -89,7 +74,6 @@ public class ArtemisCooldownRulesTests
     [Fact]
     public void ShieldCharge_NotBeyondItsRange() => Assert.Equal(ShieldChargeUse.None, Charge(3, 25f));
 
-    /// <summary>In melee it is damage — but one charge always stays banked for the next gap.</summary>
     [Theory]
     [InlineData(3, ShieldChargeUse.Damage)]
     [InlineData(2, ShieldChargeUse.Damage)]
@@ -97,7 +81,7 @@ public class ArtemisCooldownRulesTests
     public void ShieldCharge_InMeleeBanksOneCharge(int charges, ShieldChargeUse expected)
         => Assert.Equal(expected, Charge(charges, 1.5f));
 
-    /// <summary>Between a step and a run (3-5y) it is neither: the step is the movement code's.</summary>
+    // 3-5 y is a step, left to the movement code.
     [Fact]
     public void ShieldCharge_NotForAStep() => Assert.Equal(ShieldChargeUse.None, Charge(3, 4f));
 
@@ -110,13 +94,11 @@ public class ArtemisCooldownRulesTests
         Assert.Equal(ShieldChargeUse.None, Charge(3, 10f, gapClose: false));
     }
 
-    // ── Borrow ───────────────────────────────────────────────────────────────────────────
-
     [Fact]
     public void Borrow_OnceTheReleaseIsSpent()
         => Assert.True(ArtemisCooldownRules.ShouldBorrow(true, true, hasFamiliar: true, releaseOwed: false));
 
-    /// <summary>Both need One with Nature; the familiar's own move goes first.</summary>
+    // Both need One with Nature; the familiar's own move goes first.
     [Fact]
     public void Borrow_NeverAheadOfATemperedReleaseStillOwed()
         => Assert.False(ArtemisCooldownRules.ShouldBorrow(true, true, true, releaseOwed: true));
@@ -125,17 +107,14 @@ public class ArtemisCooldownRulesTests
     public void Borrow_NeedsAFamiliarToBorrowFrom()
         => Assert.False(ArtemisCooldownRules.ShouldBorrow(true, true, hasFamiliar: false, false));
 
-    // ── Beast Mode ───────────────────────────────────────────────────────────────────────
-
     private static BeastModeUse Mode(uint id, float hp = 1f, float distance = 2f, bool debuff = false)
         => ArtemisCooldownRules.DecideBeastMode(true, id, hp, distance, debuff);
 
-    /// <summary>Still plain Beast Mode: no Kinship, so the button does nothing.</summary>
     [Fact]
     public void BeastMode_NothingToPressWithoutAKinship()
         => Assert.Equal(BeastModeUse.None, Mode(BSTActions.BeastMode.ActionId));
 
-    /// <summary>+5% critical hit rate is damage, so it does not wait to be hit.</summary>
+    // +5% critical hit rate is damage, so it does not wait to be hit.
     [Fact]
     public void Beastskin_OnCooldown() => Assert.Equal(BeastModeUse.Self, Mode(BSTActions.BeastskinId));
 
@@ -155,7 +134,7 @@ public class ArtemisCooldownRulesTests
         Assert.Equal(BeastModeUse.None, Mode(BSTActions.SeedsowerId, distance: 12f));
     }
 
-    /// <summary>The one Kinship action aimed at the enemy.</summary>
+    // The one Kinship action aimed at the enemy.
     [Fact]
     public void SoulCrush_GoesAtTheEnemyInMelee()
     {
@@ -163,7 +142,7 @@ public class ArtemisCooldownRulesTests
         Assert.Equal(BeastModeUse.None, Mode(BSTActions.SoulCrushId, distance: 10f));
     }
 
-    /// <summary>It only pays (10% HP, 100 TP) when it removes something.</summary>
+    // It costs 10% HP and 100 TP.
     [Fact]
     public void ScouringAsh_OnlyWithSomethingToCleanse()
     {
@@ -171,7 +150,7 @@ public class ArtemisCooldownRulesTests
         Assert.Equal(BeastModeUse.Self, Mode(BSTActions.ScouringAshId, debuff: true));
     }
 
-    /// <summary>A dash in a chosen direction, and a GCD spell that loses to the axe combo: the player's call.</summary>
+    // A dash in a chosen direction, and a GCD spell that loses to the axe combo: left to the player.
     [Theory]
     [InlineData(BSTActions.CloudSkimId)]
     [InlineData(BSTActions.QuellingWaveId)]
@@ -183,14 +162,10 @@ public class ArtemisCooldownRulesTests
         => Assert.Equal(BeastModeUse.None,
             ArtemisCooldownRules.DecideBeastMode(false, BSTActions.BeastskinId, 1f, 1f, false));
 
-    // ── edges ────────────────────────────────────────────────────────────────────────────
-
-    /// <summary>Exactly 5y off is already a run: the gap close applies from the threshold itself.</summary>
     [Fact]
     public void ShieldCharge_TheGapStartsAtExactlyFiveYalms()
         => Assert.Equal(ShieldChargeUse.GapClose, Charge(1, ArtemisCooldownRules.ShieldChargeGapYalms));
 
-    /// <summary>Melee reach is inclusive: at exactly 3y it is damage, just past it nothing.</summary>
     [Fact]
     public void ShieldCharge_MeleeEndsAtThreeYalms()
     {
@@ -198,12 +173,10 @@ public class ArtemisCooldownRulesTests
         Assert.Equal(ShieldChargeUse.None, Charge(2, ArtemisCooldownRules.MeleeYalms + 0.01f));
     }
 
-    /// <summary>The gap-close switch governs only the gap close: in melee the damage use stands.</summary>
     [Fact]
     public void ShieldCharge_GapCloseOffStillHitsInMelee()
         => Assert.Equal(ShieldChargeUse.Damage, Charge(3, 1f, gapClose: false));
 
-    /// <summary>A range shorter than the gap threshold never closes a gap.</summary>
     [Fact]
     public void ShieldCharge_NoGapCloseWhenItsRangeIsShorterThanTheGap()
         => Assert.Equal(ShieldChargeUse.None, ArtemisCooldownRules.DecideShieldCharge(true, true, true, 3, 6f, rangeYalms: 4f, dashSafe: true));
@@ -212,7 +185,7 @@ public class ArtemisCooldownRulesTests
     public void ShieldCharge_NegativeChargesAreNone()
         => Assert.Equal(ShieldChargeUse.None, Charge(-1, 1f));
 
-    /// <summary>The skins wait for HP strictly under 80%: at exactly 80% nothing is hitting hard enough.</summary>
+    // Strictly under 80% HP.
     [Theory]
     [InlineData(BSTActions.VileskinId)]
     [InlineData(BSTActions.ScaleskinId)]
@@ -222,7 +195,7 @@ public class ArtemisCooldownRulesTests
         Assert.Equal(BeastModeUse.Self, Mode(id, hp: ArtemisCooldownRules.SkinHpPct - 0.01f));
     }
 
-    /// <summary>Seedsower's 6y and Soul Crush's 3y are both inclusive.</summary>
+    // Seedsower reaches 6 y, Soul Crush 3 y.
     [Fact]
     public void BeastMode_RangesAreInclusive()
     {
@@ -232,14 +205,11 @@ public class ArtemisCooldownRulesTests
         Assert.Equal(BeastModeUse.None, Mode(BSTActions.SoulCrushId, distance: ArtemisCooldownRules.MeleeYalms + 0.01f));
     }
 
-    /// <summary>An id that is no known Kinship action (or nothing at all) presses nothing.</summary>
     [Theory]
     [InlineData(0u)]
     [InlineData(1u)]
     public void BeastMode_AnUnknownIdPressesNothing(uint id)
         => Assert.Equal(BeastModeUse.None, Mode(id, hp: 0.1f, distance: 1f, debuff: true));
-
-    // ── the data ─────────────────────────────────────────────────────────────────────────
 
     [Fact]
     public void TheActionsAreTheGames()
@@ -253,7 +223,7 @@ public class ArtemisCooldownRulesTests
         Assert.Equal(ActionTargetType.SingleEnemy, BSTActions.BeastModeAtEnemy.TargetType);
     }
 
-    /// <summary>Beast Mode is pressed by its base id; the game substitutes the Kinship action.</summary>
+    // The game substitutes the Kinship action for the base id.
     [Fact]
     public void BeastModeIsSentByItsBaseId()
     {

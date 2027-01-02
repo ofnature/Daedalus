@@ -10,9 +10,6 @@ using Daedalus.Data;
 using Daedalus.Services.Analytics;
 using Daedalus.Training;
 
-/// <summary>
-/// Core implementation of Training Mode - captures rotation decisions and provides explanations.
-/// </summary>
 public sealed class TrainingService : ITrainingService
 {
     private readonly TrainingConfig config;
@@ -28,7 +25,6 @@ public sealed class TrainingService : ITrainingService
 
     private bool wasInCombat;
 
-    // Spaced repetition integration (v4.0.0)
     private SpacedRepetitionService? spacedRepetitionService;
 
     public TrainingService(
@@ -43,10 +39,7 @@ public sealed class TrainingService : ITrainingService
         this.log = log;
     }
 
-    /// <summary>
-    /// Sets the spaced repetition service for retention tracking.
-    /// Called after construction to avoid circular dependencies.
-    /// </summary>
+    /// <summary>Set after construction to avoid a circular dependency.</summary>
     public void SetSpacedRepetitionService(SpacedRepetitionService? service)
     {
         this.spacedRepetitionService = service;
@@ -87,23 +80,19 @@ public sealed class TrainingService : ITrainingService
         if (!this.config.EnableTraining)
             return;
 
-        // Filter by priority
         if (explanation.Priority < this.config.MinimumPriorityToShow)
             return;
 
         lock (this.explanationsLock)
         {
-            // Add to front (most recent first)
             this.explanations.Insert(0, explanation);
 
-            // Trim to max size
             while (this.explanations.Count > this.config.MaxExplanationsToShow)
             {
                 this.explanations.RemoveAt(this.explanations.Count - 1);
             }
         }
 
-        // Track concept exposure
         if (!string.IsNullOrEmpty(explanation.ConceptId))
         {
             if (this.config.ConceptExposureCount.TryGetValue(explanation.ConceptId, out var count))
@@ -124,13 +113,11 @@ public sealed class TrainingService : ITrainingService
         var allConcepts = GetAllConcepts();
         var learned = this.config.LearnedConcepts.Count(c => allConcepts.Contains(c));
 
-        // Find concepts with high exposure but not learned (>10 exposures)
         var needingAttention = this.config.ConceptExposureCount
             .Where(kvp => kvp.Value >= 10 && !this.config.LearnedConcepts.Contains(kvp.Key))
             .Select(kvp => kvp.Key)
             .ToArray();
 
-        // Find recently demonstrated concepts (from current explanations)
         string[] recentlyDemonstrated;
         lock (this.explanationsLock)
         {
@@ -151,9 +138,6 @@ public sealed class TrainingService : ITrainingService
         };
     }
 
-    /// <summary>
-    /// Gets all concepts across healers, tanks, and DPS.
-    /// </summary>
     private static string[] GetAllConcepts()
     {
         return WhmConcepts.AllConcepts
@@ -180,36 +164,27 @@ public sealed class TrainingService : ITrainingService
             .ToArray();
     }
 
-    /// <summary>
-    /// Gets concepts for a specific job based on concept ID prefix.
-    /// </summary>
-    /// <param name="jobPrefix">The job prefix (e.g., "whm", "sch", "ast", "sge", "pld", "war", "drk", "gnb", "drg", "nin", "rpr", "vpr", "mch", "brd").</param>
     public static string[] GetConceptsForJob(string jobPrefix)
     {
         return jobPrefix.ToLowerInvariant() switch
         {
-            // Healers
             "whm" => WhmConcepts.AllConcepts,
             "sch" => SchConcepts.AllConcepts,
             "ast" => AstConcepts.AllConcepts,
             "sge" => SgeConcepts.AllConcepts,
-            // Tanks
             "pld" => PldConcepts.AllConcepts,
             "war" => WarConcepts.AllConcepts,
             "drk" => DrkConcepts.AllConcepts,
             "gnb" => GnbConcepts.AllConcepts,
-            // Melee DPS
             "drg" => DrgConcepts.AllConcepts,
             "nin" => NinConcepts.AllConcepts,
             "sam" => SamConcepts.AllConcepts,
             "mnk" => MnkConcepts.AllConcepts,
             "rpr" => RprConcepts.AllConcepts,
             "vpr" => VprConcepts.AllConcepts,
-            // Ranged Physical DPS
             "mch" => MchConcepts.AllConcepts,
             "brd" => BrdConcepts.AllConcepts,
             "dnc" => DncConcepts.AllConcepts,
-            // Casters
             "blm" => BlmConcepts.AllConcepts,
             "smn" => SmnConcepts.AllConcepts,
             "rdm" => RdmConcepts.AllConcepts,
@@ -252,7 +227,6 @@ public sealed class TrainingService : ITrainingService
         this.config.CompletedLessons.Add(lessonId);
         this.log?.Information("Training: Marked lesson as complete: {Lesson}", lessonId);
 
-        // Also mark all concepts covered by this lesson as learned
         var lesson = this.trainingData.GetLesson(lessonId);
         if (lesson != null)
         {
@@ -284,7 +258,6 @@ public sealed class TrainingService : ITrainingService
         var skillLevelResult = GetSkillLevel(jobPrefix);
         var mastery = GetConceptMastery(jobPrefix);
 
-        // Count completed lessons
         var completedLessons = lessons.Where(l => this.config.CompletedLessons.Contains(l.LessonId)).ToList();
         var incompleteLessons = lessons.Where(l => !this.config.CompletedLessons.Contains(l.LessonId)).ToList();
 
@@ -296,7 +269,6 @@ public sealed class TrainingService : ITrainingService
             StrugglingConcepts = mastery.StrugglingConcepts,
         };
 
-        // All complete?
         if (incompleteLessons.Count == 0)
         {
             return baseResult with
@@ -309,19 +281,16 @@ public sealed class TrainingService : ITrainingService
             };
         }
 
-        // Priority 1: Address struggling concepts (if any with 10+ opportunities)
         if (mastery.StrugglingConcepts.Length > 0)
         {
             foreach (var lesson in incompleteLessons)
             {
-                // Check if this lesson covers any struggling concept
                 var coveredStruggling = lesson.ConceptsCovered
                     .Intersect(mastery.StrugglingConcepts)
                     .ToArray();
 
                 if (coveredStruggling.Length > 0)
                 {
-                    // Get success rate for most struggling concept
                     var worstConcept = coveredStruggling
                         .Select(c => (Concept: c, Rate: GetConceptSuccessRate(c)))
                         .OrderBy(x => x.Rate)
@@ -337,12 +306,10 @@ public sealed class TrainingService : ITrainingService
             }
         }
 
-        // Priority 2: Skill-appropriate progression
         var nextLesson = GetSkillAppropriateLesson(skillLevelResult.Level, lessons.ToList(), incompleteLessons);
 
         if (nextLesson == null)
         {
-            // Fallback to first incomplete
             nextLesson = incompleteLessons.First();
         }
 
@@ -367,9 +334,6 @@ public sealed class TrainingService : ITrainingService
         };
     }
 
-    /// <summary>
-    /// Gets the appropriate lesson based on skill level.
-    /// </summary>
     private LessonDefinition? GetSkillAppropriateLesson(
         SkillLevel skillLevel,
         List<LessonDefinition> allLessons,
@@ -377,13 +341,10 @@ public sealed class TrainingService : ITrainingService
     {
         return skillLevel switch
         {
-            // Beginners: Always start from the beginning, first incomplete lesson
             SkillLevel.Beginner => incompleteLessons.FirstOrDefault(),
 
-            // Intermediate: If lessons 1-2 are done, skip to lesson 3-4, else continue from current
             SkillLevel.Intermediate => GetIntermediateLesson(allLessons, incompleteLessons),
 
-            // Advanced: Focus on lessons 5-7 (advanced topics), or first incomplete
             SkillLevel.Advanced => GetAdvancedLesson(allLessons, incompleteLessons),
 
             _ => incompleteLessons.FirstOrDefault(),
@@ -394,13 +355,11 @@ public sealed class TrainingService : ITrainingService
         List<LessonDefinition> allLessons,
         List<LessonDefinition> incompleteLessons)
     {
-        // If basic lessons (1-2) are done, prioritize intermediate lessons (3-4)
         var basicLessons = allLessons.Where(l => l.LessonNumber <= 2).ToList();
         var basicComplete = basicLessons.All(l => !incompleteLessons.Contains(l));
 
         if (basicComplete)
         {
-            // Try to find an intermediate lesson (3-4) that's incomplete
             var intermediateLesson = incompleteLessons
                 .FirstOrDefault(l => l.LessonNumber >= 3 && l.LessonNumber <= 4);
 
@@ -408,7 +367,6 @@ public sealed class TrainingService : ITrainingService
                 return intermediateLesson;
         }
 
-        // Otherwise continue linearly
         return incompleteLessons.FirstOrDefault();
     }
 
@@ -416,13 +374,11 @@ public sealed class TrainingService : ITrainingService
         List<LessonDefinition> allLessons,
         List<LessonDefinition> incompleteLessons)
     {
-        // If intermediate lessons (1-4) are done, prioritize advanced lessons (5-7)
         var intermediateLessons = allLessons.Where(l => l.LessonNumber <= 4).ToList();
         var intermediateComplete = intermediateLessons.All(l => !incompleteLessons.Contains(l));
 
         if (intermediateComplete)
         {
-            // Try to find an advanced lesson (5-7) that's incomplete
             var advancedLesson = incompleteLessons
                 .FirstOrDefault(l => l.LessonNumber >= 5);
 
@@ -430,13 +386,9 @@ public sealed class TrainingService : ITrainingService
                 return advancedLesson;
         }
 
-        // Otherwise continue linearly
         return incompleteLessons.FirstOrDefault();
     }
 
-    /// <summary>
-    /// Gets the success rate for a specific concept.
-    /// </summary>
     private float GetConceptSuccessRate(string conceptId)
     {
         if (this.config.ConceptMastery.TryGetValue(conceptId, out var data))
@@ -494,7 +446,6 @@ public sealed class TrainingService : ITrainingService
         if (quiz == null)
             return;
 
-        // Only keep best attempt (by score)
         if (!this.config.BestQuizAttempts.TryGetValue(attempt.QuizId, out var existing)
             || attempt.Score > existing.Score)
         {
@@ -507,7 +458,6 @@ public sealed class TrainingService : ITrainingService
             };
         }
 
-        // Mark as completed if passed
         if (attempt.Passed && !this.config.CompletedQuizzes.Contains(attempt.QuizId))
         {
             this.config.CompletedQuizzes.Add(attempt.QuizId);
@@ -533,7 +483,6 @@ public sealed class TrainingService : ITrainingService
         if (!this.config.EnableRecommendations)
             return;
 
-        // Get job prefix from job ID
         var jobPrefix = GetJobPrefix(session.JobId);
         if (string.IsNullOrEmpty(jobPrefix))
         {
@@ -547,7 +496,6 @@ public sealed class TrainingService : ITrainingService
 
         var candidates = new List<(LessonDefinition Lesson, int Priority, string Reason, IssueType[] Issues, string[] StrugglingConcepts, bool IsMasteryDriven)>();
 
-        // Build candidate lessons from issues (if any)
         if (session.Issues != null && session.Issues.Count > 0)
         {
             foreach (var issue in session.Issues)
@@ -557,7 +505,6 @@ public sealed class TrainingService : ITrainingService
 
                 var (conceptPatterns, basePriority, reasonTemplate) = mapping;
 
-                // Adjust priority based on issue severity
                 var adjustedPriority = basePriority + issue.Severity switch
                 {
                     IssueSeverity.Error => 10,
@@ -565,18 +512,14 @@ public sealed class TrainingService : ITrainingService
                     _ => 0
                 };
 
-                // Find lessons covering matching concepts
                 foreach (var lesson in lessons)
                 {
-                    // Skip completed lessons
                     if (this.config.CompletedLessons.Contains(lesson.LessonId))
                         continue;
 
-                    // Skip dismissed lessons
                     if (this.config.DismissedRecommendations.Contains(lesson.LessonId))
                         continue;
 
-                    // Check if lesson covers any matching concepts
                     var matchingConcepts = lesson.ConceptsCovered
                         .Where(concept => conceptPatterns.Any(pattern => ConceptMatchesPattern(concept, pattern)))
                         .ToArray();
@@ -584,17 +527,14 @@ public sealed class TrainingService : ITrainingService
                     if (matchingConcepts.Length == 0)
                         continue;
 
-                    // Found a match
                     var reason = $"{reasonTemplate} - this lesson covers {string.Join(", ", matchingConcepts.Take(2).Select(FormatConceptName))}";
                     candidates.Add((lesson, adjustedPriority, reason, new[] { issue.Type }, Array.Empty<string>(), false));
                 }
             }
         }
 
-        // Add mastery-driven recommendations
         AddMasteryDrivenCandidates(jobPrefix, lessons, candidates);
 
-        // Deduplicate by lesson (keep highest priority, merge data)
         var deduped = candidates
             .GroupBy(c => c.Lesson.LessonId)
             .Select(g =>
@@ -604,7 +544,6 @@ public sealed class TrainingService : ITrainingService
                 var allStrugglingConcepts = g.SelectMany(c => c.StrugglingConcepts).Distinct().ToArray();
                 var hasMastery = g.Any(c => c.IsMasteryDriven);
 
-                // If both issue and mastery driven, combine reasons
                 var reason = best.Reason;
                 if (hasMastery && allIssues.Length > 0 && !best.IsMasteryDriven)
                 {
@@ -619,7 +558,6 @@ public sealed class TrainingService : ITrainingService
             .Take(this.config.MaxRecommendations)
             .ToList();
 
-        // Build recommendations
         var recommendations = deduped.Select(c => new LessonRecommendation
         {
             Lesson = c.Lesson,
@@ -654,7 +592,6 @@ public sealed class TrainingService : ITrainingService
 
         var candidates = new List<(LessonDefinition Lesson, int Priority, string Reason, IssueType[] Issues, string[] StrugglingConcepts, bool IsMasteryDriven)>();
 
-        // Only add mastery-driven candidates
         AddMasteryDrivenCandidates(jobPrefix, lessons, candidates);
 
         if (candidates.Count == 0)
@@ -663,7 +600,6 @@ public sealed class TrainingService : ITrainingService
             return false;
         }
 
-        // Deduplicate by lesson (keep highest priority)
         var deduped = candidates
             .GroupBy(c => c.Lesson.LessonId)
             .Select(g =>
@@ -676,7 +612,6 @@ public sealed class TrainingService : ITrainingService
             .Take(this.config.MaxRecommendations)
             .ToList();
 
-        // Build recommendations
         var recommendations = deduped.Select(c => new LessonRecommendation
         {
             Lesson = c.Lesson,
@@ -697,9 +632,6 @@ public sealed class TrainingService : ITrainingService
         return true;
     }
 
-    /// <summary>
-    /// Adds mastery-driven recommendation candidates based on struggling concepts.
-    /// </summary>
     private void AddMasteryDrivenCandidates(
         string jobPrefix,
         IReadOnlyList<LessonDefinition> lessons,
@@ -711,27 +643,21 @@ public sealed class TrainingService : ITrainingService
 
         foreach (var conceptId in strugglingConcepts)
         {
-            // Get mastery data for this concept
             var successRate = this.config.ConceptMastery.TryGetValue(conceptId, out var data)
                 ? data.SuccessRate
                 : 0f;
 
             foreach (var lesson in lessons)
             {
-                // Skip completed lessons
                 if (this.config.CompletedLessons.Contains(lesson.LessonId))
                     continue;
 
-                // Skip dismissed lessons
                 if (this.config.DismissedRecommendations.Contains(lesson.LessonId))
                     continue;
 
-                // Check if lesson covers this struggling concept
                 if (!lesson.ConceptsCovered.Contains(conceptId))
                     continue;
 
-                // Priority: Lower success = higher priority
-                // Success 0% -> priority 100, Success 60% -> priority 70
                 var priority = 70 + (int)((1f - successRate) * 30f);
 
                 var reason = $"Struggling with {FormatConceptName(conceptId)} ({successRate:P0} success rate)";
@@ -758,46 +684,33 @@ public sealed class TrainingService : ITrainingService
         this.log?.Debug("Training: Cleared all dismissed recommendations");
     }
 
-    /// <summary>
-    /// Checks if a concept ID matches a pattern using suffix/contains matching.
-    /// </summary>
     private static bool ConceptMatchesPattern(string conceptId, string pattern)
     {
-        // Pattern should match suffix or be contained in concept
-        // e.g., "emergency_healing" matches "whm.emergency_healing", "sch.emergency_healing"
         return conceptId.EndsWith(pattern, StringComparison.OrdinalIgnoreCase) ||
                conceptId.Contains(pattern, StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>
-    /// Gets the job prefix for a given job ID.
-    /// </summary>
     private static string? GetJobPrefix(uint jobId)
     {
         return jobId switch
         {
-            // Healers
             JobRegistry.WhiteMage or JobRegistry.Conjurer => "whm",
             JobRegistry.Scholar or JobRegistry.Arcanist => "sch",
             JobRegistry.Astrologian => "ast",
             JobRegistry.Sage => "sge",
-            // Tanks
             JobRegistry.Paladin or JobRegistry.Gladiator => "pld",
             JobRegistry.Warrior or JobRegistry.Marauder => "war",
             JobRegistry.DarkKnight => "drk",
             JobRegistry.Gunbreaker => "gnb",
-            // Melee DPS
             JobRegistry.Dragoon or JobRegistry.Lancer => "drg",
             JobRegistry.Ninja or JobRegistry.Rogue => "nin",
             JobRegistry.Samurai => "sam",
             JobRegistry.Monk or JobRegistry.Pugilist => "mnk",
             JobRegistry.Reaper => "rpr",
             JobRegistry.Viper => "vpr",
-            // Ranged Physical DPS
             JobRegistry.Machinist => "mch",
             JobRegistry.Bard or JobRegistry.Archer => "brd",
             JobRegistry.Dancer => "dnc",
-            // Casters
             JobRegistry.BlackMage or JobRegistry.Thaumaturge => "blm",
             JobRegistry.Summoner => "smn",
             JobRegistry.RedMage => "rdm",
@@ -806,9 +719,6 @@ public sealed class TrainingService : ITrainingService
         };
     }
 
-    /// <summary>
-    /// Formats a concept ID for display.
-    /// </summary>
     private static string FormatConceptName(string conceptId)
     {
         var parts = conceptId.Split('.');
@@ -825,31 +735,25 @@ public sealed class TrainingService : ITrainingService
 
     #region Skill Level Detection (v3.27.0) + Concept Mastery (v3.28.0)
 
-    // Constants for skill level calculation (updated in v3.28.0 to include mastery)
-    // Total weights: 30% + 20% + 20% + 5% + 25% = 100%
-    private const float QuizPassRateWeight = 0.30f;      // Was 40%, reduced to make room for mastery
-    private const float QuizQualityWeight = 0.20f;       // Was 25%, reduced to make room for mastery
-    private const float LessonsCompletedWeight = 0.20f;  // Was 25%, reduced to make room for mastery
-    private const float ConceptsLearnedWeight = 0.05f;   // Was 10%, reduced to make room for mastery
-    private const float ConceptMasteryWeight = 0.25f;    // NEW in v3.28.0
+    private const float QuizPassRateWeight = 0.30f;
+    private const float QuizQualityWeight = 0.20f;
+    private const float LessonsCompletedWeight = 0.20f;
+    private const float ConceptsLearnedWeight = 0.05f;
+    private const float ConceptMasteryWeight = 0.25f;
     private const float EngagementPenalty = 0.25f;
 
-    // Mastery thresholds
-    private const int MasteryMinOpportunities = 10;     // Minimum opportunities to evaluate mastery
-    private const float MasteredSuccessRate = 0.85f;    // >85% success rate = mastered
-    private const float StrugglingSuccessRate = 0.60f;  // <60% success rate = struggling
+    private const int MasteryMinOpportunities = 10;
+    private const float MasteredSuccessRate = 0.85f;
+    private const float StrugglingSuccessRate = 0.60f;
 
-    // Thresholds for skill levels
     private const float IntermediateThreshold = 40f;
     private const float AdvancedThreshold = 75f;
 
-    // Concept familiarity thresholds
     private const int NewConceptThreshold = 2;
     private const int MasteredConceptThreshold = 10;
 
     public SkillLevelResult GetSkillLevel(string jobPrefix)
     {
-        // Check for manual override first
         if (this.config.SkillLevelOverride.HasValue)
         {
             var overrideLevel = this.config.SkillLevelOverride.Value switch
@@ -896,13 +800,11 @@ public sealed class TrainingService : ITrainingService
             };
         }
 
-        // Count quizzes and passes for this job
         var quizIds = lessons.Select(l => $"{l.LessonId}.quiz").ToArray();
         var totalQuizzes = quizIds.Length;
         var passedQuizzes = quizIds.Count(qid => this.config.CompletedQuizzes.Contains(qid));
         var quizPassRate = totalQuizzes > 0 ? (float)passedQuizzes / totalQuizzes * 100f : 0f;
 
-        // Calculate average quiz quality (score on passed quizzes)
         var quizScores = quizIds
             .Where(qid => this.config.BestQuizAttempts.TryGetValue(qid, out var attempt) && attempt.Passed)
             .Select(qid =>
@@ -913,19 +815,15 @@ public sealed class TrainingService : ITrainingService
             .ToArray();
         var quizQuality = quizScores.Length > 0 ? quizScores.Average() : 0f;
 
-        // Count completed lessons for this job
         var completedLessons = lessons.Count(l => this.config.CompletedLessons.Contains(l.LessonId));
         var lessonsCompletedRate = lessons.Count > 0 ? (float)completedLessons / lessons.Count * 100f : 0f;
 
-        // Count learned concepts for this job
         var learnedConcepts = concepts.Count(c => this.config.LearnedConcepts.Contains(c));
         var conceptsLearnedRate = concepts.Length > 0 ? (float)learnedConcepts / concepts.Length * 100f : 0f;
 
-        // Calculate concept mastery score (v3.28.0)
         var masteryResult = GetConceptMastery(jobPrefix);
         var conceptMasteryRate = masteryResult.MasteryScore;
 
-        // Calculate composite score (updated weights in v3.28.0)
         var compositeScore =
             (quizPassRate * QuizPassRateWeight) +
             (quizQuality * QuizQualityWeight) +
@@ -933,7 +831,6 @@ public sealed class TrainingService : ITrainingService
             (conceptsLearnedRate * ConceptsLearnedWeight) +
             (conceptMasteryRate * ConceptMasteryWeight);
 
-        // Apply engagement penalty if lessons completed without taking quizzes
         var engagementPenaltyApplied = false;
         if (completedLessons > 0 && passedQuizzes == 0)
         {
@@ -941,7 +838,6 @@ public sealed class TrainingService : ITrainingService
             engagementPenaltyApplied = true;
         }
 
-        // Determine skill level from composite score
         var level = compositeScore switch
         {
             >= AdvancedThreshold => SkillLevel.Advanced,
@@ -968,13 +864,11 @@ public sealed class TrainingService : ITrainingService
 
     public ExplanationVerbosity GetEffectiveVerbosity(ActionExplanation explanation, string jobPrefix)
     {
-        // If adaptive explanations are disabled, use the configured verbosity
         if (!this.config.EnableAdaptiveExplanations)
         {
             return this.config.Verbosity;
         }
 
-        // Critical priority always gets detailed explanations (emergency override)
         if (explanation.Priority == ExplanationPriority.Critical)
         {
             return ExplanationVerbosity.Detailed;
@@ -989,17 +883,14 @@ public sealed class TrainingService : ITrainingService
             _ => this.config.Verbosity,
         };
 
-        // Apply concept familiarity adjustment
         if (!string.IsNullOrEmpty(explanation.ConceptId))
         {
             var exposureCount = GetConceptExposureCount(explanation.ConceptId);
 
-            // New concept (0-2 exposures): boost verbosity +1 level
             if (exposureCount <= NewConceptThreshold)
             {
                 baseVerbosity = BoostVerbosity(baseVerbosity);
             }
-            // Mastered concept (10+ exposures) for Advanced players: reduce verbosity -1 level
             else if (exposureCount >= MasteredConceptThreshold && skillLevel.Level == SkillLevel.Advanced)
             {
                 baseVerbosity = ReduceVerbosity(baseVerbosity);
@@ -1023,7 +914,7 @@ public sealed class TrainingService : ITrainingService
         {
             ExplanationVerbosity.Minimal => ExplanationVerbosity.Normal,
             ExplanationVerbosity.Normal => ExplanationVerbosity.Detailed,
-            ExplanationVerbosity.Detailed => ExplanationVerbosity.Detailed, // Can't go higher
+            ExplanationVerbosity.Detailed => ExplanationVerbosity.Detailed,
             _ => verbosity,
         };
     }
@@ -1034,7 +925,7 @@ public sealed class TrainingService : ITrainingService
         {
             ExplanationVerbosity.Detailed => ExplanationVerbosity.Normal,
             ExplanationVerbosity.Normal => ExplanationVerbosity.Minimal,
-            ExplanationVerbosity.Minimal => ExplanationVerbosity.Minimal, // Can't go lower
+            ExplanationVerbosity.Minimal => ExplanationVerbosity.Minimal,
             _ => verbosity,
         };
     }
@@ -1059,7 +950,6 @@ public sealed class TrainingService : ITrainingService
         {
             data.Successes++;
 
-            // Update spaced repetition retention (v4.0.0)
             this.spacedRepetitionService?.RecordSuccess(conceptId);
         }
 
@@ -1103,7 +993,6 @@ public sealed class TrainingService : ITrainingService
                 continue;
             }
 
-            // Has enough opportunities to evaluate
             conceptsWithData++;
             totalSuccessRate += data.SuccessRate;
 
@@ -1115,13 +1004,8 @@ public sealed class TrainingService : ITrainingService
             {
                 struggling.Add(conceptId);
             }
-            // Concepts between struggling and mastered are neither category
         }
 
-        // Calculate mastery score:
-        // - Base: Average success rate of concepts with enough data (0-100 scale)
-        // - Bonus: +10 for each mastered concept (capped at 30)
-        // - Penalty: -5 for each struggling concept (capped at -15)
         var masteryScore = 0f;
         if (conceptsWithData > 0)
         {
@@ -1165,18 +1049,14 @@ public sealed class TrainingService : ITrainingService
 
     public void Update()
     {
-        // Update combat state
         var player = this.objectTable.LocalPlayer;
         this.IsInCombat = player?.StatusFlags.HasFlag(Dalamud.Game.ClientState.Objects.Enums.StatusFlags.InCombat) ?? false;
 
-        // Clear explanations when combat ends
         if (this.wasInCombat && !this.IsInCombat)
         {
-            // Keep explanations for a bit after combat for review
-            // They'll naturally be cleared when new combat starts and fills the queue
+            // Explanations stay for review until the next combat starts.
         }
 
-        // Clear when entering new combat
         if (!this.wasInCombat && this.IsInCombat)
         {
             this.ClearExplanations();

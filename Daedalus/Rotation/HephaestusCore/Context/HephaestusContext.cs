@@ -21,10 +21,6 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation.HephaestusCore.Context;
 
-/// <summary>
-/// Gunbreaker-specific context implementation.
-/// Provides all state needed for Hephaestus rotation modules.
-/// </summary>
 public sealed class HephaestusContext : IHephaestusContext
 {
     #region IRotationContext Implementation
@@ -54,7 +50,7 @@ public sealed class HephaestusContext : IHephaestusContext
     public IPluginLog? Log { get; }
 
     public (float avgHpPercent, float lowestHpPercent, int injuredCount) PartyHealthMetrics { get; }
-    public bool HasSwiftcast => false; // Tanks don't use Swiftcast
+    public bool HasSwiftcast => false;
 
     #endregion
 
@@ -73,13 +69,11 @@ public sealed class HephaestusContext : IHephaestusContext
 
     #region IHephaestusContext Implementation
 
-    // Cartridge gauge
     public int Cartridges { get; }
     public bool HasMaxCartridges => Cartridges >= GNBActions.MaxCartridges;
     public bool CanUseGnashingFang => Cartridges >= GNBActions.GnashingFangCost;
     public bool CanUseDoubleDown => Cartridges >= GNBActions.DoubleDownCost;
 
-    // Continuation ready states
     public bool IsReadyToRip { get; }
     public bool IsReadyToTear { get; }
     public bool IsReadyToGouge { get; }
@@ -88,20 +82,16 @@ public sealed class HephaestusContext : IHephaestusContext
     public bool IsReadyToReign { get; }
     public bool HasAnyContinuationReady => IsReadyToRip || IsReadyToTear || IsReadyToGouge || IsReadyToBlast || IsReadyToBrand;
 
-    // Reign of Beasts combo state
     public int ReignComboStep { get; }
     public bool IsInReignCombo => ReignComboStep > 0;
 
-    // Gnashing Fang combo state
     public int GnashingFangStep { get; }
     public bool IsInGnashingFangCombo => GnashingFangStep > 0 && GnashingFangStep < 3;
 
-    // Buff state
     public bool HasRoyalGuard { get; }
     public bool HasNoMercy { get; }
     public float NoMercyRemaining { get; }
 
-    // Defensive state
     public bool HasActiveMitigation { get; }
     public bool HasSuperbolide { get; }
     public bool HasNebula { get; }
@@ -109,16 +99,13 @@ public sealed class HephaestusContext : IHephaestusContext
     public bool HasCamouflage { get; }
     public bool HasAurora { get; }
 
-    // DoT state
     public bool HasSonicBreakDot { get; }
     public bool HasBowShockDot { get; }
 
-    // Helpers
     public HephaestusStatusHelper StatusHelper { get; }
     public HephaestusPartyHelper PartyHelper { get; }
     public HephaestusDebugState Debug { get; }
 
-    // Training
     public ITrainingService? TrainingService { get; }
 
     #endregion
@@ -198,16 +185,13 @@ public sealed class HephaestusContext : IHephaestusContext
         LastComboAction = lastComboAction;
         ComboTimeRemaining = comboTimeRemaining;
 
-        // Calculate party health metrics
         PartyHealthMetrics = CalculatePartyHealth(player);
 
-        // Get current target
         CurrentTarget = targetingService.FindEnemyForAction(
             configuration.Targeting.EnemyStrategy,
             GNBActions.KeenEdge.ActionId,
             player);
 
-        // Check main tank status
         IsMainTank = TankRoleHelper.ResolveIsMainTank(
             configuration.Tank.IsMainTankOverride,
             CurrentTarget,
@@ -215,11 +199,9 @@ public sealed class HephaestusContext : IHephaestusContext
             partyHelper.FindCoTank(player) != null,
             enmityService);
 
-        // Tank stance
         HasRoyalGuard = statusHelper.HasRoyalGuard(player);
         HasTankStance = HasRoyalGuard;
 
-        // Continuation ready checks
         IsReadyToRip = statusHelper.HasReadyToRip(player);
         IsReadyToTear = statusHelper.HasReadyToTear(player);
         IsReadyToGouge = statusHelper.HasReadyToGouge(player);
@@ -227,11 +209,9 @@ public sealed class HephaestusContext : IHephaestusContext
         IsReadyToBrand = statusHelper.HasReadyToBrand(player);
         IsReadyToReign = statusHelper.HasReadyToReign(player);
 
-        // Damage buff checks
         HasNoMercy = statusHelper.HasNoMercy(player);
         NoMercyRemaining = statusHelper.GetNoMercyRemaining(player);
 
-        // Defensive checks
         HasActiveMitigation = statusHelper.HasActiveMitigation(player);
         HasSuperbolide = statusHelper.HasSuperbolide(player);
         HasNebula = statusHelper.HasNebula(player);
@@ -239,11 +219,9 @@ public sealed class HephaestusContext : IHephaestusContext
         HasCamouflage = statusHelper.HasCamouflage(player);
         HasAurora = statusHelper.HasAurora(player);
 
-        // DoT checks (on target)
         HasSonicBreakDot = CurrentTarget != null && statusHelper.HasSonicBreakDebuff(CurrentTarget);
         HasBowShockDot = CurrentTarget != null && statusHelper.HasBowShockDebuff(CurrentTarget);
 
-        // Update debug state
         UpdateDebugState();
     }
 
@@ -273,22 +251,17 @@ public sealed class HephaestusContext : IHephaestusContext
 
     private void UpdateDebugState()
     {
-        // Combo tracking
         Debug.ComboStep = ComboStep;
         Debug.ComboTimeRemaining = ComboTimeRemaining;
 
-        // Cartridge resource
         Debug.Cartridges = Cartridges;
 
-        // Gnashing Fang combo
         Debug.GnashingFangStep = GnashingFangStep;
         Debug.IsInGnashingFangCombo = IsInGnashingFangCombo;
 
-        // Reign of Beasts combo
         Debug.ReignComboStep = ReignComboStep;
         Debug.IsInReignCombo = IsInReignCombo;
 
-        // Continuation ready states
         Debug.IsReadyToRip = IsReadyToRip;
         Debug.IsReadyToTear = IsReadyToTear;
         Debug.IsReadyToGouge = IsReadyToGouge;
@@ -296,14 +269,11 @@ public sealed class HephaestusContext : IHephaestusContext
         Debug.IsReadyToBrand = IsReadyToBrand;
         Debug.IsReadyToReign = IsReadyToReign;
 
-        // Tank stance
         Debug.HasRoyalGuard = HasRoyalGuard;
 
-        // Buffs
         Debug.HasNoMercy = HasNoMercy;
         Debug.NoMercyRemaining = NoMercyRemaining;
 
-        // Defensives
         Debug.HasActiveMitigation = HasActiveMitigation;
         Debug.ActiveMitigations = StatusHelper.GetActiveMitigations(Player);
         Debug.HasSuperbolide = HasSuperbolide;
@@ -312,11 +282,9 @@ public sealed class HephaestusContext : IHephaestusContext
         Debug.HasCamouflage = HasCamouflage;
         Debug.HasAurora = HasAurora;
 
-        // DoTs
         Debug.HasSonicBreakDot = HasSonicBreakDot;
         Debug.HasBowShockDot = HasBowShockDot;
 
-        // Enmity
         Debug.IsMainTank = IsMainTank;
         Debug.CurrentTarget = CurrentTarget?.Name?.TextValue ?? "None";
     }

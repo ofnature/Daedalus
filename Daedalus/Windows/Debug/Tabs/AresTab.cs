@@ -8,9 +8,6 @@ using Daedalus.Windows.Debug;
 
 namespace Daedalus.Windows.Debug.Tabs;
 
-/// <summary>
-/// Warrior tab: Ares-specific debug info including Beast Gauge, combo state, and buffs.
-/// </summary>
 public static class AresTab
 {
     public static void Draw(AresDebugState? state, Configuration config)

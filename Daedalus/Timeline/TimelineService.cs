@@ -9,10 +9,6 @@ using Daedalus.Timeline.Parser;
 
 namespace Daedalus.Timeline;
 
-/// <summary>
-/// Runtime service for fight timeline tracking and mechanic prediction.
-/// Maintains timeline state, syncs to game events, and provides predictions to rotation modules.
-/// </summary>
 public sealed class TimelineService : ITimelineService, IDisposable
 {
     private readonly IPluginLog log;
@@ -22,13 +18,11 @@ public sealed class TimelineService : ITimelineService, IDisposable
     private FightTimeline? loadedTimeline;
     private TimelineState? state;
 
-    // Prediction cache to avoid allocations in Update() hot path
     private MechanicPrediction? cachedNextRaidwide;
     private MechanicPrediction? cachedNextTankBuster;
     private float lastPredictionUpdateTime;
-    private const float PredictionCacheRefreshInterval = 0.25f; // Refresh predictions every 250ms
+    private const float PredictionCacheRefreshInterval = 0.25f;
 
-    // Simulation state
     private bool isSimulating;
     private float simulationStartTime;
     private DateTime simulationStartRealTime;
@@ -71,17 +65,15 @@ public sealed class TimelineService : ITimelineService, IDisposable
 
         if (isSimulating)
         {
-            // Simulation mode - use real elapsed time with perfect confidence
             var elapsed = (float)(DateTime.UtcNow - simulationStartRealTime).TotalSeconds;
             currentTime = simulationStartTime + elapsed;
-            state.ForceSync(currentTime); // Keep 100% confidence in simulation
+            state.ForceSync(currentTime);
         }
         else
         {
-            // Gate on combat check before calling GetCombatDurationSeconds (which acquires a lock)
+            // Check combat first: GetCombatDurationSeconds takes a lock.
             if (!combatEventService.IsInCombat)
             {
-                // Not in combat - reset state if we were tracking
                 if (state.HasSynced)
                 {
                     state.Reset();
@@ -90,12 +82,10 @@ public sealed class TimelineService : ITimelineService, IDisposable
                 return;
             }
 
-            // Update timeline position from combat duration
             currentTime = combatEventService.GetCombatDurationSeconds();
             state.UpdateTime(currentTime);
         }
 
-        // Refresh prediction cache periodically (not every frame)
         if (currentTime - lastPredictionUpdateTime >= PredictionCacheRefreshInterval)
         {
             RefreshPredictionCache();
@@ -117,7 +107,6 @@ public sealed class TimelineService : ITimelineService, IDisposable
         var currentTime = state.CurrentTime;
         var confidence = state.Confidence;
 
-        // Binary search for first entry at or after current time
         var startIndex = loadedTimeline.FindFirstEntryAtOrAfter(currentTime);
 
         for (var i = startIndex; i < loadedTimeline.Entries.Length; i++)
@@ -202,7 +191,6 @@ public sealed class TimelineService : ITimelineService, IDisposable
         {
             log.Debug("TimelineService: Synced to action {0:X} at {1:F1}s", actionId, state.CurrentTime);
 
-            // Immediately refresh predictions after sync
             RefreshPredictionCache();
             lastPredictionUpdateTime = combatTime;
         }
@@ -216,7 +204,6 @@ public sealed class TimelineService : ITimelineService, IDisposable
     {
         log.Info("TimelineService: Starting simulation mode");
 
-        // Create a test timeline programmatically
         loadedTimeline = CreateTestTimeline();
         state = new TimelineState(loadedTimeline);
 
@@ -224,8 +211,6 @@ public sealed class TimelineService : ITimelineService, IDisposable
         simulationStartTime = 0f;
         simulationStartRealTime = DateTime.UtcNow;
 
-        // Force initial sync so confidence starts at 100%
-        // Simulation has perfect timing, no drift possible
         state.ForceSync(0f);
 
         ClearPredictionCache();
@@ -262,12 +247,10 @@ public sealed class TimelineService : ITimelineService, IDisposable
         if (!isSimulating || state == null)
             return;
 
-        // Offset the start time backwards to effectively advance the current time
         simulationStartTime += seconds;
 
         var newTime = simulationStartTime + (float)(DateTime.UtcNow - simulationStartRealTime).TotalSeconds;
 
-        // Force sync to maintain 100% confidence in simulation
         state.ForceSync(newTime);
         RefreshPredictionCache();
 
@@ -296,7 +279,6 @@ public sealed class TimelineService : ITimelineService, IDisposable
             if (entry.IsHidden)
                 continue;
 
-            // Only include combat-relevant mechanics
             if (entry.EntryType is TimelineEntryType.Raidwide or TimelineEntryType.TankBuster
                 or TimelineEntryType.Stack or TimelineEntryType.Spread
                 or TimelineEntryType.Adds or TimelineEntryType.Enrage
@@ -317,10 +299,8 @@ public sealed class TimelineService : ITimelineService, IDisposable
 
     private FightTimeline CreateTestTimeline()
     {
-        // Create a realistic test timeline that demonstrates the system
         var entries = new TimelineEntry[]
         {
-            // Phase 1: Opening
             new(0.0f, "Combat Start", TimelineEntryType.Phase, null, 0f, -1f, "Phase1", false),
             new(5.0f, "Auto-Attack", TimelineEntryType.Ability, null, 0f, -1f, null, false),
             new(10.0f, "Raidwide Alpha", TimelineEntryType.Raidwide, null, 3.0f, -1f, null, false),
@@ -328,20 +308,17 @@ public sealed class TimelineService : ITimelineService, IDisposable
             new(25.0f, "Auto-Attack", TimelineEntryType.Ability, null, 0f, -1f, null, false),
             new(30.0f, "Stack Marker", TimelineEntryType.Stack, null, 5.0f, -1f, null, false),
 
-            // Phase 2: Adds
             new(40.0f, "Phase 2", TimelineEntryType.Phase, null, 0f, -1f, "Phase2", false),
             new(42.0f, "Adds Spawn", TimelineEntryType.Adds, null, 20.0f, -1f, null, false),
             new(50.0f, "Raidwide Beta", TimelineEntryType.Raidwide, null, 3.0f, -1f, null, false),
             new(60.0f, "Spread Markers", TimelineEntryType.Spread, null, 4.0f, -1f, null, false),
 
-            // Phase 3: Burn
             new(70.0f, "Phase 3", TimelineEntryType.Phase, null, 0f, -1f, "Phase3", false),
             new(75.0f, "Double Tank Buster", TimelineEntryType.TankBuster, null, 0f, -1f, null, false),
             new(85.0f, "Raidwide Gamma", TimelineEntryType.Raidwide, null, 3.0f, -1f, null, false),
             new(95.0f, "Stack Marker", TimelineEntryType.Stack, null, 5.0f, -1f, null, false),
             new(105.0f, "Raidwide Delta", TimelineEntryType.Raidwide, null, 3.0f, -1f, null, false),
 
-            // Enrage
             new(120.0f, "Enrage", TimelineEntryType.Enrage, null, 0f, -1f, "Enrage", false),
         };
 

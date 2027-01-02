@@ -12,12 +12,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.ThanatosCore.Modules;
 
-/// <summary>
-/// Tests for the Harpe ranged filler — keeps the GCD rolling when forced out of melee for an AoE
-/// mechanic and Harvest Moon (Soulsow) isn't up. Harpe has a cast time, so it's only used while
-/// standing at range, never while moving without the instant Enhanced Harpe proc. (IsActionInRange
-/// is native and returns false under test, so the target always reads as out of melee.)
-/// </summary>
+// IsActionInRange is native and returns false under test, so the target always reads as out of melee.
 public class DamageModuleHarpeTests
 {
     private readonly DamageModule _module = new();

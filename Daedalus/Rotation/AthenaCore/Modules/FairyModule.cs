@@ -12,9 +12,8 @@ using Daedalus.Services.Training;
 namespace Daedalus.Rotation.AthenaCore.Modules;
 
 /// <summary>
-/// Handles fairy management for Scholar (scheduler-driven).
-/// Push priorities are 0-7 so fairy management wins against Resurrection (1-2)
-/// when Eos isn't summoned and against Healing handlers when fairy abilities fire.
+/// Fairy management. Push priorities 0-7 put summoning ahead of Resurrection (1-2) and fairy
+/// abilities ahead of the healing handlers.
 /// </summary>
 public sealed class FairyModule : IAthenaModule
 {
@@ -145,8 +144,7 @@ public sealed class FairyModule : IAthenaModule
         if (context.FairyGaugeService.CurrentGauge < config.FeyUnionMinGauge) return;
         if (context.StatusHelper.HasFeyUnionActive(player)) return;
 
-        // Authoritative tether check (RSR pattern): a linked party member carries
-        // Fey Union (1223) — never re-push Aetherpact while any tether is live.
+        // The linked member carries Fey Union (1223): never re-push Aetherpact while a tether is live.
         foreach (var member in context.PartyHelper.GetAllPartyMembers(player))
         {
             if (context.StatusHelper.HasFeyUnion(member)) return;

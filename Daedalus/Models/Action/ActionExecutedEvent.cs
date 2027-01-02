@@ -2,10 +2,7 @@ using System;
 
 namespace Daedalus.Models.Action;
 
-/// <summary>
-/// Fired by ActionService after a successful UseAction call.
-/// Consumed by the action feed overlay to visualize what Daedalus just pressed.
-/// </summary>
+/// <summary>Raised by ActionService after a successful UseAction; feeds the action feed overlay.</summary>
 public readonly record struct ActionExecutedEvent(
     uint ActionId,
     string ActionName,

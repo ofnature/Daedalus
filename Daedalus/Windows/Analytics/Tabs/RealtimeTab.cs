@@ -7,12 +7,8 @@ using Daedalus.Services.Analytics;
 
 namespace Daedalus.Windows.Analytics.Tabs;
 
-/// <summary>
-/// Realtime tab: live combat metrics display.
-/// </summary>
 public static class RealtimeTab
 {
-    // Colors for metrics
     private static readonly Vector4 GoodColor = new(0.3f, 0.9f, 0.3f, 1.0f);
     private static readonly Vector4 WarningColor = new(0.9f, 0.9f, 0.3f, 1.0f);
     private static readonly Vector4 BadColor = new(0.9f, 0.3f, 0.3f, 1.0f);
@@ -23,7 +19,6 @@ public static class RealtimeTab
     {
         var snapshot = tracker.GetCurrentSnapshot();
 
-        // Combat Status Section
         if (IsSectionVisible(config, "RealtimeCombatStatus"))
         {
             DrawCombatStatus(tracker, snapshot);
@@ -36,14 +31,12 @@ public static class RealtimeTab
             return;
         }
 
-        // Metrics Section
         if (IsSectionVisible(config, "RealtimeMetrics"))
         {
             DrawMetrics(snapshot);
             ImGui.Spacing();
         }
 
-        // Cooldowns Section
         if (IsSectionVisible(config, "RealtimeCooldowns"))
         {
             DrawCooldowns(snapshot);
@@ -112,7 +105,6 @@ public static class RealtimeTab
             ImGui.TableSetupColumn("Metric", ImGuiTableColumnFlags.WidthFixed, 150);
             ImGui.TableSetupColumn("Value", ImGuiTableColumnFlags.WidthStretch);
 
-            // DPS row (placeholder until damage tracking is implemented)
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Analytics.Dps, "DPS:"));
@@ -126,7 +118,6 @@ public static class RealtimeTab
                 ImGui.TextColored(NeutralColor, Loc.T(LocalizedStrings.Analytics.NA, "N/A"));
             }
 
-            // Healing row
             if (snapshot.TotalHealing > 0)
             {
                 ImGui.TableNextRow();
@@ -139,7 +130,6 @@ public static class RealtimeTab
                 ImGui.TextColored(overhealColor, Loc.TFormat(LocalizedStrings.Analytics.OverhealFormat, "({0}% overheal)", $"{snapshot.OverhealPercent:F0}"));
             }
 
-            // Deaths row
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Analytics.Deaths, "Deaths:"));
@@ -147,7 +137,6 @@ public static class RealtimeTab
             var deathColor = snapshot.Deaths > 0 ? BadColor : GoodColor;
             ImGui.TextColored(deathColor, snapshot.Deaths.ToString());
 
-            // Near-deaths row
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Analytics.NearDeaths, "Near-Deaths:"));

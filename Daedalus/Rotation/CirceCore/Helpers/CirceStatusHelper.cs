@@ -4,22 +4,13 @@ using Daedalus.Rotation.Common.Helpers;
 
 namespace Daedalus.Rotation.CirceCore.Helpers;
 
-/// <summary>
-/// Helper for checking Red Mage-specific buffs and debuffs.
-/// </summary>
 public sealed class CirceStatusHelper : BaseStatusHelper
 {
     #region Core Buffs
 
-    /// <summary>
-    /// Checks if Dualcast buff is active (next spell is instant).
-    /// </summary>
     public bool HasDualcast(IBattleChara player)
         => HasStatus(player, RDMActions.StatusIds.Dualcast);
 
-    /// <summary>
-    /// Gets remaining duration of Dualcast buff.
-    /// </summary>
     public float GetDualcastRemaining(IBattleChara player)
         => GetStatusRemaining(player, RDMActions.StatusIds.Dualcast);
 
@@ -27,27 +18,15 @@ public sealed class CirceStatusHelper : BaseStatusHelper
 
     #region Proc Buffs
 
-    /// <summary>
-    /// Checks if Verfire Ready buff is active.
-    /// </summary>
     public bool HasVerfireReady(IBattleChara player)
         => HasStatus(player, RDMActions.StatusIds.VerfireReady);
 
-    /// <summary>
-    /// Gets remaining duration of Verfire Ready buff.
-    /// </summary>
     public float GetVerfireRemaining(IBattleChara player)
         => GetStatusRemaining(player, RDMActions.StatusIds.VerfireReady);
 
-    /// <summary>
-    /// Checks if Verstone Ready buff is active.
-    /// </summary>
     public bool HasVerstoneReady(IBattleChara player)
         => HasStatus(player, RDMActions.StatusIds.VerstoneReady);
 
-    /// <summary>
-    /// Gets remaining duration of Verstone Ready buff.
-    /// </summary>
     public float GetVerstoneRemaining(IBattleChara player)
         => GetStatusRemaining(player, RDMActions.StatusIds.VerstoneReady);
 
@@ -55,39 +34,21 @@ public sealed class CirceStatusHelper : BaseStatusHelper
 
     #region Damage Buffs
 
-    /// <summary>
-    /// Checks if Embolden buff is active on self.
-    /// </summary>
     public bool HasEmbolden(IBattleChara player)
         => HasStatus(player, RDMActions.StatusIds.Embolden);
 
-    /// <summary>
-    /// Gets remaining duration of Embolden buff.
-    /// </summary>
     public float GetEmboldenRemaining(IBattleChara player)
         => GetStatusRemaining(player, RDMActions.StatusIds.Embolden);
 
-    /// <summary>
-    /// Checks if Manafication buff is active.
-    /// </summary>
     public bool HasManafication(IBattleChara player)
         => HasStatus(player, RDMActions.StatusIds.Manafication);
 
-    /// <summary>
-    /// Gets remaining duration of Manafication buff.
-    /// </summary>
     public float GetManaficationRemaining(IBattleChara player)
         => GetStatusRemaining(player, RDMActions.StatusIds.Manafication);
 
-    /// <summary>
-    /// Checks if Acceleration buff is active.
-    /// </summary>
     public bool HasAcceleration(IBattleChara player)
         => HasStatus(player, RDMActions.StatusIds.Acceleration);
 
-    /// <summary>
-    /// Gets remaining duration of Acceleration buff.
-    /// </summary>
     public float GetAccelerationRemaining(IBattleChara player)
         => GetStatusRemaining(player, RDMActions.StatusIds.Acceleration);
 
@@ -95,27 +56,15 @@ public sealed class CirceStatusHelper : BaseStatusHelper
 
     #region Special Ability Buffs
 
-    /// <summary>
-    /// Checks if Thorned Flourish buff is active (Vice of Thorns ready).
-    /// </summary>
     public bool HasThornedFlourish(IBattleChara player)
         => HasStatus(player, RDMActions.StatusIds.ThornedFlourish);
 
-    /// <summary>
-    /// Checks if Grand Impact Ready buff is active.
-    /// </summary>
     public bool HasGrandImpactReady(IBattleChara player)
         => HasStatus(player, RDMActions.StatusIds.GrandImpactReady);
 
-    /// <summary>
-    /// Checks if Magicked Swordplay is active (Manafication: 3 free enchanted melee GCDs).
-    /// </summary>
     public bool HasMagickedSwordplay(IBattleChara player)
         => HasStatus(player, RDMActions.StatusIds.MagickedSwordplay);
 
-    /// <summary>
-    /// Checks if Prefulgence Ready buff is active.
-    /// </summary>
     public bool HasPrefulgenceReady(IBattleChara player)
         => HasStatus(player, RDMActions.StatusIds.PrefulgenceReady);
 
@@ -123,15 +72,9 @@ public sealed class CirceStatusHelper : BaseStatusHelper
 
     #region Defensive Buffs
 
-    /// <summary>
-    /// Checks if Magick Barrier buff is active.
-    /// </summary>
     public bool HasMagickBarrier(IBattleChara player)
         => HasStatus(player, RDMActions.StatusIds.MagickBarrier);
 
-    /// <summary>
-    /// Checks if Surecast buff is active.
-    /// </summary>
     public bool HasSurecast(IBattleChara player)
         => HasStatus(player, RDMActions.StatusIds.Surecast);
 
@@ -139,9 +82,6 @@ public sealed class CirceStatusHelper : BaseStatusHelper
 
     #region Instant Cast Check
 
-    /// <summary>
-    /// Checks if the player has any instant cast buff (Dualcast, Swiftcast, or Acceleration).
-    /// </summary>
     public bool HasAnyInstantCast(IBattleChara player)
         => HasDualcast(player) || HasSwiftcast(player) || HasAcceleration(player);
 

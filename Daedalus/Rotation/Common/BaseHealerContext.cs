@@ -18,11 +18,6 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation.Common;
 
-/// <summary>
-/// Base context class for healer rotations.
-/// Contains all services and state common to all healer jobs.
-/// Job-specific contexts should extend this class to add their unique properties.
-/// </summary>
 public abstract class BaseHealerContext : IHealerRotationContext
 {
     #region Player State
@@ -89,16 +84,10 @@ public abstract class BaseHealerContext : IHealerRotationContext
 
     private bool? _isPrimaryHealer;
 
-    /// <summary>
-    /// Whether this healer instance is the primary healer.
-    /// Determined by job priority (WHM > AST > SCH > SGE) or explicit role declaration.
-    /// </summary>
+    /// <summary>True with no coordination service.</summary>
     public bool IsPrimaryHealer => _isPrimaryHealer ??= PartyCoordinationService?.IsPrimaryHealer ?? true;
 
-    /// <summary>
-    /// Gets a healing threshold adjusted for healer role.
-    /// Secondary healers use a lower threshold to defer healing.
-    /// </summary>
+    /// <summary>Secondary healers get a lower threshold so they defer healing to the primary.</summary>
     public float GetRoleAdjustedThreshold(float primaryThreshold)
     {
         if (!IsPrimaryHealer && Configuration.PartyCoordination.EnableHealerRoleCoordination)
@@ -117,21 +106,12 @@ public abstract class BaseHealerContext : IHealerRotationContext
     public (float avgHpPercent, float lowestHpPercent, int injuredCount) PartyHealthMetrics
         => _partyHealthMetrics ??= CalculatePartyHealthMetrics();
 
-    /// <summary>
-    /// Override to implement job-specific Swiftcast check.
-    /// </summary>
     protected abstract bool CheckHasSwiftcast();
 
-    /// <summary>
-    /// Override to implement job-specific party health calculation.
-    /// </summary>
     protected abstract (float avgHpPercent, float lowestHpPercent, int injuredCount) CalculatePartyHealthMetrics();
 
     #endregion
 
-    /// <summary>
-    /// Creates a new healer context with all shared services.
-    /// </summary>
     protected BaseHealerContext(
         IPlayerCharacter player,
         bool inCombat,
@@ -197,10 +177,6 @@ public abstract class BaseHealerContext : IHealerRotationContext
 
     #region Logging Helpers
 
-    /// <summary>
-    /// Logs a healing decision for debugging.
-    /// Only logs if debug logging is enabled in configuration.
-    /// </summary>
     public void LogHealDecision(string targetName, float hpPercent, string spellName, int predictedHeal, string reason)
     {
         if (Log is null || !Configuration.Debug.EnableVerboseLogging)
@@ -210,9 +186,6 @@ public abstract class BaseHealerContext : IHealerRotationContext
             GetJobName(), targetName, hpPercent, spellName, predictedHeal, reason);
     }
 
-    /// <summary>
-    /// Logs an oGCD decision.
-    /// </summary>
     public void LogOgcdDecision(string targetName, float hpPercent, string spellName, string reason)
     {
         if (Log is null || !Configuration.Debug.EnableVerboseLogging)
@@ -222,9 +195,6 @@ public abstract class BaseHealerContext : IHealerRotationContext
             GetJobName(), targetName, hpPercent, spellName, reason);
     }
 
-    /// <summary>
-    /// Logs a defensive cooldown decision.
-    /// </summary>
     public void LogDefensiveDecision(string targetName, float hpPercent, string spellName, float damageRate, string reason)
     {
         if (Log is null || !Configuration.Debug.EnableVerboseLogging)
@@ -234,9 +204,6 @@ public abstract class BaseHealerContext : IHealerRotationContext
             GetJobName(), targetName, hpPercent, damageRate, spellName, reason);
     }
 
-    /// <summary>
-    /// Returns the job name for logging (e.g., "Apollo", "Athena").
-    /// </summary>
     protected abstract string GetJobName();
 
     #endregion

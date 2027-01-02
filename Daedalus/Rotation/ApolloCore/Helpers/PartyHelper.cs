@@ -12,18 +12,12 @@ using Daedalus.Services.Prediction;
 
 namespace Daedalus.Rotation.ApolloCore.Helpers;
 
-/// <summary>
-/// White Mage party helper with WHM-specific targeting logic.
-/// Extends HealerPartyHelper with Cure III, Regen, and triage functionality.
-/// </summary>
 public class PartyHelper : HealerPartyHelper, IPartyHelper
 {
-    // Pre-allocated arrays for Cure III target evaluation
     private readonly IBattleChara?[] _cureIIIMembers = new IBattleChara?[MaxPartySize];
     private readonly Vector3[] _cureIIIPositions = new Vector3[MaxPartySize];
     private readonly bool[] _cureIIINeedsHeal = new bool[MaxPartySize];
 
-    // Shared empty list for early returns (avoids allocation)
     private static readonly List<uint> _emptyTargetIds = new();
 
     public PartyHelper(
@@ -37,13 +31,11 @@ public class PartyHelper : HealerPartyHelper, IPartyHelper
 
     #region IPartyHelper Implementation
 
-    /// <inheritdoc />
     public IBattleChara? FindLowestHpPartyMember(IPlayerCharacter player, int healAmount = 0)
     {
         return FindLowestHpPartyMember(player, WHMActions.Cure.RangeSquared, healAmount);
     }
 
-    /// <inheritdoc />
     public IBattleChara? FindDeadPartyMemberNeedingRaise(IPlayerCharacter player, bool includeAlliance = false)
     {
         return FindDeadPartyMemberNeedingRaise(player, RoleActions.Raise.RangeSquared, includeAlliance);
@@ -53,16 +45,10 @@ public class PartyHelper : HealerPartyHelper, IPartyHelper
 
     #region WHM-Specific Tank Finding
 
-    /// <summary>
-    /// Finds the tank in the party.
-    /// First checks for player tanks by ClassJob, then falls back to
-    /// finding the party member that enemies are targeting (for Trust NPCs).
-    /// </summary>
     public override IBattleChara? FindTankInParty(IPlayerCharacter player)
     {
         IBattleChara? effectiveTank = null;
 
-        // First pass: Look for player tanks by ClassJob
         foreach (var member in GetAllPartyMembers(player))
         {
             if (member.EntityId == player.EntityId)
@@ -73,7 +59,7 @@ public class PartyHelper : HealerPartyHelper, IPartyHelper
                 return member;
         }
 
-        // Second pass: For Trust NPCs, find who enemies are targeting
+        // No tank by job (Trust): take the member an NPC is targeting. 0xE0000000 is no target.
         foreach (var obj in ObjectTable)
         {
             if (obj is not IBattleNpc enemy)
@@ -105,22 +91,17 @@ public class PartyHelper : HealerPartyHelper, IPartyHelper
 
     #region Cure III Targeting
 
-    /// <summary>
-    /// Finds the best target for Cure III (party member with most injured allies within 10y radius).
-    /// Optimized to pre-filter injured members and use pre-computed squared distances.
-    /// </summary>
+    /// <summary>The member with the most injured allies inside Cure III's radius.</summary>
     public (IBattleChara? target, int count, List<uint> targetIds) FindBestCureIIITarget(
         IPlayerCharacter player, int healAmount)
     {
         if (player.Level < WHMActions.CureIII.MinLevel)
             return (null, 0, _emptyTargetIds);
 
-        // Pre-compute squared distances
         var rangeSquared = WHMActions.CureIII.RangeSquared;
         var radiusSquared = WHMActions.CureIII.RadiusSquared;
         var playerPos = player.Position;
 
-        // First pass: collect all injured members within cast range with their positions
         var injuredCount = 0;
         foreach (var member in GetAllPartyMembers(player))
         {
@@ -133,7 +114,6 @@ public class PartyHelper : HealerPartyHelper, IPartyHelper
             var predictedHp = GetPredictedHp(member);
             var missingHp = member.MaxHp - predictedHp;
 
-            // Cache member data for potential center evaluation
             _cureIIIMembers[injuredCount] = member;
             _cureIIIPositions[injuredCount] = member.Position;
             _cureIIINeedsHeal[injuredCount] = healAmount <= missingHp;
@@ -146,7 +126,6 @@ public class PartyHelper : HealerPartyHelper, IPartyHelper
         if (injuredCount == 0)
             return (null, 0, _emptyTargetIds);
 
-        // Count how many members actually need healing
         var totalNeedingHeal = 0;
         for (var i = 0; i < injuredCount; i++)
         {
@@ -154,20 +133,17 @@ public class PartyHelper : HealerPartyHelper, IPartyHelper
                 totalNeedingHeal++;
         }
 
-        // No one needs healing
         if (totalNeedingHeal == 0)
             return (null, 0, _emptyTargetIds);
 
         IBattleChara? bestTarget = null;
         int bestCount = 0;
 
-        // Evaluate each member as a potential center
         for (var centerIdx = 0; centerIdx < injuredCount; centerIdx++)
         {
             var centerPos = _cureIIIPositions[centerIdx];
             var countNearby = 0;
 
-            // Count nearby members that need healing
             for (var memberIdx = 0; memberIdx < injuredCount; memberIdx++)
             {
                 if (!_cureIIINeedsHeal[memberIdx])
@@ -179,7 +155,6 @@ public class PartyHelper : HealerPartyHelper, IPartyHelper
                 }
             }
 
-            // Early termination: if all needing-heal members are in range, this is optimal
             if (countNearby == totalNeedingHeal)
             {
                 bestTarget = _cureIIIMembers[centerIdx];
@@ -194,7 +169,6 @@ public class PartyHelper : HealerPartyHelper, IPartyHelper
             }
         }
 
-        // Build target ID list for the best target (only when we have a result)
         var bestTargetIds = new List<uint>(bestCount);
         if (bestTarget is not null && bestCount > 0)
         {
@@ -215,9 +189,7 @@ public class PartyHelper : HealerPartyHelper, IPartyHelper
 
     #region AoE Heal Counting
 
-    /// <summary>
-    /// Counts party members needing AoE heal and returns all targets in range.
-    /// </summary>
+    /// <summary>allTargets lists every living member in Medica range, injured or not.</summary>
     public (int count, bool anyHaveRegen, List<(uint entityId, string name)> allTargets, int averageMissingHp)
         CountPartyMembersNeedingAoEHeal(IPlayerCharacter player, int healAmount)
     {
@@ -269,9 +241,7 @@ public class PartyHelper : HealerPartyHelper, IPartyHelper
 
     #region Regen Targeting
 
-    /// <summary>
-    /// Finds the best target for Regen with tank priority.
-    /// </summary>
+    /// <summary>First tank that needs Regen, else the lowest non-tank.</summary>
     public IBattleChara? FindRegenTarget(IPlayerCharacter player, float tankHpThreshold, float nonTankHpThreshold, float regenRefreshThreshold)
     {
         IBattleChara? tankTarget = null;
@@ -305,9 +275,7 @@ public class PartyHelper : HealerPartyHelper, IPartyHelper
         return tankTarget ?? otherTarget;
     }
 
-    /// <summary>
-    /// Checks if a target needs Regen (below threshold and no/expiring Regen).
-    /// </summary>
+    /// <summary>Below the HP threshold, with no Regen or one about to expire.</summary>
     public bool NeedsRegen(IBattleChara target, float hpThreshold, float refreshThreshold)
     {
         var hpPercent = GetHpPercent(target);
@@ -324,11 +292,6 @@ public class PartyHelper : HealerPartyHelper, IPartyHelper
 
     #region Endangered Member Triage
 
-    /// <summary>
-    /// Finds the most endangered party member using WHM's Cure cast range.
-    /// Delegates to the shared <see cref="HealerPartyHelper.FindMostEndangeredPartyMember"/>
-    /// with a WHM-specific range override.
-    /// </summary>
     public IBattleChara? FindMostEndangeredPartyMember(
         IPlayerCharacter player,
         IDamageIntakeService damageIntakeService,
@@ -345,10 +308,6 @@ public class PartyHelper : HealerPartyHelper, IPartyHelper
 
     #region AoE Range Counting
 
-    /// <summary>
-    /// Counts party members within AoE range that are below a certain HP threshold.
-    /// Used for Lily cap prevention to decide between Solace and Rapture.
-    /// </summary>
     public int CountInjuredInAoERange(IPlayerCharacter player, float radius, float hpThreshold)
     {
         var count = 0;

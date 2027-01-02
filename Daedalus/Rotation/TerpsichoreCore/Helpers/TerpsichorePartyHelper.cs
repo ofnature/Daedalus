@@ -9,42 +9,33 @@ using Daedalus.Rotation.Common.Helpers;
 
 namespace Daedalus.Rotation.TerpsichoreCore.Helpers;
 
-/// <summary>
-/// Helper for party member queries and dance partner selection in Dancer rotation.
-/// </summary>
 public sealed class TerpsichorePartyHelper
 {
     private readonly IObjectTable _objectTable;
     private readonly IPartyList _partyList;
 
-    // Dance partner priority: highest personal-DPS gain jobs first (they benefit most from the
-    // Standard/Technical Finish damage buff and feed back the most Esprit). Refreshed for current
-    // patch (Dawntrail 7.x): Pictomancer is now a top-tier partner and sits at the front, ahead of
-    // the melee. This is a static job-rank heuristic, not a live parse — adjust the order here when
-    // the meta shifts. Order: PCT > SAM > VPR > MNK > DRG > RPR > NIN > BLM > SMN > RDM > MCH > BRD > DNC > Tank > Healer.
+    // Dance partner rank, best first: a static job ranking by how much each gains from the Finish buffs.
     private static readonly uint[] PartnerPriority = new[]
     {
-        JobRegistry.Pictomancer, // 1st priority - PCT (top partner in 7.x)
-        JobRegistry.Samurai,     // 2nd - SAM
-        JobRegistry.Viper,       // 3rd - VPR
-        JobRegistry.Monk,        // 4th - MNK
-        JobRegistry.Dragoon,     // 5th - DRG
-        JobRegistry.Reaper,      // 6th - RPR
-        JobRegistry.Ninja,       // 7th - NIN
-        JobRegistry.BlackMage,   // 8th - BLM
-        JobRegistry.Summoner,    // 9th - SMN
-        JobRegistry.RedMage,     // 10th - RDM
-        JobRegistry.Machinist,   // 11th - MCH
-        JobRegistry.Bard,        // 12th - BRD
-        JobRegistry.Dancer,      // 13th - DNC
-        // Tanks
+        JobRegistry.Pictomancer,
+        JobRegistry.Samurai,
+        JobRegistry.Viper,
+        JobRegistry.Monk,
+        JobRegistry.Dragoon,
+        JobRegistry.Reaper,
+        JobRegistry.Ninja,
+        JobRegistry.BlackMage,
+        JobRegistry.Summoner,
+        JobRegistry.RedMage,
+        JobRegistry.Machinist,
+        JobRegistry.Bard,
+        JobRegistry.Dancer,
         JobRegistry.Paladin,
         JobRegistry.Gladiator,
         JobRegistry.Warrior,
         JobRegistry.Marauder,
         JobRegistry.DarkKnight,
         JobRegistry.Gunbreaker,
-        // Healers (lowest priority)
         JobRegistry.WhiteMage,
         JobRegistry.Conjurer,
         JobRegistry.Scholar,
@@ -60,9 +51,8 @@ public sealed class TerpsichorePartyHelper
     }
 
     /// <summary>
-    /// Gets all party members: party list when in a real party, otherwise the player plus any
-    /// Trust/Duty Support allies from the object table (the party list is EMPTY in Trust content —
-    /// same pattern as <see cref="BasePartyHelper"/>).
+    /// The party list in a real party, otherwise the player plus Trust/Duty Support allies from the object
+    /// table: the party list is empty in Trust content.
     /// </summary>
     public IEnumerable<IBattleChara> GetAllPartyMembers(IPlayerCharacter player)
     {
@@ -87,9 +77,6 @@ public sealed class TerpsichorePartyHelper
         }
     }
 
-    /// <summary>
-    /// Gets the HP percentage for a party member.
-    /// </summary>
     public float GetHpPercent(IBattleChara member)
     {
         if (member.MaxHp == 0)
@@ -98,9 +85,6 @@ public sealed class TerpsichorePartyHelper
         return (float)member.CurrentHp / member.MaxHp;
     }
 
-    /// <summary>
-    /// Counts party members below a certain HP threshold.
-    /// </summary>
     public int CountMembersBelow(IPlayerCharacter player, float threshold)
     {
         var count = 0;
@@ -112,9 +96,6 @@ public sealed class TerpsichorePartyHelper
         return count;
     }
 
-    /// <summary>
-    /// Gets the number of party members in range of a given radius.
-    /// </summary>
     public int CountMembersInRange(IPlayerCharacter player, float radius)
     {
         var count = 0;
@@ -133,15 +114,10 @@ public sealed class TerpsichorePartyHelper
                 count++;
         }
 
-        return count + 1; // Include self
+        return count + 1; // include self
     }
 
-    /// <summary>
-    /// Selects the best dance partner based on job priority and the configured selection mode.
-    /// Works in real parties AND Trust/Duty Support content — candidates come from
-    /// <see cref="GetAllPartyMembers"/>, so trust allies are valid partners (Closed Position
-    /// buffs the dancer's own damage regardless of who holds it).
-    /// </summary>
+    /// <summary>Trust allies are valid partners: Closed Position buffs the dancer whoever holds it.</summary>
     public IBattleChara? SelectDancePartner(IPlayerCharacter player, PartnerSelection mode = PartnerSelection.HighestDps)
     {
         return mode switch
@@ -177,7 +153,6 @@ public sealed class TerpsichorePartyHelper
 
     private IBattleChara? SelectPartnerWithRolePriority(IPlayerCharacter player, bool preferMelee)
     {
-        // First pass: look for a partner in the preferred role group
         IBattleChara? preferred = null;
         var preferredPriority = int.MaxValue;
 
@@ -207,19 +182,15 @@ public sealed class TerpsichorePartyHelper
         if (preferred != null)
             return preferred;
 
-        // Fallback: no one in the preferred role — use the default rank
+        // nobody in the preferred role: use the default rank
         return SelectPartnerByRank(player);
     }
 
-    /// <summary>
-    /// Gets the entity ID of our current dance partner.
-    /// </summary>
     public uint GetDancePartnerId(IPlayerCharacter player, TerpsichoreStatusHelper statusHelper)
     {
         if (!statusHelper.HasClosedPosition(player))
             return 0;
 
-        // Find who has the Dance Partner buff from us
         foreach (var member in GetAllPartyMembers(player))
         {
             if (member.EntityId == player.EntityId)
@@ -232,9 +203,6 @@ public sealed class TerpsichorePartyHelper
         return 0;
     }
 
-    /// <summary>
-    /// Gets the name of our current dance partner.
-    /// </summary>
     public string? GetDancePartnerName(IPlayerCharacter player, TerpsichoreStatusHelper statusHelper)
     {
         var partnerId = GetDancePartnerId(player, statusHelper);
@@ -251,10 +219,8 @@ public sealed class TerpsichorePartyHelper
     }
 
     /// <summary>
-    /// Checks if we need to update our dance partner: we have none, the current one is dead/gone, or
-    /// the configured selection would now pick a strictly higher-priority partner (e.g. a better job
-    /// revived or joined). Upgrades are strict-better only, so we never thrash between equal-priority
-    /// members.
+    /// True with no partner, a dead or absent one, or a strictly better candidate; strict so equal ranks
+    /// never swap back and forth.
     /// </summary>
     public bool ShouldUpdatePartner(
         IPlayerCharacter player,
@@ -263,11 +229,9 @@ public sealed class TerpsichorePartyHelper
     {
         var currentPartnerId = GetDancePartnerId(player, statusHelper);
 
-        // No partner, we should get one
         if (currentPartnerId == 0)
             return true;
 
-        // Resolve the current partner: re-partner if dead or no longer present in the party.
         var currentPriority = int.MaxValue;
         var foundCurrent = false;
         foreach (var member in GetAllPartyMembers(player))
@@ -276,8 +240,7 @@ public sealed class TerpsichorePartyHelper
                 continue;
             if (member.CurrentHp == 0)
                 return true; // partner died
-            // Resolve via the party-list entry: a Trust/Duty Support NPC's GameObject can report
-            // ClassJob 0, which would wrongly rank as lowest priority.
+            // A Trust/Duty Support NPC's GameObject can report ClassJob 0, so resolve via the party list.
             currentPriority = GetJobPriority(TrustPartyRoleHelper.ResolveJobId(member, _partyList));
             foundCurrent = true;
             break;
@@ -285,7 +248,6 @@ public sealed class TerpsichorePartyHelper
         if (!foundCurrent)
             return true; // partner left the party / no longer in the object table
 
-        // Upgrade: switch only when the configured selection yields a strictly better partner.
         var best = SelectDancePartner(player, mode);
         if (best == null || best.EntityId == currentPartnerId)
             return false;
@@ -294,18 +256,11 @@ public sealed class TerpsichorePartyHelper
         return ShouldUpgradePartner(currentPriority, bestPriority);
     }
 
-    /// <summary>
-    /// Pure decision: should we re-partner to a candidate at <paramref name="candidatePriority"/> when
-    /// our current partner sits at <paramref name="currentPriority"/>? True only for a strict upgrade
-    /// (lower index = higher priority), so equal-priority candidates never trigger a swap.
-    /// </summary>
+    /// <summary>Lower is better; true only for a strict upgrade.</summary>
     public static bool ShouldUpgradePartner(int currentPriority, int candidatePriority)
         => candidatePriority < currentPriority;
 
-    /// <summary>
-    /// Rank of a job in the dance-partner priority list; lower is better. Unknown jobs return
-    /// <see cref="int.MaxValue"/> (lowest priority).
-    /// </summary>
+    /// <summary>Rank in the partner list, lower is better; unknown jobs rank last.</summary>
     public static int GetJobPriority(uint jobId)
     {
         for (int i = 0; i < PartnerPriority.Length; i++)
@@ -314,9 +269,7 @@ public sealed class TerpsichorePartyHelper
                 return i;
         }
 
-        // Unknown job: lowest priority but still SELECTABLE — int.MaxValue can never win the
-        // `< bestPriority` comparison, which left the DNC partnerless instead of taking a
-        // last-resort partner (Standard Finish buffs the dancer regardless of who holds it).
+        // Unknown job ranks last but stays selectable: int.MaxValue would never beat the starting best.
         return PartnerPriority.Length;
     }
 }

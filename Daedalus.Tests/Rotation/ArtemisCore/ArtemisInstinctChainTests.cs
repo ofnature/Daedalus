@@ -5,9 +5,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.ArtemisCore;
 
-/// <summary>
-/// The Inner Compass, modelled on the in-game gauge description read 2026-09-08.
-/// </summary>
+/// <summary>The Inner Compass, modelled on the in-game gauge description.</summary>
 public sealed class ArtemisInstinctChainTests
 {
     private static (ArtemisInstinctTracker tracker, Action<float> advance) Clocked()
@@ -18,10 +16,7 @@ public sealed class ArtemisInstinctChainTests
         return (tracker, seconds => now = now.AddSeconds(seconds));
     }
 
-    /// <summary>
-    /// "If the second instinctual skill performed runs clockwise on the Inner Compass, an
-    /// intentional combo will be completed" — Volant, Rampant, Durant, Eldritch, back to Volant.
-    /// </summary>
+    // Clockwise is an intentional combo: Volant, Rampant, Durant, Eldritch, back to Volant.
     [Theory]
     [InlineData(InstinctAffinity.Volant, InstinctAffinity.Rampant, IntentionalCombo.Sunstrider)]
     [InlineData(InstinctAffinity.Rampant, InstinctAffinity.Durant, IntentionalCombo.Moonstalker)]
@@ -38,7 +33,7 @@ public sealed class ArtemisInstinctChainTests
         Assert.Equal(expected, tracker.ComboFrom(second));
     }
 
-    /// <summary>Anticlockwise still combos — weakly — but is not intentional.</summary>
+    // Anticlockwise still combos, weakly, but is not intentional.
     [Fact]
     public void AnticlockwiseCombosWithoutBeingIntentional()
     {
@@ -50,10 +45,7 @@ public sealed class ArtemisInstinctChainTests
         Assert.Equal(IntentionalCombo.None, tracker.ComboFrom(InstinctAffinity.Volant));
     }
 
-    /// <summary>
-    /// "A higher number increases the potency of extra damage dealt by combos." The chain length is
-    /// a rotational resource, not decoration — it survives each link and dies with the window.
-    /// </summary>
+    // A longer chain raises combo damage; it survives each link and dies with the window.
     [Fact]
     public void ChainLengthAccumulatesAndDiesWithTheWindow()
     {
@@ -72,12 +64,8 @@ public sealed class ArtemisInstinctChainTests
         Assert.Equal(0, tracker.ChainLength);
     }
 
-    /// <summary>
-    /// "If either the beastmaster OR FAMILIAR executes another instinctual skill within seven
-    /// seconds" — Trick advances the chain. Which Heart it grants depends on the beast, so the
-    /// tracker keeps the chain alive WITHOUT claiming to know what comes next; guessing an affinity
-    /// here would send the picker after a combo that cannot complete.
-    /// </summary>
+    // The familiar's Trick within 7 s advances the chain. Its Heart depends on the beast, so the tracker keeps
+    // the chain alive without claiming an affinity.
     [Fact]
     public void TheFamiliarAdvancesTheChainWithoutNamingAnAffinity()
     {
@@ -97,10 +85,7 @@ public sealed class ArtemisInstinctChainTests
         Assert.False(tracker.WouldBeIntentional(InstinctAffinity.Durant));
     }
 
-    /// <summary>
-    /// Tier 2: the upgraded skills carry Sunstrider and Moonstalker as affinities in their own
-    /// right, and either direction completes Universality.
-    /// </summary>
+    // The upgraded skills carry Sunstrider and Moonstalker; either direction completes Universality.
     [Theory]
     [InlineData(InstinctAffinity.Sunstrider, InstinctAffinity.Moonstalker)]
     [InlineData(InstinctAffinity.Moonstalker, InstinctAffinity.Sunstrider)]

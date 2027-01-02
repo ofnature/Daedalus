@@ -14,14 +14,8 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Tests.Rotation.KratosCore;
 
-/// <summary>
-/// Factory for creating IKratosContext mocks for use in Kratos module tests.
-/// </summary>
 public static class KratosTestContext
 {
-    /// <summary>
-    /// Creates an IKratosContext mock with configurable state for module tests.
-    /// </summary>
     public static IKratosContext Create(
         Configuration? config = null,
         Mock<IActionService>? actionService = null,
@@ -99,24 +93,20 @@ public static class KratosTestContext
         mock.Setup(x => x.PartyHelper).Returns(partyHelper);
         mock.Setup(x => x.PartyList).Returns(partyList.Object);
 
-        // Combo state
         mock.Setup(x => x.ComboStep).Returns(comboStep);
         mock.Setup(x => x.LastComboAction).Returns(lastComboAction);
         mock.Setup(x => x.ComboTimeRemaining).Returns(comboTimeRemaining);
 
-        // Positional state
         mock.Setup(x => x.IsAtRear).Returns(isAtRear);
         mock.Setup(x => x.IsAtFlank).Returns(isAtFlank);
         mock.Setup(x => x.TargetHasPositionalImmunity).Returns(targetHasPositionalImmunity);
         mock.Setup(x => x.HasTrueNorth).Returns(false);
 
-        // Form state
         mock.Setup(x => x.CurrentForm).Returns(currentForm);
         mock.Setup(x => x.HasFormlessFist).Returns(hasFormlessFist);
         mock.Setup(x => x.HasPerfectBalance).Returns(hasPerfectBalance);
         mock.Setup(x => x.PerfectBalanceStacks).Returns(perfectBalanceStacks);
 
-        // Chakra gauge
         mock.Setup(x => x.Chakra).Returns(chakra);
         mock.Setup(x => x.BeastChakra1).Returns(beastChakra1);
         mock.Setup(x => x.BeastChakra2).Returns(beastChakra2);
@@ -126,7 +116,6 @@ public static class KratosTestContext
         mock.Setup(x => x.HasSolarNadi).Returns(hasSolarNadi);
         mock.Setup(x => x.HasBothNadi).Returns(hasBothNadi);
 
-        // Buff state
         mock.Setup(x => x.HasDisciplinedFist).Returns(hasDisciplinedFist);
         mock.Setup(x => x.DisciplinedFistRemaining).Returns(disciplinedFistRemaining);
         mock.Setup(x => x.HasLeadenFist).Returns(hasLeadenFist);
@@ -135,14 +124,12 @@ public static class KratosTestContext
         mock.Setup(x => x.HasBrotherhood).Returns(hasBrotherhood);
         mock.Setup(x => x.HasRiddleOfWind).Returns(hasRiddleOfWind);
 
-        // Proc state
         mock.Setup(x => x.HasRaptorsFury).Returns(hasRaptorsFury);
         mock.Setup(x => x.HasCoeurlsFury).Returns(hasCoeurlsFury);
         mock.Setup(x => x.HasOpooposFury).Returns(hasOpooposFury);
         mock.Setup(x => x.HasFiresRumination).Returns(hasFiresRumination);
         mock.Setup(x => x.HasWindsRumination).Returns(hasWindsRumination);
 
-        // DoT state
         mock.Setup(x => x.HasDemolishOnTarget).Returns(hasDemolishOnTarget);
         mock.Setup(x => x.DemolishRemaining).Returns(demolishRemaining);
 
@@ -151,9 +138,6 @@ public static class KratosTestContext
         return mock.Object;
     }
 
-    /// <summary>
-    /// Creates a default Configuration for Monk tests.
-    /// </summary>
     public static Configuration CreateDefaultMonkConfiguration()
     {
         return new Configuration

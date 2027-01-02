@@ -4,11 +4,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Debug;
 
-/// <summary>
-/// The paste-ready dump used to harvest a job's real action data from the client's own sheets,
-/// for jobs whose data has not reached XIVAPI yet. Formatting is pure, so it is tested without a
-/// game attached; the sheet read is not, and is exercised by running the command.
-/// </summary>
+/// <summary>Formatting of the job action dump; the sheet read needs a game and is not covered.</summary>
 public sealed class JobActionDumpTests
 {
     private static JobActionRow Row(uint id, string name, int level, string desc = "") => new(
@@ -16,11 +12,7 @@ public sealed class JobActionDumpTests
         Range: 3, EffectRange: 0, Category: "Weaponskill", IsRoleAction: false,
         TargetsArea: false, Description: desc);
 
-    /// <summary>
-    /// An empty result must not read as "this job has no actions" — for an unreleased job the far
-    /// likelier cause is that the rows are keyed differently, and a confident wrong conclusion
-    /// there would stop the harvest before it started.
-    /// </summary>
+    /// <summary>An empty result must not read as "this job has no actions": the rows may be keyed differently.</summary>
     [Fact]
     public void NoRows_SaysWhyRatherThanAssertingAbsence()
     {
@@ -45,10 +37,7 @@ public sealed class JobActionDumpTests
         Assert.Contains("Weaponskill", text);
     }
 
-    /// <summary>
-    /// Potencies live in the tooltip and must arrive verbatim. Paraphrasing them in the dump is
-    /// how a wrong number gets laundered into a catalog.
-    /// </summary>
+    /// <summary>Potencies live in the tooltip and must arrive verbatim.</summary>
     [Fact]
     public void TooltipsAreCarriedVerbatim()
     {

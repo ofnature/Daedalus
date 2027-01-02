@@ -4,11 +4,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.Phantom;
 
-/// <summary>
-/// The three Necromancer nukes share ONE 40s recast, so the order is not a preference — whichever
-/// dispatches first spends the recast and the other two are refused on cooldown. Getting the pick
-/// wrong therefore means the wrong element fires, not merely a suboptimal one.
-/// </summary>
+// The three Necromancer nukes share one 40s recast: whichever dispatches first is the only one that fires.
 public sealed class NecromancerNukeOrderTests
 {
     private const uint DeepFreeze = PhantomBandRules.DeepFreezeId;
@@ -27,26 +23,18 @@ public sealed class NecromancerNukeOrderTests
     public void LightningWeak_LeadsWithChaosDrive()
         => Assert.Equal(ChaosDrive, PhantomBandRules.NecromancerNukeOrder(OccultElement.Lightning)[0]);
 
-    /// <summary>
-    /// Fire has no nuke in this kit, so it is not a match and must not be treated as one.
-    /// </summary>
+    // Fire has no nuke in this kit.
     [Fact]
     public void FireWeak_FallsBackToTheEarliestUnlock()
         => Assert.Equal(DeepFreeze, PhantomBandRules.NecromancerNukeOrder(OccultElement.Fire)[0]);
 
-    /// <summary>
-    /// An unrecorded weakness is not evidence of absence — the table only knows what something
-    /// revealed. Deep Freeze leads because it unlocks first (Lv.2 against Hell Wind's Lv.3).
-    /// </summary>
+    // Deep Freeze unlocks first (Lv2; Hell Wind is Lv3).
     [Fact]
     public void UnknownWeakness_LeadsWithTheEarliestUnlock()
         => Assert.Equal(DeepFreeze, PhantomBandRules.NecromancerNukeOrder(null)[0]);
 
-    /// <summary>
-    /// Elements are a bitmask and the shipped table genuinely carries combined values. All
-    /// weaknesses give the same bonus, so among matching elements the earliest unlock wins —
-    /// which is what the ordered tests below encode rather than leave to chance.
-    /// </summary>
+    // Elements are a bitmask and the shipped table has combined values. Every weakness gives the same
+    // bonus, so among matches the earliest unlock wins.
     [Fact]
     public void WeakToIceAndWind_LeadsWithTheOneUnlockedFirst()
         => Assert.Equal(DeepFreeze, PhantomBandRules.NecromancerNukeOrder(OccultElement.Ice | OccultElement.Wind)[0]);
@@ -55,10 +43,7 @@ public sealed class NecromancerNukeOrderTests
     public void WeakToWindAndLightning_LeadsWithHellWind()
         => Assert.Equal(HellWind, PhantomBandRules.NecromancerNukeOrder(OccultElement.Wind | OccultElement.Lightning)[0]);
 
-    /// <summary>
-    /// A non-matching element must not shuffle the rest away: all three are always pushed, so a
-    /// refusal on the leader can never mean zero damage.
-    /// </summary>
+    // All three are always pushed, so a refusal on the leader never means zero damage.
     [Theory]
     [InlineData(null)]
     [InlineData(OccultElement.Wind)]

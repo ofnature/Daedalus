@@ -23,54 +23,34 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation;
 
-/// <summary>
-/// Dancer rotation module (RSR-style reactive execution).
-/// Orchestrates modular execution: each module handles a specific concern.
-/// Named after Terpsichore, the Greek muse of dance.
-/// </summary>
 [Rotation("Terpsichore", JobRegistry.Dancer, Role = RotationRole.RangedDps)]
 public sealed class Terpsichore : BaseRangedDpsRotation<ITerpsichoreContext, ITerpsichoreModule>
 {
-    /// <inheritdoc />
     public override string Name => "Terpsichore";
 
-    /// <inheritdoc />
     public override uint[] SupportedJobIds => [JobRegistry.Dancer];
 
-    /// <inheritdoc />
     public override DebugState DebugState => _debugState;
 
-    /// <inheritdoc />
     protected override List<ITerpsichoreModule> Modules => _modules;
 
-    /// <summary>
-    /// Gets the Terpsichore-specific debug state. Used for Dancer-specific debug display.
-    /// </summary>
     public TerpsichoreDebugState TerpsichoreDebug => _terpsichoreDebugState;
 
-    // Persistent debug state
     private readonly TerpsichoreDebugState _terpsichoreDebugState = new();
 
-    // IRotation-compatible debug state (for common debug interface)
     private readonly DebugState _debugState = new();
 
-    // Helpers (shared across modules)
     private readonly TerpsichoreStatusHelper _statusHelper;
     private readonly TerpsichorePartyHelper _partyHelper;
 
-    // Modules (sorted by priority - lower = higher priority)
     private readonly List<ITerpsichoreModule> _modules;
 
-    // Timeline service for fight-aware rotation (optional)
     private readonly ITimelineService? _timelineService;
 
-    // Party coordination service for raid buff synchronization (optional)
     private readonly IPartyCoordinationService? _partyCoordinationService;
 
-    // Training service for explaining rotation decisions (optional)
     private readonly ITrainingService? _trainingService;
 
-    // Gauge values (read each frame)
     private int _esprit;
     private int _feathers;
     private bool _isDancing;
@@ -78,7 +58,6 @@ public sealed class Terpsichore : BaseRangedDpsRotation<ITerpsichoreContext, ITe
     private byte _currentStep;
     private byte[] _danceSteps = new byte[4];
 
-    // Scheduler
     private readonly RotationScheduler _scheduler;
 
     public Terpsichore(
@@ -128,24 +107,20 @@ public sealed class Terpsichore : BaseRangedDpsRotation<ITerpsichoreContext, ITe
 
         _scheduler = new RotationScheduler(actionService, jobGauges, configuration, timelineService, errorMetrics);
 
-        // Initialize helpers
         _statusHelper = new TerpsichoreStatusHelper();
         _partyHelper = new TerpsichorePartyHelper(objectTable, partyList);
 
-        // Initialize modules (ordered by priority - lower = executed first)
         _modules = new List<ITerpsichoreModule>
         {
-            new BuffModule(BurstWindowService),    // Priority 20 - Dance execution, buffs, oGCDs
-            new DamageModule(BurstWindowService, SmartAoEService),  // Priority 30 - GCD rotation
+            new BuffModule(BurstWindowService),
+            new DamageModule(BurstWindowService, SmartAoEService),
         };
 
-        // Sort by priority
         _modules.Sort((a, b) => a.Priority.CompareTo(b.Priority));
     }
 
     #region Abstract Implementation
 
-    /// <inheritdoc />
     protected override void ReadGaugeValues()
     {
         _esprit = SafeGameAccess.GetDncEsprit(ErrorMetrics);
@@ -156,43 +131,31 @@ public sealed class Terpsichore : BaseRangedDpsRotation<ITerpsichoreContext, ITe
         _danceSteps = SafeGameAccess.GetDncDanceSteps(ErrorMetrics);
     }
 
-    /// <inheritdoc />
     protected override int DetermineComboStep(uint comboAction, float comboTimer)
         => ComputeComboStep(comboAction, comboTimer);
 
     internal static int ComputeComboStep(uint comboAction, float comboTimer)
     {
-        // Dancer has two combo chains:
-        // Single target: Cascade (15989) → Fountain (15990)
-        // AoE: Windmill (15993) → Bladeshower (15994)
-
         if (comboTimer <= 0)
             return 0;
 
-        // Cascade started - next is Fountain
         if (comboAction == DNCActions.Cascade.ActionId)
             return 1;
 
-        // Windmill started - next is Bladeshower
         if (comboAction == DNCActions.Windmill.ActionId)
             return 1;
 
         return 0;
     }
 
-    /// <summary>
-    /// Updates MP forecast. Dancers don't use MP for abilities.
-    /// </summary>
     protected override void UpdateMpForecast(IPlayerCharacter player)
     {
-        // Dancers don't use MP for any abilities
         MpForecastService.Update(
             (int)player.CurrentMp,
             (int)player.MaxMp,
             hasLucidDreaming: false);
     }
 
-    /// <inheritdoc />
     protected override ITerpsichoreContext CreateContext(IPlayerCharacter player, bool inCombat, bool isMoving)
     {
         return new TerpsichoreContext(
@@ -233,24 +196,19 @@ public sealed class Terpsichore : BaseRangedDpsRotation<ITerpsichoreContext, ITe
             log: Log);
     }
 
-    /// <inheritdoc />
     protected override void SyncDebugState(ITerpsichoreContext context)
     {
-        // Map Dancer debug state to common debug state fields
         _debugState.PlanningState = _terpsichoreDebugState.PlanningState;
         _debugState.PlannedAction = _terpsichoreDebugState.PlannedAction;
         _debugState.DpsState = _terpsichoreDebugState.DamageState;
-        // Note: BuffState is tracked in TerpsichoreDebugState but not in common DebugState
 
         EnemyPackDebugHelper.SyncAoEDps(_debugState, _terpsichoreDebugState, context.Configuration.Dancer.AoEMinTargets, JobAoERadiusYalms.Melee);
 
-        // Party/player info
         _debugState.PlayerHpPercent = (float)context.Player.CurrentHp / context.Player.MaxHp;
         _debugState.PartyListCount = context.PartyList.Length;
         _debugState.TargetInfo = TargetingDebugHelper.FormatTargetInfo(null, context.TargetingService);
     }
 
-    /// <inheritdoc />
     protected override void ExecuteModules(ITerpsichoreContext context, bool isMoving, bool inCombat)
     {
         if (Configuration.Targeting.PauseAllOnStandStillPunisher
@@ -268,10 +226,7 @@ public sealed class Terpsichore : BaseRangedDpsRotation<ITerpsichoreContext, ITe
         foreach (var module in _modules)
             module.CollectCandidates(context, _scheduler, isMoving);
 
-        // Terpsichore is the one DPS that fires oGCDs pre-combat (Closed Position +
-        // Standard Step before the pull). Drop the inCombat gate on the oGCD pass so
-        // BuffModule.CollectCandidates can push those candidates and the scheduler
-        // dispatches them. Per-candidate logic in BuffModule still gates correctly.
+        // No inCombat gate on the oGCD pass: Closed Position and Standard Step go out before the pull.
         if (ActionService.CanExecuteOgcd)
             _scheduler.DispatchOgcd(context);
 

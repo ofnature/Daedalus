@@ -5,9 +5,6 @@ using Daedalus.Services.Targeting;
 
 namespace Daedalus.Windows.Debug.Tabs;
 
-/// <summary>
-/// Smart AoE debug tab: AoE Targeting Lab + prediction accuracy tracking.
-/// </summary>
 public sealed class SmartAoETab
 {
     private readonly AoETracker _tracker;
@@ -26,7 +23,6 @@ public sealed class SmartAoETab
 
     public void Draw(Configuration config)
     {
-        // ── AoE Targeting Lab ──
         ImGui.Separator();
         ImGui.Text("AoE Targeting Lab");
 
@@ -36,7 +32,6 @@ public sealed class SmartAoETab
             ImGui.Checkbox("Use real player position", ref _canvas.UseRealPlayer);
             if (ImGui.IsItemHovered()) ImGui.SetTooltip("Off = mouse cursor projected to ground");
 
-            // Shape selector
             var isCone = _canvas.ShapeMode == DrawCanvas.TestShapeMode.Cone;
             if (ImGui.RadioButton("Cone", isCone)) _canvas.ShapeMode = DrawCanvas.TestShapeMode.Cone;
             ImGui.SameLine();
@@ -55,7 +50,6 @@ public sealed class SmartAoETab
 
             ImGui.SliderFloat("Sim Player Hitbox", ref _canvas.SimHitboxRadius, 0.1f, 2f, "%.2f");
 
-            // Fake enemies
             ImGui.Spacing();
             ImGui.Text("Fake Enemies:");
             ImGui.InputText("Name##fake", ref _addFakeName, 64);
@@ -93,7 +87,6 @@ public sealed class SmartAoETab
 
         ImGui.Spacing();
 
-        // ── AoE State ──
         if (IsSectionVisible(config, "SmartAoEState"))
         {
             ImGui.Separator();
@@ -111,7 +104,6 @@ public sealed class SmartAoETab
             ImGui.Spacing();
         }
 
-        // ── Prediction Accuracy ──
         if (IsSectionVisible(config, "SmartAoEAccuracy"))
         {
             ImGui.Separator();

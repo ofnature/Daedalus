@@ -12,9 +12,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.NikeCore.Modules;
 
-/// <summary>
-/// Tsubame Kaeshi selection via GetAdjustedActionId slot probe (not LastIaijutsu).
-/// </summary>
+// The Kaeshi is picked from the Tsubame slot's adjusted action id, not LastIaijutsu.
 public class NikeTsubameSlotTests
 {
     private readonly DamageModule _module = new();

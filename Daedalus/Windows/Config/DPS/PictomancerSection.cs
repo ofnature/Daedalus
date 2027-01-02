@@ -6,9 +6,6 @@ using Daedalus.Localization;
 
 namespace Daedalus.Windows.Config.DPS;
 
-/// <summary>
-/// Renders the Pictomancer (Iris) settings section.
-/// </summary>
 public sealed class PictomancerSection
 {
     private readonly Configuration config;

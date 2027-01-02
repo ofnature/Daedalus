@@ -5,9 +5,8 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.ArtemisCore;
 
 /// <summary>
-/// Quelling Wave on the Ogre's small wisps (user, 2026-11-07; TPLemont's D3 guide): one Wave kills one small wisp on
-/// Third Degree, so in the Ogre fight the Wave is borrowed from the Megalocrab and pressed at them before they reach
-/// the ward. Korha's run that day chased them with the axes instead and died.
+/// One Quelling Wave kills one of the Ogre's small wisps on Third Degree, so the Wave is borrowed from the Megalocrab
+/// and pressed at them before they reach the ward.
 /// </summary>
 public sealed class ArtemisQuellingWaveWispTests
 {

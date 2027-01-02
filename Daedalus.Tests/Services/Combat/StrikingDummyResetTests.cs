@@ -33,10 +33,7 @@ public class StrikingDummyResetTests
         => StrikingDummyReset.Decide(System.TimeSpan.FromSeconds(sinceStart), quietFor is { } q ? System.TimeSpan.FromSeconds(q) : null,
             System.TimeSpan.FromSeconds(sinceSent), petOut, awaySent);
 
-    /// <summary>
-    /// The hold ends only after a real stretch out of combat. Field, 2026-10-22: it let go after a one-frame drop of the
-    /// combat flag while the familiar was still swinging, and the dummy was pulled straight back.
-    /// </summary>
+    /// <summary>The hold ends only after a real stretch out of combat, not on a one-frame drop of the combat flag.</summary>
     [Fact]
     public void ABlipOutOfCombatDoesNotEndTheHold() => Assert.False(Step(1.0, quietFor: 0.1).Release);
 
@@ -53,7 +50,7 @@ public class StrikingDummyResetTests
     [Fact]
     public void NothingIsResentWhileQuiet() => Assert.False(Step(3.0, quietFor: 1.0, sinceSent: 5).Resend);
 
-    /// <summary>A familiar kept swinging through Heel for ten seconds: a pet still fighting is sent Away, once.</summary>
+    /// <summary>A pet still fighting after Heel is sent Away, once.</summary>
     [Fact]
     public void APetStillFightingIsSentAway() => Assert.True(Step(4.5, quietFor: null, petOut: true).SendAway);
 
@@ -71,7 +68,7 @@ public class StrikingDummyResetTests
     private const byte PetKind = (byte)Dalamud.Game.ClientState.Objects.Enums.BattleNpcSubKind.Pet;
     private const byte ChocoboKind = (byte)Dalamud.Game.ClientState.Objects.Enums.BattleNpcSubKind.Buddy;
 
-    /// <summary>A pet or chocobo still swinging at the dummy pulls you straight back in (field, 2026-10-22).</summary>
+    /// <summary>A pet or chocobo still swinging at the dummy pulls you straight back in.</summary>
     [Fact]
     public void YourOwnPetAndChocoboAreFound()
         => Assert.Equal((true, true), StrikingDummyReset.Companions([new(Me, PetKind), new(Me, ChocoboKind)], Me));
@@ -94,10 +91,7 @@ public class StrikingDummyResetTests
         Assert.Equal(2u, StrikingDummyReset.ChocoboWithdraw);
     }
 
-    /// <summary>
-    /// Odysseus targets a dummy on purpose for job quests; Daedalus dropped it every time (field, 2026-10-23).
-    /// Every other automation still must not fight one.
-    /// </summary>
+    /// <summary>Odysseus targets a dummy on purpose for job quests; every other automation must not fight one.</summary>
     [Theory]
     [InlineData("Odysseus", true)]
     [InlineData("Questionable", false)]

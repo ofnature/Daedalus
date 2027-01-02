@@ -19,7 +19,7 @@ public sealed class AoETracker
     public int TotalCorrect { get; private set; }
     public float AccuracyRate => TotalPredictions > 0 ? (float)TotalCorrect / TotalPredictions * 100f : 0f;
 
-    // Last computed result (for overlay drawing)
+    // For overlay drawing.
     public AoEResult? LastResult { get; set; }
     public Vector3 LastPlayerPosition { get; set; }
 

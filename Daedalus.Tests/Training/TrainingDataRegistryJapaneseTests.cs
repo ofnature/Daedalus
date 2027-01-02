@@ -18,7 +18,6 @@ public class TrainingDataRegistryJapaneseTests
 
         Assert.NotNull(lessons);
         Assert.NotEmpty(lessons);
-        // Japanese WHM lesson 1 title should be in Japanese
         Assert.Equal("ヒーラーの基本", lessons[0].Title);
     }
 
@@ -38,12 +37,10 @@ public class TrainingDataRegistryJapaneseTests
     [Fact]
     public void GetLessonsForJob_JapaneseLanguage_FallsBackToEnglish_ForMissingJob()
     {
-        // This test passes even before all jobs are translated
         var log = new Mock<IPluginLog>().Object;
         var registry = new TrainingDataRegistry(log);
         registry.CurrentLanguage = "ja";
 
-        // sch is translated — should return Japanese
         var schLessons = registry.GetLessonsForJob("sch");
         Assert.NotNull(schLessons);
         Assert.NotEmpty(schLessons);

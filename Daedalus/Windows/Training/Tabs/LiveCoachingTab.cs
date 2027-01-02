@@ -7,12 +7,8 @@ using Daedalus.Config;
 using Daedalus.Localization;
 using Daedalus.Services.Training;
 
-/// <summary>
-/// Live Coaching tab: real-time decision explanations during combat.
-/// </summary>
 public static class LiveCoachingTab
 {
-    // Colors for UI elements
     private static readonly Vector4 GoodColor = new(0.3f, 0.9f, 0.3f, 1.0f);
     private static readonly Vector4 WarningColor = new(0.9f, 0.9f, 0.3f, 1.0f);
     private static readonly Vector4 BadColor = new(0.9f, 0.3f, 0.3f, 1.0f);
@@ -25,23 +21,16 @@ public static class LiveCoachingTab
     private static readonly Vector4 TipColor = new(0.6f, 0.4f, 0.9f, 1.0f);
     private static readonly Vector4 AdaptiveColor = new(0.5f, 0.8f, 0.9f, 1.0f);
 
-    // Validation outcome colors
     private static readonly Vector4 OptimalColor = new(0.3f, 0.9f, 0.3f, 1.0f);
     private static readonly Vector4 AcceptableColor = new(0.9f, 0.7f, 0.2f, 1.0f);
     private static readonly Vector4 SuboptimalColor = new(0.9f, 0.3f, 0.3f, 1.0f);
 
-    // Skill level colors
     private static readonly Vector4 BeginnerColor = new(0.4f, 0.7f, 1.0f, 1.0f);
     private static readonly Vector4 IntermediateColor = new(0.9f, 0.7f, 0.3f, 1.0f);
     private static readonly Vector4 AdvancedColor = new(0.3f, 0.9f, 0.3f, 1.0f);
 
-    // Current job prefix for skill level lookup (updated from player job)
     private static string currentJobPrefix = "whm";
 
-    /// <summary>
-    /// Sets the current job prefix for skill level lookup.
-    /// Called from the rotation modules when the job changes.
-    /// </summary>
     public static void SetCurrentJob(string jobPrefix)
     {
         if (!string.IsNullOrEmpty(jobPrefix))
@@ -57,13 +46,11 @@ public static class LiveCoachingTab
 
     public static void Draw(ITrainingService trainingService, TrainingConfig config, DecisionValidationService? validationService)
     {
-        // Combat status with skill level indicator
         DrawCombatStatus(trainingService, config, validationService);
         ImGui.Spacing();
         ImGui.Separator();
         ImGui.Spacing();
 
-        // Current action (if any)
         var current = trainingService.CurrentExplanation;
         if (current != null && IsSectionVisible(config, "CurrentAction"))
         {
@@ -71,7 +58,6 @@ public static class LiveCoachingTab
             ImGui.Spacing();
         }
 
-        // Recent history
         if (IsSectionVisible(config, "RecentHistory"))
         {
             DrawRecentHistory(trainingService, config, validationService);
@@ -104,7 +90,6 @@ public static class LiveCoachingTab
             ImGui.TableNextColumn();
             ImGui.Text(Loc.TFormat(LocalizedStrings.Training.DecisionsCapturedFormat, "{0} captured", trainingService.RecentExplanations.Count.ToString()));
 
-            // Show decision validation summary if available
             if (validationService != null)
             {
                 var summary = validationService.GetSummary();
@@ -134,7 +119,6 @@ public static class LiveCoachingTab
                 }
             }
 
-            // Show skill level if adaptive explanations are enabled
             if (config.EnableAdaptiveExplanations)
             {
                 ImGui.TableNextRow();
@@ -165,7 +149,6 @@ public static class LiveCoachingTab
     {
         ImGui.Text(Loc.T(LocalizedStrings.Training.CurrentDecision, "Current Decision"));
 
-        // Show validation result if available
         var currentValidation = validationService?.CurrentValidation;
         if (currentValidation != null && currentValidation.ActualActionId == explanation.ActionId)
         {
@@ -185,7 +168,6 @@ public static class LiveCoachingTab
             }
         }
 
-        // Show adaptive indicator if verbosity was adjusted
         if (config.EnableAdaptiveExplanations)
         {
             var effectiveVerbosity = trainingService.GetEffectiveVerbosity(explanation, currentJobPrefix);
@@ -204,7 +186,6 @@ public static class LiveCoachingTab
 
         ImGui.Separator();
 
-        // Action name with category color
         var categoryColor = GetCategoryColor(explanation.Category);
         ImGui.TextColored(categoryColor, $"[{explanation.Category}]");
         ImGui.SameLine();
@@ -217,16 +198,13 @@ public static class LiveCoachingTab
 
         ImGui.Spacing();
 
-        // Get effective verbosity (adaptive or configured)
         var verbosity = config.EnableAdaptiveExplanations
             ? trainingService.GetEffectiveVerbosity(explanation, currentJobPrefix)
             : config.Verbosity;
 
-        // Short reason
         ImGui.TextWrapped(explanation.ShortReason);
         ImGui.Spacing();
 
-        // Show "what would be better" for non-optimal decisions
         if (currentValidation != null && currentValidation.Outcome != ValidationOutcome.Optimal && !string.IsNullOrEmpty(currentValidation.WhatWouldBeBetter))
         {
             var betterColor = currentValidation.Outcome == ValidationOutcome.Acceptable ? AcceptableColor : SuboptimalColor;
@@ -234,7 +212,6 @@ public static class LiveCoachingTab
             ImGui.Spacing();
         }
 
-        // Decision factors (if normal+ verbosity)
         if (IsSectionVisible(config, "DecisionFactors") && explanation.Factors.Length > 0)
         {
             if (verbosity >= ExplanationVerbosity.Normal)
@@ -248,7 +225,6 @@ public static class LiveCoachingTab
             }
         }
 
-        // Detailed reason (if detailed verbosity)
         if (verbosity >= ExplanationVerbosity.Detailed && !string.IsNullOrEmpty(explanation.DetailedReason))
         {
             ImGui.TextColored(NeutralColor, Loc.T(LocalizedStrings.Training.DetailsLabel, "Details:"));
@@ -256,7 +232,6 @@ public static class LiveCoachingTab
             ImGui.Spacing();
         }
 
-        // Alternatives
         if (config.ShowAlternatives && IsSectionVisible(config, "Alternatives") && explanation.Alternatives.Length > 0)
         {
             ImGui.TextColored(WarningColor, Loc.T(LocalizedStrings.Training.AlternativesConsidered, "Alternatives Considered:"));
@@ -267,7 +242,6 @@ public static class LiveCoachingTab
             ImGui.Spacing();
         }
 
-        // Learning tip
         if (config.ShowTips && IsSectionVisible(config, "Tips") && !string.IsNullOrEmpty(explanation.Tip))
         {
             ImGui.TextColored(TipColor, $"{Loc.T(LocalizedStrings.Training.TipPrefix, "Tip:")} {explanation.Tip}");
@@ -286,7 +260,7 @@ public static class LiveCoachingTab
             return;
         }
 
-        // Skip first (current) if we already showed it
+        // explanations[0] is the current decision, already drawn above.
         var startIndex = IsSectionVisible(config, "CurrentAction") ? 1 : 0;
         if (startIndex >= explanations.Count)
         {
@@ -294,7 +268,6 @@ public static class LiveCoachingTab
             return;
         }
 
-        // Get validations for lookup
         var validations = validationService?.RecentValidations;
 
         var columnCount = validationService != null ? 5 : 4;
@@ -316,7 +289,6 @@ public static class LiveCoachingTab
                 var exp = explanations[i];
                 ImGui.TableNextRow();
 
-                // Time
                 ImGui.TableNextColumn();
                 var elapsed = System.DateTime.Now - exp.Timestamp;
                 var timeStr = elapsed.TotalSeconds < 60
@@ -324,7 +296,6 @@ public static class LiveCoachingTab
                     : Loc.TFormat(LocalizedStrings.Training.MinutesAgo, "{0}m ago", ((int)elapsed.TotalMinutes).ToString());
                 ImGui.TextColored(NeutralColor, timeStr);
 
-                // Validation symbol (if validation service is available)
                 if (validationService != null)
                 {
                     ImGui.TableNextColumn();
@@ -340,15 +311,12 @@ public static class LiveCoachingTab
                     }
                 }
 
-                // Category
                 ImGui.TableNextColumn();
                 ImGui.TextColored(GetCategoryColor(exp.Category), exp.Category);
 
-                // Action
                 ImGui.TableNextColumn();
                 ImGui.Text(exp.ActionName);
 
-                // Reason
                 ImGui.TableNextColumn();
                 ImGui.TextWrapped(exp.ShortReason);
             }

@@ -12,10 +12,6 @@ using Daedalus.Services.Prediction;
 
 namespace Daedalus.Rotation.AstraeaCore.Helpers;
 
-/// <summary>
-/// Astrologian party helper with AST-specific targeting logic.
-/// Extends HealerPartyHelper with card targeting and AST-specific heals.
-/// </summary>
 public class AstraeaPartyHelper : HealerPartyHelper
 {
     private readonly AstraeaStatusHelper _statusHelper;
@@ -33,17 +29,11 @@ public class AstraeaPartyHelper : HealerPartyHelper
 
     #region IPartyHelper-style Methods
 
-    /// <summary>
-    /// Finds the lowest HP party member that needs healing.
-    /// </summary>
     public IBattleChara? FindLowestHpPartyMember(IPlayerCharacter player, int healAmount = 0)
     {
         return FindLowestHpPartyMember(player, ASTActions.Benefic.RangeSquared, healAmount);
     }
 
-    /// <summary>
-    /// Finds a dead party member that needs resurrection.
-    /// </summary>
     public IBattleChara? FindDeadPartyMemberNeedingRaise(IPlayerCharacter player, bool includeAlliance = false)
     {
         return FindDeadPartyMemberNeedingRaise(player, RoleActions.Ascend.RangeSquared, includeAlliance);
@@ -53,9 +43,6 @@ public class AstraeaPartyHelper : HealerPartyHelper
 
     #region AoE Heal Counting
 
-    /// <summary>
-    /// Counts party members needing AoE heal.
-    /// </summary>
     public (int count, List<uint> targetIds) CountPartyMembersNeedingAoEHeal(IPlayerCharacter player, int healAmount)
     {
         return CountPartyMembersNeedingAoEHeal(player, ASTActions.Helios.RadiusSquared, healAmount);
@@ -74,9 +61,7 @@ public class AstraeaPartyHelper : HealerPartyHelper
             PartyList,
             _statusHelper.HasTankStance);
 
-    /// <summary>
-    /// Finds the best target for The Balance card (melee DPS buff).
-    /// </summary>
+    /// <summary>Melee DPS first, then ranged; never a tank or healer.</summary>
     public IBattleChara? FindBalanceTarget(IPlayerCharacter player)
     {
         IBattleChara? bestMelee = null;
@@ -96,9 +81,7 @@ public class AstraeaPartyHelper : HealerPartyHelper
         return bestMelee ?? bestRanged;
     }
 
-    /// <summary>
-    /// Finds the best target for The Spear card (ranged DPS buff).
-    /// </summary>
+    /// <summary>Ranged DPS first, then melee; never a tank or healer.</summary>
     public IBattleChara? FindSpearTarget(IPlayerCharacter player)
     {
         IBattleChara? bestRanged = null;
@@ -118,9 +101,7 @@ public class AstraeaPartyHelper : HealerPartyHelper
         return bestRanged ?? bestMelee;
     }
 
-    /// <summary>
-    /// Finds target for The Bole: main tank, or injured ally below tank-support threshold.
-    /// </summary>
+    /// <summary>The main tank, else the lowest ally below the threshold.</summary>
     public IBattleChara? FindBoleTarget(IPlayerCharacter player, float hpThreshold)
     {
         var tank = FindTankInParty(player);
@@ -152,9 +133,6 @@ public class AstraeaPartyHelper : HealerPartyHelper
         return bestInjured ?? tank ?? player;
     }
 
-    /// <summary>
-    /// Finds lowest-HP ally below threshold for healing-support cards (Arrow, Ewer).
-    /// </summary>
     public IBattleChara? FindHealingCardTarget(IPlayerCharacter player, float hpThreshold, ushort statusId)
     {
         IBattleChara? best = null;
@@ -177,9 +155,7 @@ public class AstraeaPartyHelper : HealerPartyHelper
         return best;
     }
 
-    /// <summary>
-    /// Finds target for The Spire: lowest MP ally below threshold, else lowest HP below threshold.
-    /// </summary>
+    /// <summary>Lowest MP ally below the threshold, else lowest HP below it.</summary>
     public IBattleChara? FindSpireTarget(IPlayerCharacter player, float hpThreshold)
     {
         IBattleChara? bestMp = null;
@@ -206,9 +182,6 @@ public class AstraeaPartyHelper : HealerPartyHelper
         return FindHealingCardTarget(player, hpThreshold, ASTActions.TheSpireStatusId) ?? player;
     }
 
-    /// <summary>
-    /// Resolves play target for a specific card action.
-    /// </summary>
     public IBattleChara? ResolveCardTarget(IPlayerCharacter player, ActionDefinition action, AstrologianConfig config)
     {
         return action.ActionId switch
@@ -223,9 +196,7 @@ public class AstraeaPartyHelper : HealerPartyHelper
         };
     }
 
-    /// <summary>
-    /// True when a support card has a valid injured target (not dump fallback).
-    /// </summary>
+    /// <summary>True when a support card has a real target rather than the dump fallback.</summary>
     public bool HasValidSupportTarget(IPlayerCharacter player, ActionDefinition action, AstrologianConfig config)
     {
         return action.ActionId switch
@@ -295,10 +266,7 @@ public class AstraeaPartyHelper : HealerPartyHelper
 
     #region Essential Dignity Target
 
-    /// <summary>
-    /// Finds the best target for Essential Dignity.
-    /// Essential Dignity scales with missing HP (400-1100 potency), so lower HP is better.
-    /// </summary>
+    /// <summary>Essential Dignity scales with missing HP, so the lowest member wins.</summary>
     public IBattleChara? FindEssentialDignityTarget(IPlayerCharacter player, float hpThreshold = 0.4f)
     {
         IBattleChara? bestTarget = null;
@@ -327,23 +295,17 @@ public class AstraeaPartyHelper : HealerPartyHelper
 
     #region Synastry Target
 
-    /// <summary>
-    /// Finds the best target for Synastry (usually tank taking sustained damage).
-    /// </summary>
     public IBattleChara? FindSynastryTarget(IPlayerCharacter player)
     {
-        // Priority 1: Tank
         var tank = FindTankInParty(player);
         if (tank != null && !_statusHelper.HasSynastryLink(tank))
         {
             var hpPercent = GetHpPercent(tank);
-            if (hpPercent < 0.8f) // Only if tank has taken some damage
+            if (hpPercent < 0.8f)
                 return tank;
         }
 
-        // Priority 2: Lowest HP party member OTHER than the Astrologian — Synastry can't target self
-        // (game Action sheet 3612: CanTargetSelf False), so returning the player made the game refuse it and
-        // the next-lowest ally never got the link.
+        // Synastry cannot target self (Action sheet row 3612, CanTargetSelf false).
         IBattleChara? lowest = null;
         var lowestHp = float.MaxValue;
         foreach (var member in GetAllPartyMembers(player))
@@ -356,7 +318,7 @@ public class AstraeaPartyHelper : HealerPartyHelper
             var hpPercent = GetHpPercent(member);
             if (hpPercent >= 1f)
                 continue;
-            if (NeedsPriorityHealing(member)) // Doom / heavy DoT first, as FindLowestHpPartyMember ranks them
+            if (NeedsPriorityHealing(member))
                 hpPercent = 0.01f;
             if (hpPercent < lowestHp)
             {
@@ -372,12 +334,8 @@ public class AstraeaPartyHelper : HealerPartyHelper
 
     #region Exaltation Target
 
-    /// <summary>
-    /// Finds the best target for Exaltation (damage reduction + delayed heal).
-    /// </summary>
     public IBattleChara? FindExaltationTarget(IPlayerCharacter player)
     {
-        // Priority 1: Tank without Exaltation taking damage
         var tank = FindTankInParty(player);
         if (tank != null && !_statusHelper.HasExaltation(tank))
         {
@@ -386,7 +344,6 @@ public class AstraeaPartyHelper : HealerPartyHelper
                 return tank;
         }
 
-        // Priority 2: Any party member below threshold without Exaltation
         IBattleChara? lowestMember = null;
         float lowestHp = 1f;
 

@@ -3,15 +3,8 @@ using Daedalus.Rotation.Common.Scheduling;
 
 namespace Daedalus.Rotation.AresCore.Abilities;
 
-/// <summary>
-/// Declarative <see cref="AbilityBehavior"/> for every ability the Warrior
-/// rotation fires. Modules push these into the scheduler; the scheduler runs
-/// gates and dispatches the winner.
-/// </summary>
 public static class AresAbilities
 {
-    // --- Basic ST combo ---
-
     public static readonly AbilityBehavior HeavySwing = new()
     {
         Action = WARActions.HeavySwing,
@@ -36,8 +29,6 @@ public static class AresAbilities
         Toggle = cfg => cfg.Tank.EnableDamage,
     };
 
-    // --- AoE combo ---
-
     public static readonly AbilityBehavior Overpower = new()
     {
         Action = WARActions.Overpower,
@@ -49,8 +40,6 @@ public static class AresAbilities
         Action = WARActions.MythrilTempest,
         Toggle = cfg => cfg.Tank.EnableAoEDamage,
     };
-
-    // --- Gauge spenders ---
 
     public static readonly AbilityBehavior FellCleave = new()
     {
@@ -76,8 +65,6 @@ public static class AresAbilities
         Toggle = cfg => cfg.Tank.EnableAoEDamage,
     };
 
-    // --- Nascent Chaos burst GCDs ---
-
     public static readonly AbilityBehavior InnerChaos = new()
     {
         Action = WARActions.InnerChaos,
@@ -91,8 +78,6 @@ public static class AresAbilities
         Toggle = cfg => cfg.Tank.EnableAoEDamage,
         ProcBuff = WARActions.StatusIds.NascentChaos,
     };
-
-    // --- Primal chain ---
 
     public static readonly AbilityBehavior PrimalRend = new()
     {
@@ -113,8 +98,6 @@ public static class AresAbilities
         Action = WARActions.PrimalWrath,
         Toggle = cfg => cfg.Tank.EnablePrimalWrath,
     };
-
-    // --- oGCD damage ---
 
     public static readonly AbilityBehavior Upheaval = new()
     {
@@ -140,8 +123,6 @@ public static class AresAbilities
         Toggle = cfg => cfg.Tank.EnableDamage,
     };
 
-    // --- Buffs ---
-
     public static readonly AbilityBehavior InnerRelease = new()
     {
         Action = WARActions.InnerRelease,
@@ -159,8 +140,6 @@ public static class AresAbilities
         Action = WARActions.Defiance,
     };
 
-    // --- Defensives ---
-
     public static readonly AbilityBehavior Holmgang = new()
     {
         Action = WARActions.Holmgang,
@@ -171,8 +150,7 @@ public static class AresAbilities
     {
         Action = WARActions.Vengeance,
         Toggle = cfg => cfg.Tank.EnableVengeance,
-        // Upgrades to Damnation at 92. Without this the scheduler dispatches/gates the base id (44),
-        // whose quest-unlock link rejects it at L92+ — Vengeance would queue but never fire.
+        // Becomes Damnation at 92; the game rejects the base id (44) from then on.
         LevelReplacements = new[] { ((byte)92, WARActions.Damnation) },
     };
 
@@ -180,7 +158,7 @@ public static class AresAbilities
     {
         Action = WARActions.RawIntuition,
         Toggle = cfg => cfg.Tank.EnableBloodWhetting,
-        // Raw Intuition -> Bloodwhetting at 82. Dispatch/gate the level-appropriate id directly.
+        // Becomes Bloodwhetting at 82.
         LevelReplacements = new[] { ((byte)82, WARActions.Bloodwhetting) },
     };
 
@@ -207,8 +185,6 @@ public static class AresAbilities
         Action = WARActions.NascentFlash,
         Toggle = cfg => cfg.Tank.EnableNascentFlash,
     };
-
-    // --- Role actions ---
 
     public static readonly AbilityBehavior Rampart = new()
     {

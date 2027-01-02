@@ -11,9 +11,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.PersephoneCore.Modules;
 
-/// <summary>
-/// Demi GCD fallback chain pushes all phase candidates; scheduler dispatches the first valid.
-/// </summary>
+// All demi-phase GCD candidates are pushed; the scheduler dispatches the first valid one.
 public class PersephoneDemiGcdFallbackTests
 {
     private readonly DamageModule _module = new();

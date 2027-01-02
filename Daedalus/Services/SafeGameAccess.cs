@@ -7,19 +7,13 @@ using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 
 namespace Daedalus.Services;
 
-/// <summary>
-/// Centralized wrapper for unsafe pointer operations to game memory.
-/// Provides null-safe access with optional error tracking.
-/// </summary>
+/// <summary>Null-safe reads of game memory; every read returns 0, false or null when unavailable.</summary>
 public static class SafeGameAccess
 {
-    // FFXIV has 74 player attributes (indices 0-73)
+    // Player attributes are indices 0 to 73.
     private const int MaxAttributeIndex = 74;
 
-    /// <summary>
-    /// Generic helper for safely getting game instance pointers.
-    /// Uses nint to work around C# pointer-generic limitation.
-    /// </summary>
+    // Returns nint because a Func cannot return a pointer type.
     private static unsafe nint SafeGetInstance(
         Func<nint> getInstance,
         string typeName,
@@ -39,35 +33,19 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the ActionManager instance.
-    /// </summary>
     public static unsafe ActionManager* GetActionManager(IErrorMetricsService? errorMetrics = null)
         => (ActionManager*)SafeGetInstance(() => (nint)ActionManager.Instance(), "ActionManager", errorMetrics);
 
-    /// <summary>
-    /// Safely gets the PlayerState instance.
-    /// </summary>
     public static unsafe PlayerState* GetPlayerState(IErrorMetricsService? errorMetrics = null)
         => (PlayerState*)SafeGetInstance(() => (nint)PlayerState.Instance(), "PlayerState", errorMetrics);
 
-    /// <summary>
-    /// Safely gets the JobGaugeManager instance.
-    /// </summary>
     public static unsafe JobGaugeManager* GetJobGaugeManager(IErrorMetricsService? errorMetrics = null)
         => (JobGaugeManager*)SafeGetInstance(() => (nint)JobGaugeManager.Instance(), "JobGaugeManager", errorMetrics);
 
-    /// <summary>
-    /// Safely gets the InventoryManager instance.
-    /// </summary>
     public static unsafe InventoryManager* GetInventoryManager(IErrorMetricsService? errorMetrics = null)
         => (InventoryManager*)SafeGetInstance(() => (nint)InventoryManager.Instance(), "InventoryManager", errorMetrics);
 
-    /// <summary>
-    /// Safely gets the WHM Lily count from the job gauge.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Lily count (0-3), or 0 if unavailable.</returns>
+    /// <returns>Lily count (0-3).</returns>
     public static unsafe int GetWhmLilyCount(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -85,11 +63,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the WHM Blood Lily count from the job gauge.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Blood Lily count (0-3), or 0 if unavailable.</returns>
+    /// <returns>Blood Lily count (0-3).</returns>
     public static unsafe int GetWhmBloodLilyCount(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -107,10 +81,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the WHM Lily timer (milliseconds elapsed toward the next Lily; a Lily generates at
-    /// 20000ms). Returns 0 if unavailable.
-    /// </summary>
+    /// <summary>Milliseconds elapsed toward the next Lily, which comes at 20000.</summary>
     public static unsafe int GetWhmLilyTimer(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -128,11 +99,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Paladin Oath Gauge value.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Oath Gauge value (0-100), or 0 if unavailable.</returns>
+    /// <returns>Oath Gauge value (0-100).</returns>
     public static unsafe int GetPldOathGauge(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -150,11 +117,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Warrior Beast Gauge value.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Beast Gauge value (0-100), or 0 if unavailable.</returns>
+    /// <returns>Beast Gauge value (0-100).</returns>
     public static unsafe int GetWarBeastGauge(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -172,11 +135,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Dark Knight Blood Gauge value.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Blood Gauge value (0-100), or 0 if unavailable.</returns>
+    /// <returns>Blood Gauge value (0-100).</returns>
     public static unsafe int GetDrkBloodGauge(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -194,11 +153,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Dark Knight Darkside timer in seconds.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Darkside timer in seconds, or 0 if unavailable.</returns>
+    /// <returns>Darkside timer in seconds.</returns>
     public static unsafe float GetDrkDarksideTimer(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -207,7 +162,6 @@ public static class SafeGameAccess
 
         try
         {
-            // Timer is stored in milliseconds, convert to seconds
             return jobGauge->DarkKnight.DarksideTimer / 1000f;
         }
         catch
@@ -217,11 +171,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely reads the Dark Knight Dark Arts gauge state (TBN shield-break grants Dark Arts, which makes
-    /// the next Edge/Flood of Shadow free). This is a job-gauge flag in modern FFXIV, not a status effect.
-    /// </summary>
-    /// <returns>True if Dark Arts is active, false otherwise (or if unavailable).</returns>
+    /// <summary>Dark Arts from a broken TBN shield, a gauge flag rather than a status.</summary>
     public static unsafe bool GetDrkHasDarkArts(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -239,11 +189,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Gunbreaker Cartridge count.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Cartridge count (0-3), or 0 if unavailable.</returns>
+    /// <returns>Cartridge count (0-3).</returns>
     public static unsafe int GetGnbCartridges(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -263,11 +209,7 @@ public static class SafeGameAccess
 
     #region Monk Gauge
 
-    /// <summary>
-    /// Safely gets the Monk Chakra count.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Chakra count (0-5), or 0 if unavailable.</returns>
+    /// <returns>Chakra count (0-5).</returns>
     public static unsafe int GetMnkChakra(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -285,11 +227,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Monk Beast Chakra array (3 elements for Masterful Blitz).
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Array of 3 Beast Chakra types (0=None, 1=Opo-opo, 2=Raptor, 3=Coeurl).</returns>
+    /// <returns>Three Beast Chakra: 0 none, 1 Opo-opo, 2 Raptor, 3 Coeurl.</returns>
     public static unsafe byte[] GetMnkBeastChakra(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -312,11 +250,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Monk Nadi flags (Lunar and Solar).
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Nadi flags (Lunar = 0x02, Solar = 0x04) per ClientStructs Monk.Nadi.</returns>
+    /// <returns>ClientStructs <c>NadiFlags</c> as a byte.</returns>
     public static unsafe byte GetMnkNadi(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -334,10 +268,6 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Checks if the Monk has Lunar Nadi active. Uses the named <c>Nadi</c> flag (like RSR's
-    /// <c>JobGauge.Nadi.HasFlag(Nadi.Lunar)</c>) instead of a hardcoded bit mask, so it can't be wrong.
-    /// </summary>
     public static unsafe bool HasMnkLunarNadi(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -354,10 +284,6 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Checks if the Monk has Solar Nadi active. Uses the named <c>Nadi</c> flag (see Lunar) — the previous
-    /// hardcoded mask was wrong and Solar never registered, so Phantom Rush never triggered.
-    /// </summary>
     public static unsafe bool HasMnkSolarNadi(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -374,9 +300,6 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Gets the count of Beast Chakra currently accumulated.
-    /// </summary>
     public static unsafe int GetMnkBeastChakraCount(IErrorMetricsService? errorMetrics = null)
     {
         var beastChakra = GetMnkBeastChakra(errorMetrics);
@@ -391,11 +314,7 @@ public static class SafeGameAccess
 
     #region Dragoon Gauge
 
-    /// <summary>
-    /// Safely gets the Dragoon Firstmind's Focus count.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Firstmind's Focus count (0-2), or 0 if unavailable.</returns>
+    /// <returns>Firstmind's Focus count (0-2).</returns>
     public static unsafe int GetDrgFirstmindsFocus(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -413,11 +332,6 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely checks if Life of the Dragon is active.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>True if Life of the Dragon is active, false otherwise.</returns>
     public static unsafe bool IsDrgLifeOfDragonActive(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -435,11 +349,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Life of the Dragon timer in seconds.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Life of the Dragon timer in seconds, or 0 if unavailable.</returns>
+    /// <returns>Life of the Dragon timer in seconds.</returns>
     public static unsafe float GetDrgLifeOfDragonTimer(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -448,7 +358,6 @@ public static class SafeGameAccess
 
         try
         {
-            // Timer is stored in milliseconds, convert to seconds
             return jobGauge->Dragoon.LotdTimer / 1000f;
         }
         catch
@@ -458,11 +367,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Dragon Eye count (for Life of the Dragon activation).
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Eye count (0-2), or 0 if unavailable.</returns>
+    /// <returns>Eye count (0-2).</returns>
     public static unsafe int GetDrgEyeCount(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -484,11 +389,7 @@ public static class SafeGameAccess
 
     #region Ninja Gauge
 
-    /// <summary>
-    /// Safely gets the Ninja Ninki gauge value.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Ninki gauge value (0-100), or 0 if unavailable.</returns>
+    /// <returns>Ninki gauge value (0-100).</returns>
     public static unsafe int GetNinNinki(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -506,11 +407,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Ninja Kazematoi stacks.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Kazematoi stacks (0-5), or 0 if unavailable.</returns>
+    /// <returns>Kazematoi stacks (0-5).</returns>
     public static unsafe int GetNinKazematoi(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -532,11 +429,7 @@ public static class SafeGameAccess
 
     #region Samurai Gauge
 
-    /// <summary>
-    /// Safely gets the Samurai Kenki gauge value.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Kenki gauge value (0-100), or 0 if unavailable.</returns>
+    /// <returns>Kenki gauge value (0-100).</returns>
     public static unsafe int GetSamKenki(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -554,12 +447,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Samurai Sen flags as a byte.
-    /// Bit flags: Setsu=1, Getsu=2, Ka=4.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Sen flags byte, or 0 if unavailable.</returns>
+    /// <returns>Sen bits: Setsu 1, Getsu 2, Ka 4.</returns>
     public static unsafe byte GetSamSen(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -577,36 +465,24 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Checks if the Samurai has Setsu (Snow) Sen active.
-    /// </summary>
     public static unsafe bool HasSamSetsu(IErrorMetricsService? errorMetrics = null)
     {
         var sen = GetSamSen(errorMetrics);
-        return (sen & 0x01) != 0; // Setsu is bit 0
+        return (sen & 0x01) != 0;
     }
 
-    /// <summary>
-    /// Checks if the Samurai has Getsu (Moon) Sen active.
-    /// </summary>
     public static unsafe bool HasSamGetsu(IErrorMetricsService? errorMetrics = null)
     {
         var sen = GetSamSen(errorMetrics);
-        return (sen & 0x02) != 0; // Getsu is bit 1
+        return (sen & 0x02) != 0;
     }
 
-    /// <summary>
-    /// Checks if the Samurai has Ka (Flower) Sen active.
-    /// </summary>
     public static unsafe bool HasSamKa(IErrorMetricsService? errorMetrics = null)
     {
         var sen = GetSamSen(errorMetrics);
-        return (sen & 0x04) != 0; // Ka is bit 2
+        return (sen & 0x04) != 0;
     }
 
-    /// <summary>
-    /// Gets the count of active Sen (0-3).
-    /// </summary>
     public static unsafe int GetSamSenCount(IErrorMetricsService? errorMetrics = null)
     {
         var sen = GetSamSen(errorMetrics);
@@ -617,11 +493,7 @@ public static class SafeGameAccess
         return count;
     }
 
-    /// <summary>
-    /// Safely gets the Samurai Meditation stacks.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Meditation stacks (0-3), or 0 if unavailable.</returns>
+    /// <returns>Meditation stacks (0-3).</returns>
     public static unsafe int GetSamMeditation(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -643,11 +515,7 @@ public static class SafeGameAccess
 
     #region Reaper Gauge
 
-    /// <summary>
-    /// Safely gets the Reaper Soul gauge value.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Soul gauge value (0-100), or 0 if unavailable.</returns>
+    /// <returns>Soul gauge value (0-100).</returns>
     public static unsafe int GetRprSoul(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -665,11 +533,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Reaper Shroud gauge value.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Shroud gauge value (0-100), or 0 if unavailable.</returns>
+    /// <returns>Shroud gauge value (0-100).</returns>
     public static unsafe int GetRprShroud(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -687,11 +551,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Reaper Lemure Shroud stacks during Enshroud.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Lemure Shroud stacks (0-5), or 0 if unavailable.</returns>
+    /// <returns>Lemure Shroud stacks (0-5).</returns>
     public static unsafe int GetRprLemureShroud(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -709,11 +569,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Reaper Void Shroud stacks during Enshroud.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Void Shroud stacks (0-5), or 0 if unavailable.</returns>
+    /// <returns>Void Shroud stacks (0-5).</returns>
     public static unsafe int GetRprVoidShroud(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -731,10 +587,6 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Reaper Enshroud timer remaining in seconds.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
     /// <returns>Enshroud timer in seconds, or 0 if not enshrouded.</returns>
     public static unsafe float GetRprEnshroudTimer(IErrorMetricsService? errorMetrics = null)
     {
@@ -744,7 +596,6 @@ public static class SafeGameAccess
 
         try
         {
-            // Timer is stored in milliseconds, convert to seconds
             return jobGauge->Reaper.EnshroudedTimeRemaining / 1000f;
         }
         catch
@@ -754,9 +605,6 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Checks if the Reaper is currently in Enshroud state.
-    /// </summary>
     public static unsafe bool IsRprEnshrouded(IErrorMetricsService? errorMetrics = null)
     {
         return GetRprLemureShroud(errorMetrics) > 0 || GetRprEnshroudTimer(errorMetrics) > 0;
@@ -766,11 +614,7 @@ public static class SafeGameAccess
 
     #region Viper Gauge
 
-    /// <summary>
-    /// Safely gets the Viper Rattling Coil stacks.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Rattling Coil stacks (0-3), or 0 if unavailable.</returns>
+    /// <returns>Rattling Coil stacks (0-3).</returns>
     public static unsafe int GetVprRattlingCoilStacks(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -788,11 +632,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Viper Anguine Tribute stacks.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Anguine Tribute stacks (0-5), or 0 if unavailable.</returns>
+    /// <returns>Anguine Tribute stacks (0-5).</returns>
     public static unsafe int GetVprAnguineTribute(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -810,11 +650,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Viper Serpent Offering gauge value.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Serpent Offering gauge value (0-100), or 0 if unavailable.</returns>
+    /// <returns>Serpent Offering gauge value (0-100).</returns>
     public static unsafe int GetVprSerpentOffering(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -832,11 +668,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Viper Dread Combo state.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>DreadCombo enum value, or 0 if unavailable.</returns>
+    /// <returns>The ClientStructs <c>DreadCombo</c> value.</returns>
     public static unsafe byte GetVprDreadCombo(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -854,11 +686,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Viper Serpent Combo state.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>SerpentCombo enum value as byte, or 0 if unavailable.</returns>
+    /// <returns>The ClientStructs <c>SerpentCombo</c> value.</returns>
     public static unsafe byte GetVprSerpentCombo(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -876,22 +704,13 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Viper Reawakened timer remaining in seconds.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Reawakened timer in seconds, or 0 if not reawakened.</returns>
+    /// <summary>Not a real timer: the gauge does not expose one, so this is a flat 10 while Anguine Tribute is above 0.</summary>
     public static unsafe float GetVprReawakenedTimer(IErrorMetricsService? errorMetrics = null)
     {
-        // Reawakened timer is tracked via Anguine Tribute > 0
-        // The timer itself isn't directly exposed, but Anguine Tribute presence indicates active state
         var anguineTribute = GetVprAnguineTribute(errorMetrics);
-        return anguineTribute > 0 ? 10f : 0f; // Approximate - Reawaken window is about 10s
+        return anguineTribute > 0 ? 10f : 0f;
     }
 
-    /// <summary>
-    /// Checks if the Viper is currently in Reawakened state.
-    /// </summary>
     public static unsafe bool IsVprReawakened(IErrorMetricsService? errorMetrics = null)
     {
         return GetVprAnguineTribute(errorMetrics) > 0;
@@ -901,11 +720,7 @@ public static class SafeGameAccess
 
     #region Machinist Gauge
 
-    /// <summary>
-    /// Safely gets the Machinist Heat gauge value.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Heat gauge value (0-100), or 0 if unavailable.</returns>
+    /// <returns>Heat gauge value (0-100).</returns>
     public static unsafe int GetMchHeat(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -923,11 +738,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Machinist Battery gauge value.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Battery gauge value (0-100), or 0 if unavailable.</returns>
+    /// <returns>Battery gauge value (0-100).</returns>
     public static unsafe int GetMchBattery(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -945,10 +756,6 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Machinist Overheated timer remaining in seconds.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
     /// <returns>Overheated timer in seconds, or 0 if not overheated.</returns>
     public static unsafe float GetMchOverheatTimer(IErrorMetricsService? errorMetrics = null)
     {
@@ -958,7 +765,6 @@ public static class SafeGameAccess
 
         try
         {
-            // Timer is stored in milliseconds, convert to seconds
             return jobGauge->Machinist.OverheatTimeRemaining / 1000f;
         }
         catch
@@ -968,18 +774,11 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Checks if the Machinist is currently in Overheated state.
-    /// </summary>
     public static unsafe bool IsMchOverheated(IErrorMetricsService? errorMetrics = null)
     {
         return GetMchOverheatTimer(errorMetrics) > 0;
     }
 
-    /// <summary>
-    /// Safely gets the Machinist Automaton Queen timer remaining in seconds.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
     /// <returns>Queen timer in seconds, or 0 if Queen not active.</returns>
     public static unsafe float GetMchQueenTimer(IErrorMetricsService? errorMetrics = null)
     {
@@ -989,7 +788,6 @@ public static class SafeGameAccess
 
         try
         {
-            // Timer is stored in milliseconds, convert to seconds
             return jobGauge->Machinist.SummonTimeRemaining / 1000f;
         }
         catch
@@ -999,20 +797,12 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Checks if the Machinist has an Automaton Queen active.
-    /// </summary>
     public static unsafe bool IsMchQueenActive(IErrorMetricsService? errorMetrics = null)
     {
         return GetMchQueenTimer(errorMetrics) > 0;
     }
 
-    /// <summary>
-    /// Safely gets the Battery value that was used to summon the last Queen.
-    /// Used to calculate Queen damage output.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Last Queen Battery (50-100), or 0 if no Queen was summoned.</returns>
+    /// <returns>Battery spent on the last Queen (50 to 100), or 0 when none was summoned.</returns>
     public static unsafe int GetMchLastQueenBattery(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -1034,11 +824,7 @@ public static class SafeGameAccess
 
     #region Bard Gauge
 
-    /// <summary>
-    /// Safely gets the Bard Soul Voice gauge value.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Soul Voice gauge value (0-100), or 0 if unavailable.</returns>
+    /// <returns>Soul Voice gauge value (0-100).</returns>
     public static unsafe int GetBrdSoulVoice(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -1056,10 +842,6 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Bard song timer remaining in seconds.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
     /// <returns>Song timer in seconds, or 0 if no song active.</returns>
     public static unsafe float GetBrdSongTimer(IErrorMetricsService? errorMetrics = null)
     {
@@ -1069,7 +851,6 @@ public static class SafeGameAccess
 
         try
         {
-            // Timer is stored in milliseconds, convert to seconds
             return jobGauge->Bard.SongTimer / 1000f;
         }
         catch
@@ -1079,13 +860,8 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Bard Repertoire stacks (0-4).
-    /// During Wanderer's Minuet: Pitch Perfect stacks
-    /// During Army's Paeon: Speed stacks
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Repertoire stacks (0-4), or 0 if unavailable.</returns>
+    /// <summary>Pitch Perfect stacks in Wanderer's Minuet, speed stacks in Army's Paeon.</summary>
+    /// <returns>0 to 4.</returns>
     public static unsafe int GetBrdRepertoire(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -1103,12 +879,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Bard current song.
-    /// SongFlags lower bits: 0=None, 1=MagesBallad, 2=ArmysPaeon, 3=WanderersMinuet.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Song enum value (0=None, 1=MB, 2=AP, 3=WM), or 0 if unavailable.</returns>
+    /// <returns>0 none, 1 Mage's Ballad, 2 Army's Paeon, 3 Wanderer's Minuet.</returns>
     public static unsafe byte GetBrdCurrentSong(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -1117,7 +888,7 @@ public static class SafeGameAccess
 
         try
         {
-            // Song type is stored in lower 2 bits of SongFlags
+            // The song is the low 2 bits of SongFlags.
             return (byte)((byte)jobGauge->Bard.SongFlags & 0x3);
         }
         catch
@@ -1127,12 +898,8 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Gets the count of Coda available for Radiant Finale (0-3).
-    /// Coda flags in SongFlags: MagesBalladCoda=16, ArmysPaeonCoda=32, WanderersMinuetCoda=64.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Coda count (0-3), or 0 if unavailable.</returns>
+    /// <summary>Coda in SongFlags: Mage's Ballad 16, Army's Paeon 32, Wanderer's Minuet 64.</summary>
+    /// <returns>0 to 3.</returns>
     public static unsafe int GetBrdCodaCount(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -1155,9 +922,6 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Checks if the Bard has Mage's Ballad Coda (flag value 16).
-    /// </summary>
     public static unsafe bool GetBrdHasMBCoda(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -1175,9 +939,6 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Checks if the Bard has Army's Paeon Coda (flag value 32).
-    /// </summary>
     public static unsafe bool GetBrdHasAPCoda(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -1195,9 +956,6 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Checks if the Bard has Wanderer's Minuet Coda (flag value 64).
-    /// </summary>
     public static unsafe bool GetBrdHasWMCoda(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -1215,9 +973,6 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Checks if a song is currently active.
-    /// </summary>
     public static unsafe bool IsBrdSongActive(IErrorMetricsService? errorMetrics = null)
     {
         return GetBrdSongTimer(errorMetrics) > 0;
@@ -1227,11 +982,7 @@ public static class SafeGameAccess
 
     #region Dancer Gauge
 
-    /// <summary>
-    /// Safely gets the Dancer Esprit gauge value.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Esprit gauge value (0-100), or 0 if unavailable.</returns>
+    /// <returns>Esprit gauge value (0-100).</returns>
     public static unsafe int GetDncEsprit(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -1249,11 +1000,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Dancer Feather count.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Feather count (0-4), or 0 if unavailable.</returns>
+    /// <returns>Feather count (0-4).</returns>
     public static unsafe int GetDncFeathers(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -1271,12 +1018,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Checks if the Dancer is currently in dance mode (Standard or Technical Step).
-    /// Dancing is determined by checking if dance steps are populated.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>True if dancing, false otherwise.</returns>
+    /// <summary>In Standard or Technical Step, read as the step list being filled.</summary>
     public static unsafe bool IsDncDancing(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -1285,8 +1027,6 @@ public static class SafeGameAccess
 
         try
         {
-            // Dancing is indicated by having dance steps populated
-            // When a dance is initiated, the DanceSteps array is filled with the step sequence
             return jobGauge->Dancer.DanceSteps[0] != 0;
         }
         catch
@@ -1296,11 +1036,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Gets the current step index during a dance (0-based, 0-3).
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Step index (0-3), or 0 if not dancing.</returns>
+    /// <returns>Zero-based, 0 to 3.</returns>
     public static unsafe int GetDncStepIndex(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -1318,13 +1054,8 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Gets the dance step at the specified index.
-    /// Values: 0=None, 1=Emboite, 2=Entrechat, 3=Jete, 4=Pirouette.
-    /// </summary>
-    /// <param name="index">Step index (0-3).</param>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Dance step value (1-4), or 0 if invalid.</returns>
+    /// <param name="index">0 to 3.</param>
+    /// <returns>0 none, 1 Emboite, 2 Entrechat, 3 Jete, 4 Pirouette.</returns>
     public static unsafe byte GetDncDanceStep(int index, IErrorMetricsService? errorMetrics = null)
     {
         if (index < 0 || index > 3)
@@ -1345,23 +1076,13 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Gets the next step to execute in the current dance.
-    /// Returns the step at the current StepIndex.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Next dance step value (1-4), or 0 if not dancing.</returns>
+    /// <summary>The next step to press, the one at the current step index.</summary>
     public static unsafe byte GetDncCurrentStep(IErrorMetricsService? errorMetrics = null)
     {
         var stepIndex = GetDncStepIndex(errorMetrics);
         return GetDncDanceStep(stepIndex, errorMetrics);
     }
 
-    /// <summary>
-    /// Gets all dance steps as an array.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Array of 4 dance step values.</returns>
     public static unsafe byte[] GetDncDanceSteps(IErrorMetricsService? errorMetrics = null)
     {
         var steps = new byte[4];
@@ -1372,12 +1093,7 @@ public static class SafeGameAccess
         return steps;
     }
 
-    /// <summary>
-    /// Gets the number of steps completed in the current dance.
-    /// Standard Step has 2 steps, Technical Step has 4 steps.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Number of steps completed (0-4).</returns>
+    /// <summary>Standard Step has 2 steps, Technical Step 4.</summary>
     public static unsafe int GetDncCompletedSteps(IErrorMetricsService? errorMetrics = null)
     {
         if (!IsDncDancing(errorMetrics))
@@ -1390,12 +1106,7 @@ public static class SafeGameAccess
 
     #region Black Mage Gauge
 
-    /// <summary>
-    /// Safely gets the Black Mage element stacks.
-    /// Positive = Astral Fire stacks (1-3), Negative = Umbral Ice stacks (-1 to -3).
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Element stacks (-3 to +3), or 0 if unavailable.</returns>
+    /// <returns>Astral Fire 1 to 3, Umbral Ice -1 to -3.</returns>
     public static unsafe int GetBlmElementStacks(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -1404,8 +1115,6 @@ public static class SafeGameAccess
 
         try
         {
-            // ElementStance is positive for Astral Fire (1-3), negative for Umbral Ice (-1 to -3)
-            // Return as-is (positive for Fire, negative for Ice)
             return jobGauge->BlackMage.ElementStance;
         }
         catch
@@ -1415,11 +1124,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Black Mage element timer in seconds.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Element timer in seconds, or 0 if unavailable.</returns>
+    /// <returns>Element timer in seconds.</returns>
     public static unsafe float GetBlmElementTimer(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -1428,7 +1133,6 @@ public static class SafeGameAccess
 
         try
         {
-            // EnochianTimer is stored in milliseconds, convert to seconds
             return jobGauge->BlackMage.EnochianTimer / 1000f;
         }
         catch
@@ -1438,11 +1142,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Black Mage Umbral Heart count.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Umbral Heart count (0-3), or 0 if unavailable.</returns>
+    /// <returns>Umbral Heart count (0-3).</returns>
     public static unsafe int GetBlmUmbralHearts(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -1460,11 +1160,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Black Mage Polyglot stack count.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Polyglot stacks (0-3), or 0 if unavailable.</returns>
+    /// <returns>Polyglot stacks (0-3).</returns>
     public static unsafe int GetBlmPolyglotStacks(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -1482,11 +1178,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Black Mage Astral Soul stack count (for Flare Star).
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Astral Soul stacks (0-6), or 0 if unavailable.</returns>
+    /// <returns>Astral Soul stacks (0-6).</returns>
     public static unsafe int GetBlmAstralSoulStacks(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -1504,11 +1196,6 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely checks if the Black Mage has Paradox available.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>True if Paradox marker is active, false otherwise.</returns>
     public static unsafe bool GetBlmHasParadox(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -1526,54 +1213,37 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Checks if the Black Mage is currently in Astral Fire.
-    /// </summary>
     public static unsafe bool IsBlmInAstralFire(IErrorMetricsService? errorMetrics = null)
     {
         var stacks = GetBlmElementStacks(errorMetrics);
         return stacks > 0;
     }
 
-    /// <summary>
-    /// Checks if the Black Mage is currently in Umbral Ice.
-    /// </summary>
     public static unsafe bool IsBlmInUmbralIce(IErrorMetricsService? errorMetrics = null)
     {
         var stacks = GetBlmElementStacks(errorMetrics);
         return stacks < 0;
     }
 
-    /// <summary>
-    /// Gets the Astral Fire stack count (positive only, 0-3).
-    /// </summary>
     public static unsafe int GetBlmAstralFireStacks(IErrorMetricsService? errorMetrics = null)
     {
         var stacks = GetBlmElementStacks(errorMetrics);
         return stacks > 0 ? stacks : 0;
     }
 
-    /// <summary>
-    /// Gets the Umbral Ice stack count (positive only, 0-3).
-    /// </summary>
+    /// <returns>0 to 3, as a positive count.</returns>
     public static unsafe int GetBlmUmbralIceStacks(IErrorMetricsService? errorMetrics = null)
     {
         var stacks = GetBlmElementStacks(errorMetrics);
         return stacks < 0 ? -stacks : 0;
     }
 
-    /// <summary>
-    /// Safely gets the Enochian timer in seconds (time remaining on element).
-    /// Enochian is active when element timer > 0.
-    /// </summary>
+    /// <summary>Same as <see cref="GetBlmElementTimer"/>.</summary>
     public static unsafe float GetBlmEnochianTimer(IErrorMetricsService? errorMetrics = null)
     {
         return GetBlmElementTimer(errorMetrics);
     }
 
-    /// <summary>
-    /// Checks if Enochian is currently active.
-    /// </summary>
     public static unsafe bool IsBlmEnochianActive(IErrorMetricsService? errorMetrics = null)
     {
         return GetBlmElementTimer(errorMetrics) > 0;
@@ -1583,18 +1253,14 @@ public static class SafeGameAccess
 
     #region Summoner Gauge
 
-    // Aetherflow bit flags (from FFXIVClientStructs AetherFlags enum)
+    // ClientStructs AetherFlags bits.
     private const byte AetherflowMask = 0x03; // Bits 0-1 contain Aetherflow stacks (0-2)
     private const byte IfritReadyFlag = 0x04; // Bit 2
     private const byte TitanReadyFlag = 0x08; // Bit 3
     private const byte GarudaReadyFlag = 0x10; // Bit 4
     private const byte PhoenixReadyFlag = 0x20; // Bit 5
 
-    /// <summary>
-    /// Safely gets the Summoner Aetherflow stacks.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Aetherflow stacks (0-2), or 0 if unavailable.</returns>
+    /// <returns>Aetherflow stacks (0-2).</returns>
     public static unsafe int GetSmnAetherflowStacks(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -1603,7 +1269,6 @@ public static class SafeGameAccess
 
         try
         {
-            // Aetherflow stacks are in bits 0-1 of AetherFlags
             return (byte)jobGauge->Summoner.AetherFlags & AetherflowMask;
         }
         catch
@@ -1613,12 +1278,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Summoner attunement type.
-    /// 0 = None, 1 = Ifrit (Ruby), 2 = Titan (Topaz), 3 = Garuda (Emerald)
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Attunement type (0-3), or 0 if unavailable.</returns>
+    /// <returns>0 none, 1 Ifrit (Ruby), 2 Titan (Topaz), 3 Garuda (Emerald).</returns>
     public static unsafe int GetSmnAttunement(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -1636,12 +1296,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Summoner attunement stacks remaining.
-    /// Ruby = 2 stacks, Topaz/Emerald = 4 stacks.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Attunement stacks (0-4), or 0 if unavailable.</returns>
+    /// <returns>Stacks left: Ruby starts at 2, Topaz and Emerald at 4.</returns>
     public static unsafe int GetSmnAttunementStacks(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -1659,11 +1314,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Summoner attunement timer in seconds.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Attunement timer in seconds, or 0 if unavailable.</returns>
+    /// <returns>Attunement timer in seconds.</returns>
     public static unsafe float GetSmnAttunementTimer(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -1672,7 +1323,6 @@ public static class SafeGameAccess
 
         try
         {
-            // Timer is stored in milliseconds, convert to seconds
             return jobGauge->Summoner.AttunementTimer / 1000f;
         }
         catch
@@ -1682,11 +1332,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Summoner summon timer remaining in seconds (for demi-summons).
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Summon timer in seconds, or 0 if unavailable.</returns>
+    /// <returns>Seconds left on the demi-summon.</returns>
     public static unsafe float GetSmnSummonTimer(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -1695,7 +1341,6 @@ public static class SafeGameAccess
 
         try
         {
-            // Timer is stored in milliseconds, convert to seconds
             return jobGauge->Summoner.SummonTimer / 1000f;
         }
         catch
@@ -1705,11 +1350,6 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely checks if Ifrit is ready to be summoned.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>True if Ifrit can be summoned, false otherwise.</returns>
     public static unsafe bool GetSmnIfritReady(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -1727,11 +1367,6 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely checks if Titan is ready to be summoned.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>True if Titan can be summoned, false otherwise.</returns>
     public static unsafe bool GetSmnTitanReady(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -1749,11 +1384,6 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely checks if Garuda is ready to be summoned.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>True if Garuda can be summoned, false otherwise.</returns>
     public static unsafe bool GetSmnGarudaReady(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -1771,11 +1401,6 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Gets the count of primals available to summon (0-3).
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Number of primals available (0-3).</returns>
     public static unsafe int GetSmnPrimalsAvailable(IErrorMetricsService? errorMetrics = null)
     {
         var count = 0;
@@ -1785,12 +1410,7 @@ public static class SafeGameAccess
         return count;
     }
 
-    /// <summary>
-    /// Safely checks if Bahamut is ready (not Phoenix phase).
-    /// The gauge alternates between Bahamut and Phoenix phases.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>True if in Bahamut phase, false if in Phoenix phase.</returns>
+    /// <summary>True in the Bahamut phase, false in the Phoenix phase; the gauge alternates them.</summary>
     public static unsafe bool IsSmnBahamutReady(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -1799,7 +1419,6 @@ public static class SafeGameAccess
 
         try
         {
-            // PhoenixReady flag indicates Phoenix phase, absence means Bahamut phase
             return ((byte)jobGauge->Summoner.AetherFlags & PhoenixReadyFlag) == 0;
         }
         catch
@@ -1809,11 +1428,6 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely checks if Phoenix is ready (Phoenix phase).
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>True if in Phoenix phase, false otherwise.</returns>
     public static unsafe bool IsSmnPhoenixReady(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -1831,21 +1445,11 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Checks if any demi-summon is currently active.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>True if a demi-summon is active, false otherwise.</returns>
     public static unsafe bool IsSmnDemiSummonActive(IErrorMetricsService? errorMetrics = null)
     {
         return GetSmnSummonTimer(errorMetrics) > 0;
     }
 
-    /// <summary>
-    /// Checks if in any primal attunement.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>True if attuned to a primal, false otherwise.</returns>
     public static unsafe bool IsSmnAttuned(IErrorMetricsService? errorMetrics = null)
     {
         return GetSmnAttunement(errorMetrics) > 0 && GetSmnAttunementStacks(errorMetrics) > 0;
@@ -1855,11 +1459,7 @@ public static class SafeGameAccess
 
     #region Red Mage Gauge
 
-    /// <summary>
-    /// Safely gets the Red Mage Black Mana gauge value.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Black Mana gauge value (0-100), or 0 if unavailable.</returns>
+    /// <returns>Black Mana gauge value (0-100).</returns>
     public static unsafe int GetRdmBlackMana(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -1877,11 +1477,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Red Mage White Mana gauge value.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>White Mana gauge value (0-100), or 0 if unavailable.</returns>
+    /// <returns>White Mana gauge value (0-100).</returns>
     public static unsafe int GetRdmWhiteMana(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -1899,11 +1495,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Red Mage Mana Stack count (for melee finisher combo).
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Mana Stack count (0-3), or 0 if unavailable.</returns>
+    /// <returns>Mana Stack count (0-3).</returns>
     public static unsafe int GetRdmManaStacks(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -1921,10 +1513,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Gets the mana imbalance between Black and White mana.
-    /// Positive = more Black, Negative = more White.
-    /// </summary>
+    /// <summary>Black minus White mana.</summary>
     public static unsafe int GetRdmManaImbalance(IErrorMetricsService? errorMetrics = null)
     {
         var black = GetRdmBlackMana(errorMetrics);
@@ -1932,9 +1521,7 @@ public static class SafeGameAccess
         return black - white;
     }
 
-    /// <summary>
-    /// Checks if the Red Mage can start melee combo (both mana >= 50).
-    /// </summary>
+    /// <summary>Both mana at 50 or more.</summary>
     public static unsafe bool CanRdmStartMeleeCombo(IErrorMetricsService? errorMetrics = null)
     {
         var black = GetRdmBlackMana(errorMetrics);
@@ -1942,9 +1529,6 @@ public static class SafeGameAccess
         return black >= 50 && white >= 50;
     }
 
-    /// <summary>
-    /// Gets the lower mana value between Black and White.
-    /// </summary>
     public static unsafe int GetRdmLowerMana(IErrorMetricsService? errorMetrics = null)
     {
         var black = GetRdmBlackMana(errorMetrics);
@@ -1956,12 +1540,7 @@ public static class SafeGameAccess
 
     #region Pictomancer Gauge
 
-    /// <summary>
-    /// Safely gets the Pictomancer Palette Gauge value (0-100).
-    /// Filled by completing combos.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Palette gauge value (0-100), or 0 if unavailable.</returns>
+    /// <returns>Palette gauge value (0-100).</returns>
     public static unsafe int GetPctPaletteGauge(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -1979,11 +1558,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Pictomancer White Paint stacks (0-5).
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>White Paint stacks (0-5), or 0 if unavailable.</returns>
+    /// <returns>White Paint stacks (0-5).</returns>
     public static unsafe int GetPctWhitePaint(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -2001,16 +1576,9 @@ public static class SafeGameAccess
         }
     }
 
-    // NOTE: there is no "black paint" gauge flag. Black paint = Paint > 0 + the Monochrome Tones STATUS
-    // (RSR parity); IrisContext derives it. A previous helper here probed CreatureFlags & 0x10 (a
-    // creature-canvas bit) — always false, which kept Comet in Black permanently dormant.
+    // The gauge has no black paint flag: black paint is Paint above 0 plus the Monochrome Tones status, derived in IrisContext.
 
-    /// <summary>
-    /// Safely gets the Pictomancer Creature Canvas state.
-    /// Returns the creature motif type painted on canvas.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Creature motif type (0=None, 1=Pom, 2=Wing, 3=Claw, 4=Maw).</returns>
+    /// <returns>0 none, 1 Pom, 2 Wing, 3 Claw, 4 Maw.</returns>
     public static unsafe byte GetPctCreatureMotif(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -2019,9 +1587,8 @@ public static class SafeGameAccess
 
         try
         {
-            // CreatureMotifDrawn is an enum, get from CanvasFlags
+            // CanvasFlags bits 0 to 3 are the creature parts.
             var flags = (byte)jobGauge->Pictomancer.CanvasFlags;
-            // Extract creature type from flags (bits 0-3 indicate creature type)
             if ((flags & 0x01) != 0) return 1; // Pom
             if ((flags & 0x02) != 0) return 2; // Wing
             if ((flags & 0x04) != 0) return 3; // Claw
@@ -2035,21 +1602,11 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely checks if the Pictomancer has a creature painted on canvas.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>True if a creature is painted, false otherwise.</returns>
     public static unsafe bool GetPctHasCreatureCanvas(IErrorMetricsService? errorMetrics = null)
     {
         return GetPctCreatureMotif(errorMetrics) != 0;
     }
 
-    /// <summary>
-    /// Safely checks if the Pictomancer has a weapon (hammer) painted on canvas.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>True if weapon is painted, false otherwise.</returns>
     public static unsafe bool GetPctHasWeaponCanvas(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -2067,11 +1624,6 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely checks if the Pictomancer has a landscape (starry sky) painted on canvas.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>True if landscape is painted, false otherwise.</returns>
     public static unsafe bool GetPctHasLandscapeCanvas(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -2089,12 +1641,6 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the Pictomancer creature flags.
-    /// Used to track Mog/Madeen portrait state.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Creature flags byte.</returns>
     public static unsafe byte GetPctCreatureFlags(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -2112,48 +1658,26 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Checks if Mog of the Ages portrait is ready (after 2 Living Muses).
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>True if Mog portrait is ready, false otherwise.</returns>
     public static unsafe bool GetPctMogReady(IErrorMetricsService? errorMetrics = null)
     {
         return IsPctMogPortraitFlagSet(GetPctCreatureFlags(errorMetrics));
     }
 
-    // ClientStructs JobGaugeEnums.CreatureFlags: Pom = 1, Wings = 2, Claw = 4 (the drawn creature parts),
-    // MooglePortait = 16, MadeenPortrait = 32 — PictomancerGauge.MooglePortraitReady/MadeenPortraitReady
-    // test those two bits (RSR PictomancerRotation agrees). Bits 2/4 are Wings/Claw, not the portraits.
+    // ClientStructs CreatureFlags: Pom 1, Wings 2, Claw 4 are creature parts; Moogle portrait 16, Madeen portrait 32.
     internal static bool IsPctMogPortraitFlagSet(byte flags) => (flags & 0x10) != 0;
 
     internal static bool IsPctMadeenPortraitFlagSet(byte flags) => (flags & 0x20) != 0;
 
-    /// <summary>
-    /// Checks if Retribution of the Madeen portrait is ready (after 4 Living Muses).
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>True if Madeen portrait is ready, false otherwise.</returns>
     public static unsafe bool GetPctMadeenReady(IErrorMetricsService? errorMetrics = null)
     {
         return IsPctMadeenPortraitFlagSet(GetPctCreatureFlags(errorMetrics));
     }
 
-    /// <summary>
-    /// Checks if the Pictomancer can use Subtractive Palette (palette gauge >= 50).
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>True if Subtractive Palette can be used, false otherwise.</returns>
     public static unsafe bool CanPctUseSubtractivePalette(IErrorMetricsService? errorMetrics = null)
     {
         return GetPctPaletteGauge(errorMetrics) >= 50;
     }
 
-    /// <summary>
-    /// Safely gets the canvas flags for tracking all painted elements.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Canvas flags byte.</returns>
     public static unsafe byte GetPctCanvasFlags(IErrorMetricsService? errorMetrics = null)
     {
         var jobGauge = GetJobGaugeManager(errorMetrics);
@@ -2173,11 +1697,7 @@ public static class SafeGameAccess
 
     #endregion
 
-    /// <summary>
-    /// Safely gets the current combo action ID.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Current combo action ID, or 0 if no combo active.</returns>
+    /// <returns>0 when no combo is active.</returns>
     public static unsafe uint GetComboAction(IErrorMetricsService? errorMetrics = null)
     {
         var actionManager = GetActionManager(errorMetrics);
@@ -2195,11 +1715,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely gets the combo timer remaining.
-    /// </summary>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>Combo time remaining in seconds, or 0 if no combo active.</returns>
+    /// <returns>Seconds left, 0 when no combo is active.</returns>
     public static unsafe float GetComboTimer(IErrorMetricsService? errorMetrics = null)
     {
         var actionManager = GetActionManager(errorMetrics);
@@ -2217,10 +1733,7 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Returns duty countdown seconds remaining, or null when no countdown is active or unreadable.
-    /// Safe for Trust / duties without a standard pull countdown — never throws to callers.
-    /// </summary>
+    /// <summary>Null when no countdown is showing; never throws.</summary>
     public static unsafe float? TryGetCountdownRemaining(IErrorMetricsService? errorMetrics = null)
     {
         try
@@ -2247,15 +1760,9 @@ public static class SafeGameAccess
         }
     }
 
-    /// <summary>
-    /// Safely reads a player attribute by index.
-    /// </summary>
-    /// <param name="attributeIndex">The attribute index (e.g., 5 for Mind, 44 for Determination).</param>
-    /// <param name="errorMetrics">Optional error metrics service for tracking failures.</param>
-    /// <returns>The attribute value, or 0 if unavailable.</returns>
+    /// <param name="attributeIndex">BaseParam index, for example 5 Mind, 44 Determination.</param>
     public static unsafe int GetPlayerAttribute(int attributeIndex, IErrorMetricsService? errorMetrics = null)
     {
-        // Bounds check to prevent array access violations
         if (attributeIndex < 0 || attributeIndex >= MaxAttributeIndex)
         {
             errorMetrics?.RecordError("SafeGameAccess", $"Invalid attribute index {attributeIndex} (valid: 0-{MaxAttributeIndex - 1})");

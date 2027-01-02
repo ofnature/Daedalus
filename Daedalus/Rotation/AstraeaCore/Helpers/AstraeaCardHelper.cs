@@ -7,9 +7,7 @@ using Daedalus.Services;
 
 namespace Daedalus.Rotation.AstraeaCore.Helpers;
 
-/// <summary>
-/// Card timing, burst alignment, and lockout rules for Astraea (RSR parity + dump mode).
-/// </summary>
+/// <summary>Card timing, burst alignment and healing-lockout rules.</summary>
 public static class AstraeaCardHelper
 {
     private const float BalanceSpearDriftSeconds = 66f;
@@ -61,10 +59,7 @@ public static class AstraeaCardHelper
         if (burstWindowService?.IsInBurstWindow == true) return true;
         if (context.PartyCoordinationService?.IsInBurstWindow() == true) return true;
 
-        // Solo / Trust / AutoDuty: with no IPC burst coordination to align to, holding Divination for a
-        // party-burst signal that never comes means it never fires (a major DPS loss). Fall back to using
-        // it on cooldown via the shared solo-burst fallback (same mechanism RDM uses). When real IPC
-        // coordination is present, UseSoloBurstFallback is false and Divination still holds for the window.
+        // With no burst coordination to align to (solo, Trust, AutoDuty) use it on cooldown, or it never fires.
         if (burstWindowService is null || burstWindowService.UseSoloBurstFallback) return true;
 
         return false;
@@ -129,12 +124,8 @@ public static class AstraeaCardHelper
     public static bool HasHealingLockout(IAstraeaContext context)
     {
         if (!context.Configuration.Astrologian.EnableHealingLockout) return false;
-        // Not Divining: it only means Oracle is ready (an oGCD that weaves anyway), and as a lockout
-        // it held the GCD heals for up to its full 30 s.
+        // Divining and a mature Earthly Star must not lock out GCD heals: either can sit unused for up to 30 s.
         if (context.HasMacrocosmos) return true;
-        // Not a mature Earthly Star: Stellar Detonation waits for the party to need it (or 2+ injured in a
-        // 4-man), so a tank at 15% with everyone else full got no GCD heal until the star expired. RSR has
-        // no star lockout.
         return false;
     }
 

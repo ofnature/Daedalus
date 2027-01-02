@@ -9,8 +9,8 @@ using Daedalus.Services.Occult;
 namespace Daedalus.Windows.Config.Shared;
 
 /// <summary>
-/// Eureka config section: the Magia Board, the elemental level guard, a live readout, and the Logos Actions
-/// Daedalus uses, each with its own toggle and a SLOTTED chip read off the duty bar.
+/// Eureka: Magia Board, elemental level guard, a live readout, and the Logos Actions, each with a toggle
+/// and a SLOTTED chip read off the duty bar.
 /// </summary>
 public sealed class EurekaSection
 {
@@ -127,10 +127,7 @@ public sealed class EurekaSection
         }
     }
 
-    /// <summary>
-    /// The edge dock's Eureka tab: the readout, the Magia Board mode, the Farm level limit and toggles for the slotted
-    /// Logos Actions. Tooltips instead of help text, so it stays narrow; the rest is in Settings ▸ Eureka.
-    /// </summary>
+    /// <summary>The edge dock's narrow Eureka tab; help goes in tooltips, the full options stay in Settings.</summary>
     public void DrawDock()
     {
         var cfg = config.Eureka;
@@ -197,7 +194,6 @@ public sealed class EurekaSection
             ImGui.TextColored(Dim, "No Logos Actions slotted.");
     }
 
-    /// <summary>Your elemental level, the board, and your target's element and level — live, in Eureka.</summary>
     private static void DrawReadout()
     {
         var eureka = EurekaService.Current;

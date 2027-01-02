@@ -14,14 +14,8 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Tests.Rotation.CalliopeCore;
 
-/// <summary>
-/// Factory for creating ICalliopeContext mocks for use in Calliope module tests.
-/// </summary>
 public static class CalliopeTestContext
 {
-    /// <summary>
-    /// Creates an ICalliopeContext mock with configurable state for module tests.
-    /// </summary>
     public static ICalliopeContext Create(
         Configuration? config = null,
         Mock<IActionService>? actionService = null,
@@ -32,18 +26,15 @@ public static class CalliopeTestContext
         bool isMoving = false,
         bool canExecuteGcd = true,
         bool canExecuteOgcd = false,
-        // Gauge state
         int soulVoice = 0,
         float songTimer = 0f,
         int repertoire = 0,
         byte currentSong = (byte)BRDActions.Song.None,
         int codaCount = 0,
-        // Song state
         bool isWanderersMinuetActive = false,
         bool isMagesBalladActive = false,
         bool isArmysPaeonActive = false,
         bool noSongActive = true,
-        // Buff state
         bool hasHawksEye = false,
         bool hasRagingStrikes = false,
         float ragingStrikesRemaining = 0f,
@@ -53,14 +44,11 @@ public static class CalliopeTestContext
         bool hasBlastArrowReady = false,
         bool hasResonantArrowReady = false,
         bool hasRadiantEncoreReady = false,
-        // DoT state
         bool hasCausticBite = false,
         float causticBiteRemaining = 0f,
         bool hasStormbite = false,
         float stormbiteRemaining = 0f,
-        // Cooldown tracking
         int bloodletterCharges = 0,
-        // Combo state
         int comboStep = 0,
         uint lastComboAction = 0,
         float comboTimeRemaining = 0f,
@@ -100,20 +88,17 @@ public static class CalliopeTestContext
         mock.Setup(x => x.PartyHelper).Returns(partyHelper);
         mock.Setup(x => x.PartyList).Returns(partyList.Object);
 
-        // Gauge state
         mock.Setup(x => x.SoulVoice).Returns(soulVoice);
         mock.Setup(x => x.SongTimer).Returns(songTimer);
         mock.Setup(x => x.Repertoire).Returns(repertoire);
         mock.Setup(x => x.CurrentSong).Returns(currentSong);
         mock.Setup(x => x.CodaCount).Returns(codaCount);
 
-        // Song state
         mock.Setup(x => x.IsWanderersMinuetActive).Returns(isWanderersMinuetActive);
         mock.Setup(x => x.IsMagesBalladActive).Returns(isMagesBalladActive);
         mock.Setup(x => x.IsArmysPaeonActive).Returns(isArmysPaeonActive);
         mock.Setup(x => x.NoSongActive).Returns(noSongActive);
 
-        // Buff state
         mock.Setup(x => x.HasHawksEye).Returns(hasHawksEye);
         mock.Setup(x => x.HasRagingStrikes).Returns(hasRagingStrikes);
         mock.Setup(x => x.RagingStrikesRemaining).Returns(ragingStrikesRemaining);
@@ -124,16 +109,13 @@ public static class CalliopeTestContext
         mock.Setup(x => x.HasResonantArrowReady).Returns(hasResonantArrowReady);
         mock.Setup(x => x.HasRadiantEncoreReady).Returns(hasRadiantEncoreReady);
 
-        // DoT state
         mock.Setup(x => x.HasCausticBite).Returns(hasCausticBite);
         mock.Setup(x => x.CausticBiteRemaining).Returns(causticBiteRemaining);
         mock.Setup(x => x.HasStormbite).Returns(hasStormbite);
         mock.Setup(x => x.StormbiteRemaining).Returns(stormbiteRemaining);
 
-        // Cooldown tracking
         mock.Setup(x => x.BloodletterCharges).Returns(bloodletterCharges);
 
-        // Combo state
         mock.Setup(x => x.ComboStep).Returns(comboStep);
         mock.Setup(x => x.LastComboAction).Returns(lastComboAction);
         mock.Setup(x => x.ComboTimeRemaining).Returns(comboTimeRemaining);
@@ -143,9 +125,6 @@ public static class CalliopeTestContext
         return mock.Object;
     }
 
-    /// <summary>
-    /// Creates a default Configuration for Bard tests.
-    /// </summary>
     public static Configuration CreateDefaultBardConfiguration()
     {
         return new Configuration

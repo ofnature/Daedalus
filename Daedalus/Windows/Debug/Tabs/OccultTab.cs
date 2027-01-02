@@ -8,21 +8,13 @@ using Daedalus.Services.Occult;
 
 namespace Daedalus.Windows.Debug.Tabs;
 
-/// <summary>
-/// Duty tab: duty-action layer diagnostics. Occult Crescent phantom-job detection
-/// (docs/occult-phantom-plan.md) plus the Variant dungeon block
-/// (docs/variant-actions-plan.md) — the field-verification surface for both layers.
-/// </summary>
+/// <summary>Duty tab: Occult Crescent phantom-job and Variant dungeon diagnostics.</summary>
 public static class OccultTab
 {
     private static readonly Vector4 Green = new(0.49f, 0.79f, 0.49f, 1f);
     private static readonly Vector4 Yellow = new(0.88f, 0.78f, 0.42f, 1f);
     private static readonly Vector4 Dim = new(0.54f, 0.54f, 0.58f, 1f);
 
-    /// <summary>
-    /// Chest ledger: what has been collected, and the button that writes it out for baking into
-    /// a shipped seed. Debug-only, same as the collection itself.
-    /// </summary>
     private static void DrawChestLedgerBlock(Daedalus.Services.Occult.ChestLedger? ledger)
     {
         if (ledger is null)
@@ -48,7 +40,6 @@ public static class OccultTab
         ImGui.Spacing();
     }
 
-    /// <summary>Path of the last seed export, so the button can say where it went.</summary>
     private static string? _lastSeedExport;
 
     public static void Draw(
@@ -87,9 +78,6 @@ public static class OccultTab
 
         ImGui.Text($"Phantom layer: {service.LayerLastEvent}");
 
-        // Every refusal, not just the first. A long silence is normally several stacked reasons,
-        // and the one-line summary above hid that — which is how "no occult damage for four
-        // minutes" stayed unexplained.
         if (service.LayerIsMoving)
         {
             ImGui.TextColored(Yellow,
@@ -187,8 +175,6 @@ public static class OccultTab
         }
         else
         {
-            // Zone → Critical Encounters / Regular mobs, each collapsible. Any zone id that
-            // shows up is listed, so a future Occult zone needs no code change here.
             foreach (var zone in entries.Select(e => e.TerritoryId).Distinct().OrderBy(z => z))
             {
                 var inZone = entries.Where(e => e.TerritoryId == zone).ToList();
@@ -198,12 +184,7 @@ public static class OccultTab
                     continue;
 
                 ImGui.Indent();
-                // Three kinds of content, in descending "is this a fight worth planning for"
-                // order. CE membership needs the HP heuristic; FATE membership is stamped on
-                // the object by the game, so it is exact.
-                // The 48-player raids come through stamped as encounters too, but they are not
-                // critical encounters and lumping them in inflates a bucket that is already the
-                // least meaningful of the three. Split them out.
+                // Forked Tower (48-player raid) enemies are stamped as critical encounters too; split them out.
                 var ceMembers = inZone
                     .Where(e => e.BelongsToCriticalEncounter
                                 && !Daedalus.Data.OccultEncounters.IsForkedTower(e.CriticalEncounter))
@@ -221,11 +202,6 @@ public static class OccultTab
                 }
                 else
                 {
-                    // Say it out loud. The raid runs in this same territory, so the log already
-                    // covers it — an empty section means nobody has Libra'd in there, not that
-                    // the raid is untrackable. Worth stating, because Occult Libra is a Phantom
-                    // Red Mage action and a 48-player raid is exactly where a toon is least
-                    // likely to be running one.
                     ImGui.TextColored(Dim,
                         "Forked Tower: nothing recorded — it runs in this zone, so Libra in the "
                         + "raid and it lands here like any other encounter.");
@@ -243,13 +219,10 @@ public static class OccultTab
             ImGui.TextColored(Dim, weaknessLog.FilePath!);
     }
 
-    /// <summary>One collapsible group of enemies (bosses first, then by HP).</summary>
     private static void DrawEnemyGroup(
         string label, List<Daedalus.Services.Occult.OccultWeaknessEntry> group, bool groupByEncounter,
         bool fateNames = false)
     {
-        // Grouped views count ENCOUNTERS as well as enemies — "(36)" on the CE header read as
-        // 36 Critical Encounters when it was 36 mobs across a handful of them.
         string counts;
         if (groupByEncounter)
         {
@@ -285,9 +258,6 @@ public static class OccultTab
             var ordered = groupByEncounter
                 ? group.OrderBy(EncounterOf, StringComparer.OrdinalIgnoreCase)
                        .ThenByDescending(e => e.MaxHp).ToList()
-                // Non-CE groups (FATEs, Regular mobs): notable first, then ALPHABETICAL. These
-                // lists are dozens of similarly-sized "Crescent …" field mobs, so name order
-                // is what you can actually scan; HP order just looked arbitrary.
                 : group.OrderByDescending(e => e.Kind)
                        .ThenBy(e => e.Name, StringComparer.OrdinalIgnoreCase).ToList();
 
@@ -296,8 +266,6 @@ public static class OccultTab
             {
                 var e = ordered[i];
 
-                // Inside the CE group, break the list by encounter so it reads as a per-fight
-                // roster rather than one long list.
                 if (groupByEncounter && !string.Equals(EncounterOf(e), lastEncounter, StringComparison.Ordinal))
                 {
                     lastEncounter = EncounterOf(e);
@@ -306,9 +274,6 @@ public static class OccultTab
                         : lastEncounter);
                 }
 
-                // Fold runs of rows that would print the same line — see RendersSameAs. The
-                // ordering above already puts them adjacent, and never merge across an encounter
-                // heading, which would move a mob out from under the fight it belongs to.
                 var copies = 1;
                 while (i + 1 < ordered.Count
                        && RendersSameAs(ordered[i + 1], e)
@@ -326,23 +291,7 @@ public static class OccultTab
         ImGui.Unindent();
     }
 
-    /// <summary>
-    /// Whether two entries would draw the identical line.
-    ///
-    /// <para>
-    /// Two NameIds can share a name, kind, weakness AND max HP — spawn variants of one field mob
-    /// (Animated Doll 13893/13894, Crescent Void Viper 13896/13907). The table has to keep both
-    /// rows because <c>KnownWeakness</c> looks up by NameId, but printing the same line twice
-    /// reads as a bug in the table.
-    /// </para>
-    ///
-    /// <para>
-    /// Deliberately strict: it compares everything the line shows, so same-named enemies that are
-    /// genuinely different still get their own row — the 24.7M Crescent Garula weak to Fire and
-    /// the 634k one with nothing revealed are two different fights and must not be folded
-    /// together.
-    /// </para>
-    /// </summary>
+    /// <summary>Whether two entries draw the same line (spawn variants with different NameIds, e.g. Animated Doll 13893/13894).</summary>
     private static bool RendersSameAs(
         Daedalus.Services.Occult.OccultWeaknessEntry a, Daedalus.Services.Occult.OccultWeaknessEntry b)
         => a.MaxHp == b.MaxHp
@@ -350,14 +299,7 @@ public static class OccultTab
            && a.Kind == b.Kind
            && string.Equals(a.Name, b.Name, StringComparison.Ordinal);
 
-    /// <summary>
-    /// Critical encounters this zone HAS that we have never recorded a single enemy from.
-    /// <para>
-    /// The weakness log only knows what it has seen, so on its own it can never answer "what am
-    /// I still missing" — it just shows a shorter list and looks complete. The roster comes from
-    /// the game's own DynamicEvent sheet (see <see cref="Daedalus.Data.OccultEncounters"/>).
-    /// </para>
-    /// </summary>
+    /// <summary>Critical encounters in the zone's DynamicEvent roster with no recorded enemy.</summary>
     private static void DrawMissingEncounters(
         ushort zone, List<Daedalus.Services.Occult.OccultWeaknessEntry> inZone)
     {
@@ -392,8 +334,6 @@ public static class OccultTab
         Daedalus.Services.Occult.OccultWeaknessEntry e, bool indented, int copies = 1)
     {
         var ice = (e.Elements & Daedalus.Services.Occult.OccultElement.Ice) != 0;
-        // The zone's own two words for a named target, and they are not interchangeable:
-        // critical encounters have BOSSES, FATEs have ELITES.
         var kind = e.Kind switch
         {
             Daedalus.Services.Occult.OccultEnemyKind.CriticalEncounterBoss => "CE BOSS",
@@ -406,8 +346,6 @@ public static class OccultTab
             ? "weakness not revealed"
             : $"weak to {e.Elements}";
 
-        // "×2" rather than silently dropping the row: the second one is a real, separately
-        // tracked enemy, and a reader counting the roster of a fight should still see it.
         var multiple = copies > 1 ? $" ×{copies}" : string.Empty;
 
         if (indented)

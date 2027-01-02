@@ -12,11 +12,7 @@ using Daedalus.Services.Prediction;
 
 namespace Daedalus.Tests.Mocks;
 
-/// <summary>
-/// Testable subclass of PartyHelper that overrides GetAllPartyMembers
-/// to return a pre-built party list without Dalamud runtime dependencies.
-/// Requires PartyHelper to be non-sealed.
-/// </summary>
+/// <summary>Returns a fixed party from GetAllPartyMembers; needs PartyHelper to stay unsealed.</summary>
 public sealed class TestableApolloPartyHelper : PartyHelper
 {
     private readonly List<IBattleChara> _members;
@@ -34,9 +30,7 @@ public sealed class TestableApolloPartyHelper : PartyHelper
     public override IEnumerable<IBattleChara> GetAllPartyMembers(
         IPlayerCharacter player, bool includeDead = false)
     {
-        // Return all members regardless of includeDead — production callers
-        // apply their own dead-member guards (e.g., the IsDead check in
-        // CountPartyMembersNeedingAoEHeal). This ensures tests exercise those guards.
+        // includeDead is ignored so tests exercise the callers' own dead-member guards.
         return _members;
     }
 
@@ -44,11 +38,11 @@ public sealed class TestableApolloPartyHelper : PartyHelper
     {
         var combatEventsMock = new Mock<ICombatEventService>();
 
-        // Set up the event backing fields so the constructor subscription does not throw.
+        // So the constructor's event subscription does not throw.
         combatEventsMock.SetupAdd(x => x.OnLocalPlayerHealLanded += It.IsAny<Action<uint>>());
         combatEventsMock.SetupRemove(x => x.OnLocalPlayerHealLanded -= It.IsAny<Action<uint>>());
 
-        // Pass through: shadow HP = current HP (no adjustments)
+        // Shadow HP = current HP.
         combatEventsMock.Setup(x => x.GetShadowHp(It.IsAny<uint>(), It.IsAny<uint>()))
             .Returns((uint _, uint hp) => hp);
 

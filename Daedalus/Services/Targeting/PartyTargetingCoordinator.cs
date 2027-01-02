@@ -12,13 +12,8 @@ using Daedalus.Services.Network;
 
 namespace Daedalus.Services.Targeting;
 
-/// <summary>
-/// Enforces the party-wide target mode (Focus / Split / Kill Adds) set from the coordination window.
-/// Per frame it forces the local toon's hard target for the active mode; a companion overlay
-/// (<see cref="BuildTargetingOverlay"/>, applied by DutyConfigurationService) points the rotation at
-/// that forced target. Role-gated so the Main Tank is NEVER moved off the boss — only DPS, and the
-/// designated off-tank under Kill Adds, are ever retargeted.
-/// </summary>
+/// <summary>Enforces the party-wide target mode (Focus, Split, Kill Adds) by forcing the local hard target; <see cref="BuildTargetingOverlay"/> points the rotation at it.
+/// The main tank is never moved off the boss.</summary>
 public sealed class PartyTargetingCoordinator
 {
     private const float EnemyScanRangeY = 30f;
@@ -33,12 +28,7 @@ public sealed class PartyTargetingCoordinator
     private ulong _splitAssignedId;
     private (PartyTargetMode mode, bool eligible) _lastEnforcementState = (PartyTargetMode.None, false);
 
-    /// <summary>
-    /// Raised when the local enforcement state changes — mode transitions AND eligibility flips
-    /// (job change mid-mode, login after the mode was set). The plugin wires this to
-    /// DutyConfigurationService.Refresh so the targeting overlay is applied/removed promptly
-    /// instead of lingering until the next zone change.
-    /// </summary>
+    /// <summary>Raised on mode or eligibility changes; wired to DutyConfigurationService.Refresh so the overlay applies at once.</summary>
     public event System.Action? OnEnforcementStateChanged;
 
     public PartyTargetingCoordinator(
@@ -60,9 +50,6 @@ public sealed class PartyTargetingCoordinator
         var player = _objectTable.LocalPlayer;
         var eligible = player != null && IsLocalEligible(mode, player);
 
-        // Overlay hygiene: notify on mode/eligibility transitions so the effective targeting
-        // config is rebuilt (applied on enter, removed on exit/job change) without waiting for a
-        // territory change.
         if ((mode, eligible) != _lastEnforcementState)
         {
             _lastEnforcementState = (mode, eligible);
@@ -98,11 +85,7 @@ public sealed class PartyTargetingCoordinator
         }
     }
 
-    /// <summary>
-    /// Targeting overlay for the local toon under the active mode, or null when no mode is active or
-    /// the toon is exempt. Uniform across modes: follow the coordinator-forced hard target, with a
-    /// graceful (non-strict) fallback so a dead forced target never strands the rotation.
-    /// </summary>
+    /// <summary>Overlay for the local toon: follow the forced hard target with a non-strict fallback; null when exempt or no mode.</summary>
     public Action<TargetingConfig>? BuildTargetingOverlay()
     {
         var mode = _bus.CurrentTargetMode;
@@ -123,25 +106,8 @@ public sealed class PartyTargetingCoordinator
     private bool IsLocalEligible(PartyTargetMode mode, IPlayerCharacter player)
         => IsEligible(player.ClassJob.RowId, mode, IsLocalOffTank());
 
-    /// <summary>
-    /// Role gate — the Main Tank invariant lives here (pure, so it can be unit-tested without a live
-    /// player). A tank is eligible ONLY when it is the designated off-tank and the mode is Kill Adds;
-    /// every other tank (the MT) is always exempt. DPS are eligible in every active mode.
-    ///
-    /// <para>
-    /// Healers follow <b>Focus</b> and nothing else. They used to be exempt from every mode, so
-    /// "focus this target" was silently ignored on the healers and a Sage kept Dosis on whatever its
-    /// own auto-target had picked (reported 2026-09-17). Forcing the hard target is safe for them
-    /// because no healing path reads it — every heal in the healer rotations resolves its own target
-    /// explicitly — so this moves the damage GCDs and leaves healing untouched.
-    /// </para>
-    ///
-    /// <para>
-    /// Split and Kill Adds stay exempt for healers on purpose: those modes exist to spread damage
-    /// across separate enemies, and a healer chasing its own add is out of range of the party it is
-    /// there to keep alive.
-    /// </para>
-    /// </summary>
+    /// <summary>Role gate: a tank only as the designated off-tank under Kill Adds; healers only under Focus (no heal reads the hard target);
+    /// DPS in every mode.</summary>
     public static bool IsEligible(uint jobId, PartyTargetMode mode, bool isDesignatedOffTank)
     {
         if (mode == PartyTargetMode.None)
@@ -153,7 +119,6 @@ public sealed class PartyTargetingCoordinator
         if (JobRegistry.IsHealer(jobId))
             return mode == PartyTargetMode.Focus;
 
-        // DPS — eligible in every active mode.
         return true;
     }
 
@@ -218,7 +183,7 @@ public sealed class PartyTargetingCoordinator
         return map;
     }
 
-    /// <summary>Nearest non-boss hostile (boss = the highest-max-HP enemy). Null when only the boss remains.</summary>
+    /// <summary>Nearest hostile other than the boss (highest max HP); the boss itself when it is the only enemy.</summary>
     private IBattleNpc? PickAdd(IPlayerCharacter player)
     {
         var enemies = EnumerateEnemies(player.Position).ToList();

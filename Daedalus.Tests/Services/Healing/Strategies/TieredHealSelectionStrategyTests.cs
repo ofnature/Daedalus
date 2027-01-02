@@ -12,11 +12,8 @@ using Xunit;
 namespace Daedalus.Tests.Services.Healing.Strategies;
 
 /// <summary>
-/// Tests for TieredHealSelectionStrategy — including the Cure I regression (2026-07-02):
-/// WHM cast Cure I at Lv.92 on an ~85% tank, twice. Two causes: a "fish for Freecure" conservation
-/// branch (Freecure was REMOVED from the game in 7.0) and a fallback that dropped to Cure I whenever
-/// Cure II got overheal-rejected. Contract now: Cure I only below Lv.30; when Cure II would overheal,
-/// select NOTHING (small deficits belong to lilies/oGCDs/Regen, the GCD goes to Glare).
+/// Cure I only below Lv.30 (Freecure no longer exists); when Cure II would overheal, nothing is selected, since
+/// small deficits belong to lilies, oGCDs and Regen.
 /// </summary>
 public class TieredHealSelectionStrategyTests
 {
@@ -49,7 +46,6 @@ public class TieredHealSelectionStrategyTests
     [Fact]
     public void SingleHeal_Lv92_SmallDeficit_SelectsNothing_NotCureI()
     {
-        // The regression: Cure II overheal-rejected on a small deficit must NOT fall back to Cure I.
         var (action, _, _) = SelectAt(level: 92, missingHp: 1_000);
 
         Assert.Null(action);
@@ -58,7 +54,6 @@ public class TieredHealSelectionStrategyTests
     [Fact]
     public void SingleHeal_Lv92_MpConservation_StillNeverSelectsCureI()
     {
-        // The old "fish for Freecure" conservation branch picked Cure I; Freecure no longer exists.
         var (action, _, _) = SelectAt(level: 92, missingHp: 60_000, mpConservation: true);
 
         Assert.NotNull(action);
@@ -75,16 +70,13 @@ public class TieredHealSelectionStrategyTests
         Assert.Contains("Cure", reason);
     }
 
-    // ── Low-HP override (field report 2026-07-23: Lv.34 CNJ never healed in dungeons) ──
-    // Low-level HP pools are tiny relative to Cure II, so EVERY heal tripped the overheal veto —
-    // and pre-50 kits have no lily/oGCD alternative the veto assumes. Below the forced threshold
-    // an overhealing heal must fire anyway.
+    // Low-level HP pools are tiny next to Cure II and pre-50 kits have no lilies or oGCD heals, so below the
+    // forced threshold an overhealing heal fires anyway.
 
     [Fact]
     public void SingleHeal_Lv34_TankAt55Percent_OverhealAccepted()
     {
-        // Small pool: 5,000 max HP, 2,250 missing (55%). Cure II estimate exceeds the deficit →
-        // old behavior selected NOTHING; the override must force it.
+        // 5,000 max HP, 2,250 missing (55%): the Cure II estimate exceeds the deficit.
         var (action, _, reason) = SelectAt(level: 34, missingHp: 2_250, maxHp: 5_000);
 
         Assert.NotNull(action);
@@ -95,7 +87,6 @@ public class TieredHealSelectionStrategyTests
     [Fact]
     public void SingleHeal_Lv34_TankAt90Percent_StillSelectsNothing()
     {
-        // Above the forced threshold the endgame contract holds: topping off is not the GCD's job.
         var (action, _, _) = SelectAt(level: 34, missingHp: 500, maxHp: 5_000);
 
         Assert.Null(action);
@@ -104,16 +95,12 @@ public class TieredHealSelectionStrategyTests
     [Fact]
     public void SingleHeal_Lv92_SmallDeficitHighHp_ForcedPathDoesNotRegress()
     {
-        // The 2026-07-02 Cure I regression stays fixed: a 99.5% target selects nothing.
         var (action, _, _) = SelectAt(level: 92, missingHp: 1_000);
 
         Assert.Null(action);
     }
 
-    // ── Level sync (field report 2026-07-23): Lv.34 CNJ synced into a low-level dungeon ──
-    // Cure II passes a raw MinLevel check but is SYNCED OUT — the ActionManager reports it not
-    // learned. The old branch locked onto Cure II anyway; the scheduler rejected it every frame
-    // and the healer "just cast nukes" while the tank sat at 19%.
+    // Level-synced, Cure II passes a raw MinLevel check but the ActionManager reports it not learned.
 
     [Fact]
     public void SingleHeal_Lv34_CureIISyncedOut_FallsBackToCureI()

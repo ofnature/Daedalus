@@ -10,11 +10,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.ThanatosCore.Modules;
 
-/// <summary>
-/// Regression tests for the Ideal Host → Enshroud trigger. Ideal Host grants a FREE Enshroud (no Shroud
-/// cost), so Enshroud must fire even at 0 Shroud when Ideal Host is up — previously it was gated on the
-/// Shroud gauge and never recognized the free Enshroud.
-/// </summary>
+/// <summary>Ideal Host grants an Enshroud that costs no Shroud.</summary>
 public class BuffModuleIdealHostTests
 {
     private readonly BuffModule _module = new();
@@ -59,9 +55,6 @@ public class BuffModuleIdealHostTests
     [Fact]
     public void Enshroud_Pushed_WithGaugeAndShortDeathsDesign_NoArcaneCircle()
     {
-        // Solo/AutoDuty starvation regression: with 50 Shroud and Death's Design up (12s, i.e. between
-        // the old >15s requirement and the 10s floor) but no Arcane Circle, Enshroud must still fire —
-        // the previous gate held it forever whenever DD ticked under 15s and AC was down.
         var actions = ReadyActions();
         var scheduler = SchedulerFactory.CreateForTest(actionService: actions);
         var context = ThanatosTestContext.Create(
@@ -77,8 +70,7 @@ public class BuffModuleIdealHostTests
     [Fact]
     public void Enshroud_NotPushed_WhenNotUnlocked()
     {
-        // Level-met but the job quest isn't done — the game refuses the cast, so don't queue it (and the
-        // debug row shows "Not unlocked" instead of a phantom "Ready — queued").
+        // Level met but job quest not done: the game refuses the cast.
         var actions = ReadyActions();
         actions.Setup(x => x.IsActionLearned(RPRActions.Enshroud.ActionId)).Returns(false);
         var scheduler = SchedulerFactory.CreateForTest(actionService: actions);
@@ -95,9 +87,6 @@ public class BuffModuleIdealHostTests
     [Fact]
     public void Enshroud_Pushed_EvenWithLowOrAbsentDeathsDesign()
     {
-        // Enshroud is decoupled from Death's Design: it must fire on the Shroud gauge even when DD is
-        // low/absent (target swaps in packs left the current mob briefly un-DoT'd, which used to block
-        // the burst and forced DD to re-apply aggressively, starving Shroud generation).
         var actions = ReadyActions();
         var scheduler = SchedulerFactory.CreateForTest(actionService: actions);
         var context = ThanatosTestContext.Create(

@@ -4,10 +4,6 @@ using Daedalus.Tests.Mocks;
 
 namespace Daedalus.Tests.Rotation.PrometheusCore.Helpers;
 
-/// <summary>
-/// Tests for PrometheusStatusHelper utility methods.
-/// Null-guard tests exercise the BaseStatusHelper null-safe path.
-/// </summary>
 public class StatusHelperTests
 {
     private readonly PrometheusStatusHelper _helper = new();

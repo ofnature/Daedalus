@@ -8,15 +8,12 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.ArtemisCore;
 
-/// <summary>
-/// Tempered Release orders the familiar's signature move. The rotation never pressed it, so Meteor, King's
-/// Will and the rest only went out by hand. Action data is the game's own (Action sheet, read 2026-10-11).
-/// </summary>
+/// <summary>Tempered Release orders the familiar's signature move.</summary>
 public class ArtemisTemperedReleaseTests
 {
     private const int Behemoth = 50;
 
-    /// <summary>No recent try.</summary>
+    // Seconds since the last try: none recent.
     private const double Long = 3600d;
 
     [Fact]
@@ -24,7 +21,7 @@ public class ArtemisTemperedReleaseTests
         => Assert.True(DamageModule.ShouldTemperedRelease(
             enabled: true, ready: true, Behemoth, partingBlowEnabled: false, selfHpPct: 1f, Long));
 
-    /// <summary>Ready covers level, combat and One with Nature — the once-per-summon token — in one answer.</summary>
+    // Ready covers level, combat and One with Nature (the once-per-summon token).
     [Fact]
     public void NotWhenTheGameSaysItIsNot()
         => Assert.False(DamageModule.ShouldTemperedRelease(true, ready: false, Behemoth, false, 1f, Long));
@@ -33,7 +30,7 @@ public class ArtemisTemperedReleaseTests
     public void NotWhenTurnedOff()
         => Assert.False(DamageModule.ShouldTemperedRelease(enabled: false, true, Behemoth, false, 1f, Long));
 
-    /// <summary>Final Sting sends the familiar away: the same trade as Parting Blow, so the same setting.</summary>
+    // Final Sting sends the familiar away like Parting Blow, so it shares that setting.
     [Theory]
     [InlineData(false, false)]
     [InlineData(true, true)]
@@ -41,7 +38,6 @@ public class ArtemisTemperedReleaseTests
         => Assert.Equal(expected, DamageModule.ShouldTemperedRelease(
             true, true, DamageModule.WespeBestiaryNo, partingBlowEnabled, 1f, Long));
 
-    /// <summary>In the Crucible, Final Sting goes as the kill shot even with Parting Blow off.</summary>
     [Fact]
     public void FinalStingFinishesALowTargetInTheCrucible()
     {
@@ -50,7 +46,7 @@ public class ArtemisTemperedReleaseTests
         Assert.False(DamageModule.ShouldTemperedRelease(true, ready: false, DamageModule.WespeBestiaryNo, false, 1f, Long, stingFinisher: true));
     }
 
-    /// <summary>In the Crucible a Wespe's charge is kept for the sting (Borrow would spend it); elsewhere it is not.</summary>
+    // Borrow would spend the charge the Crucible keeps for the sting.
     [Fact]
     public void AWespeOnABoardKeepsItsChargeForTheSting()
     {
@@ -60,13 +56,12 @@ public class ArtemisTemperedReleaseTests
         Assert.False(DamageModule.SavesFinalSting(onBoard: true, bestiaryNo: null));
     }
 
-    /// <summary>The finisher flag only matters for Wespe.</summary>
     [Fact]
     public void TheFinisherFlagLeavesOtherBeastsAlone()
         => Assert.False(DamageModule.ShouldTemperedRelease(
             true, true, DamageModule.SabotenderBestiaryNo, false, 0.3f, Long, stingFinisher: true));
 
-    /// <summary>Hypodermic Hustle puts a DoT on the beastmaster.</summary>
+    // Hypodermic Hustle puts a DoT on the beastmaster.
     [Theory]
     [InlineData(0.90f, true)]
     [InlineData(0.50f, true)]
@@ -75,7 +70,6 @@ public class ArtemisTemperedReleaseTests
         => Assert.Equal(expected, DamageModule.ShouldTemperedRelease(
             true, true, DamageModule.SabotenderBestiaryNo, false, selfHp, Long));
 
-    /// <summary>Low HP only matters for the one beast whose move costs HP.</summary>
     [Fact]
     public void OtherBeastsIgnoreOwnHp()
         => Assert.True(DamageModule.ShouldTemperedRelease(true, true, Behemoth, false, selfHpPct: 0.10f, Long));
@@ -92,10 +86,7 @@ public class ArtemisTemperedReleaseTests
             BstFamiliars.All.Single(b => b.BestiaryNo == DamageModule.SabotenderBestiaryNo).Name);
     }
 
-    /// <summary>
-    /// Field 2026-10-11: the game said "ready", refused the press with "Invalid target.", and the rule offered
-    /// it again every frame — 30 log lines a second. A refusal now buys a pause before the next try.
-    /// </summary>
+    // The game can report ready and still refuse the press; a refusal buys a pause before the next try.
     [Theory]
     [InlineData(0.03, false)]
     [InlineData(1.0, false)]
@@ -104,10 +95,8 @@ public class ArtemisTemperedReleaseTests
         => Assert.Equal(expected, DamageModule.ShouldTemperedRelease(
             true, true, Behemoth, false, 1f, secondsSinceLastTry));
 
-    /// <summary>
-    /// Sent at the enemy, as the hotbar button is. Sent at the player the game answered "Invalid target."
-    /// for a Ziz, whose release is a cone attack; the buff-type releases fall back to the player on their own.
-    /// </summary>
+    // Sent at the enemy, as the hotbar button is: at the player a Ziz's cone release is refused. The buff-type
+    // releases fall back to the player on their own.
     [Fact]
     public void TheOrderGoesToTheEnemyNotToTheBeastmaster()
     {

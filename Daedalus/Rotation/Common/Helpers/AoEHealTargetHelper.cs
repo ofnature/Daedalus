@@ -2,10 +2,7 @@ using Daedalus.Config;
 
 namespace Daedalus.Rotation.Common.Helpers;
 
-/// <summary>
-/// Resolves effective AoE heal minimum target counts. When auto-adjust is enabled,
-/// dungeon/trust parties (≤4) use 2 targets; raid parties (≥8) use 3.
-/// </summary>
+/// <summary>With auto-adjust on, parties of 4 or fewer need 2 AoE heal targets and parties of 8 or more need 3.</summary>
 public static class AoEHealTargetHelper
 {
     public const int DungeonPartySizeMax = 4;
@@ -13,9 +10,6 @@ public static class AoEHealTargetHelper
     public const int DungeonMinTargets = 2;
     public const int RaidMinTargets = 3;
 
-    /// <summary>
-    /// Returns the minimum injured/allied count required before AoE heals fire.
-    /// </summary>
     public static int GetEffectiveMinTargets(HealingConfig healing, int partySize)
     {
         if (!healing.AutoAdjustAoEHealMinTargetsByPartySize)

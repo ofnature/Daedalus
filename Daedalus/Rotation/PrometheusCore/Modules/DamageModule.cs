@@ -13,10 +13,6 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.PrometheusCore.Modules;
 
-/// <summary>
-/// Handles the Machinist damage rotation (scheduler-driven).
-/// Manages tool actions, Heat Blast spam during Overheated, 1-2-3 combo, Head Graze.
-/// </summary>
 public sealed class DamageModule : IPrometheusModule
 {
     public int Priority => 30;
@@ -66,17 +62,15 @@ public sealed class DamageModule : IPrometheusModule
         var aoeThreshold = context.Configuration.Machinist.AoEMinTargets;
         var pack = EnemyPackDebugHelper.Count(context.TargetingService, 12f, player);
         EnemyPackDebugHelper.Apply(context.Debug, pack);
-        // Latch AoE mode for 3s to prevent rapid ST/AoE toggling when enemy count fluctuates
-        // around the threshold (mobs dying, targeting cache, trust aggro).
+        // AoE mode latches for 3s so a count hovering at the threshold does not flip ST/AoE.
         if (aoeEnabled && pack.AoeRange >= aoeThreshold)
             _aoeActiveUntil = DateTime.UtcNow.AddSeconds(3.0);
         var enemyCount = aoeEnabled && (pack.AoeRange >= aoeThreshold || DateTime.UtcNow < _aoeActiveUntil)
             ? Math.Max(pack.AoeRange, aoeThreshold) : 0;
 
-        // oGCDs
         TryPushInterrupt(context, scheduler, target);
 
-        // GCD priority order (RSR MCH_Reborn GeneralGCD)
+        // GCD order as RSR's MCH GeneralGCD.
         if (context.IsOverheated)
             TryPushOverheatedGcd(context, scheduler, target, enemyCount);
         TryPushComboRescue(context, scheduler, target);
@@ -295,7 +289,7 @@ public sealed class DamageModule : IPrometheusModule
 
         if (level < MCHActions.Drill.MinLevel) return;
         if (context.IsOverheated) return;
-        // In AoE, Bioblaster replaces Drill (shared CD) — suppress Drill so it doesn't consume the charge
+        // In AoE, Bioblaster shares Drill's charges, so Drill stands down.
         var aoeThreshold = context.Configuration.Machinist.AoEMinTargets;
         if (context.Configuration.Machinist.EnableAoERotation && enemyCount >= aoeThreshold
             && level >= MCHActions.Bioblaster.MinLevel)
@@ -450,7 +444,6 @@ public sealed class DamageModule : IPrometheusModule
             return;
         }
 
-        // ST combo: pick the right step
         ActionDefinition action;
         AbilityBehavior ability;
         bool isFinisher = false;

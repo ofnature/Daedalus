@@ -4,26 +4,16 @@ using Daedalus.Rotation.Common;
 
 namespace Daedalus.Rotation.Common.RoleActionHelpers;
 
-/// <summary>
-/// Pure-bool eligibility gates for rotation-integrated role actions.
-/// Trigger logic stays in the rotation; the gate only checks level + cooldown.
-///
-/// Toggle delegates live on the per-rotation <see cref="Daedalus.Models.Action.AbilityBehavior"/>
-/// and are consulted by the scheduler at dispatch time. Callers may also gate
-/// on a per-job toggle before invoking these helpers.
-/// </summary>
+/// <summary>Level and cooldown gates for role actions; trigger logic stays in the rotation.</summary>
 public static class RoleActionGates
 {
     /// <summary>
-    /// RSR CustomRotation_Ability: automatic True North only goes in the last weave slot (GCD remaining at or
-    /// below this), so a charge isn't spent while the player still has time to walk to the positional.
-    /// 1.35s is RSR's 0.63s clip guard plus one oGCD animation lock.
+    /// Automatic True North only goes in the last weave slot (GCD remaining at or below this, seconds),
+    /// so a charge is not spent while the player can still walk to the positional. RSR's 0.63s clip
+    /// guard plus one oGCD animation lock.
     /// </summary>
     public const float TrueNorthLastWeaveRemain = 1.35f;
 
-    /// <summary>
-    /// True iff Swiftcast is leveled and ready to fire (cooldown matured).
-    /// </summary>
     public static bool SwiftcastReady(IRotationContext ctx)
     {
         if (!ActionAvailability.MeetsLevelAndLearned(ctx.Player.Level, ctx.ActionService, RoleActions.Swiftcast)) return false;
@@ -31,12 +21,7 @@ public static class RoleActionGates
         return true;
     }
 
-    /// <summary>
-    /// True iff True North is leveled and at least one charge is available.
-    /// True North is a 2-charge ability with a 45s recast per charge;
-    /// <see cref="Daedalus.Services.Action.IActionService.IsActionReady"/> already
-    /// accounts for charge availability.
-    /// </summary>
+    /// <summary>IsActionReady already accounts for True North's charges.</summary>
     public static bool TrueNorthReady(IRotationContext ctx)
     {
         if (!ActionAvailability.MeetsLevelAndLearned(ctx.Player.Level, ctx.ActionService, RoleActions.TrueNorth)) return false;

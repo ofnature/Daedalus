@@ -10,11 +10,8 @@ using Daedalus.Timeline;
 namespace Daedalus.Rotation.Common.Helpers;
 
 /// <summary>
-/// Shared spike/raidwide detection for preemptive healing handlers.
-/// Combines timeline predictions, reactive damage-spike detection, and
-/// pattern-based prediction into a single decision, then locates the
-/// most endangered party member whose projected HP would fall below the
-/// configured preemptive threshold.
+/// Spike detection for preemptive healing: timeline raidwides, reactive spikes and damage patterns,
+/// then the most endangered member whose projected HP falls below the preemptive threshold.
 /// </summary>
 public static class PreemptiveSpikeDetectionHelper
 {
@@ -29,12 +26,7 @@ public static class PreemptiveSpikeDetectionHelper
         public float PatternConfidence { get; init; }
     }
 
-    /// <summary>
-    /// Detects an imminent spike and returns the endangered target if one
-    /// is below the preemptive threshold after projected damage. Returns
-    /// null if no spike is imminent, no target is endangered, or severity
-    /// is too low to act on.
-    /// </summary>
+    /// <summary>Null when no spike is imminent, its severity is too low, or nobody would fall below the threshold.</summary>
     public static Result? Detect(
         IPlayerCharacter player,
         Configuration config,

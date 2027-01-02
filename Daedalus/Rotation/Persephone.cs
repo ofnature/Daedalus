@@ -24,57 +24,38 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation;
 
-/// <summary>
-/// Summoner rotation module (RSR-style reactive execution).
-/// Orchestrates modular execution: each module handles a specific concern.
-/// Named after Persephone, the Greek queen of the underworld who commands souls and summons.
-/// </summary>
+/// <summary>Summoner rotation.</summary>
 [Rotation("Persephone", JobRegistry.Summoner, Role = RotationRole.Caster)]
 public sealed class Persephone : BaseCasterDpsRotation<IPersephoneContext, IPersephoneModule>
 {
-    /// <inheritdoc />
     public override string Name => "Persephone";
 
-    /// <inheritdoc />
     public override uint[] SupportedJobIds => [JobRegistry.Summoner];
 
-    /// <inheritdoc />
     public override DebugState DebugState => _debugState;
 
-    /// <inheritdoc />
     protected override List<IPersephoneModule> Modules => _modules;
 
-    /// <summary>
-    /// Gets the Persephone-specific debug state. Used for Summoner-specific debug display.
-    /// </summary>
     public PersephoneDebugState PersephoneDebug => _persephoneDebugState;
 
-    // Persistent debug state
     private readonly PersephoneDebugState _persephoneDebugState = new();
 
-    // IRotation-compatible debug state (for common debug interface)
     private readonly DebugState _debugState = new();
 
-    // Helpers (shared across modules)
     private readonly PersephoneStatusHelper _statusHelper;
     private readonly PersephonePartyHelper _partyHelper;
 
-    // Modules (sorted by priority - lower = higher priority)
     private readonly List<IPersephoneModule> _modules;
 
-    // Timeline service for fight-aware rotation (optional)
     private readonly ITimelineService? _timelineService;
 
-    // Party coordination service for raid buff synchronization (optional)
     private readonly IPartyCoordinationService? _partyCoordinationService;
 
-    // Training service for explaining rotation decisions (optional)
     private readonly ITrainingService? _trainingService;
 
-    // Dalamud job gauge service for reliable SMN gauge access
     private readonly IJobGauges _jobGauges;
 
-    // Gauge values (read each frame)
+    // Gauge values, read each frame.
     private int _aetherflowStacks;
     private int _attunement;
     private int _attunementStacks;
@@ -84,17 +65,14 @@ public sealed class Persephone : BaseCasterDpsRotation<IPersephoneContext, IPers
     private bool _titanReady;
     private bool _garudaReady;
 
-    // Demi-summon tracking (determined by status effects and action usage)
     private bool _isBahamutActive;
     private bool _isPhoenixActive;
     private bool _isSolarBahamutActive;
 
-    // Phase tracking for Enkindle/Astral Flow usage
     private bool _hasUsedEnkindleThisPhase;
     private bool _hasUsedAstralFlowThisPhase;
     private float _lastDemiSummonTimer;
 
-    // Scheduler
     private readonly RotationScheduler _scheduler;
 
     public Persephone(
@@ -145,29 +123,23 @@ public sealed class Persephone : BaseCasterDpsRotation<IPersephoneContext, IPers
 
         _scheduler = new RotationScheduler(actionService, jobGauges, configuration, timelineService, errorMetrics);
 
-        // Initialize helpers
         _statusHelper = new PersephoneStatusHelper();
         _partyHelper = new PersephonePartyHelper(objectTable, partyList);
 
-        // Initialize modules (ordered by priority - lower = executed first)
         _modules = new List<IPersephoneModule>
         {
-            new ResurrectionModule(),              // Priority 15 - Swiftcast battle rez (raises before buffs/damage)
-            new BuffModule(BurstWindowService),    // Priority 20 - oGCD management (Enkindle, Astral Flow, Aetherflow, Searing Light)
-            new DamageModule(BurstWindowService, SmartAoEService),  // Priority 30 - GCD rotation
+            new ResurrectionModule(),
+            new BuffModule(BurstWindowService),
+            new DamageModule(BurstWindowService, SmartAoEService),
         };
 
-        // Sort by priority
         _modules.Sort((a, b) => a.Priority.CompareTo(b.Priority));
     }
 
     #region Abstract Implementation
 
-    /// <inheritdoc />
     protected override void ReadGaugeValues()
     {
-        // Use Dalamud's IJobGauges for reliable gauge access instead of raw FFXIVClientStructs
-        // bitfield parsing. Dalamud maintains these properties across game/struct updates.
         var gauge = _jobGauges.Get<SMNGauge>();
 
         _aetherflowStacks = gauge.AetherflowStacks;
@@ -179,21 +151,13 @@ public sealed class Persephone : BaseCasterDpsRotation<IPersephoneContext, IPers
         _titanReady = gauge.IsTitanReady;
         _garudaReady = gauge.IsGarudaReady;
 
-        // Track demi-summon phase changes
         if (_summonTimer > 0 && _lastDemiSummonTimer <= 0)
         {
-            // New demi-summon phase started - reset per-phase usage tracking
             _hasUsedEnkindleThisPhase = false;
             _hasUsedAstralFlowThisPhase = false;
         }
 
-        // Live re-probe every frame while the summon timer runs (RSR probes live, never latches):
-        // the old latch-once-at-phase-start could capture a stale Astral Flow button on the summon
-        // frame, and a WRONG latch never self-corrected — only a missing one did. Field log
-        // 2026-07-05: Enkindle Bahamut + Deathflare submitted during a real Phoenix window (game
-        // GCDs read Fountain of Fire), costing the Rekindle. The button names the phase
-        // definitively while its replacement is up; after Deathflare/Rekindle/Sunflare is spent it
-        // reverts, so a none-result keeps the last known phase for the rest of the window.
+        // Re-probed every frame: a probe on the summon frame can read a stale Astral Flow button.
         (_isBahamutActive, _isPhoenixActive, _isSolarBahamutActive) = UpdateDemiPhaseLatch(
             timerActive: _summonTimer > 0,
             actionService: ActionService,
@@ -203,9 +167,8 @@ public sealed class Persephone : BaseCasterDpsRotation<IPersephoneContext, IPers
     }
 
     /// <summary>
-    /// Pure latch step for the demi phase flags: while the timer runs, a definitive Astral Flow
-    /// probe result overwrites the flags; a none-result (button reverted after the flow ability
-    /// was spent) keeps them; timer down clears them.
+    /// While the summon timer runs, an Astral Flow probe that names a phase overwrites the flags and an empty
+    /// one (the button reverts once Deathflare, Rekindle or Sunflare is spent) keeps them; timer down clears them.
     /// </summary>
     internal static (bool Bahamut, bool Phoenix, bool SolarBahamut) UpdateDemiPhaseLatch(
         bool timerActive,
@@ -219,9 +182,6 @@ public sealed class Persephone : BaseCasterDpsRotation<IPersephoneContext, IPers
         return bahamut || phoenix || solar ? (bahamut, phoenix, solar) : current;
     }
 
-    /// <summary>
-    /// Updates MP forecast. Summoners use Lucid Dreaming for MP management.
-    /// </summary>
     protected override void UpdateMpForecast(IPlayerCharacter player)
     {
         var hasLucid = BaseStatusHelper.HasLucidDreaming(player);
@@ -231,7 +191,6 @@ public sealed class Persephone : BaseCasterDpsRotation<IPersephoneContext, IPers
             hasLucidDreaming: hasLucid);
     }
 
-    /// <inheritdoc />
     protected override IPersephoneContext CreateContext(IPlayerCharacter player, bool inCombat, bool isMoving)
     {
         return new PersephoneContext(
@@ -276,24 +235,19 @@ public sealed class Persephone : BaseCasterDpsRotation<IPersephoneContext, IPers
             log: Log);
     }
 
-    /// <inheritdoc />
     protected override void SyncDebugState(IPersephoneContext context)
     {
-        // Map Summoner debug state to common debug state fields
         _debugState.PlanningState = _persephoneDebugState.PlanningState;
         _debugState.PlannedAction = _persephoneDebugState.PlannedAction;
         _debugState.DpsState = _persephoneDebugState.DamageState;
-        // Note: BuffState is tracked in PersephoneDebugState but not in common DebugState
 
         EnemyPackDebugHelper.SyncAoEDps(_debugState, _persephoneDebugState, context.Configuration.Summoner.AoEMinTargets, JobAoERadiusYalms.Caster);
 
-        // Party/player info
         _debugState.PlayerHpPercent = (float)context.Player.CurrentHp / context.Player.MaxHp;
         _debugState.PartyListCount = context.PartyList.Length;
         _debugState.TargetInfo = TargetingDebugHelper.FormatTargetInfo(null, context.TargetingService);
     }
 
-    /// <inheritdoc />
     protected override void ExecuteModules(IPersephoneContext context, bool isMoving, bool inCombat)
     {
         if (Configuration.Targeting.PauseAllOnStandStillPunisher

@@ -17,10 +17,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.NikeCore.Modules;
 
-/// <summary>
-/// Smoke test: Nike (SAM) DamageModule pushes SecondWind via RoleActionPushers
-/// at oGCD priority 6 when HP is below the configured threshold and the action is ready.
-/// </summary>
 public class DamageModuleSecondWindTests
 {
     private readonly DamageModule _module = new();
@@ -105,7 +101,6 @@ public class DamageModuleSecondWindTests
         mock.Setup(x => x.StatusHelper).Returns(statusHelper);
         mock.Setup(x => x.PartyHelper).Returns(partyHelper);
         mock.Setup(x => x.PartyList).Returns(partyList.Object);
-        // Gauge defaults
         mock.Setup(x => x.Kenki).Returns(0);
         mock.Setup(x => x.Sen).Returns(SAMActions.SenType.None);
         mock.Setup(x => x.SenCount).Returns(0);
@@ -113,7 +108,6 @@ public class DamageModuleSecondWindTests
         mock.Setup(x => x.HasGetsu).Returns(false);
         mock.Setup(x => x.HasKa).Returns(false);
         mock.Setup(x => x.Meditation).Returns(0);
-        // Buff defaults
         mock.Setup(x => x.HasFugetsu).Returns(false);
         mock.Setup(x => x.FugetsuRemaining).Returns(0f);
         mock.Setup(x => x.HasFuka).Returns(false);
@@ -125,16 +119,12 @@ public class DamageModuleSecondWindTests
         mock.Setup(x => x.HasTsubameGaeshiReady).Returns(false);
         mock.Setup(x => x.HasZanshinReady).Returns(false);
         mock.Setup(x => x.HasTrueNorth).Returns(false);
-        // DoT defaults
         mock.Setup(x => x.HasHiganbanaOnTarget).Returns(false);
         mock.Setup(x => x.HiganbanaRemaining).Returns(0f);
-        // Iaijutsu tracking
         mock.Setup(x => x.LastIaijutsu).Returns(SAMActions.IaijutsuType.None);
-        // Combo defaults
         mock.Setup(x => x.ComboStep).Returns(0);
         mock.Setup(x => x.LastComboAction).Returns(0u);
         mock.Setup(x => x.ComboTimeRemaining).Returns(0f);
-        // Positional defaults
         mock.Setup(x => x.IsAtRear).Returns(false);
         mock.Setup(x => x.IsAtFlank).Returns(false);
         mock.Setup(x => x.TargetHasPositionalImmunity).Returns(false);

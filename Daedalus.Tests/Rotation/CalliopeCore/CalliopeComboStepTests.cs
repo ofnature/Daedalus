@@ -4,10 +4,7 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.CalliopeCore;
 
 /// <summary>
-/// Pure-function tests for Calliope.ComputeComboStep. Bard has no strict
-/// combo system - all GCDs are standalone. The function always returns 0.
-/// A regression flipping this to non-zero would feed bogus combo state to
-/// the rotation.
+/// Bard has no combo, so ComputeComboStep always returns 0.
 /// </summary>
 public class CalliopeComboStepTests
 {

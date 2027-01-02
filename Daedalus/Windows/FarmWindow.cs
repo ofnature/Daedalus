@@ -11,10 +11,7 @@ using Daedalus.Windows.Common;
 
 namespace Daedalus.Windows;
 
-/// <summary>
-/// Farm mode setup + control. The working profile is session-only by design (see docs/farm-mode.md);
-/// saved profiles come later via FarmConfig.SavedProfiles.
-/// </summary>
+/// <summary>Farm mode setup and control; the working profile is session-only.</summary>
 public sealed class FarmWindow : Window
 {
     private readonly FarmModeService _farm;
@@ -31,8 +28,7 @@ public sealed class FarmWindow : Window
     private readonly List<(uint Id, string Name)> _itemResults = new();
     private int _targetCountInput = 1;
 
-    // Unlocked-mount picker cache — enumerated once per session (unlocks mid-session are rare;
-    // the refresh button covers them).
+    // Enumerated once; the refresh button picks up new unlocks.
     private List<(uint Id, string Name)>? _unlockedMounts;
 
     private readonly GarlandDropSource _dropSource;
@@ -67,13 +63,12 @@ public sealed class FarmWindow : Window
     {
         var profile = _farm.Profile;
 
-        // ----- Status / control -----
         if (_farm.IsRunning)
         {
             ImGui.TextColored(DaedalusTheme.StatusGreen, "● Farming");
             ImGui.SameLine();
             ImGui.TextDisabled(_farm.StatusLine);
-            // Live bag read (not the service's poll snapshot) so the display can never lag drops.
+            // Live bag read, not the service's poll snapshot.
             ImGui.Text($"{profile.ItemName}: {_farm.PeekItemCount(profile.ItemId)} / {profile.TargetCount}");
             ImGui.SameLine();
             ImGui.TextDisabled($"({_farm.Kills} kills)");
@@ -86,7 +81,6 @@ public sealed class FarmWindow : Window
 
         ImGui.BeginDisabled(_farm.IsRunning);
 
-        // ----- Item -----
         ImGui.TextColored(DaedalusTheme.AccentGold, "Item");
         if (profile.ItemId != 0)
         {
@@ -126,7 +120,6 @@ public sealed class FarmWindow : Window
 
         ImGui.Separator();
 
-        // ----- Mobs (session-only list) -----
         ImGui.TextColored(DaedalusTheme.AccentGold, "Mobs to kill");
         ImGui.SameLine();
         ImGui.TextDisabled("(list is not saved — session only)");
@@ -136,7 +129,7 @@ public sealed class FarmWindow : Window
                 profile.AddMob(npc.NameId, npc.Name.ToString());
         }
 
-        // GarlandTools dropper lookup (same source Monster Loot Hunter uses — it has no IPC).
+        // Dropper lookup from GarlandTools.
         if (profile.ItemId != 0)
         {
             ImGui.SameLine();
@@ -169,8 +162,7 @@ public sealed class FarmWindow : Window
                         if (ImGui.SmallButton($"+ {label}##drop{candidate.GarlandId}"))
                         {
                             profile.AddMob(candidate.NameId, candidate.Name);
-                            // Auto-locate: flag the mob's spawn on the map, and add a farm spot
-                            // when it's in the current zone (resolved async from its Garland doc).
+                            // Flags the spawn on the map; adds a spot when it is in the current zone.
                             if (candidate.GarlandId != 0)
                             {
                                 _dropSource.BeginMobLocationLookup(candidate.GarlandId);
@@ -205,7 +197,6 @@ public sealed class FarmWindow : Window
 
         ImGui.Separator();
 
-        // ----- Spots -----
         ImGui.TextColored(DaedalusTheme.AccentGold, "Farm spots");
         ImGui.SameLine();
         ImGui.TextDisabled("(roams between them; first = anchor)");
@@ -241,7 +232,6 @@ public sealed class FarmWindow : Window
 
         ImGui.EndDisabled();
 
-        // ----- Start -----
         if (!_farm.IsRunning)
         {
             ImGui.Separator();
@@ -273,10 +263,7 @@ public sealed class FarmWindow : Window
     private readonly Dictionary<ulong, string> _pendingLocations = new();
     private string _locationStatus = "";
 
-    /// <summary>
-    /// v4 travel settings (persisted in FarmConfig, unlike the session-only profile): mount mode,
-    /// specific-mount picker (unlocked mounts only), fly toggle, and the two travel tuning sliders.
-    /// </summary>
+    /// <summary>Travel settings, saved in FarmConfig unlike the session-only profile.</summary>
     private void DrawTravelSection()
     {
         var farm = _configuration.Farm;
@@ -365,11 +352,7 @@ public sealed class FarmWindow : Window
             _saveConfiguration();
     }
 
-    /// <summary>
-    /// Completes async mob-location lookups on the draw thread: sets the in-game map flag at the
-    /// mob's spawn (any zone) and adds a farm spot when the mob lives in the current zone.
-    /// The spot's height is estimated from the player (vNav snaps to the floor when pathing).
-    /// </summary>
+    /// <summary>Completes async mob-location lookups on the draw thread; spot height is the player's (vNav snaps to the floor).</summary>
     private void ProcessPendingLocations(Daedalus.Services.Farm.FarmProfile profile)
     {
         if (_pendingLocations.Count == 0)

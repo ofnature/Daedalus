@@ -4,18 +4,15 @@ using Xunit;
 namespace Daedalus.Tests.Services.Action;
 
 /// <summary>
-/// Frame-by-frame tests for the GCD recast-cycle bookkeeping behind ActionService's submit guard.
-/// Regression for the false "submitted but not cast" warnings (Beastmaster axe chain, field 2026-11-05):
-/// when the game fired the queued GCD on the same frame the previous recast ended, recast group 57 never
-/// read inactive, the release latch was never re-armed, and the guard stayed latched through the whole
-/// recast until the stale guard reported the GCD that had just landed as dropped.
+/// The game can fire the queued GCD on the same frame the previous recast ends, so recast group 57
+/// never reads inactive between the two cycles.
 /// </summary>
 public sealed class GcdRecastCycleTrackerTests
 {
     private const float Frame = 1f / 60f;
     private const float Gcd = 2.5f;
 
-    /// <summary>Tiny driver standing in for ActionService: owns the submit guard flag.</summary>
+    /// <summary>Stands in for ActionService and owns the submit guard flag.</summary>
     private sealed class Driver
     {
         public readonly GcdRecastCycleTracker Tracker = new();
@@ -80,7 +77,6 @@ public sealed class GcdRecastCycleTrackerTests
         Assert.Equal(GcdRecastTransition.Restarted, d.Frame(active: true, 0.01f));
         d.Roll(0.01f + Frame, Gcd - 0.005f);
 
-        // The bug: the guard stayed latched for this whole recast and was reported as dropped at its end.
         Assert.Equal(2, d.Releases);
         Assert.False(d.SubmitPending);
     }
@@ -92,8 +88,7 @@ public sealed class GcdRecastCycleTrackerTests
 
         d.Frame(active: true, 0.01f);
 
-        // The new recast is the queued GCD's own, so it is seen — but the outgoing recast's ~100% peaks
-        // must be gone, or the guard would release at the very start of the cycle (double-submit spam).
+        // The outgoing recast's ~100% peaks must be cleared, or the guard releases at the start of the cycle.
         Assert.True(d.Tracker.RecastSeenSinceSubmit);
         Assert.False(d.Tracker.HasCompletedSubmittedRecast);
         Assert.True(d.SubmitPending);

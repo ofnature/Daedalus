@@ -6,15 +6,8 @@ using Xunit;
 namespace Daedalus.Tests.Config;
 
 /// <summary>
-/// Duty profiles run on every zone change and settings save, on top of the saved config, into the
-/// snapshot the rotations read. Anything they set silently overrules the user, because the settings
-/// UI keeps showing the saved value.
-///
-/// <para>
-/// Field 2026-08-04: a Sage with "Allow Hardcast Raise" ticked reported the debug readout saying
-/// "No Swiftcast (hardcast disabled)" — the raid/trial profile forced it false behind the toggle's
-/// back, so the raise waited for a Swiftcast it was never allowed to skip.
-/// </para>
+/// Duty profiles are applied over the saved config into the copy the rotations read, while the settings UI keeps
+/// showing the saved value, so a profile must not overrule the user's resurrection toggles.
 /// </summary>
 [Collection("ExternalCombatOverrideState")]
 public class DutyProfileResurrectionTests
@@ -65,8 +58,6 @@ public class DutyProfileResurrectionTests
     [Fact]
     public void The_rotation_snapshot_sees_the_users_hardcast_choice_in_a_raid()
     {
-        // End to end through the service that actually feeds the rotations: the user ticks the
-        // toggle, the zone says raid, and the copy the Sage reads must still say true.
         var saved = new Configuration { EnableAutoDutyConfig = true };
         saved.Resurrection.AllowHardcastRaise = true;
 
@@ -81,8 +72,7 @@ public class DutyProfileResurrectionTests
     [Fact]
     public void Duty_profiles_still_tune_what_they_are_meant_to()
     {
-        // Guard against "fixing" this by gutting the profiles: the healing/damage tuning that
-        // justifies their existence must survive.
+        // The profiles' healing and damage tuning must still apply.
         var dungeon = new Configuration();
         ConfigurationPresets.ApplyDutyProfile(dungeon, EffectiveDutyProfile.Dungeon);
         Assert.False(dungeon.Healing.EnableCoHealerAwareness);

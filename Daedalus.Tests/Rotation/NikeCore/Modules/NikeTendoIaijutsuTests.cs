@@ -12,13 +12,8 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.NikeCore.Modules;
 
-/// <summary>
-/// Field report 2026-07-28 (Mistwake, first Lv100 SAM content): while the Tendo status (Meikyo at
-/// 100) was up, plain Midare/Tenka submits were rejected server-side with 572 "Cannot use yet."
-/// for the whole window — RSR gates the plain Iaijutsu on <c>!HasTendo</c> and the game's button
-/// replacement is anchored on the Iaijutsu BUTTON id, so the module must pick the Tendo variants
-/// itself.
-/// </summary>
+// Under Tendo (Meikyo at Lv100) plain Midare/Tenka are rejected with 572 "Cannot use yet", and the
+// button replacement is keyed on the Iaijutsu button id, so the module picks the Tendo variants itself.
 public class NikeTendoIaijutsuTests
 {
     private readonly DamageModule _module = new();
@@ -78,7 +73,7 @@ public class NikeTendoIaijutsuTests
     [Fact]
     public void SubHundred_TendoStatusIgnored_StillPlainMidare()
     {
-        // Tendo only exists at 100 — a stray status read below the trait level must not divert.
+        // Tendo only exists at Lv100.
         var scheduler = Collect(hasTendo: true, level: 90);
         Assert.Contains(scheduler.InspectGcdQueue(), c => c.Behavior == NikeAbilities.MidareSetsugekka);
         Assert.DoesNotContain(scheduler.InspectGcdQueue(), c => c.Behavior == NikeAbilities.TendoSetsugekka);
@@ -87,7 +82,6 @@ public class NikeTendoIaijutsuTests
     [Fact]
     public void TendoIaijutsuBehaviors_CarrySpenderGuards()
     {
-        // Same full-gauge-spender protections as the plain versions.
         Assert.True(NikeAbilities.TendoSetsugekka.BlockImmediateRepeat);
         Assert.True(NikeAbilities.TendoGoken.BlockImmediateRepeat);
         Assert.Equal(SAMActions.TendoSetsugekka.ActionId, NikeAbilities.TendoSetsugekka.Action.ActionId);

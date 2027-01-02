@@ -6,22 +6,9 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.HecateCore;
 
-/// <summary>
-/// Black Mage's Ley Lines circle: the catalog facts, and Retrace bringing the circle back.
-/// <para>
-/// Checked against the game data 2026-09-17. Ley Lines is <c>TargetArea</c> — a circle placed on the
-/// ground, not a self-buff — lasts 20s, and has two charges. It was catalogued as a 30s self-targeted
-/// buff and dispatched as one, unlike every other ground action in the codebase.
-/// </para>
-/// </summary>
+/// <summary>Ley Lines is a ground-placed circle (TargetArea) that lasts 20s and has two charges.</summary>
 public sealed class HecateLeyLinesTests
 {
-    // ── catalog, against the game's own numbers ────────────────────────────────────────
-
-    /// <summary>
-    /// Ground-placed, or the dispatcher sends it as a self-target and the circle never lands where it
-    /// should. 20s, not the 30 recorded before — a third longer than the buff really lasts.
-    /// </summary>
     [Fact]
     public void LeyLinesIsAGroundPlacedTwentySecondCircle()
     {
@@ -31,7 +18,7 @@ public sealed class HecateLeyLinesTests
         Assert.Equal(120f, BLMActions.LeyLines.RecastTime);   // per charge; the action has two
     }
 
-    /// <summary>Retrace is 40s, not the 3s that was recorded — 3s is Between the Lines' recast.</summary>
+    // Retrace recast is 40s; 3s is Between the Lines' recast.
     [Fact]
     public void RetraceIsAGroundPlacedFortySecondRecast()
     {
@@ -40,10 +27,7 @@ public sealed class HecateLeyLinesTests
         Assert.Equal(96, BLMActions.Retrace.MinLevel);
     }
 
-    /// <summary>
-    /// Two different statuses, conflated in the catalog before: 737 means a circle exists, 738 means the
-    /// player is standing in it. Only 738 is the haste, and only the pair can tell "moved out" from "fine".
-    /// </summary>
+    // Status 737: a circle exists. Status 738: the player stands in it (the haste).
     [Fact]
     public void DrawingTheCircleAndStandingInItAreDifferentStatuses()
     {
@@ -52,32 +36,24 @@ public sealed class HecateLeyLinesTests
         Assert.NotEqual(BLMActions.StatusIds.LeyLines, BLMActions.StatusIds.CircleOfPower);
     }
 
-    // ── Retrace ────────────────────────────────────────────────────────────────────────
-
     private static bool Retrace(
         bool enabled = true, byte level = 100, bool ready = true, bool hasLeyLines = true,
         bool inCircle = false, float remaining = 15f, bool moving = false, bool movementImminent = false)
         => HecateLeyLineRules.ShouldRetrace(enabled, level, ready, hasLeyLines, inCircle, remaining, moving, movementImminent);
 
-    /// <summary>The case it exists for: the circle is up and a mechanic has moved the player out of it.</summary>
     [Fact]
     public void RetracesWhenTheCircleExistsAndThePlayerIsOutsideIt()
         => Assert.True(Retrace());
 
-    /// <summary>Standing in it already needs nothing; spending a 40s recast on it is pure waste.</summary>
     [Fact]
     public void DoesNotRetraceWhileStandingInTheCircle()
         => Assert.False(Retrace(inCircle: true));
 
-    /// <summary>No circle at all is Ley Lines' job — Retrace cannot even be executed without one.</summary>
+    // Retrace cannot be executed without a circle.
     [Fact]
     public void DoesNotRetraceWithNoCircleDrawn()
         => Assert.False(Retrace(hasLeyLines: false));
 
-    /// <summary>
-    /// A circle about to expire is not worth the recast: a couple of seconds of haste now, and no Retrace
-    /// available for the next circle.
-    /// </summary>
     [Theory]
     [InlineData(0f, false)]
     [InlineData(2f, false)]
@@ -87,7 +63,6 @@ public sealed class HecateLeyLinesTests
     public void RetraceNeedsEnoughOfTheCircleLeftToBeWorthIt(float remaining, bool expected)
         => Assert.Equal(expected, Retrace(remaining: remaining));
 
-    /// <summary>Re-placing the circle under a character who is moving, or about to be moved, just wastes it.</summary>
     [Theory]
     [InlineData(true, false)]
     [InlineData(false, true)]
@@ -102,12 +77,6 @@ public sealed class HecateLeyLinesTests
         Assert.False(Retrace(ready: false));
     }
 
-    // ── wiring, against the source ─────────────────────────────────────────────────────
-
-    /// <summary>
-    /// Both must go out through the ground path. Ley Lines was pushed as a self-targeted oGCD, which is
-    /// how a ground-placed action gets dispatched without a position — the bug this fixes.
-    /// </summary>
     [Fact]
     public void BothCirclesArePushedThroughTheGroundPath()
     {
@@ -116,7 +85,6 @@ public sealed class HecateLeyLinesTests
         Assert.Matches(@"PushGroundTargetedOgcd\(HecateAbilities\.LeyLines,\s*player\.Position", source);
         Assert.Matches(@"PushGroundTargetedOgcd\(HecateAbilities\.Retrace,\s*context\.Player\.Position", source);
 
-        // And neither is still going out as a self/target-addressed oGCD.
         Assert.DoesNotMatch(@"PushOgcd\(HecateAbilities\.(LeyLines|Retrace)\b", source);
     }
 

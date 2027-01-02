@@ -12,10 +12,6 @@ using Daedalus.Config;
 
 namespace Daedalus.Services.FFLogs;
 
-/// <summary>
-/// FFLogs API service implementation.
-/// Handles OAuth authentication, GraphQL queries, and caching.
-/// </summary>
 public sealed class FFlogsService : IFFlogsService, IDisposable
 {
     private const string TokenEndpoint = "https://www.fflogs.com/oauth/token";
@@ -26,18 +22,17 @@ public sealed class FFlogsService : IFFlogsService, IDisposable
     private readonly HttpClient httpClient;
     private readonly JsonSerializerOptions jsonOptions;
 
-    // OAuth token state — guarded by _tokenLock
+    // Guarded by _tokenLock.
     private string? accessToken;
     private DateTime tokenExpiresAt = DateTime.MinValue;
     private readonly SemaphoreSlim _tokenLock = new(1, 1);
 
-    // Caching — guarded by _cacheLock
+    // Guarded by _cacheLock.
     private readonly Dictionary<string, FFlogsCache<object>> cache = new();
     private FFlogsZoneRanking? cachedZoneRanking;
     private readonly object _cacheLock = new();
 
-    // Volatile fields for cross-thread visibility (written from async continuations,
-    // read from the framework thread).
+    // Written from async continuations, read on the framework thread.
     private volatile string? _lastError;
     private volatile FFlogsRateLimitInfo? _rateLimitInfo;
 
@@ -98,7 +93,7 @@ public sealed class FFlogsService : IFFlogsService, IDisposable
             LodestoneId = character.LodestoneId
         };
 
-        SetCache(cacheKey, fflogsChar, TimeSpan.FromHours(24));  // Character ID rarely changes
+        SetCache(cacheKey, fflogsChar, TimeSpan.FromHours(24));
         return FFlogsResult<FFlogsCharacter>.Ok(fflogsChar);
     }
 
@@ -111,7 +106,6 @@ public sealed class FFlogsService : IFFlogsService, IDisposable
         if (TryGetCached<FFlogsZoneRanking>(cacheKey, out var cached))
             return FFlogsResult<FFlogsZoneRanking>.Ok(cached!);
 
-        // Query zone rankings with encounter breakdown
         var query = @"
             query ($characterId: Int!, $zoneId: Int!) {
                 characterData {
@@ -133,7 +127,6 @@ public sealed class FFlogsService : IFFlogsService, IDisposable
 
         var rankingsJson = character.ZoneRankings;
 
-        // Parse the nested zone rankings JSON
         var zoneRanking = ParseZoneRankings(rankingsJson, zoneId);
         if (zoneRanking == null)
             return FFlogsResult<FFlogsZoneRanking>.Fail("Failed to parse rankings", FFlogsErrorType.Unknown);
@@ -182,7 +175,6 @@ public sealed class FFlogsService : IFFlogsService, IDisposable
     {
         lock (_cacheLock)
         {
-            // Use cached zone ranking data if available
             if (cachedZoneRanking == null)
                 return 0f;
 
@@ -190,8 +182,7 @@ public sealed class FFlogsService : IFFlogsService, IDisposable
             if (encounter == null || encounter.BestAmount <= 0)
                 return 0f;
 
-            // Simple linear estimation based on best parse
-            // This is a rough approximation - actual percentile curves are more complex
+            // Linear in the best parse; real percentile curves are not linear.
             var ratio = dps / encounter.BestAmount;
             return Math.Clamp(ratio * encounter.BestPercentile, 0f, 99f);
         }
@@ -219,7 +210,6 @@ public sealed class FFlogsService : IFFlogsService, IDisposable
                 LocalCooldownEfficiency = cooldownEfficiency
             };
 
-            // Generate improvement tips
             if (gcdUptime < 95f)
             {
                 comparison.ImprovementTips.Add($"GCD uptime {gcdUptime:F1}% vs top parses ~98.5%");
@@ -245,10 +235,8 @@ public sealed class FFlogsService : IFFlogsService, IDisposable
         if (!config.HasCharacterBinding)
             return;
 
-        // Clear existing cache
         ClearCache();
 
-        // Refresh character data
         var charResult = await GetCharacterAsync(config.CharacterName, config.ServerSlug, config.Region);
         if (!charResult.Success)
             return;
@@ -256,7 +244,6 @@ public sealed class FFlogsService : IFFlogsService, IDisposable
         var characterId = charResult.Data!.Id;
         config.CachedCharacterId = characterId;
 
-        // Refresh zone rankings for current savage tier
         await GetZoneRankingsAsync(characterId, FFlogsEncounterIds.ArcadionSavageZone);
     }
 
@@ -286,7 +273,6 @@ public sealed class FFlogsService : IFFlogsService, IDisposable
 
     private async Task<string?> GetAccessTokenAsync()
     {
-        // Fast path: check before acquiring the lock
         if (IsAuthenticated)
             return accessToken;
 
@@ -299,7 +285,6 @@ public sealed class FFlogsService : IFFlogsService, IDisposable
         await _tokenLock.WaitAsync().ConfigureAwait(false);
         try
         {
-            // Re-check inside the lock in case another concurrent call refreshed the token
             if (IsAuthenticated)
                 return accessToken;
 
@@ -332,7 +317,7 @@ public sealed class FFlogsService : IFFlogsService, IDisposable
             }
 
             accessToken = tokenResponse.AccessToken;
-            // Set expiry 5 minutes early to avoid edge cases
+            // Treated as expired 5 minutes early.
             tokenExpiresAt = DateTime.Now.AddSeconds(tokenResponse.ExpiresIn - 300);
             _lastError = null;
 
@@ -375,7 +360,6 @@ public sealed class FFlogsService : IFFlogsService, IDisposable
 
             var response = await httpClient.SendAsync(request);
 
-            // Check for rate limiting
             if (response.StatusCode == System.Net.HttpStatusCode.TooManyRequests)
             {
                 var error = "Rate limited - try again later";
@@ -385,7 +369,7 @@ public sealed class FFlogsService : IFFlogsService, IDisposable
 
             if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
             {
-                // Token may have expired, clear and retry once
+                // The next call fetches a new token; this one is not retried.
                 accessToken = null;
                 var error = "Authentication expired";
                 _lastError = error;
@@ -409,7 +393,6 @@ public sealed class FFlogsService : IFFlogsService, IDisposable
                 return FFlogsResult<T>.Fail(error, FFlogsErrorType.ServerError);
             }
 
-            // Update rate limit info if provided
             UpdateRateLimitInfo(result?.Data);
 
             return FFlogsResult<T>.Ok(result!.Data!);
@@ -431,8 +414,7 @@ public sealed class FFlogsService : IFFlogsService, IDisposable
 
     private void UpdateRateLimitInfo(object? data)
     {
-        // FFLogs includes rate limit data in rateLimitData field
-        // This is a simplified implementation
+        // Estimate only: starts at 3600 and counts one point per request; rateLimitData is not read.
         if (_rateLimitInfo == null)
         {
             _rateLimitInfo = new FFlogsRateLimitInfo
@@ -443,7 +425,6 @@ public sealed class FFlogsService : IFFlogsService, IDisposable
             };
         }
 
-        // Decrement points (approximate - actual tracking would need response parsing)
         _rateLimitInfo.PointsRemaining = Math.Max(0, _rateLimitInfo.PointsRemaining - 1);
     }
 

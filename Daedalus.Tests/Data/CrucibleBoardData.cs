@@ -4,7 +4,7 @@ using Daedalus.Data;
 
 namespace Daedalus.Tests.Data;
 
-/// <summary>The five Crucible boards as the client holds them (dumped 2026-10-31 with Lumina): XBMContentStageEvent,
+/// <summary>The five Crucible boards as the client holds them (Lumina dump): XBMContentStageEvent,
 /// XBMContentStageEventMap, XBMContentBattle, the random pools and each territory's planmap.lgb LVD_ROUTE pop points.</summary>
 internal static class CrucibleBoardData
 {

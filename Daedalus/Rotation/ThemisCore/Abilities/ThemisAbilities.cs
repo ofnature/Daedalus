@@ -4,20 +4,8 @@ using Daedalus.Rotation.ThemisCore.Context;
 
 namespace Daedalus.Rotation.ThemisCore.Abilities;
 
-/// <summary>
-/// Declarative <see cref="AbilityBehavior"/> for every ability the Paladin
-/// rotation fires. Modules push these into the scheduler; the scheduler runs
-/// gates and dispatches the winner.
-///
-/// Complex multi-factor gates (party coordination, tank cooldown service decisions,
-/// HP thresholds, enmity position checks, etc.) are NOT encoded here — they live
-/// in the module's TryPushXxx methods and short-circuit before pushing.
-/// AbilityBehavior only encodes the simple declarative gates (Toggle, ProcBuff).
-/// </summary>
 public static class ThemisAbilities
 {
-    // --- Basic ST combo ---
-
     public static readonly AbilityBehavior FastBlade = new()
     {
         Action = PLDActions.FastBlade,
@@ -42,8 +30,6 @@ public static class ThemisAbilities
         Toggle = cfg => cfg.Tank.EnableDamage,
     };
 
-    // --- AoE combo ---
-
     public static readonly AbilityBehavior TotalEclipse = new()
     {
         Action = PLDActions.TotalEclipse,
@@ -54,12 +40,9 @@ public static class ThemisAbilities
     {
         Action = PLDActions.Prominence,
         Toggle = cfg => cfg.Tank.EnableAoEDamage,
-        // NOTE: Prominence is NOT a button-replacement of Total Eclipse — it is a separate, combo-gated
-        // action (RSR uses ProminencePvE directly). It must dispatch by its own id; routing through a
-        // Total Eclipse ReplacementBaseId would re-cast Total Eclipse and the AoE combo never finishes.
+        // A separate combo-gated action, not a Total Eclipse replacement: a ReplacementBaseId here would
+        // re-cast Total Eclipse.
     };
-
-    // --- Atonement chain (Sword Oath) ---
 
     public static readonly AbilityBehavior Atonement = new()
     {
@@ -85,8 +68,6 @@ public static class ThemisAbilities
         AdjustedActionProbe = PLDActions.RoyalAuthority.ActionId,
     };
 
-    // --- DoT / Blade of Honor ---
-
     public static readonly AbilityBehavior GoringBlade = new()
     {
         Action = PLDActions.GoringBlade,
@@ -98,8 +79,6 @@ public static class ThemisAbilities
         Action = PLDActions.BladeOfHonor,
         Toggle = cfg => cfg.Tank.EnableDamage,
     };
-
-    // --- Magic Phase (Requiescat) ---
 
     public static readonly AbilityBehavior HolySpirit = new()
     {
@@ -137,8 +116,6 @@ public static class ThemisAbilities
         Toggle = cfg => cfg.Tank.EnableDamage,
     };
 
-    // --- oGCD damage ---
-
     public static readonly AbilityBehavior CircleOfScorn = new()
     {
         Action = PLDActions.CircleOfScorn,
@@ -161,22 +138,16 @@ public static class ThemisAbilities
     {
         Action = PLDActions.Intervene,
         Toggle = cfg => cfg.Tank.EnableIntervene,
-        // RSR parity (PLD_Reborn.AttackAbility): Intervene has 2 charges; outside Fight or Flight
-        // hold one charge so the burst window always has a gap-closer/weave charge available
-        // (RSR: usedUp: UseInterveneFight && HasFightOrFlight).
+        // Outside Fight or Flight hold one of the 2 charges for the burst window (as RSR does).
         ChargeHold = ChargeHoldPolicy.HoldOneForBurst(
             ctx => ctx is IThemisContext t && t.HasFightOrFlight),
     };
-
-    // --- Ranged filler ---
 
     public static readonly AbilityBehavior ShieldLob = new()
     {
         Action = PLDActions.ShieldLob,
         Toggle = cfg => cfg.Tank.EnableDamage,
     };
-
-    // --- Buffs ---
 
     public static readonly AbilityBehavior FightOrFlight = new()
     {
@@ -194,8 +165,6 @@ public static class ThemisAbilities
     {
         Action = PLDActions.IronWill,
     };
-
-    // --- Defensives ---
 
     public static readonly AbilityBehavior Sheltron = new()
     {
@@ -240,8 +209,6 @@ public static class ThemisAbilities
         Action = PLDActions.Clemency,
         Toggle = cfg => cfg.Tank.EnableClemency,
     };
-
-    // --- Role actions ---
 
     public static readonly AbilityBehavior Rampart = new()
     {

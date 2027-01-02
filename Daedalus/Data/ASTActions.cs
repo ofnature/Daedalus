@@ -3,11 +3,6 @@ using Daedalus.Services.Action;
 
 namespace Daedalus.Data;
 
-/// <summary>
-/// Astrologian (AST) action definitions.
-/// Action IDs and data sourced from FFXIV game data.
-/// Named after Astraea, the goddess of stars and justice.
-/// </summary>
 public static class ASTActions
 {
     #region GCD Heals
@@ -50,12 +45,12 @@ public static class ASTActions
         Category = ActionCategory.GCD,
         TargetType = ActionTargetType.SingleAlly,
         EffectTypes = ActionEffectType.Heal | ActionEffectType.HoT,
-        CastTime = 0f, // Instant
+        CastTime = 0f,
         RecastTime = 2.5f,
         Range = 30f,
         MpCost = 400,
         HealPotency = 250,
-        AppliedStatusId = 835, // Aspected Benefic regen
+        AppliedStatusId = 835,
         AppliedStatusDuration = 15f
     };
 
@@ -89,14 +84,11 @@ public static class ASTActions
         Radius = 20f,
         MpCost = 800,
         HealPotency = 250,
-        AppliedStatusId = 836, // Aspected Helios regen
+        AppliedStatusId = 836,
         AppliedStatusDuration = 15f
     };
 
-    /// <summary>
-    /// Helios Conjunction - Upgraded Aspected Helios at level 96.
-    /// Higher potency regen.
-    /// </summary>
+    /// <summary>Replaces Aspected Helios at level 96.</summary>
     public static readonly ActionDefinition HeliosConjunction = new()
     {
         ActionId = 37030,
@@ -111,7 +103,7 @@ public static class ASTActions
         Radius = 20f,
         MpCost = 800,
         HealPotency = 250,
-        AppliedStatusId = 3894, // Helios Conjunction regen (3988 is Neutral Sect)
+        AppliedStatusId = 3894, // 3988 is the Neutral Sect variant
         AppliedStatusDuration = 15f
     };
 
@@ -205,7 +197,7 @@ public static class ASTActions
         CastTime = 1.5f,
         RecastTime = 2.5f,
         Range = 25f,
-        Radius = 8f, // around the target
+        Radius = 8f,
         MpCost = 400,
         DamagePotency = 120
     };
@@ -221,7 +213,7 @@ public static class ASTActions
         CastTime = 1.5f,
         RecastTime = 2.5f,
         Range = 25f,
-        Radius = 8f, // around the target
+        Radius = 8f,
         MpCost = 400,
         DamagePotency = 130
     };
@@ -238,12 +230,12 @@ public static class ASTActions
         Category = ActionCategory.GCD,
         TargetType = ActionTargetType.SingleEnemy,
         EffectTypes = ActionEffectType.DoT,
-        CastTime = 0f, // Instant
+        CastTime = 0f,
         RecastTime = 2.5f,
         Range = 25f,
         MpCost = 200,
         DamagePotency = 0,
-        AppliedStatusId = 838, // Combust DoT
+        AppliedStatusId = 838,
         AppliedStatusDuration = 30f
     };
 
@@ -255,12 +247,12 @@ public static class ASTActions
         Category = ActionCategory.GCD,
         TargetType = ActionTargetType.SingleEnemy,
         EffectTypes = ActionEffectType.DoT,
-        CastTime = 0f, // Instant
+        CastTime = 0f,
         RecastTime = 2.5f,
         Range = 25f,
         MpCost = 200,
         DamagePotency = 0,
-        AppliedStatusId = 843, // Combust II DoT
+        AppliedStatusId = 843,
         AppliedStatusDuration = 30f
     };
 
@@ -272,12 +264,12 @@ public static class ASTActions
         Category = ActionCategory.GCD,
         TargetType = ActionTargetType.SingleEnemy,
         EffectTypes = ActionEffectType.DoT,
-        CastTime = 0f, // Instant
+        CastTime = 0f,
         RecastTime = 2.5f,
         Range = 25f,
         MpCost = 200,
         DamagePotency = 0,
-        AppliedStatusId = 1881, // Combust III DoT
+        AppliedStatusId = 1881,
         AppliedStatusDuration = 30f
     };
 
@@ -294,10 +286,10 @@ public static class ASTActions
         TargetType = ActionTargetType.SingleAlly,
         EffectTypes = ActionEffectType.Heal,
         CastTime = 0f,
-        RecastTime = 40f, // Has 2 charges at level 78
+        RecastTime = 40f, // 2 charges from level 78
         Range = 30f,
         MpCost = 0,
-        HealPotency = 400 // Scales up to 1100 at low HP
+        HealPotency = 400 // up to 1100 at low target HP
     };
 
     public static readonly ActionDefinition CelestialIntersection = new()
@@ -309,7 +301,7 @@ public static class ASTActions
         TargetType = ActionTargetType.SingleAlly,
         EffectTypes = ActionEffectType.Heal | ActionEffectType.Shield,
         CastTime = 0f,
-        RecastTime = 30f, // Has 2 charges
+        RecastTime = 30f, // 2 charges
         Range = 30f,
         MpCost = 0,
         HealPotency = 200,
@@ -330,7 +322,7 @@ public static class ASTActions
         Radius = 20f,
         MpCost = 0,
         HealPotency = 200,
-        AppliedStatusId = 1879, // Opposition regen
+        AppliedStatusId = 1879,
         AppliedStatusDuration = 15f
     };
 
@@ -346,8 +338,8 @@ public static class ASTActions
         RecastTime = 60f,
         Range = 30f,
         MpCost = 0,
-        HealPotency = 500, // Delayed heal after 8s
-        AppliedStatusId = 2717, // Exaltation buff (10% damage reduction)
+        HealPotency = 500, // heals when the buff ends after 8 s
+        AppliedStatusId = 2717, // 10% damage reduction
         AppliedStatusDuration = 8f
     };
 
@@ -364,13 +356,11 @@ public static class ASTActions
         Range = 0f,
         Radius = 20f,
         MpCost = 0,
-        AppliedStatusId = 1890, // Horoscope buff
+        AppliedStatusId = 1890,
         AppliedStatusDuration = 10f
     };
 
-    /// <summary>
-    /// Horoscope activation - Detonates Horoscope for AoE heal.
-    /// </summary>
+    /// <summary>Detonates Horoscope.</summary>
     public static readonly ActionDefinition HoroscopeEnd = new()
     {
         ActionId = 16558,
@@ -384,7 +374,7 @@ public static class ASTActions
         Range = 0f,
         Radius = 20f,
         MpCost = 0,
-        HealPotency = 400 // 200 base, 400 if enhanced by Helios
+        HealPotency = 400 // 200, or 400 after Helios upgraded Horoscope
     };
 
     public static readonly ActionDefinition Macrocosmos = new()
@@ -393,21 +383,19 @@ public static class ASTActions
         Name = "Macrocosmos",
         MinLevel = 90,
         Category = ActionCategory.GCD,
-        TargetType = ActionTargetType.SingleEnemy, // Target-centered AoE damage
+        TargetType = ActionTargetType.SingleEnemy, // Target-centered AoE
         EffectTypes = ActionEffectType.Damage | ActionEffectType.Buff,
-        CastTime = 0f, // Instant
+        CastTime = 0f,
         RecastTime = 180f,
         Range = 25f,
         Radius = 20f,
         MpCost = 0,
         DamagePotency = 250,
-        AppliedStatusId = 2718, // Macrocosmos buff on party
+        AppliedStatusId = 2718, // on the party
         AppliedStatusDuration = 15f
     };
 
-    /// <summary>
-    /// Microcosmos - Detonates Macrocosmos for heal.
-    /// </summary>
+    /// <summary>Detonates Macrocosmos.</summary>
     public static readonly ActionDefinition Microcosmos = new()
     {
         ActionId = 25875,
@@ -421,7 +409,7 @@ public static class ASTActions
         Range = 0f,
         Radius = 20f,
         MpCost = 0,
-        HealPotency = 200 // + 50% of damage absorbed
+        HealPotency = 200 // plus 50% of the damage taken under Macrocosmos
     };
 
     #endregion
@@ -435,20 +423,16 @@ public static class ASTActions
         MinLevel = 62,
         Category = ActionCategory.oGCD,
         TargetType = ActionTargetType.GroundAoE,
-        EffectTypes = ActionEffectType.None, // Places star, no immediate effect
+        EffectTypes = ActionEffectType.None,
         CastTime = 0f,
         RecastTime = 60f,
         Range = 30f,
         Radius = 20f,
         MpCost = 0,
-        AppliedStatusDuration = 20f // Star lasts 20s if not detonated
+        AppliedStatusDuration = 20f // detonates by itself after 20 s
     };
 
-    /// <summary>
-    /// Stellar Detonation - Detonates Earthly Star.
-    /// Giant Dominance (mature) at 10s: 720 potency
-    /// Earthly Dominance (immature): 540 potency
-    /// </summary>
+    /// <summary>Potencies are for Giant Dominance (mature after 10 s); Earthly Dominance heals 540.</summary>
     public static readonly ActionDefinition StellarDetonation = new()
     {
         ActionId = 8324,
@@ -460,21 +444,17 @@ public static class ASTActions
         CastTime = 0f,
         RecastTime = 1f,
         Range = 0f,
-        Radius = 8f, // Same as star
+        Radius = 8f,
         MpCost = 0,
-        HealPotency = 720, // Giant Dominance
-        DamagePotency = 310 // Giant Dominance
+        HealPotency = 720,
+        DamagePotency = 310
     };
 
     #endregion
 
     #region Card Actions
 
-    /// <summary>
-    /// Astral Draw - Draws cards from the astral deck (Dawntrail rework).
-    /// In Dawntrail, AST alternates between Astral and Umbral draws.
-    /// Astral Draw provides: Spear (ranged), Arrow (defensive), Spire (curative).
-    /// </summary>
+    /// <summary>Alternates with Umbral Draw.</summary>
     public static readonly ActionDefinition AstralDraw = new()
     {
         ActionId = 37017,
@@ -488,11 +468,6 @@ public static class ASTActions
         MpCost = 0
     };
 
-    /// <summary>
-    /// Umbral Draw - Draws cards from the umbral deck (Dawntrail rework).
-    /// In Dawntrail, AST alternates between Astral and Umbral draws.
-    /// Umbral Draw provides: Balance (melee), Bole (defensive), Ewer (curative).
-    /// </summary>
     public static readonly ActionDefinition UmbralDraw = new()
     {
         ActionId = 37018,
@@ -506,10 +481,7 @@ public static class ASTActions
         MpCost = 0
     };
 
-    /// <summary>
-    /// Play I - Base action slot (transforms to The Balance or The Spear).
-    /// Use TheBalance or TheSpear actions instead.
-    /// </summary>
+    /// <summary>Base slot that becomes The Balance or The Spear; use those definitions instead.</summary>
     public static readonly ActionDefinition PlayI = new()
     {
         ActionId = 37019,
@@ -526,9 +498,7 @@ public static class ASTActions
         AppliedStatusDuration = 15f
     };
 
-    /// <summary>
-    /// Play II - Base action slot (transforms to The Arrow or The Bole).
-    /// </summary>
+    /// <summary>Base slot that becomes The Arrow or The Bole.</summary>
     public static readonly ActionDefinition PlayII = new()
     {
         ActionId = 37020,
@@ -545,10 +515,7 @@ public static class ASTActions
         AppliedStatusDuration = 15f
     };
 
-    /// <summary>
-    /// The Balance - 6% damage buff for melee DPS/tanks, 3% for others.
-    /// Available when Balance is drawn from Astral Draw.
-    /// </summary>
+    /// <summary>6% damage for melee and tanks, 3% for others.</summary>
     public static readonly ActionDefinition TheBalance = new()
     {
         ActionId = 37023,
@@ -561,14 +528,11 @@ public static class ASTActions
         RecastTime = 1f,
         Range = 30f,
         MpCost = 0,
-        AppliedStatusId = 3887, // The Balance buff
+        AppliedStatusId = 3887,
         AppliedStatusDuration = 15f
     };
 
-    /// <summary>
-    /// The Spear - 6% damage buff for ranged DPS/healers, 3% for others.
-    /// Available when Spear is drawn from Umbral Draw.
-    /// </summary>
+    /// <summary>6% damage for ranged and healers, 3% for others.</summary>
     public static readonly ActionDefinition TheSpear = new()
     {
         ActionId = 37026,
@@ -581,13 +545,10 @@ public static class ASTActions
         RecastTime = 1f,
         Range = 30f,
         MpCost = 0,
-        AppliedStatusId = 3889, // The Spear buff
+        AppliedStatusId = 3889,
         AppliedStatusDuration = 15f
     };
 
-    /// <summary>
-    /// The Bole - Defense buff card from Astral Draw.
-    /// </summary>
     public static readonly ActionDefinition TheBole = new()
     {
         ActionId = 37027,
@@ -600,13 +561,10 @@ public static class ASTActions
         RecastTime = 1f,
         Range = 30f,
         MpCost = 0,
-        AppliedStatusId = 3890, // The Bole buff
+        AppliedStatusId = 3890,
         AppliedStatusDuration = 15f
     };
 
-    /// <summary>
-    /// The Arrow - Utility card from Astral Draw.
-    /// </summary>
     public static readonly ActionDefinition TheArrow = new()
     {
         ActionId = 37024,
@@ -623,9 +581,6 @@ public static class ASTActions
         AppliedStatusDuration = 15f
     };
 
-    /// <summary>
-    /// The Ewer - Utility card from Umbral Draw.
-    /// </summary>
     public static readonly ActionDefinition TheEwer = new()
     {
         ActionId = 37028,
@@ -638,13 +593,10 @@ public static class ASTActions
         RecastTime = 1f,
         Range = 30f,
         MpCost = 0,
-        AppliedStatusId = 3891, // The Ewer buff
+        AppliedStatusId = 3891,
         AppliedStatusDuration = 15f
     };
 
-    /// <summary>
-    /// The Spire - Utility card from Umbral Draw.
-    /// </summary>
     public static readonly ActionDefinition TheSpire = new()
     {
         ActionId = 37025,
@@ -657,13 +609,11 @@ public static class ASTActions
         RecastTime = 1f,
         Range = 30f,
         MpCost = 0,
-        AppliedStatusId = 3892, // The Spire buff
+        AppliedStatusId = 3892,
         AppliedStatusDuration = 15f
     };
 
-    /// <summary>
-    /// Play III - Plays Lord of Crowns (AoE damage buff).
-    /// </summary>
+    /// <summary>Plays Lord of Crowns.</summary>
     public static readonly ActionDefinition PlayIII = new()
     {
         ActionId = 37021,
@@ -676,14 +626,10 @@ public static class ASTActions
         RecastTime = 1f,
         Range = 30f,
         MpCost = 0,
-        // Play III (Lord of Crowns) deals AoE damage; it does not apply a persistent status.
-        // Previously shared TheSpear's 3889, which was incorrect.
+        // Lord of Crowns deals damage and applies no status.
         AppliedStatusDuration = 0f
     };
 
-    /// <summary>
-    /// Minor Arcana - Draws a Minor Arcana card.
-    /// </summary>
     public static readonly ActionDefinition MinorArcana = new()
     {
         ActionId = 37022,
@@ -697,9 +643,6 @@ public static class ASTActions
         MpCost = 0
     };
 
-    /// <summary>
-    /// Lady of Crowns - Party AoE heal from Minor Arcana.
-    /// </summary>
     public static readonly ActionDefinition LadyOfCrowns = new()
     {
         ActionId = 7445,
@@ -716,16 +659,13 @@ public static class ASTActions
         HealPotency = 400
     };
 
-    /// <summary>
-    /// Lord of Crowns - Party AoE damage from Minor Arcana.
-    /// </summary>
     public static readonly ActionDefinition LordOfCrowns = new()
     {
         ActionId = 7444,
         Name = "Lord of Crowns",
         MinLevel = 70,
         Category = ActionCategory.oGCD,
-        TargetType = ActionTargetType.Self, // 20y around the Astrologian (game: range 0, effect range 20)
+        TargetType = ActionTargetType.Self,
         EffectTypes = ActionEffectType.Damage,
         CastTime = 0f,
         RecastTime = 1f,
@@ -735,10 +675,7 @@ public static class ASTActions
         DamagePotency = 400
     };
 
-    /// <summary>
-    /// Astrodyne - Consumes 3 seals for party buff.
-    /// Effect varies based on seal diversity.
-    /// </summary>
+    /// <summary>Consumes 3 seals; the effect depends on how many seal types differ.</summary>
     public static readonly ActionDefinition Astrodyne = new()
     {
         ActionId = 25870,
@@ -755,9 +692,6 @@ public static class ASTActions
         AppliedStatusDuration = 15f
     };
 
-    /// <summary>
-    /// Divination - Party damage buff.
-    /// </summary>
     public static readonly ActionDefinition Divination = new()
     {
         ActionId = 16552,
@@ -771,14 +705,11 @@ public static class ASTActions
         Range = 0f,
         Radius = 30f,
         MpCost = 0,
-        AppliedStatusId = 1878, // Divination buff
+        AppliedStatusId = 1878,
         AppliedStatusDuration = 20f
     };
 
-    /// <summary>
-    /// Oracle - Follow-up damage after Divination.
-    /// Requires Divining status from using Divination.
-    /// </summary>
+    /// <summary>Needs the Divining status granted by Divination.</summary>
     public static readonly ActionDefinition Oracle = new()
     {
         ActionId = 37029,
@@ -808,9 +739,9 @@ public static class ASTActions
         TargetType = ActionTargetType.Self,
         EffectTypes = ActionEffectType.Buff,
         CastTime = 0f,
-        RecastTime = 90f, // 2 charges, 90s each
+        RecastTime = 90f, // 2 charges
         MpCost = 0,
-        AppliedStatusId = 841, // Lightspeed buff
+        AppliedStatusId = 841,
         AppliedStatusDuration = 15f
     };
 
@@ -826,7 +757,7 @@ public static class ASTActions
         RecastTime = 120f,
         Range = 30f,
         MpCost = 0,
-        AppliedStatusId = 845, // Synastry buff
+        AppliedStatusId = 845,
         AppliedStatusDuration = 20f
     };
 
@@ -841,7 +772,7 @@ public static class ASTActions
         CastTime = 0f,
         RecastTime = 120f,
         MpCost = 0,
-        AppliedStatusId = 1892, // Neutral Sect buff
+        AppliedStatusId = 1892,
         AppliedStatusDuration = 30f
     };
 
@@ -853,20 +784,17 @@ public static class ASTActions
         Category = ActionCategory.oGCD,
         TargetType = ActionTargetType.Self,
         EffectTypes = ActionEffectType.Buff | ActionEffectType.HoT,
-        CastTime = 0f, // Channeled
+        CastTime = 0f, // channeled
         RecastTime = 60f,
         Range = 0f,
         Radius = 30f,
         MpCost = 0,
-        HealPotency = 100, // Per tick
-        AppliedStatusId = 956, // Wheel of Fortune (regen after channel)
+        HealPotency = 100, // per tick
+        AppliedStatusId = 956, // Wheel of Fortune, the regen after the channel
         AppliedStatusDuration = 15f
     };
 
-    /// <summary>
-    /// Sun Sign - Follow-up from Neutral Sect.
-    /// Party shield and heal.
-    /// </summary>
+    /// <summary>Follow-up to Neutral Sect.</summary>
     public static readonly ActionDefinition SunSign = new()
     {
         ActionId = 37031,
@@ -888,86 +816,51 @@ public static class ASTActions
 
     #region Lookup Helpers
 
-    /// <summary>
-    /// All AST GCD damage spells in level order (highest first).
-    /// </summary>
+    /// <summary>Highest level first, as are the other arrays here.</summary>
     public static readonly ActionDefinition[] DamageGcds =
     {
         FallMalefic, MaleficIV, MaleficIII, MaleficII, Malefic
     };
 
-    /// <summary>
-    /// All AST GCD DoT spells in level order (highest first).
-    /// </summary>
     public static readonly ActionDefinition[] DotGcds =
     {
         CombustIII, CombustII, Combust
     };
 
-    /// <summary>
-    /// All AST GCD single-target heals in level order (highest first).
-    /// </summary>
     public static readonly ActionDefinition[] SingleHealGcds =
     {
         BeneficII, Benefic
     };
 
-    /// <summary>
-    /// All AST GCD AoE heals in level order (highest first).
-    /// </summary>
     public static readonly ActionDefinition[] AoEHealGcds =
     {
         HeliosConjunction, AspectedHelios, Helios
     };
 
-    /// <summary>
-    /// All AST GCD AoE damage spells in level order (highest first).
-    /// </summary>
     public static readonly ActionDefinition[] AoEDamageGcds =
     {
         GravityII, Gravity
     };
 
-    /// <summary>
-    /// Gets the appropriate damage GCD for the player's level.
-    /// </summary>
     public static ActionDefinition GetDamageGcdForLevel(byte level, IActionService? actionService = null)
         => ActionAvailability.FirstAvailable(level, actionService, DamageGcds, Malefic);
 
-    /// <summary>
-    /// Gets the appropriate DoT for the player's level.
-    /// </summary>
     public static ActionDefinition GetDotForLevel(byte level, IActionService? actionService = null)
         => ActionAvailability.FirstAvailable(level, actionService, DotGcds, Combust);
 
-    /// <summary>
-    /// Gets the appropriate single-target heal GCD for the player's level.
-    /// </summary>
     public static ActionDefinition GetSingleHealGcdForLevel(byte level, IActionService? actionService = null)
         => ActionAvailability.FirstAvailable(level, actionService, SingleHealGcds, Benefic);
 
-    /// <summary>
-    /// Gets the appropriate AoE heal GCD for the player's level.
-    /// </summary>
     public static ActionDefinition GetAoEHealGcdForLevel(byte level, IActionService? actionService = null)
         => ActionAvailability.FirstAvailable(level, actionService, AoEHealGcds, Helios);
 
-    /// <summary>
-    /// Gets the appropriate AoE damage GCD for the player's level.
-    /// Returns null if player level is below Gravity (level 45).
-    /// </summary>
+    /// <summary>Null below Gravity (level 45).</summary>
     public static ActionDefinition? GetAoEDamageGcdForLevel(byte level, IActionService? actionService = null)
         => ActionAvailability.FirstAvailableOrNull(level, actionService, AoEDamageGcds);
 
-    /// <summary>
-    /// Alias for GetAoEDamageGcdForLevel.
-    /// </summary>
     public static ActionDefinition? GetAoEDamageForLevel(byte level, IActionService? actionService = null)
         => GetAoEDamageGcdForLevel(level, actionService);
 
-    /// <summary>
-    /// Gets the DoT status ID for the player's level.
-    /// </summary>
     public static uint GetDotStatusId(byte level)
     {
         if (level >= CombustIII.MinLevel)
@@ -981,126 +874,60 @@ public static class ASTActions
 
     #region Status IDs
 
-    /// <summary>
-    /// Aspected Benefic regen status ID.
-    /// </summary>
     public const ushort AspectedBeneficStatusId = 835;
 
-    /// <summary>
-    /// Aspected Helios regen status ID.
-    /// </summary>
     public const ushort AspectedHeliosStatusId = 836;
 
-    /// <summary>
-    /// Helios Conjunction regen status ID.
-    /// </summary>
     public const ushort HeliosConjunctionStatusId = 3894;
 
-    /// <summary>
-    /// Combust DoT status ID.
-    /// </summary>
     public const ushort CombustStatusId = 838;
 
-    /// <summary>
-    /// Combust II DoT status ID.
-    /// </summary>
     public const ushort CombustIIStatusId = 843;
 
-    /// <summary>
-    /// Combust III DoT status ID.
-    /// </summary>
     public const ushort CombustIIIStatusId = 1881;
 
-    /// <summary>
-    /// Lightspeed buff status ID.
-    /// </summary>
     public const ushort LightspeedStatusId = 841;
 
-    /// <summary>
-    /// Synastry buff status ID.
-    /// </summary>
     public const ushort SynastryStatusId = 845;
 
-    /// <summary>
-    /// Divination buff status ID.
-    /// </summary>
     public const ushort DivinationStatusId = 1878;
 
-    /// <summary>
-    /// Divining status ID (Oracle proc).
-    /// </summary>
+    /// <summary>Granted by Divination; enables Oracle.</summary>
     public const ushort DiviningStatusId = 3893;
 
-    /// <summary>
-    /// Neutral Sect buff status ID.
-    /// </summary>
     public const ushort NeutralSectStatusId = 1892;
 
-    /// <summary>
-    /// Horoscope buff status ID.
-    /// </summary>
     public const ushort HoroscopeStatusId = 1890;
 
-    /// <summary>
-    /// Horoscope Helios (enhanced) buff status ID.
-    /// </summary>
+    /// <summary>Horoscope upgraded by a Helios cast.</summary>
     public const ushort HoroscopeHeliosStatusId = 1891;
 
-    /// <summary>
-    /// Macrocosmos buff status ID.
-    /// </summary>
     public const ushort MacrocosmosStatusId = 2718;
 
-    /// <summary>
-    /// Celestial Opposition regen status ID.
-    /// </summary>
     public const ushort CelestialOppositionStatusId = 1879;
 
-    /// <summary>
-    /// Exaltation buff status ID.
-    /// </summary>
     public const ushort ExaltationStatusId = 2717;
 
-    /// <summary>
-    /// Collective Unconscious (mitigation while channeling) status ID.
-    /// </summary>
+    /// <summary>Mitigation while channeling.</summary>
     public const ushort CollectiveUnconsciousStatusId = 849;
 
-    /// <summary>
-    /// Wheel of Fortune (regen after Collective Unconscious) status ID.
-    /// </summary>
+    /// <summary>Regen after the Collective Unconscious channel.</summary>
     public const ushort WheelOfFortuneStatusId = 956;
 
-    /// <summary>
-    /// Earthly Dominance (immature star) status ID.
-    /// </summary>
+    /// <summary>Immature star.</summary>
     public const ushort EarthlyDominanceStatusId = 1224;
 
-    /// <summary>
-    /// Giant Dominance (mature star) status ID.
-    /// </summary>
+    /// <summary>Mature star.</summary>
     public const ushort GiantDominanceStatusId = 1248;
 
-    /// <summary>
-    /// The Balance card buff status ID.
-    /// </summary>
     public const ushort TheBalanceStatusId = 3887;
 
-    /// <summary>
-    /// The Spear card buff status ID.
-    /// </summary>
     public const ushort TheSpearStatusId = 3889;
 
-    /// <summary>
-    /// Lord of Crowns does not apply a persistent status in live game data — it is a
-    /// damage AoE. Constant retained at 0 for API compatibility; callers should not
-    /// rely on status-based detection for Lord of Crowns.
-    /// </summary>
+    /// <summary>Lord of Crowns applies no status; do not detect it by status.</summary>
     public const ushort LordOfCrownsStatusId = 0;
 
-    /// <summary>
-    /// Lady of Crowns buff status ID.
-    /// </summary>
+    /// <summary>Lady of Crowns applies no status.</summary>
     public const ushort LadyOfCrownsStatusId = 0;
 
     public const ushort TheBoleStatusId = 3890;
@@ -1108,9 +935,6 @@ public static class ASTActions
     public const ushort TheEwerStatusId = 3891;
     public const ushort TheSpireStatusId = 3892;
 
-    /// <summary>
-    /// Sun Sign buff status ID.
-    /// </summary>
     public const ushort SunSignStatusId = 3896;
 
     /// <summary>Neutral Sect follow-up proc required for Sun Sign.</summary>
@@ -1120,21 +944,15 @@ public static class ASTActions
 
     #region Card Types
 
-    /// <summary>
-    /// Card types in the Astrologian card system.
-    /// </summary>
     public enum CardType : byte
     {
         None = 0,
-        TheBalance = 1,  // Melee DPS buff
-        TheSpear = 2,    // Ranged DPS buff
-        Lord = 3,        // AoE damage buff
-        Lady = 4         // AoE heal
+        TheBalance = 1,
+        TheSpear = 2,
+        Lord = 3,
+        Lady = 4
     }
 
-    /// <summary>
-    /// Seal types for Astrodyne.
-    /// </summary>
     public enum SealType : byte
     {
         None = 0,

@@ -6,9 +6,6 @@ using Daedalus.Localization;
 
 namespace Daedalus.Windows.Config.Tanks;
 
-/// <summary>
-/// Renders the Paladin (Themis) settings section.
-/// </summary>
 public sealed class PaladinSection
 {
     private readonly Configuration config;

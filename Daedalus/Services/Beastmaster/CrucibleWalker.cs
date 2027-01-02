@@ -9,12 +9,9 @@ using Dalamud.Game.ClientState.Objects.SubKinds;
 namespace Daedalus.Services.Beastmaster;
 
 /// <summary>
-/// Walks the Crucible board from space to space — the board is walked, not clicked, and a fork is just which way you
-/// go. Positions come from the board's layout (<see cref="CrucibleBoardLayout"/>); the next space and the fork side
-/// from <see cref="CrucibleWalkPlan"/> and <see cref="CrucibleRoutePlan.SuggestedSide"/> — along the board's map where
-/// it was read (every board; the Second Master's Board cannot be walked without it), else a row north at a time. It moves only on the strip,
-/// out of combat, with no board screen open, and pauses after reaching a space so its screen can open. Movement goes
-/// through the <see cref="IMovementArbiter"/> (vnavmesh), so it yields to the boss engine like every other move.
+/// Walks the Crucible board from space to space; a fork is just which way you go. Follows the board's map where it was
+/// read (the Second Master's Board cannot be walked without it), else a row north at a time. Moves only on the strip,
+/// out of combat, with no board screen open, and pauses after reaching a space so its screen can open.
 /// </summary>
 public sealed class CrucibleWalker
 {
@@ -26,7 +23,7 @@ public sealed class CrucibleWalker
     private const int MaxAttempts = 3;
     private const float ArrivedYalms = 0.5f;
 
-    /// <summary>Every window a space or the board can open; while any is up, nobody walks.</summary>
+    /// <summary>While any of these is up, nobody walks.</summary>
     private static readonly string[] Screens =
     [
         "XBMStageDetailList", "XBMPetParty", "XBMContentsBooty", "XBMContentsTreasure", "XBMContentsItemShop",
@@ -53,7 +50,7 @@ public sealed class CrucibleWalker
     private readonly Func<List<string>>? _flippedForks;
     private readonly System.Action? _save;
 
-    /// <param name="flippedForks">The persisted "board:move" forks that sit the other way round (learned, see <see cref="CheckForkSides"/>).</param>
+    /// <param name="flippedForks">Persisted "board:move" keys of forks learned to sit the other way round.</param>
     public CrucibleWalker(CrucibleIndex index, IMovementArbiter move, Action<string> log,
         Func<List<string>>? flippedForks = null, System.Action? save = null)
     {
@@ -67,17 +64,11 @@ public sealed class CrucibleWalker
     private bool ForkFlipped(CrucibleBoard board, int move) =>
         CrucibleWalkPlan.IsForkFlipped(CrucibleWalkPlan.ForkKey(board.Index, move), _flippedForks?.Invoke());
 
-    /// <summary>What it did last, for the team window.</summary>
     public string Status { get; private set; } = "";
 
-    /// <summary>Framework thread, every frame.</summary>
-    /// <param name="busy">In combat, casting, between areas or in an event — never walk then.</param>
     private string? _lastFork;
 
-    /// <summary>
-    /// One line per fork decision: each side's space type and placed position, and the side taken. Field 2026-10-27
-    /// (Korha, Legendary, Board 1): the walker went to the campsite while the rule ranks a campsite last.
-    /// </summary>
+    /// <summary>Logs each side's space type and position and the side taken, once per distinct decision.</summary>
     private void LogFork(IReadOnlyList<CrucibleStage> fork, int side, bool legendary, bool flipped)
     {
         var line = string.Join(" | ", fork.Select(s =>
@@ -89,6 +80,8 @@ public sealed class CrucibleWalker
         _log($"Crucible: fork {line} -> side {side}{(legendary ? " (Legendary)" : "")}{(flipped ? " (layout flipped: walking to the other side's spot)" : "")}");
     }
 
+    /// <summary>Framework thread, every frame.</summary>
+    /// <param name="busy">In combat, casting, between areas or in an event.</param>
     public void Update(
         bool enabled, CrucibleBoard? board, IPlayerCharacter? player, bool busy, Func<int, bool> isCaptured, bool legendary = false)
     {
@@ -132,7 +125,7 @@ public sealed class CrucibleWalker
             return;
         }
 
-        // Reaching a space: give its screen time to open before moving on.
+        // On reaching a space, give its screen time to open.
         var mapped = CrucibleWalkPlan.HasMap(route);
         if (mapped)
             _reached = CrucibleWalkPlan.CurrentSpace(route, position, _reached);
@@ -149,7 +142,7 @@ public sealed class CrucibleWalker
 
         int ChooseSide(IReadOnlyList<CrucibleStage> fork)
         {
-            // A degree plan with a team for one side's battle only (the video plan's Piscodemon) goes that way.
+            // A degree plan with a team for one side's battle only goes that way.
             var planned = fork.All(s => s.IsBattle)
                 ? CrucibleDegreeTeams.PlannedBattle(CrucibleHints.Degree, fork.Select(s => s.Battle).ToList())
                 : null;
@@ -215,12 +208,8 @@ public sealed class CrucibleWalker
             return;
 
         _nextMoveUtc = now + MoveEvery;
-        // Positional intent: like a flank hop, walking the board is let through while the boss engine merely steers
-        // (its AI holds position on the board, which as a MaxMelee move refused every step — field 2026-10-25, the
-        // player walked the whole board by hand) but never through real zone or damage danger. BossMod defers to a
-        // running vnav path.
-        // Without the map: across to the target's lane first when it is on the other one, so this lane's next space is
-        // not walked into. With it, straight along the path the board draws (it passes no other space).
+        // PositionalArc, not MaxMelee: the boss engine's AI holds position on the board and would refuse every step.
+        // Without the map, cross to the target's lane first so this lane's next space is not walked into.
         var result = _move.PathfindAndMoveCloseTo(mapped ? at : CrucibleWalkPlan.LaneWaypoint(position, at), 0.3f, MovementIntent.PositionalArc);
         if (result != _lastResult)
         {
@@ -242,22 +231,19 @@ public sealed class CrucibleWalker
     }
 
     /// <summary>
-    /// After walking to one side of a battle fork, the battle that opened should be that side's. If it is the other
-    /// side's, this board's left and right were read the wrong way round: swap them for the rest of the session.
+    /// If the battle that opened belongs to the other side of the fork walked to, swaps this board's left and right for
+    /// the session.
     /// </summary>
     private void CheckForkSides(CrucibleBoard board, bool screenOpen, Vector3 player)
     {
         if (screenOpen && _target is { IsBattle: false, Side: > 0 } space)
         {
-            // A campsite, coffer or shop: if the other side's type opened, this one fork is the other way round. Board 1
-            // move 3 was (2026-10-27) while its battle forks were not, so it is remembered per fork, not per board.
+            // A non-battle fork can be flipped while the board's battle forks are not, so this is remembered per fork.
             var opened = CrucibleWalkPlan.OpenedSpace(
                 IsOpen("XBMContentsTreasure"), IsOpen("XBMContentsItemShop"), IsOpen("XBMPetParty"), IsOpen("XBMStageDetailList"));
             var key = CrucibleWalkPlan.ForkKey(board.Index, space.Move);
             if (opened is { } type && _flippedForks?.Invoke() is { } forks)
             {
-                // We aimed for `space` (wherever we currently believe it stands): if its sibling's type opened instead,
-                // that belief is wrong — toggle it.
                 var sibling = CrucibleWalkPlan.Sibling(board.Route, space);
                 if (CrucibleWalkPlan.ForkIsFlipped(board.Route, space, type)
                     && sibling is { At: not null } && space.At is not null
@@ -295,7 +281,7 @@ public sealed class CrucibleWalker
 
     private Vector3 TargetPosition(CrucibleBoard board, IReadOnlyList<CrucibleStage> route, CrucibleStage stage)
     {
-        // Flipped when the whole board is (a battle fork told us) or this one fork is — but not both.
+        // Flipped when the whole board or this one fork is, but not both.
         if (_flipped.Contains(board.Index) != ForkFlipped(board, stage.Move)
             && CrucibleWalkPlan.Sibling(route, stage) is { At: { } swapped })
             return swapped;

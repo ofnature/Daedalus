@@ -18,30 +18,18 @@ public sealed class EarthlyStarDetonationHandler : IHealingHandler
 
     public bool TryExecute(IAstraeaContext context, bool isMoving) => false;
 
-    /// <summary>
-    /// Injured count that detonates: the configured count, but never more than the party-size rule allows
-    /// (2 in a 4-man).
-    /// </summary>
+    /// <summary>The configured injured count, capped by the party-size rule (2 in a 4-man).</summary>
     internal static int MinInjuredToDetonate(int configured, int partyRule) => Math.Min(configured, partyRule);
 
     /// <summary>
-    /// How far outside the star's reach an unpulled mob sets it off early. Wide enough that a walking mob
-    /// is seen before it is inside, with the time it takes to weave the detonation between two casts.
+    /// Yalms outside the star's reach at which an unpulled mob sets it off early, so a walking mob is seen
+    /// in time to weave the detonation.
     /// </summary>
     public const float TripwireMargin = 8f;
 
     /// <summary>
-    /// Set the star off now, before a mob that is in no fight walks into it?
-    /// <para>
-    /// A placed star sits for up to 20 seconds and then bursts by itself over 20 yalms, and the check made
-    /// when it was placed says nothing about what has wandered up since. Eureka Hydatos, 2026-12-12: of 65
-    /// stars in one afternoon, three burst on a mob nobody was fighting, one of them on a pack of three
-    /// that went for the Astrologian. All three were the star's own burst at 20 seconds.
-    /// </para>
-    /// <para>
-    /// A mob already inside cannot be saved by detonating — that is the pull, only sooner — so the star is
-    /// left alone then, in case the mob walks out again first.
-    /// </para>
+    /// Detonate before an unpulled mob walks into the star, which bursts by itself over 20y after 20 s.
+    /// A mob already inside is left alone: detonating then only pulls it sooner.
     /// </summary>
     internal static bool ShouldBurstBeforeIdleMobArrives(bool idleInsideReach, bool idleInsideTripwire)
         => idleInsideTripwire && !idleInsideReach;
@@ -59,7 +47,7 @@ public sealed class EarthlyStarDetonationHandler : IHealingHandler
         var (avgHp, _, injured) = context.PartyHealthMetrics;
         bool isMature = context.IsStarMature;
 
-        // CLAUDE.md: never require 3 injured in 4-man content. Same party-size rule as the AoE heals.
+        // Same party-size rule as the AoE heals: never require 3 injured in a 4-man.
         var minInjured = MinInjuredToDetonate(
             config.EarthlyStarMinTargets,
             Daedalus.Rotation.Common.Helpers.AoEHealTargetHelper.GetEffectiveMinTargets(

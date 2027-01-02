@@ -21,10 +21,6 @@ using Daedalus.Tests.Mocks;
 
 namespace Daedalus.Tests.Rotation.ApolloCore.Modules;
 
-/// <summary>
-/// Tests for DefensiveModule defensive cooldown logic.
-/// Covers configuration toggles, level requirements, and cooldown triggers.
-/// </summary>
 public class DefensiveModuleTests
 {
     private readonly DefensiveModule _module;
@@ -55,26 +51,20 @@ public class DefensiveModuleTests
     [Fact]
     public void TryExecute_NotInCombat_ReturnsFalse()
     {
-        // Arrange
         var context = CreateTestContext(inCombat: false, canExecuteOgcd: true);
 
-        // Act
         var result = _module.TryExecute(context, isMoving: false);
 
-        // Assert
         Assert.False(result);
     }
 
     [Fact]
     public void TryExecute_CannotExecuteOgcd_ReturnsFalse()
     {
-        // Arrange
         var context = CreateTestContext(inCombat: true, canExecuteOgcd: false);
 
-        // Act
         var result = _module.TryExecute(context, isMoving: false);
 
-        // Assert
         Assert.False(result);
     }
 
@@ -85,7 +75,6 @@ public class DefensiveModuleTests
     [Fact]
     public void TryExecute_DivineBenisonDisabled_DoesNotExecute()
     {
-        // Arrange
         var config = MockBuilders.CreateDefaultConfiguration();
         config.EnableHealing = true;
         config.Defensive.EnableDivineBenison = false;
@@ -103,10 +92,8 @@ public class DefensiveModuleTests
             inCombat: true,
             canExecuteOgcd: true);
 
-        // Act
         _module.TryExecute(context, isMoving: false);
 
-        // Assert
         actionService.Verify(a => a.ExecuteOgcd(
             It.Is<ActionDefinition>(ad => ad.ActionId == WHMActions.DivineBenison.ActionId),
             It.IsAny<ulong>()), Times.Never);
@@ -115,7 +102,6 @@ public class DefensiveModuleTests
     [Fact]
     public void TryExecute_DivineBenisonLevelTooLow_DoesNotExecute()
     {
-        // Arrange
         var config = MockBuilders.CreateDefaultConfiguration();
         config.EnableHealing = true;
         config.Defensive.EnableDivineBenison = true;
@@ -125,7 +111,6 @@ public class DefensiveModuleTests
         partyHelper.Setup(p => p.CalculatePartyHealthMetrics(It.IsAny<IPlayerCharacter>()))
             .Returns((0.8f, 0.7f, 2));
 
-        // DivineBenison requires level 66
         var context = CreateTestContext(
             config: config,
             actionService: actionService,
@@ -134,10 +119,8 @@ public class DefensiveModuleTests
             inCombat: true,
             canExecuteOgcd: true);
 
-        // Act
         _module.TryExecute(context, isMoving: false);
 
-        // Assert
         actionService.Verify(a => a.ExecuteOgcd(
             It.Is<ActionDefinition>(ad => ad.ActionId == WHMActions.DivineBenison.ActionId),
             It.IsAny<ulong>()), Times.Never);
@@ -150,7 +133,6 @@ public class DefensiveModuleTests
     [Fact]
     public void TryExecute_AquaveilDisabled_DoesNotExecute()
     {
-        // Arrange
         var config = MockBuilders.CreateDefaultConfiguration();
         config.Defensive.EnableAquaveil = false;
 
@@ -167,10 +149,8 @@ public class DefensiveModuleTests
             inCombat: true,
             canExecuteOgcd: true);
 
-        // Act
         _module.TryExecute(context, isMoving: false);
 
-        // Assert
         actionService.Verify(a => a.ExecuteOgcd(
             It.Is<ActionDefinition>(ad => ad.ActionId == WHMActions.Aquaveil.ActionId),
             It.IsAny<ulong>()), Times.Never);
@@ -179,7 +159,6 @@ public class DefensiveModuleTests
     [Fact]
     public void TryExecute_AquaveilLevelTooLow_DoesNotExecute()
     {
-        // Arrange
         var config = MockBuilders.CreateDefaultConfiguration();
         config.Defensive.EnableAquaveil = true;
 
@@ -188,7 +167,6 @@ public class DefensiveModuleTests
         partyHelper.Setup(p => p.CalculatePartyHealthMetrics(It.IsAny<IPlayerCharacter>()))
             .Returns((0.8f, 0.7f, 2));
 
-        // Aquaveil requires level 86
         var context = CreateTestContext(
             config: config,
             actionService: actionService,
@@ -197,10 +175,8 @@ public class DefensiveModuleTests
             inCombat: true,
             canExecuteOgcd: true);
 
-        // Act
         _module.TryExecute(context, isMoving: false);
 
-        // Assert
         actionService.Verify(a => a.ExecuteOgcd(
             It.Is<ActionDefinition>(ad => ad.ActionId == WHMActions.Aquaveil.ActionId),
             It.IsAny<ulong>()), Times.Never);
@@ -213,7 +189,6 @@ public class DefensiveModuleTests
     [Fact]
     public void TryExecute_TemperanceDisabled_DoesNotExecute()
     {
-        // Arrange
         var config = MockBuilders.CreateDefaultConfiguration();
         config.EnableHealing = true;
         config.Defensive.EnableTemperance = false;
@@ -231,10 +206,8 @@ public class DefensiveModuleTests
             inCombat: true,
             canExecuteOgcd: true);
 
-        // Act
         _module.TryExecute(context, isMoving: false);
 
-        // Assert
         actionService.Verify(a => a.ExecuteOgcd(
             It.Is<ActionDefinition>(ad => ad.ActionId == WHMActions.Temperance.ActionId),
             It.IsAny<ulong>()), Times.Never);
@@ -243,7 +216,6 @@ public class DefensiveModuleTests
     [Fact]
     public void TryExecute_TemperanceLevelTooLow_DoesNotExecute()
     {
-        // Arrange
         var config = MockBuilders.CreateDefaultConfiguration();
         config.EnableHealing = true;
         config.Defensive.EnableTemperance = true;
@@ -253,7 +225,6 @@ public class DefensiveModuleTests
         partyHelper.Setup(p => p.CalculatePartyHealthMetrics(It.IsAny<IPlayerCharacter>()))
             .Returns((0.5f, 0.3f, 4)); // Low HP to trigger
 
-        // Temperance requires level 80
         var context = CreateTestContext(
             config: config,
             actionService: actionService,
@@ -262,10 +233,8 @@ public class DefensiveModuleTests
             inCombat: true,
             canExecuteOgcd: true);
 
-        // Act
         _module.TryExecute(context, isMoving: false);
 
-        // Assert
         actionService.Verify(a => a.ExecuteOgcd(
             It.Is<ActionDefinition>(ad => ad.ActionId == WHMActions.Temperance.ActionId),
             It.IsAny<ulong>()), Times.Never);
@@ -278,12 +247,10 @@ public class DefensiveModuleTests
     [Fact]
     public void TryExecute_LiturgyDisabled_DoesNotExecute()
     {
-        // Arrange
         var config = MockBuilders.CreateDefaultConfiguration();
         config.Defensive.EnableLiturgyOfTheBell = false;
 
         var actionService = MockBuilders.CreateMockActionService(canExecuteOgcd: true);
-        // Block all actions from being ready — this test verifies only the config gate for Liturgy
         actionService.Setup(x => x.IsActionReady(It.IsAny<uint>())).Returns(false);
         var partyHelper = new Mock<IPartyHelper>();
         partyHelper.Setup(p => p.CalculatePartyHealthMetrics(It.IsAny<IPlayerCharacter>()))
@@ -297,10 +264,8 @@ public class DefensiveModuleTests
             inCombat: true,
             canExecuteOgcd: true);
 
-        // Act
         _module.TryExecute(context, isMoving: false);
 
-        // Assert
         actionService.Verify(a => a.ExecuteGroundTargetedOgcd(
             It.Is<ActionDefinition>(ad => ad.ActionId == WHMActions.LiturgyOfTheBell.ActionId),
             It.IsAny<Vector3>()), Times.Never);
@@ -309,7 +274,6 @@ public class DefensiveModuleTests
     [Fact]
     public void TryExecute_LiturgyNotEnoughInjured_DoesNotExecute()
     {
-        // Arrange
         var config = MockBuilders.CreateDefaultConfiguration();
         config.Defensive.EnableLiturgyOfTheBell = true;
 
@@ -329,10 +293,8 @@ public class DefensiveModuleTests
             inCombat: true,
             canExecuteOgcd: true);
 
-        // Act
         _module.TryExecute(context, isMoving: false);
 
-        // Assert
         actionService.Verify(a => a.ExecuteGroundTargetedOgcd(
             It.Is<ActionDefinition>(ad => ad.ActionId == WHMActions.LiturgyOfTheBell.ActionId),
             It.IsAny<Vector3>()), Times.Never);
@@ -345,13 +307,11 @@ public class DefensiveModuleTests
     [Fact]
     public void TryExecute_PlenaryDisabled_DoesNotExecute()
     {
-        // Arrange
         var config = MockBuilders.CreateDefaultConfiguration();
         config.EnableHealing = true;
         config.Defensive.EnablePlenaryIndulgence = false;
 
         var actionService = MockBuilders.CreateMockActionService(canExecuteOgcd: true);
-        // Block all actions from being ready — this test verifies only the config gate for Plenary
         actionService.Setup(x => x.IsActionReady(It.IsAny<uint>())).Returns(false);
         var partyHelper = new Mock<IPartyHelper>();
         partyHelper.Setup(p => p.CalculatePartyHealthMetrics(It.IsAny<IPlayerCharacter>()))
@@ -365,10 +325,8 @@ public class DefensiveModuleTests
             inCombat: true,
             canExecuteOgcd: true);
 
-        // Act
         _module.TryExecute(context, isMoving: false);
 
-        // Assert
         actionService.Verify(a => a.ExecuteOgcd(
             It.Is<ActionDefinition>(ad => ad.ActionId == WHMActions.PlenaryIndulgence.ActionId),
             It.IsAny<ulong>()), Times.Never);
@@ -377,7 +335,6 @@ public class DefensiveModuleTests
     [Fact]
     public void TryExecute_PlenaryLevelTooLow_DoesNotExecute()
     {
-        // Arrange
         var config = MockBuilders.CreateDefaultConfiguration();
         config.EnableHealing = true;
         config.Defensive.EnablePlenaryIndulgence = true;
@@ -387,7 +344,6 @@ public class DefensiveModuleTests
         partyHelper.Setup(p => p.CalculatePartyHealthMetrics(It.IsAny<IPlayerCharacter>()))
             .Returns((0.6f, 0.4f, 3));
 
-        // Plenary Indulgence requires level 70
         var context = CreateTestContext(
             config: config,
             actionService: actionService,
@@ -396,10 +352,8 @@ public class DefensiveModuleTests
             inCombat: true,
             canExecuteOgcd: true);
 
-        // Act
         _module.TryExecute(context, isMoving: false);
 
-        // Assert
         actionService.Verify(a => a.ExecuteOgcd(
             It.Is<ActionDefinition>(ad => ad.ActionId == WHMActions.PlenaryIndulgence.ActionId),
             It.IsAny<ulong>()), Times.Never);
@@ -412,7 +366,6 @@ public class DefensiveModuleTests
     [Fact]
     public void TryExecute_DivineCaressDisabled_DoesNotExecute()
     {
-        // Arrange
         var config = MockBuilders.CreateDefaultConfiguration();
         config.EnableHealing = true;
         config.Defensive.EnableDivineCaress = false;
@@ -430,10 +383,8 @@ public class DefensiveModuleTests
             inCombat: true,
             canExecuteOgcd: true);
 
-        // Act
         _module.TryExecute(context, isMoving: false);
 
-        // Assert
         actionService.Verify(a => a.ExecuteOgcd(
             It.Is<ActionDefinition>(ad => ad.ActionId == WHMActions.DivineCaress.ActionId),
             It.IsAny<ulong>()), Times.Never);
@@ -446,7 +397,6 @@ public class DefensiveModuleTests
     [Fact]
     public void TryExecute_HealingDisabled_DoesNotExecuteDefensives()
     {
-        // Arrange
         var config = MockBuilders.CreateDefaultConfiguration();
         config.EnableHealing = false;
         config.Defensive.EnableTemperance = true;
@@ -466,10 +416,8 @@ public class DefensiveModuleTests
             inCombat: true,
             canExecuteOgcd: true);
 
-        // Act
         _module.TryExecute(context, isMoving: false);
 
-        // Assert - None of the defensive actions that require EnableHealing should fire
         actionService.Verify(a => a.ExecuteOgcd(
             It.Is<ActionDefinition>(ad =>
                 ad.ActionId == WHMActions.Temperance.ActionId ||

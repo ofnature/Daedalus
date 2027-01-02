@@ -4,9 +4,6 @@ using Daedalus.Tests.Mocks;
 
 namespace Daedalus.Tests.Rotation.ThemisCore.Helpers;
 
-/// <summary>
-/// Tests for ThemisStatusHelper utility methods.
-/// </summary>
 public class StatusHelperTests
 {
     private readonly ThemisStatusHelper _helper;

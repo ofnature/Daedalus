@@ -8,12 +8,7 @@ namespace Daedalus.Data;
 /// </summary>
 public sealed record BluLoadout(string Name, BluRole Role, uint[] Core, uint[] Flex);
 
-/// <summary>
-/// Blue Academy reference loadouts (patch 7.5, mage.blue — pulled 2026-07-02; full data +
-/// per-fight Coil notes in burn-reference/blu-loadouts.md). Feeds the Missing window's
-/// role-loadout checklist: ✔ learned+slotted / ● learned not slotted / ✗ not learned.
-/// Regenerate alongside BLUSpellbook when a patch shifts the meta.
-/// </summary>
+/// <summary>Blue Academy reference loadouts (mage.blue) for the Missing window's role checklist.</summary>
 public static class BLULoadouts
 {
     /// <summary>Slotted in every Blue Academy loadout, all three roles.</summary>
@@ -61,7 +56,7 @@ public static class BLULoadouts
             34578, // Candy Cane
             34568, // Wild Rage
             18316, // Revenge Blast
-            // Dungeon package (freeze -> shatter + gather):
+            // Dungeon package: gather, freeze, shatter.
             23282, // Hydro Pull
             11419, // the Ram's Voice
             23277, // Ultravibration
@@ -124,17 +119,16 @@ public static class BLULoadouts
         ]);
 
     /// <summary>
-    /// Solo farm/overworld set (user-designed 2026-07-12): the DPS kit with Basic Instinct +
-    /// Mighty Guard (BI cancels MG's damage penalty — free tank stance while solo), White Wind
-    /// self-sustain instead of Off-guard, Final Sting execute instead of Revenge Blast, and the
-    /// freeze→shatter pair. Exactly 24 core slots.
+    /// Solo farm set: the DPS kit plus Basic Instinct and Mighty Guard (Basic Instinct cancels Mighty
+    /// Guard's damage penalty while solo), White Wind, Final Sting and the freeze and shatter pair.
+    /// Exactly 24 core slots.
     /// </summary>
     public static readonly BluLoadout Solo = new(
         "Solo",
         BluRole.Solo,
         Core:
         [
-            .. CommonCore,      // 11 slots
+            .. CommonCore,
             11393, // Bristle
             11415, // Moon Flute
             18308, // Sonic Boom
@@ -143,8 +137,8 @@ public static class BLULoadouts
             34567, // Breath of Magic
             34579, // Mortal Flame
             23276, // Basic Instinct
-            11417, // Mighty Guard  (swapped in for Revenge Blast)
-            11406, // White Wind    (swapped in for Off-guard — the solo heal)
+            11417, // Mighty Guard
+            11406, // White Wind
             11407, // Final Sting
             11419, // the Ram's Voice
             23277, // Ultravibration

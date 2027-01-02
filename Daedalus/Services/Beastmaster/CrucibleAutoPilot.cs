@@ -10,13 +10,10 @@ using static Daedalus.Services.Beastmaster.CrucibleAddons;
 namespace Daedalus.Services.Beastmaster;
 
 /// <summary>
-/// Steps through the Crucible board's screens the way the player did in the recordings (docs/crucible-screens.md):
-/// starts each battle once the horn setter has set the horns, takes the tokens (and optionally the first item) from
-/// the spoils, takes the best treasure (every pick a thief's knife allows), buys potions (or, on Legendary, the items that
-/// finish Habitual Hoarder) at a shop and leaves it, rests the most hurt beast at a campsite, and
-/// closes the result screen. It answers Yes only to the prompt its own click raised, and leaves every other screen
-/// to the player. Walking from space to space (which is also how a fork is chosen) is still the player's, and
-/// fighting is the rotation's.
+/// Steps through the Crucible board's screens: starts each battle once the horns are set, takes tokens (and
+/// optionally items) from the spoils, takes the best treasure, buys at a shop and leaves, rests the most hurt beast
+/// at a campsite, and closes the result screen. It answers Yes only to the prompt its own click raised. It does
+/// not walk between spaces or choose forks.
 /// </summary>
 public sealed unsafe class CrucibleAutoPilot
 {
@@ -44,8 +41,8 @@ public sealed unsafe class CrucibleAutoPilot
     private int _shopPendingHeld;
     private DateTime _shopPendingUtc;
     /// <summary>
-    /// The beast gear held (XBMItem rows), read off the board HUD whenever it is up and remembered while it is not —
-    /// the HUD closes while a shop, coffer or spoils window is open, which is where the gear is chosen.
+    /// Beast gear held (XBMItem rows), read off the board HUD and remembered while it is closed: the HUD closes
+    /// while a shop, coffer or spoils window is open.
     /// </summary>
     private readonly List<int> _heldGear = new();
     private bool _heldGearKnown;
@@ -62,16 +59,16 @@ public sealed unsafe class CrucibleAutoPilot
     private DateTime _lootSinceUtc;
     private float _selfHpPct = 1f;
 
-    /// <summary>The battle in which "keeping the potion for the campsite" was last logged, so it is said once a battle.</summary>
+    /// <summary>Battle in which "keeping the potion for the campsite" was last logged.</summary>
     private int _potionKeptForCampBattle;
 
-    /// <summary>The battle of the last enemy seen on this board: the one being fought, or the one just won.</summary>
+    /// <summary>The battle being fought, or the one just won.</summary>
     private int _lastBattle;
 
-    /// <summary>A live enemy is the hard target (its HP was passed in): what the Vampiric Fang heal hits.</summary>
+    /// <summary>A live enemy is the hard target; the Vampiric Fang heal needs one.</summary>
     private bool _enemyTargeted;
 
-    // HP samples for the Legendary "can a potion save the run" check: the beastmaster's and the hard target's.
+    // HP samples of the beastmaster and the hard target, for the Legendary "can a potion save the run" check.
     private readonly List<(double Seconds, float Pct)> _selfSamples = new();
     private readonly List<(double Seconds, float Pct)> _enemySamples = new();
     private DateTime _nextHpSampleUtc;
@@ -82,7 +79,7 @@ public sealed unsafe class CrucibleAutoPilot
     private bool _legendary;
     private bool _legendaryNoGear;
 
-    // Legendary: whether the score can pay for a first item / a rest (CrucibleScoreBudget), read once a second.
+    // Legendary: whether the score can pay for a first item or a rest, read once a second.
     private bool _affordsItem, _affordsRest;
     private int _budgetMargin;
     private DateTime _nextBudgetUtc;
@@ -106,20 +103,18 @@ public sealed unsafe class CrucibleAutoPilot
     private DateTime _eyePressedUtc;
     private int _eyeBattle;
 
-    /// <summary>Why the item being pressed is used, for its log line.</summary>
     private string _eyePressedWhy = "";
     private readonly HashSet<uint> _eyesUsed = new();
     private readonly Dictionary<uint, int> _eyeTries = new();
 
-    // A pressed potion not yet seen leaving the HUD: which item, how many were held, when "Use" was pressed.
+    // A pressed potion not yet seen leaving the HUD.
     private uint _pressedPotionId;
     private int _pressedPotionHeld;
     private DateTime _pressedPotionUtc;
     private float _pressedPotionHpPct;
 
-    /// <param name="isBeastGear">Whether an XBMItem row is beast gear (what is taken from the spoils).</param>
-    /// <param name="itemName">An XBMItem's name (the spoils window holds only ids).</param>
-    /// <param name="itemEffect">An XBMItem's effect text, which ranks the treasure coffer's offers.</param>
+    /// <param name="itemName">XBMItem name; the spoils window holds only ids.</param>
+    /// <param name="itemEffect">XBMItem effect text, which ranks the treasure coffer's offers.</param>
     public CrucibleAutoPilot(
         Action<string> log, Func<int, bool> isBeastGear, Func<int, string> itemName, Func<int, string?>? itemEffect = null,
         Func<int, bool>? isCrucibleItem = null)
@@ -131,24 +126,21 @@ public sealed unsafe class CrucibleAutoPilot
         _itemEffect = itemEffect ?? (_ => null);
     }
 
-    /// <summary>A piece of beast gear was taken (spoils or coffer) — the bonus tracker's Nameday Attire.</summary>
+    /// <summary>Beast gear was taken; the bonus tracker's Nameday Attire.</summary>
     public event System.Action? GearTaken;
 
-    /// <summary>A rest at a campsite was confirmed — the bonus tracker's Sleepless Survival.</summary>
+    /// <summary>A campsite rest was confirmed; the bonus tracker's Sleepless Survival.</summary>
     public event System.Action? Rested;
 
-    /// <summary>What it did last, for the team window.</summary>
     public string Status { get; private set; } = "";
 
     /// <summary>Framework thread, every frame.</summary>
-    /// <param name="selfHpPct">The beastmaster's HP as a fraction of max (decides resting alone at a campsite).</param>
+    /// <param name="selfHpPct">0..1; decides resting alone at a campsite.</param>
     /// <param name="legendary">
-    /// Score for Legendary: no rest at a campsite (Sleepless Survival); beast gear taken where holding it pays (Walking
-    /// Armory) and refused elsewhere (Nameday Attire: none from the spoils, a coffer's non-gear offer over gear).
+    /// Play for the Legendary score: no campsite rest (Sleepless Survival), and beast gear only where holding it pays.
     /// </param>
-    /// <param name="takePotions">Also take Crucible items from the spoils (potions, ash, reraisers…; never feed), up to ten.</param>
-    /// <param name="enemyHpPct">The hard target's HP (0-1), or null: with the beastmaster's, it tells whether a
-    /// Legendary potion can still save the run (<see cref="CrucibleAutoPilotRules.PotionCanSaveRun"/>).</param>
+    /// <param name="takePotions">Also take Crucible items from the spoils (never feed), up to ten.</param>
+    /// <param name="enemyHpPct">Hard target HP 0..1, or null.</param>
     public void Update(
         bool enabled, CrucibleBoard? board, CrucibleHornSetter? horns, bool takeItems, float selfHpPct = 1f, bool legendary = false,
         bool takePotions = false, bool usePotions = false, float? enemyHpPct = null)
@@ -157,9 +149,7 @@ public sealed unsafe class CrucibleAutoPilot
         _selfHpPct = selfHpPct;
         _enemyTargeted = enemyHpPct is > 0f;
         SampleHp(selfHpPct, enemyHpPct, horns);
-        // Legendary: no gear, for Nameday Attire (CrucibleAutoPilotRules.LegendaryTakesGear).
-        // Once gear has been taken on this board (a coffer offering only gear), Nameday Attire is gone: avoiding gear
-        // after that only throws away the better offer (Korha 2026-10-27: a Reraiser over Heavy Axe).
+        // Legendary refuses gear for Nameday Attire, until gear has been taken on this board and the bonus is gone.
         if (board?.Index != _boardIndex)
         {
             _boardIndex = board?.Index ?? 0;
@@ -182,7 +172,7 @@ public sealed unsafe class CrucibleAutoPilot
         takeItems = legendary ? !_legendaryNoGear : takeItems;
         _takeGearNow = takeItems;
         _takePotionsNow = takePotions;
-        takeItems |= takePotions; // the spoils' "take" step runs for either
+        takeItems |= takePotions;
         if (!enabled || board == null)
         {
             if (board == null)
@@ -207,7 +197,7 @@ public sealed unsafe class CrucibleAutoPilot
 
     private void Step(DateTime now, CrucibleBoard board, CrucibleHornSetter? horns, bool takeItems)
     {
-        // A prompt: Yes only to the one our own click raised, within a few seconds of raising it.
+        // Yes only to the prompt our own click raised, within a few seconds.
         var yesNo = Visible("SelectYesno");
         if (yesNo != null)
         {
@@ -230,7 +220,7 @@ public sealed unsafe class CrucibleAutoPilot
 
         if (_usePotionsNow && TryDrinkPotion(now))
             return;
-        if (TryUseFang(now)) // only when Artemis says the Siren's adds are bunched; any goal (Legendary gives up Economic Ethos)
+        if (TryUseFang(now))
             return;
         if (TryUseEye(now))
             return;
@@ -240,9 +230,8 @@ public sealed unsafe class CrucibleAutoPilot
         {
             if (_resultSentUtc == default)
             {
-                // [68] is the TOTAL and [69] its rank; [2] is only the performance part (completion + spaces) and was
-                // logged as the score until 2026-10-27 (Korha: "Apex 7,550" for a 16,300 run). Bonus names sit at
-                // 15+i and their points at 31+i, [14] of them; [13] is the bonus total.
+                // [68] total score, [69] its rank, [2] performance only (completion + spaces), [13] bonus total,
+                // [14] bonus count, names at 15+i and points at 31+i.
                 var bonusCount = Math.Clamp((int)Number(result, 14), 0, 16);
                 var bonuses = string.Join(", ", Enumerable.Range(0, bonusCount)
                     .Select(i => $"{Text(result, 15 + i)} {Number(result, 31 + i):N0}"));
@@ -268,8 +257,7 @@ public sealed unsafe class CrucibleAutoPilot
         var loot = Visible("XBMContentsBooty");
         if (loot != null)
         {
-            // The window opens empty and fills its rows a moment later: reading it on the first frame saw no offers
-            // and never took gear (field 2026-10-25, Saar: "spoils — nothing" every battle). Let it fill and stand.
+            // The window opens empty and fills its rows a moment later.
             if (_lootSinceUtc == default)
                 _lootSinceUtc = now;
             if (now - _lootSinceUtc < LootSettle || loot->AtkValuesCount <= CrucibleAutoPilotRules.LootItemIdIndex(CrucibleAutoPilotRules.LootMaxRows - 1))
@@ -330,13 +318,13 @@ public sealed unsafe class CrucibleAutoPilot
         var camp = party != null && party->Mode == 4 ? Visible("XBMPetParty") : null;
         if (camp != null)
         {
-            // The selection flickers to the whole team as the screen opens: let it settle first.
+            // The selection flickers to the whole team as the screen opens.
             if (_campSinceUtc == default)
                 _campSinceUtc = now;
             if (_legendary && !CrucibleAutoPilotRules.LegendaryRests(_affordsRest, _selfHpPct))
             {
-                // Resting at all costs Sleepless Survival (1,000): Leave — the camp window's [4], then Yes to "Leave the
-                // campsite without resting?" (recorded by hand on Korha, 2026-10-27).
+                // Any rest costs Sleepless Survival (1,000). Leave is the camp window's [4], then Yes to
+                // "Leave the campsite without resting?".
                 if (!_restTried && now - _campSinceUtc > CampSettle)
                 {
                     _restTried = true;
@@ -364,7 +352,7 @@ public sealed unsafe class CrucibleAutoPilot
         _legendaryRestLogged = false;
         _campSinceUtc = default;
 
-        // The battle screen: start once the horns are set for it and have stood a moment.
+        // Start the battle once the horns are set for it and have stood a moment.
         var stage = Visible("XBMStageDetailList");
         if (stage != null && horns != null)
         {
@@ -383,9 +371,8 @@ public sealed unsafe class CrucibleAutoPilot
     }
 
     /// <summary>
-    /// The shop: once it has settled, plan the purchases (<see cref="CrucibleAutoPilotRules.ShopBuysForPotions"/> then
-    /// <see cref="CrucibleAutoPilotRules.ShopBuysForGear"/>, or on Legendary <see cref="CrucibleAutoPilotRules.ShopBuysForHoarder"/>), buy them one at a time — each must show up
-    /// (the row sold, or one more item held) before the next — then leave.
+    /// Plans the purchases once the shop settles, buys them one at a time (each must show as the row sold or one
+    /// more item held before the next), then leaves.
     /// </summary>
     private void Shop(DateTime now, AtkUnitBase* shop, CrucibleBoard board)
     {
@@ -416,8 +403,8 @@ public sealed unsafe class CrucibleAutoPilot
             fangHeld |= CrucibleAutoPilotRules.FangItemIds.Contains((uint)(heldRow + CrucibleAutoPilotRules.CrucibleItemIconOffset));
         }
 
-        // Sell first, so the tokens it brings are there when the purchases are planned: every held item Daedalus has no
-        // use for (UsesItem), one at a time. Not on Legendary: its shops buy to hold ten items (Habitual Hoarder).
+        // Sell unused held items first, one at a time, so their tokens count when planning. Not on Legendary,
+        // whose shops buy to hold ten items (Habitual Hoarder).
         if (_shopPlan == null && !_legendary && !_shopSellGaveUp)
         {
             var bySlot = new List<int>(CrucibleAutoPilotRules.MaxCrucibleItemsHeld);
@@ -426,7 +413,7 @@ public sealed unsafe class CrucibleAutoPilot
             var sell = CrucibleAutoPilotRules.ShopSellSlot(bySlot, board.Index, RibbonHeld());
             if (sell >= 0)
             {
-                // The last sale is done once one item fewer is held; until then wait for it.
+                // A sale is done once one item fewer is held.
                 var pendingSale = _shopSellHeld >= 0 && held >= _shopSellHeld;
                 if (pendingSale && now - _shopSellUtc < ShopBuyTimeout)
                     return;
@@ -513,10 +500,9 @@ public sealed unsafe class CrucibleAutoPilot
     }
 
     /// <summary>
-    /// Any goal but Legendary: what to buy, in order. On Standard the boss serum, then potions, then gear that scores.
-    /// On a degree (user, 2026-11-06 / 11-08): TPLemont's gear list (one axe, 1-2 crit, 1-2 special effects, 5-6 HP
-    /// stacking, one paralysis/poison resist), then at the last shop a serum for each status that gear left uncovered,
-    /// then potions, then every piece of gear whose downsides are countered. Fangs are not bought: every board gives one.
+    /// Any goal but Legendary, in order. Standard: boss serums, potions, then gear that scores. Degree: TPLemont's gear
+    /// list, then at the last shop a serum for each status the gear leaves open, potions, then any gear whose downsides
+    /// are countered. Fangs are never bought: every board gives one.
     /// </summary>
     private List<int> PlanShop(IReadOnlyList<CrucibleShopOffer> offers, int tokens, int held, bool fangHeld, CrucibleBoard board, AtkUnitBase* shop)
     {
@@ -530,8 +516,7 @@ public sealed unsafe class CrucibleAutoPilot
             .Concat(plan.Select(r => offers.First(o => o.Row == r).ItemId).Where(_isBeastGear).Select(id => _itemEffect(id)))
             .ToList();
 
-        // On a degree, TPLemont's D3 gear list (user, 2026-11-08): one axe, 1-2 crit, 1-2 special effects, 5-6 HP
-        // stacking, one paralysis/poison resist.
+        // TPLemont's D3 gear list: one axe, 1-2 crit, 1-2 special effects, 5-6 HP stacking, one paralysis/poison resist.
         if (degree && _takeGearNow)
             plan.AddRange(CrucibleAutoPilotRules.ShopBuysForDegreeGear(offers, tokens, GearHeld(), _isBeastGear, _itemEffect,
                 ownedEffects, AxeElementWanted(board), CrucibleAutoPilotRules.FinalBossDamage(board.Index),
@@ -540,15 +525,15 @@ public sealed unsafe class CrucibleAutoPilot
         // An unknown route counts as last.
         var lastShop = board.Route.Count == 0 || !ShopAhead(board);
 
-        // Ten pieces of gear before the potions where the board pays Walking Armory (user, 2026-11-06).
+        // Ten pieces of gear before the potions where the board pays Walking Armory.
         if (WantsTenGear(board))
             plan.AddRange(CrucibleAutoPilotRules.ShopBuysForGearCount(Unplanned(), Left(), GearCount(), _isBeastGear,
                 _itemEffect, GearEffects(), lastShop));
 
         if (_usePotionsNow)
         {
-            // The final boss's resistance serums before the potions (they need slots the potions might take). On a degree
-            // only at the last shop, once the gear has had its chance to cover them.
+            // Boss resistance serums before the potions, which could take their slots. On a degree only at the last
+            // shop, once the gear has had its chance to cover them.
             var heldRows = new List<int>();
             for (var k = 0; k < CrucibleAutoPilotRules.MaxCrucibleItemsHeld; k++)
             {
@@ -561,7 +546,7 @@ public sealed unsafe class CrucibleAutoPilot
                     GearEffects().SelectMany(CrucibleAutoPilotRules.ResistancesOf).ToList())
                 : [];
             plan.AddRange(serums);
-            // First Board: an Antidote for the poison (Deadly Thrust, Cold Caress) before the potions — it cures and heals 25%.
+            // First Board: an Antidote for the poison (Deadly Thrust, Cold Caress); it cures and heals 25%.
             var antidote = CrucibleAutoPilotRules.ShopBuysForAntidote(Unplanned(), Left(), held + serums.Count, board.Index,
                 GearEffects().SelectMany(CrucibleAutoPilotRules.ResistancesOf).ToList());
             plan.AddRange(antidote);
@@ -570,17 +555,14 @@ public sealed unsafe class CrucibleAutoPilot
                 wantFang: board.Index == CrucibleAutoPilotRules.SirenBoardIndex && !fangHeld, ribbonHeld: RibbonHeld()));
         }
 
-        // Gear with what is left (the shop only offers each piece once).
+        // Gear with what is left.
         if (_takeGearNow)
             plan.AddRange(CrucibleAutoPilotRules.ShopBuysForGear(Unplanned(), Left(), GearCount(), _isBeastGear, _itemEffect,
                 CrucibleAutoPilotRules.WantedResistancesLeft(board.Index, GearEffects()), anyGear: degree, GearEffects()));
         return plan;
     }
 
-    /// <summary>
-    /// Refresh <see cref="_heldGear"/> from the board HUD when it is up: slot k owned at [60 + 5k], its XBMItem row at
-    /// [63 + 5k] (recording 2026-11-04).
-    /// </summary>
+    /// <summary>Board HUD: slot k owned at [60 + 5k], its XBMItem row at [63 + 5k].</summary>
     private void ReadHeldGear()
     {
         var hud = CrucibleAddons.Visible("XBMContentsMainHUD");
@@ -598,11 +580,10 @@ public sealed unsafe class CrucibleAutoPilot
         CrucibleHints.CounterArmorHeld = _heldGear.Any(row => CrucibleAutoPilotRules.CountersPhysicalHits(_itemEffect(row)));
     }
 
-    /// <summary>Beast gear held (live off the HUD, else as last seen on this board); null before it has been seen.</summary>
+    /// <summary>Null before the HUD has been seen on this board.</summary>
     private int? GearHeld() => _heldGearKnown ? _heldGear.Count : null;
 
-    /// <summary>The board's final boss's weakness (its axe), or None when unread.</summary>
-    /// <summary>The element an axe should carry: the next battle ahead weak to one, else the final boss's weakness.</summary>
+    /// <summary>The weakness of the next battle ahead that has one, else the final boss's.</summary>
     private static CrucibleElement AxeElementWanted(CrucibleBoard board)
     {
         var player = FFXIVClientStructs.FFXIV.Client.Game.Control.Control.GetLocalPlayer();
@@ -618,19 +599,18 @@ public sealed unsafe class CrucibleAutoPilot
             FinalBossWeakness(board));
     }
 
-    /// <summary>The Crimson Ribbon is among the gear held: soul serums are 50% heals.</summary>
+    /// <summary>With the Crimson Ribbon held, soul serums heal 50%.</summary>
     private bool RibbonHeld() => _heldGear.Contains(CrucibleAutoPilotRules.CrimsonRibbonRow);
 
     private static CrucibleElement FinalBossWeakness(CrucibleBoard board) =>
         CrucibleTracker.CurrentIndex.EnemiesInBattle(board.FinalBattle).FirstOrDefault()?.Weakness ?? CrucibleElement.None;
 
-    /// <summary>The statuses the gear held resists.</summary>
     private IReadOnlyList<string> HeldResistances() =>
         _heldGear.SelectMany(row => CrucibleAutoPilotRules.ResistancesOf(_itemEffect(row))).Distinct().ToList();
 
     /// <summary>
-    /// Samples the beastmaster's and the hard target's HP twice a second for the potion check, and notes the team the
-    /// horn screen last listed (each battle) with the knock-outs counted so far.
+    /// Samples both HPs twice a second for the potion check, and notes the team the horn screen last listed with the
+    /// knock-outs counted so far.
     /// </summary>
     private void SampleHp(float selfPct, float? enemyPct, CrucibleHornSetter? horns)
     {
@@ -650,7 +630,7 @@ public sealed unsafe class CrucibleAutoPilot
         Add(_selfSamples, selfPct);
         if (enemyPct is { } e)
         {
-            // A new target (its HP jumps up) starts a new rate.
+            // HP jumping up means a new target.
             if (_enemySamples.Count > 0 && e > _enemySamples[^1].Pct + 0.05f)
                 _enemySamples.Clear();
             Add(_enemySamples, e);
@@ -667,22 +647,20 @@ public sealed unsafe class CrucibleAutoPilot
         }
     }
 
-    /// <summary>The familiars still able to fight: alive on the last horn screen, less those knocked out since.</summary>
+    /// <summary>Alive on the last horn screen, less those knocked out since.</summary>
     private int FamiliarsLeft() =>
         Math.Max(0, _teamAlive - ((CrucibleBonusWatcher.Tracker?.KnockOuts ?? 0) - _knockOutsAtTeam));
 
-    /// <summary>
-    /// A degree run taking gear on a board that pays Walking Armory (the First Board does not), still short of ten pieces.
-    /// </summary>
+    /// <summary>A degree run taking gear on a board that pays Walking Armory, still short of ten pieces.</summary>
     private bool WantsTenGear(CrucibleBoard board) =>
         CrucibleHints.Degree > 0 && _takeGearNow && board.BonusValue(CrucibleBonus.WalkingArmory) > 0
         && GearHeld() is < CrucibleAutoPilotRules.HeldGearMaxRows;
 
-    /// <summary>The board's wanted resistances that the gear held does not already cover.</summary>
+    /// <summary>The board's wanted resistances the held gear does not cover.</summary>
     private IReadOnlyList<string> WantedResistancesLeft(CrucibleBoard board)
         => CrucibleAutoPilotRules.WantedResistancesLeft(board.Index, _heldGear.Select(row => _itemEffect(row)));
 
-    /// <summary>Whether a shop space lies ahead on the route (by where the player stands); true when that is unknown.</summary>
+    /// <summary>A shop space lies ahead of where the player stands; true when unknown.</summary>
     private static bool ShopAhead(CrucibleBoard board)
     {
         var player = FFXIVClientStructs.FFXIV.Client.Game.Control.Control.GetLocalPlayer();
@@ -692,7 +670,7 @@ public sealed unsafe class CrucibleAutoPilot
         return CrucibleAutoPilotRules.ShopAhead(board.Route, CrucibleWalkPlan.CurrentMove(board.Route, at));
     }
 
-    /// <summary>The spoils: take the first beast-gear row, and log what was offered either way.</summary>
+    /// <summary>Takes the next wanted spoils row and logs what was offered.</summary>
     private void TakeGear(DateTime now, AtkUnitBase* loot)
     {
         var offers = new List<int>(CrucibleAutoPilotRules.LootMaxRows);
@@ -719,7 +697,7 @@ public sealed unsafe class CrucibleAutoPilot
                 itemsHeld++;
         }
 
-        // A take that worked adds to what is held — gear or item (a taken offer stays listed).
+        // A taken offer stays listed, so a take shows only as one more held.
         var held = gearHeld + itemsHeld;
         var pick = CrucibleAutoPilotRules.PickLoot(
             offers, id => _isBeastGear(id) && !CrucibleAutoPilotRules.InflictsDoomOnSelf(_itemEffect(id)), _isCrucibleItem, _takeGearNow, _takePotionsNow, itemsHeld, _lootTakenRows);
@@ -746,16 +724,15 @@ public sealed unsafe class CrucibleAutoPilot
         }
         _lootHeldBefore = held;
         _lootTakenRows.Add(pick);
-        _lootSinceUtc = now; // let the window refill before reading it again
+        _lootSinceUtc = now; // let the window refill
         Expect("Take ", now);
         Fire(loot, 4, pick);
         Done(now, $"Taking {name}.");
     }
 
     /// <summary>
-    /// Treasure coffer: the best offer by its effect (survival first), and — while the window stays open, as it does
-    /// for a thief's knife's second pick (field 2026-10-25, Saar: slot 1 "Acquired", the loop sat on the other three)
-    /// — the next best, once the window has settled after each pick.
+    /// Takes the best offer by its effect (survival first), and the next best while the window stays open, as it does
+    /// for a thief's knife's second pick.
     /// </summary>
     private void TakeTreasure(DateTime now, AtkUnitBase* treasure, CrucibleBoard board, IReadOnlyList<string> wanted)
     {
@@ -818,13 +795,13 @@ public sealed unsafe class CrucibleAutoPilot
         if (_isBeastGear(offers[pick]))
             GearTaken?.Invoke();
         _treasureTakenRows.Add(pick);
-        _treasureSinceUtc = now; // let the window update (or close) before the next pick
+        _treasureSinceUtc = now;
         Expect("Choose the ", now);
         Fire(treasure, 2, pick);
         Done(now, $"Choosing {name}.");
     }
 
-    /// <summary>Legendary: what the score can pay for, from the live bonus tracker. Nothing off Legendary or with no tracker.</summary>
+    /// <summary>Legendary: what the score can pay for, from the live bonus tracker.</summary>
     private void ReadBudget(bool legendary)
     {
         if (!legendary || CrucibleBonusWatcher.Tracker is not { } tracker)
@@ -844,8 +821,8 @@ public sealed unsafe class CrucibleAutoPilot
     }
 
     /// <summary>
-    /// At <see cref="CrucibleAutoPilotRules.PotionAtHpPct"/> or less (Legendary: the last-resort
-    /// <see cref="CrucibleAutoPilotRules.LegendaryPotionAtHpPct"/>), drink the strongest held potion — click its HUD slot, then "Use" on the menu that opens (only a menu we opened, within two seconds).
+    /// At or below the drink line, drinks the strongest held potion: click its HUD slot, then "Use" on the menu that
+    /// opens, only a menu we opened within two seconds.
     /// </summary>
     private bool TryDrinkPotion(DateTime now)
     {
@@ -856,7 +833,7 @@ public sealed unsafe class CrucibleAutoPilot
             if (Text(menu, 8) == "Use")
             {
                 FireMixed(menu, 0, 0, 0u, null, null);
-                _pressedPotionUtc = now; // logged once it leaves the HUD — a press can do nothing (busy in another action)
+                _pressedPotionUtc = now; // logged once it leaves the HUD: a press can do nothing mid-action
                 _pressedPotionHpPct = _selfHpPct;
                 Done(now, "Drinking a potion.");
             }
@@ -878,7 +855,7 @@ public sealed unsafe class CrucibleAutoPilot
                 ? (uint)Number(hud, CrucibleAutoPilotRules.HudItemIdIndex(slot))
                 : 0u);
 
-        // A pressed potion: drunk once it leaves the HUD; tried again at once when it did not go off.
+        // Drunk once it leaves the HUD; tried again at once when it did not go off.
         if (_pressedPotionId != 0 && _pressedPotionUtc != default)
         {
             var outcome = CrucibleAutoPilotRules.PotionOutcome(
@@ -894,7 +871,7 @@ public sealed unsafe class CrucibleAutoPilot
                          : _affordsItem ? $" Legendary: the score can pay for Economic Ethos ({_budgetMargin:N0} over the line before)."
                          : " Legendary last resort: Economic Ethos is given up to stay alive."));
                 _itemUsedOnBoard = true;
-                _nextPotionUtc = now + TimeSpan.FromSeconds(4); // one drink at a time; HP shows the effect first
+                _nextPotionUtc = now + TimeSpan.FromSeconds(4); // let HP show the effect first
             }
             else if (outcome == false)
             {
@@ -908,7 +885,7 @@ public sealed unsafe class CrucibleAutoPilot
                 _pressedPotionUtc = default;
             }
 
-            return outcome == null; // waiting to tell: hold the other chores
+            return outcome == null; // still waiting: hold the other chores
         }
 
         if (now < _nextPotionUtc)
@@ -924,18 +901,14 @@ public sealed unsafe class CrucibleAutoPilot
         var drinkLine = _legendary
             ? CrucibleAutoPilotRules.LegendaryDrinkAtHpPct(_itemUsedOnBoard || _affordsItem)
             : CrucibleAutoPilotRules.PotionAtHpPct;
-        // A campsite after this battle heals 90% anyway: the potion waits for a battle that has none.
-        // Its enemy dead, the battle just fought still counts until the next one's enemy is there: on the way to the
-        // camp nothing is drunk.
+        // A campsite after this battle heals 90% anyway, so the potion waits for a battle without one. The battle just
+        // won still counts until the next enemy appears, so nothing is drunk on the way to the camp.
         if (CrucibleTracker.Current.Enemy is { } enemyNow)
             _lastBattle = enemyNow.Battle;
         var battleNow = _lastBattle;
-        // "Fighting" from the moment the battle's enemy is there, the wait before the pull included: Korha stood in
-        // front of the Ogre at 35% and nothing was drunk, because out of combat read as "on the way to the camp"
-        // (2026-11-15 18:25; critical five seconds into the fight). Only a dead enemy means the battle is won.
+        // Fighting from the moment the enemy is there, including the wait before the pull.
         var fightingNow = CrucibleTracker.Current.Enemy != null;
-        // The battle won, a campsite on a fork counts too: off Legendary the walk always takes it (after the Ogre:
-        // treasure | campsite, and a potion went at 14% a second after the walk chose the camp).
+        // Once the battle is won, a campsite on a fork counts too: off Legendary the walk always takes it.
         var campNext = CrucibleTracker.Current.Board is { } boardNow
                        && CrucibleAutoPilotRules.CampAfterBattle(boardNow.Route, battleNow, campWinsFork: !fightingNow && !_legendary);
         var usualLine = drinkLine;
@@ -946,20 +919,20 @@ public sealed unsafe class CrucibleAutoPilot
             _log($"Crucible: keeping the potion (HP {_selfHpPct:P0}) — a campsite follows this battle; "
                  + (drinkLine > 0f ? $"drunk only at {drinkLine:P0}." : "nothing is drunk on the way to it."));
         }
-        // With the Crimson Ribbon every soul serum heals 50%; the final boss's own serums wait for that fight.
+        // The final boss's serums wait for that fight.
         var pick = CrucibleAutoPilotRules.PickPotion(drinkable, _selfHpPct, drinkLine, RibbonHeld(),
             CrucibleTracker.Current.Enemy?.IsFinalBoss == true ? null : CrucibleAutoPilotRules.BossSerumRows(_boardIndex));
-        // No potion left: the held Vampiric Fang heals instead, at whatever is targeted.
+        // No potion left: the Vampiric Fang heals instead, off whatever is targeted.
         if (pick < 0)
             pick = CrucibleAutoPilotRules.PickVampiricFangHeal(drinkable, _selfHpPct, drinkLine, pick, _enemyTargeted);
-        // Legendary at the final boss, Economic Ethos already gone: keep HP topped up for the remaining-HP share.
+        // Legendary at the final boss with Economic Ethos gone: top HP up for the remaining-HP share.
         if (pick < 0 && CrucibleAutoPilotRules.TopsOffForTheEnd(
                 _legendary, CrucibleTracker.Current.Enemy?.IsFinalBoss == true, _itemUsedOnBoard, _hoarderPays, held.Count(id => id != 0)))
             pick = CrucibleAutoPilotRules.PickTopOff(drinkable, _selfHpPct);
         if (pick < 0)
             return false;
 
-        // Legendary's last resort only when it can save the run: a potion that only delays the death is not worth it.
+        // Legendary's last resort only when it can save the run.
         if (_legendary && !_itemUsedOnBoard && !_affordsItem
             && !CrucibleAutoPilotRules.PotionCanSaveRun(FamiliarsLeft(), _selfHpPct,
                 CrucibleAutoPilotRules.PotionRestorePct.GetValueOrDefault(drinkable[pick]) / 100f,
@@ -975,7 +948,7 @@ public sealed unsafe class CrucibleAutoPilot
         _pressedPotionId = held[pick];
         _pressedPotionHeld = CrucibleAutoPilotRules.CountHeld(held, held[pick]);
         _pressedPotionUtc = default; // set when "Use" is pressed
-        _nextPotionUtc = now + TimeSpan.FromSeconds(1.5); // the menu did not open: try again soon
+        _nextPotionUtc = now + TimeSpan.FromSeconds(1.5); // retry if the menu does not open
         _potionMenuUntilUtc = now + TimeSpan.FromSeconds(2);
         FireMixed(hud, CrucibleAutoPilotRules.HudItemSlotEvent, pick, null);
         Done(now, "Opening a potion…");
@@ -983,8 +956,8 @@ public sealed unsafe class CrucibleAutoPilot
     }
 
     /// <summary>
-    /// The Siren's adds are bunched on the hard target (Artemis says so through <see cref="CrucibleHints.FangReady"/>):
-    /// use the strongest held Fang — its HUD slot, then "Use", as a potion. Any goal (on Legendary it costs Economic Ethos).
+    /// When <see cref="CrucibleHints.FangReady"/> says the Siren's adds are bunched, uses the strongest held Fang the
+    /// same way as a potion. On Legendary it costs Economic Ethos.
     /// </summary>
     private bool TryUseFang(DateTime now)
     {
@@ -1025,7 +998,7 @@ public sealed unsafe class CrucibleAutoPilot
         if (pick < 0)
             return false;
 
-        _nextFangUtc = now + TimeSpan.FromSeconds(1.5); // the menu did not open: try again soon
+        _nextFangUtc = now + TimeSpan.FromSeconds(1.5); // retry if the menu does not open
         _fangMenuUntilUtc = now + TimeSpan.FromSeconds(2);
         FireMixed(hud, CrucibleAutoPilotRules.HudItemSlotEvent, pick, null);
         Done(now, "Opening a Fang…");
@@ -1033,8 +1006,8 @@ public sealed unsafe class CrucibleAutoPilot
     }
 
     /// <summary>
-    /// Clear and Level: in each battle but the final boss, use a held Thief's Eye (loot ×3) and Merchant's Eye (tokens
-    /// ×2) once each — HUD slot, then "Use", as a potion (<see cref="CrucibleAutoPilotRules.ShouldUseEyes"/>).
+    /// Uses battle items the same way as a potion: Thief's Eye (loot ×3) and Merchant's Eye (tokens ×2) once a battle
+    /// on Clear and Level, plus tankbuster guards, boss serums and Antipoison.
     /// </summary>
     private bool TryUseEye(DateTime now)
     {
@@ -1045,7 +1018,7 @@ public sealed unsafe class CrucibleAutoPilot
             if (Text(menu, 8) == "Use")
             {
                 FireMixed(menu, 0, 0, 0u, null, null);
-                _eyePressedUtc = now; // counted once it leaves the HUD: "Cannot execute at this time." mid-action (2026-10-31)
+                _eyePressedUtc = now; // counted once it leaves the HUD: mid-action it fails with "Cannot execute at this time."
                 Done(now, "Using an Eye.");
             }
             else
@@ -1059,11 +1032,11 @@ public sealed unsafe class CrucibleAutoPilot
         var fighting = CrucibleTracker.Current.Enemy;
         var eyes = CrucibleAutoPilotRules.ShouldUseEyes(_legendary, fighting);
         var serum = CrucibleAutoPilotRules.ShouldUseBossSerum(_legendary, _usePotionsNow, fighting);
-        // Poisoned and hurt in any battle: the Antipoison serum goes now, not kept for the final boss.
+        // Poisoned and hurt in any battle: Antipoison now, not kept for the final boss.
         var self = FFXIVClientStructs.FFXIV.Client.Game.Control.Control.GetLocalPlayer();
         var poisoned = self != null && self->GetStatusManager()->HasStatus(CrucibleAutoPilotRules.CruciblePoisonStatusId);
         var cure = fighting != null && CrucibleAutoPilotRules.ShouldCurePoison(_legendary, _usePotionsNow, poisoned, _selfHpPct);
-        // A tankbuster is being cast at the beastmaster: a Tome of the Impervious (Blink) or a Crucible Tannin.
+        // Tankbuster on the beastmaster: a Tome of the Impervious (Blink) or a Crucible Tannin.
         var busterCast = CrucibleHints.BusterCastNow(now);
         var guard = fighting != null && CrucibleAutoPilotRules.ShouldGuardBuster(_legendary, _usePotionsNow, busterCast);
         if (!eyes && !serum && !cure && !guard)
@@ -1076,7 +1049,7 @@ public sealed unsafe class CrucibleAutoPilot
         }
 
         var player = FFXIVClientStructs.FFXIV.Client.Game.Control.Control.GetLocalPlayer();
-        if (now < _nextEyeUtc || player == null || !player->InCombat) // battlegrounds only: a press before the pull is wasted
+        if (now < _nextEyeUtc || player == null || !player->InCombat) // a press before the pull is wasted
             return false;
         var hud = Visible("XBMContentsMainHUD");
         if (hud == null || Visible("XBMContentsBooty") != null || Visible("XBMContentsTreasure") != null
@@ -1093,7 +1066,7 @@ public sealed unsafe class CrucibleAutoPilot
             usable.Add(HudFlag(hud, CrucibleAutoPilotRules.HudItemUsableIndex(slot)));
         }
 
-        // A pressed Eye: used once it leaves the HUD; pressed again (up to EyeMaxTries a battle) when it did not go off.
+        // Used once it leaves the HUD; pressed again up to EyeMaxTries a battle when it did not go off.
         if (_eyePressed != 0 && _eyePressedUtc != default)
         {
             var outcome = CrucibleAutoPilotRules.PotionOutcome(
@@ -1130,7 +1103,7 @@ public sealed unsafe class CrucibleAutoPilot
         // The tankbuster first: its cast is under five seconds.
         var pick = guard ? CrucibleAutoPilotRules.PickBusterGuard(usableHeld, busterCast) : -1;
         if (pick >= 0 && _eyesUsed.Contains(held[pick]))
-            pick = -1; // one already went this battle
+            pick = -1; // one per battle
         var why = " (a tankbuster is being cast at you)";
         if (pick < 0 && eyes)
         {
@@ -1149,7 +1122,7 @@ public sealed unsafe class CrucibleAutoPilot
         {
             pick = CrucibleAutoPilotRules.PickAntipoison(usableHeld);
             if (pick >= 0 && _eyesUsed.Contains(held[pick]))
-                pick = -1; // one already went this battle and did not take: not a second
+                pick = -1; // one per battle
             why = " (poisoned)";
         }
 
@@ -1161,17 +1134,14 @@ public sealed unsafe class CrucibleAutoPilot
         _eyePressed = held[pick];
         _eyePressedHeld = CrucibleAutoPilotRules.CountHeld(held, held[pick]);
         _eyePressedUtc = default; // set when "Use" is pressed
-        _nextEyeUtc = now + TimeSpan.FromSeconds(1.5); // the menu did not open: try again soon
+        _nextEyeUtc = now + TimeSpan.FromSeconds(1.5); // retry if the menu does not open
         _eyeMenuUntilUtc = now + TimeSpan.FromSeconds(2);
         FireMixed(hud, CrucibleAutoPilotRules.HudItemSlotEvent, pick, null);
         Done(now, "Opening an Eye…");
         return true;
     }
 
-    /// <summary>
-    /// A HUD flag: true unless the value is a flag or number saying no. Anything else (missing, text) reads as true, so a
-    /// misread layout can never stop potions altogether — it only falls back to pressing as before.
-    /// </summary>
+    /// <summary>True unless the value is a flag or number saying no, so a misread layout never stops potions.</summary>
     internal static bool HudFlag(FFXIVClientStructs.FFXIV.Component.GUI.AtkUnitBase* unit, int index)
     {
         if (index >= unit->AtkValuesCount)
@@ -1186,7 +1156,7 @@ public sealed unsafe class CrucibleAutoPilot
         };
     }
 
-    /// <summary>Campsite: select the most hurt standing beast, then rest.</summary>
+    /// <summary>Selects the most hurt standing beast, then rests.</summary>
     private void Rest(DateTime now, AgentXBMPetParty* party, AtkUnitBase* camp)
     {
         var pets = party->SelectedPets.AsSpan();
@@ -1211,7 +1181,7 @@ public sealed unsafe class CrucibleAutoPilot
         }
 
         _restTried = true;
-        Expect("Rest ", now); // with a beast: "Rest and recover 45%…"; alone: "Rest alone while…" (field 2026-10-25)
+        Expect("Rest ", now); // with a beast: "Rest and recover 45%…"; alone: "Rest alone while…"
         Fire(camp, 3);
         Rested?.Invoke();
         Done(now, "Resting.");

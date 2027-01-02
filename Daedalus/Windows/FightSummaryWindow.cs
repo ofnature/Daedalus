@@ -10,10 +10,7 @@ using Daedalus.Services.Analytics;
 
 namespace Daedalus.Windows;
 
-/// <summary>
-/// Post-combat summary popup that auto-shows after a fight ends.
-/// Displays GCD uptime, estimated DPS, grade, and coaching callouts.
-/// </summary>
+/// <summary>Post-combat summary popup shown after a fight ends.</summary>
 public sealed class FightSummaryWindow : Window, IDisposable
 {
     private readonly IFightSummaryService _service;
@@ -25,20 +22,16 @@ public sealed class FightSummaryWindow : Window, IDisposable
     private float _delayRemaining;
     private bool _waitingForDelay;
 
-    // Theme sweep: status/accent from the shared identity (EstDps keeps a distinct data-viz
-    // hue — it is a metric, not a status, and must not collide with the uptime green).
     private static readonly Vector4 GcdUptimeColor = Common.DaedalusTheme.StatusGreen;
     private static readonly Vector4 PercentileColor = Common.DaedalusTheme.AccentGold;
     private static readonly Vector4 EstDpsColor = new(0.38f, 0.65f, 0.98f, 1f);
 
-    // Grade colors: S = the gold accent (the identity's one flourish), A→D = status ramp.
     private static readonly Vector4 GradeS = Common.DaedalusTheme.AccentGold;
     private static readonly Vector4 GradeA = Common.DaedalusTheme.StatusGreen;
     private static readonly Vector4 GradeB = Common.DaedalusTheme.StatusYellow;
     private static readonly Vector4 GradeC = Common.DaedalusTheme.AccentDim;
     private static readonly Vector4 GradeD = Common.DaedalusTheme.StatusRed;
 
-    // Callout severity colors
     private static readonly Vector4 CriticalColor = Common.DaedalusTheme.StatusRed;
     private static readonly Vector4 WarningColor = Common.DaedalusTheme.StatusYellow;
     private static readonly Vector4 GoodColor = Common.DaedalusTheme.StatusGreen;
@@ -83,8 +76,7 @@ public sealed class FightSummaryWindow : Window, IDisposable
 
     private void OnFrameworkUpdate(IFramework fw)
     {
-        // Use a fixed frame delta approximation — Dalamud framework.Update
-        // doesn't expose delta time directly. 16ms matches the game's ~60fps tick.
+        // Assumes a 60 fps frame.
         _delayRemaining -= 0.016f;
 
         if (_delayRemaining > 0f)
@@ -100,25 +92,21 @@ public sealed class FightSummaryWindow : Window, IDisposable
         if (_record == null)
             return;
 
-        // Enforce minimum width (AlwaysAutoResize ignores Size)
+        // Minimum width; AlwaysAutoResize ignores Size.
         ImGui.Dummy(new Vector2(420, 0));
 
-        // Title area: job name + zone + duration
         var jobName = JobRegistry.GetJobName(_record.JobId);
         ImGui.TextDisabled($"{jobName} · {_record.ZoneName} · {_record.Duration.Minutes}m{_record.Duration.Seconds:D2}s");
 
         ImGui.Spacing();
 
-        // Stats strip
         DrawStatsStrip();
 
         ImGui.Spacing();
         ImGui.Spacing();
 
-        // "Improve Next Pull" callouts
         DrawCallouts();
 
-        // Footer
         DrawFooter();
     }
 
@@ -156,7 +144,6 @@ public sealed class FightSummaryWindow : Window, IDisposable
 
     private static void DrawStatCell(string label, string value, Vector4 color)
     {
-        // Center-aligned big value
         var valueSize = ImGui.CalcTextSize(value);
         var columnWidth = ImGui.GetColumnWidth();
         var valueOffset = (columnWidth - valueSize.X) * 0.5f;
@@ -167,7 +154,6 @@ public sealed class FightSummaryWindow : Window, IDisposable
         ImGui.Text(value);
         ImGui.PopStyleColor();
 
-        // Center-aligned small label below
         var labelSize = ImGui.CalcTextSize(label);
         var labelOffset = (columnWidth - labelSize.X) * 0.5f;
         if (labelOffset > 0f)
@@ -190,12 +176,10 @@ public sealed class FightSummaryWindow : Window, IDisposable
         {
             var severityColor = GetSeverityColor(callout.Severity);
 
-            // Colored title
             ImGui.PushStyleColor(ImGuiCol.Text, severityColor);
             ImGui.Text(callout.Title);
             ImGui.PopStyleColor();
 
-            // Description below
             ImGui.TextDisabled(callout.Description);
             ImGui.Spacing();
         }

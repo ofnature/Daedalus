@@ -31,37 +31,29 @@ public sealed class MainWindow : Window
     private readonly Action openMissing;
     private readonly string version;
 
-    /// <summary>Opens the LAN party window. Null-tolerant: the button only renders when the LAN
-    /// coordinator is enabled in Party Coordination settings.</summary>
+    /// <summary>Opens the LAN party window; the button renders only while the LAN coordinator is enabled.</summary>
     public Action? OpenLanParty { get; set; }
 
-    /// <summary>True while the LAN coordinator has live peers — draws the presence dot on the
-    /// LAN Party button. Optional; no dot when unset.</summary>
+    /// <summary>True while the LAN coordinator has live peers; draws the dot on the LAN Party button.</summary>
     public Func<bool>? LanConnected { get; set; }
 
-    /// <summary>Opens the Parser (DPS meter) window.</summary>
     public Action? OpenParser { get; set; }
 
-    /// <summary>Opens the Farm window. Button only renders when Settings → General enables it.</summary>
+    /// <summary>Opens the Farm window; the button renders only when Settings > General enables it.</summary>
     public Action? OpenFarm { get; set; }
 
-    /// <summary>True while a farm run is active — draws the activity dot on the Farm button.</summary>
+    /// <summary>True while a farm run is active; draws the dot on the Farm button.</summary>
     public Func<bool>? FarmActive { get; set; }
 
-    /// <summary>Opens the Occult Crescent zone HUD.</summary>
     public Action? OpenOccult { get; set; }
 
-    /// <summary>
-    /// True while standing in the Occult Crescent. The footer link only appears there: the HUD
-    /// says "Not in Occult Crescent" everywhere else, so a permanent link would mostly lead to a
-    /// window with nothing in it.
-    /// </summary>
+    /// <summary>True in the Occult Crescent; the footer link only appears there.</summary>
     public Func<bool>? InOccultZone { get; set; }
 
-    /// <summary>True while a fight is being parsed — draws the activity dot on the Parser button.</summary>
+    /// <summary>True while a fight is being parsed; draws the dot on the Parser button.</summary>
     public Func<bool>? ParserActive { get; set; }
 
-    /// <summary>True while a dummy fight can be ended (dummy targeted, or in combat with one near) — shows the button.</summary>
+    /// <summary>True while a dummy fight can be ended (dummy targeted, or in combat with one near).</summary>
     public Func<bool>? DummyTargeted { get; set; }
 
     /// <summary>True while the rotation is held after "End dummy fight", until combat ends.</summary>
@@ -119,7 +111,6 @@ public sealed class MainWindow : Window
 
     public override void Draw()
     {
-        // Status row: state dot + active preset + last-fight GCD uptime (right-aligned)
         var autoDriven = !configuration.Enabled && configuration.ExternalCombatOverride;
         var statusColor = configuration.EffectiveEnabled ? DaedalusTheme.StatusGreen : DaedalusTheme.StatusGrey;
         var statusText = autoDriven
@@ -143,7 +134,6 @@ public sealed class MainWindow : Window
             }
         }
 
-        // Active rotation: job icon + codename in gold + job in secondary
         var activeRotation = rotationManager.ActiveRotation;
         if (activeRotation != null)
         {
@@ -167,8 +157,6 @@ public sealed class MainWindow : Window
             ImGui.TextDisabled(Loc.T(LocalizedStrings.Main.SwitchToSupported, "No rotation — switch to a supported job"));
         }
 
-        // Duty context line (open world shows nothing), plus which automation plugin is driving
-        // combat (Henchman / AutoDuty / Quest) while the external override is held.
         var dutyLabel = dutyContent?.DutyLabel;
         var autoSource = configuration.ExternalCombatOverrideSource;
         if (!string.IsNullOrEmpty(dutyLabel))
@@ -185,7 +173,6 @@ public sealed class MainWindow : Window
             ImGui.TextColored(DaedalusTheme.AccentGold, autoSource);
         }
 
-        // Positional indicator — only shown for melee DPS jobs with an active target
         if (activeRotation is IHasPositionals posRotation)
         {
             PositionalDisplayHelper.DrawMainWindow(posRotation.Positionals);
@@ -193,7 +180,6 @@ public sealed class MainWindow : Window
 
         ImGui.Spacing();
 
-        // The master switch — the one gold-filled control in the plugin.
         var enableDisableText = configuration.Enabled
             ? Loc.T(LocalizedStrings.Main.Disable, "Disable")
             : Loc.T(LocalizedStrings.Main.Enable, "Enable");
@@ -209,7 +195,7 @@ public sealed class MainWindow : Window
         }
         ImGui.PopStyleColor(4);
 
-        // Only while a dummy is targeted: a dummy never dies, so this is the way a practice fight ends.
+        // A dummy never dies, so this is how a practice fight ends.
         if (ResetDummy != null && DummyTargeted?.Invoke() == true)
         {
             var holding = DummyResetHolding?.Invoke() == true;
@@ -247,7 +233,6 @@ public sealed class MainWindow : Window
 
         ImGui.Separator();
 
-        // Navigation grid
         var buttonWidth = (ImGui.GetContentRegionAvail().X - ImGui.GetStyle().ItemSpacing.X) / 2;
 
         if (ImGui.Button(Loc.T(LocalizedStrings.Main.Settings, "Settings"), new Vector2(buttonWidth, 0)))
@@ -300,9 +285,7 @@ public sealed class MainWindow : Window
         {
             openRaid();
         }
-        // Optional buttons (LAN Party, Farm) flow into the 2-column grid: whichever renders
-        // second fills the right cell of the row the first one opened, instead of every
-        // conditional button starting its own left-aligned row.
+        // Optional buttons fill the 2-column grid in turn.
         var optionalOnLeft = false;
         void PlaceOptionalButton()
         {
@@ -319,8 +302,6 @@ public sealed class MainWindow : Window
                 ImGui.ColorConvertFloat4ToU32(DaedalusTheme.StatusGreen));
         }
 
-        // LAN party window — only offered while the LAN coordinator is enabled (Party Coordination
-        // settings); a small green dot marks live peer presence.
         if (configuration.PartyCoordination.LanCoordinatorEnabled && OpenLanParty != null)
         {
             PlaceOptionalButton();
@@ -331,8 +312,6 @@ public sealed class MainWindow : Window
             if (LanConnected?.Invoke() == true)
                 DrawActivityDot();
         }
-        // Farm window — hidden behind Settings → General like the LAN Party button; a green dot
-        // marks an active farm run.
         if (configuration.Farm.ShowFarmButton && OpenFarm != null)
         {
             PlaceOptionalButton();
@@ -344,7 +323,6 @@ public sealed class MainWindow : Window
                 DrawActivityDot();
         }
 
-        // Footer links + version
         if (ImGui.SmallButton(Loc.T(LocalizedStrings.Main.Changelog, "Changelog")))
         {
             openChangelog();
@@ -364,9 +342,6 @@ public sealed class MainWindow : Window
             openMissing();
         }
 
-        // Occult joins the footer only in the Crescent. The HUD closes itself out of the zone and
-        // reopens on entering it, so this is the way back after closing it by hand — the same job
-        // /dae occult does, for people who would rather click than type.
         if (OpenOccult != null && InOccultZone?.Invoke() == true)
         {
             ImGui.SameLine();

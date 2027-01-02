@@ -7,9 +7,7 @@ using Xunit;
 namespace Daedalus.Tests.Data;
 
 /// <summary>
-/// Integrity tests for the Blue Academy reference loadouts and the slotted-set reader's
-/// fail-open behavior. Guards against id typos — every loadout entry must resolve to a
-/// real spellbook row or the Missing-window checklist renders "Action 12345".
+/// Every Blue Academy loadout entry must resolve to a real spellbook row, and the slotted-set reader fails open.
 /// </summary>
 public sealed class BLULoadoutsTests
 {
@@ -56,8 +54,6 @@ public sealed class BLULoadoutsTests
                 Assert.False(core.Contains(id), $"{loadout.Name} lists {id} in both Core and Flex");
         }
     }
-
-    // ── BluLoadoutService fail-open behavior ──
 
     [Fact]
     public void Service_NoSlotData_IsSlottedFailsOpen()

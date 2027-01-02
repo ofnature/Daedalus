@@ -8,9 +8,6 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.NyxCore.Modules;
 
-/// <summary>
-/// Handles the Dark Knight damage rotation (scheduler-driven).
-/// </summary>
 public sealed class DamageModule : INyxModule
 {
     public int Priority => 30;
@@ -25,7 +22,7 @@ public sealed class DamageModule : INyxModule
     {
         if (!context.Configuration.Tank.EnableDamage) { context.Debug.DamageState = "Disabled"; return; }
         if (!context.InCombat) { context.Debug.DamageState = "Not in combat"; return; }
-        // A mob on a healer or DPS comes first: before the no-target pause, and ahead of every other GCD.
+        // A mob on a healer or DPS comes before the no-target pause and every other GCD.
         _loosePickup.TryPush(context, scheduler, NyxAbilities.Unmend,
             context.PartyHelper?.FindCoTank(context.Player) != null,
             () =>
@@ -36,7 +33,6 @@ public sealed class DamageModule : INyxModule
 
         if (context.TargetingService.IsDamageTargetingPaused())
         {
-            // W2W transit: mobs still chasing us get the ranged filler (see TryPushTransitRangedFiller).
             TryPushTransitRangedFiller(context, scheduler);
             context.Debug.DamageState = "Paused (no target)";
             return;
@@ -50,10 +46,8 @@ public sealed class DamageModule : INyxModule
 
         var target = context.TargetingService.FindEnemyForAction(
             enemyStrategy, DRKActions.HardSlash.ActionId, player);
-        // FindEnemyForAction can return a sticky/hard target far outside melee (W2W transit stuck
-        // state: "Syphon Strike: out of range 16y > 3y" — the module then pushes combo GCDs that
-        // fail range at dispatch forever). Demote beyond-melee targets to the out-of-melee branch
-        // so gap-close + the ranged GCD run instead.
+        // FindEnemyForAction can return a sticky target far outside melee; combo GCDs at it would fail
+        // range at dispatch forever, so it goes to the out-of-melee branch.
         if (target != null && !TankTargetingHelper.IsWithinMeleeReach(player, target))
             target = null;
         var engageTarget = target ?? context.TargetingService.FindEnemy(
@@ -66,12 +60,9 @@ public sealed class DamageModule : INyxModule
             return;
         }
 
-        // Out-of-melee
         if (target == null)
         {
-            // Gap closer ONLY to snap aggro back (mob peeled to someone else) — never as a travel
-            // tool: Shadowstride x3 mid-gather fought AutoDuty's pathing (user rule). Unmend covers
-            // the damage at range.
+            // Gap closer only to take aggro back, never for travel: it fights AutoDuty's pathing.
             var lostToOther = context.EnmityService?.HasLostAggroToOther(engageTarget, player.EntityId) == true;
             if (lostToOther && !context.Configuration.Tank.SuppressGapCloserOnLostMob)
                 TryPushShadowstrideGapClose(context, scheduler, engageTarget.GameObjectId, engageTarget);
@@ -90,7 +81,6 @@ public sealed class DamageModule : INyxModule
         TryPushCarveAndSpit(context, scheduler, target.GameObjectId);
         TryPushAbyssalDrain(context, scheduler, target.GameObjectId, enemyCount);
 
-        // GCDs
         TryPushDeliriumCombo(context, scheduler, target.GameObjectId, enemyCount);
         TryPushDisesteem(context, scheduler, target.GameObjectId);
         TryPushBloodSpender(context, scheduler, target.GameObjectId, enemyCount);
@@ -98,11 +88,7 @@ public sealed class DamageModule : INyxModule
         TryPushCombo(context, scheduler, target.GameObjectId, enemyCount);
     }
 
-    /// <summary>
-    /// Wall-to-wall add tag: while moving in a duty, ranged-pull (Unmend) the nearest mob within 25y that
-    /// isn't on us yet — including idle packs we're walking toward — so the pull gathers. Only fires while
-    /// moving, in an instanced duty, and between combos (never breaks one).
-    /// </summary>
+    /// <summary>While moving in a duty and between combos, Unmend the nearest mob within 25y not yet on us.</summary>
     private void TryPushMovingAddTag(INyxContext context, RotationScheduler scheduler, bool isMoving)
     {
         if (!isMoving) return;
@@ -123,8 +109,6 @@ public sealed class DamageModule : INyxModule
                 context.Debug.DamageState = "Unmend (tag add — moving)";
             });
     }
-
-    // --- Out-of-melee ---
 
     private void TryPushShadowstrideGapClose(INyxContext context, RotationScheduler scheduler, ulong targetId,
                                              Dalamud.Game.ClientState.Objects.Types.IBattleChara target)
@@ -147,11 +131,7 @@ public sealed class DamageModule : INyxModule
             });
     }
 
-    /// <summary>
-    /// W2W transit filler: ranged GCD at the nearest in-combat enemy (chasing pack) while we have no
-    /// hard target / nothing in engage range. FindNearbyEnemy bypasses the no-target damage pause by
-    /// design and only returns enemies already fighting us.
-    /// </summary>
+    /// <summary>Unmend the nearest enemy already fighting us while there is no target in engage range.</summary>
     private void TryPushTransitRangedFiller(INyxContext context, RotationScheduler scheduler)
     {
         if (!context.Configuration.Tank.TransitRangedFiller) return;
@@ -175,8 +155,6 @@ public sealed class DamageModule : INyxModule
                 context.Debug.DamageState = "Unmend (ranged)";
             });
     }
-
-    // --- oGCDs ---
 
     private void TryPushDarkArtsProc(INyxContext context, RotationScheduler scheduler, ulong targetId, int enemyCount)
     {
@@ -228,7 +206,6 @@ public sealed class DamageModule : INyxModule
         var minTargets = context.Configuration.Tank.SaltedEarthMinTargets;
         if (enemyCount < minTargets) { debug.SaltedEarthState = $"Holding ({enemyCount} < {minTargets} enemies)"; return; }
         if (context.HasSaltedEarth) { debug.SaltedEarthState = "Active"; return; }
-        // Surface the quest-unlock gate explicitly — that's what silently blocked Vengeance.
         if (!context.ActionService.IsActionLearned(DRKActions.SaltedEarth.ActionId)) { debug.SaltedEarthState = "Not learned (quest-unlock)"; return; }
         if (!context.ActionService.IsActionReady(DRKActions.SaltedEarth.ActionId))
         {
@@ -238,11 +215,8 @@ public sealed class DamageModule : INyxModule
         }
         debug.SaltedEarthState = "Queued";
 
-        // Salted Earth is a SELF-cast oGCD (TargetArea=false, CanTargetSelf=true — confirmed via XIVAPI),
-        // placed at the player automatically. Dispatch it like any other self oGCD (TBN/Oblation), NOT via
-        // the ground-targeted UseActionLocation path (which returns false for a non-area action).
-        // Priority 2 (burst-damage tier): it's a 90s, 15s ground DoT, so it should land early in the pull
-        // while mobs are healthy rather than getting starved to the tail.
+        // Salted Earth is a self-cast action (TargetArea=false), so it goes at the player id; the
+        // ground-target UseActionLocation path returns false for it.
         scheduler.PushOgcd(NyxAbilities.SaltedEarth, selfId, priority: 2,
             onDispatched: _ =>
             {
@@ -267,21 +241,15 @@ public sealed class DamageModule : INyxModule
             });
     }
 
-    /// <summary>
-    /// Flood for AoE packs, and also single target at Lv30-39: Edge of Darkness is Lv40 while Flood of Darkness
-    /// (Lv30) already grants Darkside and hits the target (RSR DRK_Reborn tries Flood, then Edge).
-    /// </summary>
+    /// <summary>Flood for AoE packs, and for single target before Edge of Darkness is learned (Lv30-39).</summary>
     private static bool UseFlood(INyxContext context, byte level, int enemyCount)
         => (context.Configuration.Tank.EnableAoEDamage
                 && enemyCount >= context.Configuration.Tank.GetEffectiveAoEMinTargets(JobRegistry.DarkKnight))
            || !Daedalus.Services.Action.ActionAvailability.MeetsLevelAndLearned(level, context.ActionService, DRKActions.EdgeOfDarkness);
 
     /// <summary>
-    /// Edge/Flood (Darkside maintenance + MP spend) decision — RSR <c>CheckDarkSide</c> parity. Refreshes
-    /// Darkside before it lapses (within ~3 GCDs), then spends MP above a floor that reserves 3000 for The
-    /// Blackest Night (unless TBN is disabled). In the burst window (Delirium/Blood Weapon up) it spends
-    /// down to that reserve to fit the extra Edges (5/2 plan); outside burst it only dumps near cap (8500)
-    /// so natural MP regen isn't wasted. (Dark Arts free Edge is handled separately at priority 1.)
+    /// Edge/Flood decision (as RSR CheckDarkSide): refresh Darkside within 3 GCDs of ending, keep 3000 MP for
+    /// TBN when it is enabled, spend down to that in burst, and outside burst only near the 8500 cap.
     /// </summary>
     internal static (bool spend, string reason) ResolveDarksideSpend(
         bool hasDarkside, float darksideRemaining, int currentMp, bool keepTbnReserve, bool inBurst, float gcdDuration)
@@ -372,8 +340,6 @@ public sealed class DamageModule : INyxModule
                                           Dalamud.Game.ClientState.Objects.Types.IBattleChara target)
     {
         if (!context.Configuration.Tank.EnableShadowstride) return;
-        // Opt-in: don't weave Shadowstride as filler damage in melee (darts around the pack, eats weave
-        // slots). The gap-close use (out of melee) is unaffected — handled by TryPushShadowstrideGapClose.
         if (!context.Configuration.Tank.AutoShadowstride) return;
         var player = context.Player;
         if (player.Level < DRKActions.Shadowstride.MinLevel) return;
@@ -388,15 +354,13 @@ public sealed class DamageModule : INyxModule
             });
     }
 
-    // --- GCDs ---
-
     private void TryPushDeliriumCombo(INyxContext context, RotationScheduler scheduler, ulong targetId, int enemyCount)
     {
         var level = context.Player.Level;
         if (level < DRKActions.ScarletDelirium.MinLevel) return;
         if (!context.HasDelirium) return;
 
-        // AoE: Impalement (replaces Quietus during Delirium). Button-replacement, so it fires per stack.
+        // Impalement replaces Quietus during Delirium, once per stack.
         bool useAoE = context.Configuration.Tank.EnableAoEDamage &&
                       enemyCount >= context.Configuration.Tank.GetEffectiveAoEMinTargets(JobRegistry.DarkKnight) &&
                       level >= DRKActions.Impalement.MinLevel;
@@ -412,10 +376,8 @@ public sealed class DamageModule : INyxModule
             return;
         }
 
-        // ST Delirium combo: Scarlet Delirium → Comeuppance → Torcleaver. Push all three; the
-        // AdjustedActionProbe gate dispatches only the step the Bloodspiller slot currently shows, so the
-        // chain advances one GCD at a time (Comeuppance/Torcleaver were previously never pushed — the
-        // combo broke after step 1, losing the two highest-potency burst GCDs + the Scornful Edge proc).
+        // All three steps are pushed; the AdjustedActionProbe gate dispatches only the one the
+        // Bloodspiller slot currently shows.
         PushDeliriumStep(context, scheduler, NyxAbilities.Torcleaver, targetId, DRKActions.Torcleaver.Name);
         PushDeliriumStep(context, scheduler, NyxAbilities.Comeuppance, targetId, DRKActions.Comeuppance.Name);
         PushDeliriumStep(context, scheduler, NyxAbilities.ScarletDelirium, targetId, DRKActions.ScarletDelirium.Name);
@@ -459,15 +421,13 @@ public sealed class DamageModule : INyxModule
     {
         var level = context.Player.Level;
 
-        // Lv.96+ prefers Scarlet Delirium combo during Delirium — skip Blood spender there
         if (context.HasDelirium && level >= DRKActions.ScarletDelirium.MinLevel) return;
 
-        // Pre-Lv.96 Delirium grants free Bloodspiller
+        // Below Lv96, Delirium makes Bloodspiller free.
         bool free = context.HasDelirium && level >= DRKActions.Bloodspiller.MinLevel && level < DRKActions.ScarletDelirium.MinLevel;
         bool atCap = context.BloodGauge >= context.Configuration.Tank.BloodGaugeCap;
         if (!free && context.BloodGauge < 50 && !atCap) return;
 
-        // AoE: Quietus
         bool useAoE = context.Configuration.Tank.EnableAoEDamage &&
                       enemyCount >= context.Configuration.Tank.GetEffectiveAoEMinTargets(JobRegistry.DarkKnight) &&
                       level >= DRKActions.Quietus.MinLevel;
@@ -518,7 +478,6 @@ public sealed class DamageModule : INyxModule
     {
         var level = context.Player.Level;
 
-        // Step 2: Souleater
         if (context.ComboStep == 2 && level >= DRKActions.Souleater.MinLevel)
         {
             if (!context.ActionService.IsActionReady(DRKActions.Souleater.ActionId)) return;
@@ -531,7 +490,7 @@ public sealed class DamageModule : INyxModule
             return;
         }
 
-        // Step 1: Syphon Strike — requires LastComboAction == HardSlash (ambiguous with AoE step 1 from Unleash)
+        // Combo step 1 follows both Hard Slash and Unleash, so the last action decides.
         if (context.ComboStep == 1 &&
             context.LastComboAction == DRKActions.HardSlash.ActionId &&
             level >= DRKActions.SyphonStrike.MinLevel)
@@ -546,7 +505,6 @@ public sealed class DamageModule : INyxModule
             return;
         }
 
-        // Starter: Hard Slash
         if (!context.ActionService.IsActionReady(DRKActions.HardSlash.ActionId)) return;
         scheduler.PushGcd(NyxAbilities.HardSlash, targetId, priority: 7,
             onDispatched: _ =>
@@ -560,7 +518,6 @@ public sealed class DamageModule : INyxModule
     {
         var level = context.Player.Level;
 
-        // Step 1: Stalwart Soul — requires LastComboAction == Unleash (ambiguous with ST step 1 from Hard Slash)
         if (context.ComboStep == 1 &&
             context.LastComboAction == DRKActions.Unleash.ActionId &&
             level >= DRKActions.StalwartSoul.MinLevel)
@@ -575,7 +532,6 @@ public sealed class DamageModule : INyxModule
             return;
         }
 
-        // Starter: Unleash
         if (!context.ActionService.IsActionReady(DRKActions.Unleash.ActionId)) return;
         scheduler.PushGcd(NyxAbilities.Unleash, targetId, priority: 7,
             onDispatched: _ =>

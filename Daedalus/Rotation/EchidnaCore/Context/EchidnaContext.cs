@@ -20,10 +20,6 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation.EchidnaCore.Context;
 
-/// <summary>
-/// Viper-specific context implementation.
-/// Provides all state needed for Echidna rotation modules.
-/// </summary>
 public sealed class EchidnaContext : IEchidnaContext
 {
     #region IRotationContext Implementation
@@ -53,7 +49,7 @@ public sealed class EchidnaContext : IEchidnaContext
     public IPluginLog? Log { get; }
 
     public (float avgHpPercent, float lowestHpPercent, int injuredCount) PartyHealthMetrics { get; }
-    public bool HasSwiftcast => false; // Melee DPS don't use Swiftcast
+    public bool HasSwiftcast => false;
 
     #endregion
 
@@ -71,7 +67,6 @@ public sealed class EchidnaContext : IEchidnaContext
 
     #region IEchidnaContext Implementation
 
-    // Gauge state
     public int SerpentOffering { get; }
     public int AnguineTribute { get; }
     public int RattlingCoils { get; }
@@ -79,7 +74,6 @@ public sealed class EchidnaContext : IEchidnaContext
     public VPRActions.DreadCombo DreadCombo { get; }
     public VPRActions.SerpentCombo SerpentCombo { get; }
 
-    // Buff state
     public bool HasHuntersInstinct { get; }
     public float HuntersInstinctRemaining { get; }
     public bool HasSwiftscaled { get; }
@@ -88,7 +82,6 @@ public sealed class EchidnaContext : IEchidnaContext
     public bool HasHonedReavers { get; }
     public bool HasReadyToReawaken { get; }
 
-    // Venom buffs
     public bool HasFlankstungVenom { get; }
     public bool HasHindstungVenom { get; }
     public bool HasFlanksbaneVenom { get; }
@@ -96,23 +89,18 @@ public sealed class EchidnaContext : IEchidnaContext
     public bool HasGrimskinsVenom { get; }
     public bool HasGrimhuntersVenom { get; }
 
-    // oGCD procs
     public bool HasPoisedForTwinfang { get; }
     public bool HasPoisedForTwinblood { get; }
 
-    // Target state
     public bool HasNoxiousGnash { get; }
     public float NoxiousGnashRemaining { get; }
 
-    // Helpers
     public EchidnaStatusHelper StatusHelper { get; }
     public MeleeDpsPartyHelper PartyHelper { get; }
     public EchidnaDebugState Debug { get; }
 
-    // Party Coordination
     public IPartyCoordinationService? PartyCoordinationService { get; }
 
-    // Training
     public ITrainingService? TrainingService { get; }
 
     #endregion
@@ -187,18 +175,15 @@ public sealed class EchidnaContext : IEchidnaContext
         PartyHelper = partyHelper;
         Debug = debugState;
 
-        // Combo state
         ComboStep = comboStep;
         LastComboAction = lastComboAction;
         ComboTimeRemaining = comboTimeRemaining;
 
-        // Positional state
         IsAtRear = isAtRear;
         IsAtFlank = isAtFlank;
         TargetHasPositionalImmunity = targetHasPositionalImmunity;
         HasTrueNorth = statusHelper.HasTrueNorth(player);
 
-        // Gauge state
         SerpentOffering = serpentOffering;
         AnguineTribute = anguineTribute;
         RattlingCoils = rattlingCoils;
@@ -206,7 +191,6 @@ public sealed class EchidnaContext : IEchidnaContext
         SerpentCombo = serpentCombo;
         IsReawakened = anguineTribute > 0;
 
-        // Buff state
         HasHuntersInstinct = statusHelper.HasHuntersInstinct(player);
         HuntersInstinctRemaining = statusHelper.GetHuntersInstinctRemaining(player);
         HasSwiftscaled = statusHelper.HasSwiftscaled(player);
@@ -215,7 +199,6 @@ public sealed class EchidnaContext : IEchidnaContext
         HasHonedReavers = statusHelper.HasHonedReavers(player);
         HasReadyToReawaken = statusHelper.HasReadyToReawaken(player);
 
-        // Venom buffs
         HasFlankstungVenom = statusHelper.HasFlankstungVenom(player);
         HasHindstungVenom = statusHelper.HasHindstungVenom(player);
         HasFlanksbaneVenom = statusHelper.HasFlanksbaneVenom(player);
@@ -223,20 +206,16 @@ public sealed class EchidnaContext : IEchidnaContext
         HasGrimskinsVenom = statusHelper.HasGrimskinsVenom(player);
         HasGrimhuntersVenom = statusHelper.HasGrimhuntersVenom(player);
 
-        // oGCD procs
         HasPoisedForTwinfang = statusHelper.HasPoisedForTwinfang(player);
         HasPoisedForTwinblood = statusHelper.HasPoisedForTwinblood(player);
 
-        // Calculate party health metrics
         PartyHealthMetrics = CalculatePartyHealth(player);
 
-        // Get current target for debuff tracking using game API range check for accuracy
         _currentTarget = targetingService.FindEnemyForAction(
             configuration.Targeting.EnemyStrategy,
             VPRActions.SteelFangs.ActionId,
             player);
 
-        // Target state
         if (_currentTarget != null)
         {
             HasNoxiousGnash = statusHelper.HasNoxiousGnash(_currentTarget, player.EntityId);
@@ -248,7 +227,6 @@ public sealed class EchidnaContext : IEchidnaContext
             NoxiousGnashRemaining = 0f;
         }
 
-        // Update debug state
         UpdateDebugState();
     }
 
@@ -278,49 +256,40 @@ public sealed class EchidnaContext : IEchidnaContext
 
     private void UpdateDebugState()
     {
-        // Gauge
         Debug.SerpentOffering = SerpentOffering;
         Debug.AnguineTribute = AnguineTribute;
         Debug.RattlingCoils = RattlingCoils;
         Debug.DreadCombo = DreadCombo;
         Debug.SerpentCombo = SerpentCombo;
 
-        // State
         Debug.IsReawakened = IsReawakened;
         Debug.HasHuntersInstinct = HasHuntersInstinct;
         Debug.HasSwiftscaled = HasSwiftscaled;
         Debug.HuntersInstinctRemaining = HuntersInstinctRemaining;
         Debug.SwiftscaledRemaining = SwiftscaledRemaining;
 
-        // Combo enhancement
         Debug.HasHonedSteel = HasHonedSteel;
         Debug.HasHonedReavers = HasHonedReavers;
         Debug.HasReadyToReawaken = HasReadyToReawaken;
 
-        // Venoms
         Debug.HasFlankstungVenom = HasFlankstungVenom;
         Debug.HasHindstungVenom = HasHindstungVenom;
         Debug.HasFlanksbaneVenom = HasFlanksbaneVenom;
         Debug.HasHindsbaneVenom = HasHindsbaneVenom;
 
-        // oGCD procs
         Debug.HasPoisedForTwinfang = HasPoisedForTwinfang;
         Debug.HasPoisedForTwinblood = HasPoisedForTwinblood;
 
-        // Target
         Debug.HasNoxiousGnash = HasNoxiousGnash;
         Debug.NoxiousGnashRemaining = NoxiousGnashRemaining;
 
-        // Positional
         Debug.IsAtRear = IsAtRear;
         Debug.IsAtFlank = IsAtFlank;
         Debug.HasTrueNorth = HasTrueNorth;
         Debug.TargetHasPositionalImmunity = TargetHasPositionalImmunity;
 
-        // Combo
         Debug.ComboStep = ComboStep;
 
-        // Target
         Debug.CurrentTarget = _currentTarget?.Name?.TextValue ?? "None";
     }
 }

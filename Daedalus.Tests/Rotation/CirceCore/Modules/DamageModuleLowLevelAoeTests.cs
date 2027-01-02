@@ -11,10 +11,7 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.CirceCore.Modules;
 
 /// <summary>
-/// AoE hardcast below Verthunder II (Lv18): GetAoeHardcast falls back to Jolt there, but the push mapped anything
-/// that wasn't Verthunder II to Veraero II (Lv22), which the scheduler drops — and the method returned before the
-/// Jolt push, so a synced RDM in a pack had no hardcast filler at all. RSR's AoE choice (2d0c9761) falls through to
-/// Jolt when Verthunder II / Veraero II can't be used.
+/// Below Verthunder II (Lv18) and Veraero II (Lv22) the AoE hardcast falls through to Jolt, as in RSR.
 /// </summary>
 public class DamageModuleLowLevelAoeTests
 {

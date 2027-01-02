@@ -3,9 +3,6 @@ using Lumina.Excel.Sheets;
 
 namespace Daedalus.Services.Content;
 
-/// <summary>
-/// Classifies the current zone as dungeon, trial, raid, or open world using Lumina sheets.
-/// </summary>
 public sealed class DutyContentService : IDutyContentService
 {
     private readonly IDataManager _dataManager;

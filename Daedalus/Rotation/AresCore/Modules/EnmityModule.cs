@@ -9,10 +9,6 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.AresCore.Modules;
 
-/// <summary>
-/// Handles Warrior enmity management: coordinated tank swaps (via <see cref="TankSwapDriver"/>) plus
-/// reactive emergency Provoke and proactive off-tank Shirk.
-/// </summary>
 public sealed class EnmityModule : IAresModule
 {
     public int Priority => 5;

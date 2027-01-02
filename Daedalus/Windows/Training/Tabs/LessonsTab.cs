@@ -8,12 +8,8 @@ using Daedalus.Config;
 using Daedalus.Localization;
 using Daedalus.Services.Training;
 
-/// <summary>
-/// Lessons tab: structured educational content for all jobs.
-/// </summary>
 public static class LessonsTab
 {
-    // Colors for UI elements
     private static readonly Vector4 GoodColor = new(0.3f, 0.9f, 0.3f, 1.0f);
     private static readonly Vector4 WarningColor = new(0.9f, 0.9f, 0.3f, 1.0f);
     private static readonly Vector4 NeutralColor = new(0.7f, 0.7f, 0.7f, 1.0f);
@@ -22,14 +18,10 @@ public static class LessonsTab
     private static readonly Vector4 LockedColor = new(0.5f, 0.5f, 0.5f, 1.0f);
     private static readonly Vector4 AbilityColor = new(0.9f, 0.7f, 0.3f, 1.0f);
 
-    // State
     private static string selectedJob = "whm";
     private static string? selectedLessonId;
     private static ITrainingService? cachedTrainingService;
 
-    /// <summary>
-    /// Navigates to a specific lesson by ID. Called from Recommendations tab.
-    /// </summary>
     public static void NavigateToLesson(string lessonId)
     {
         var lesson = cachedTrainingService?.GetLesson(lessonId);
@@ -44,7 +36,6 @@ public static class LessonsTab
     {
         cachedTrainingService = trainingService;
 
-        // Job tabs - organized by role
         if (ImGui.BeginTabBar("LessonRoleTabs"))
         {
             DrawLessonRoleTab("Healer", [("whm", "WHM"), ("sch", "SCH"), ("ast", "AST"), ("sge", "SGE")]);
@@ -57,7 +48,6 @@ public static class LessonsTab
 
         ImGui.Spacing();
 
-        // Get lessons for selected job
         var lessons = trainingService.GetLessonsForJob(selectedJob);
         if (lessons.Count == 0)
         {
@@ -65,22 +55,18 @@ public static class LessonsTab
             return;
         }
 
-        // Auto-select first lesson if none selected or wrong job
         if (selectedLessonId == null || !selectedLessonId.StartsWith(selectedJob))
         {
             selectedLessonId = lessons[0].LessonId;
         }
 
-        // Learning Path guidance panel
         DrawLearningPathGuidance(trainingService, config, selectedJob);
 
         ImGui.Spacing();
 
-        // Two-column layout: lesson list (left) and detail (right)
         var availableWidth = ImGui.GetContentRegionAvail().X;
         var listWidth = Math.Min(200f, availableWidth * 0.4f);
 
-        // Left panel: Lesson list
         if (ImGui.BeginChild("LessonList", new Vector2(listWidth, -1), true))
         {
             DrawLessonList(lessons, trainingService, config);
@@ -90,7 +76,6 @@ public static class LessonsTab
 
         ImGui.SameLine();
 
-        // Right panel: Lesson detail
         if (ImGui.BeginChild("LessonDetail", new Vector2(-1, -1), true))
         {
             DrawLessonDetail(trainingService, config);
@@ -127,7 +112,6 @@ public static class LessonsTab
         ImGui.Separator();
         ImGui.Spacing();
 
-        // Calculate overall progress for this job
         var completedCount = lessons.Count(l => config.CompletedLessons.Contains(l.LessonId));
         var progressFraction = lessons.Count > 0 ? (float)completedCount / lessons.Count : 0f;
         ImGui.ProgressBar(progressFraction, new Vector2(-1, 0), $"{completedCount}/{lessons.Count}");
@@ -139,7 +123,6 @@ public static class LessonsTab
             var isLocked = !AreLessonPrerequisitesMet(lesson, config);
             var isSelected = selectedLessonId == lesson.LessonId;
 
-            // Build display string
             string statusIcon;
             Vector4 textColor;
             if (isLocked)
@@ -160,7 +143,6 @@ public static class LessonsTab
 
             var displayText = $"{statusIcon} {lesson.LessonNumber}. {lesson.Title}";
 
-            // Highlight selected
             if (isSelected)
             {
                 ImGui.PushStyleColor(ImGuiCol.Text, InfoColor);
@@ -177,7 +159,6 @@ public static class LessonsTab
 
             ImGui.PopStyleColor();
 
-            // Tooltip for locked lessons
             if (isLocked && ImGui.IsItemHovered())
             {
                 ImGui.BeginTooltip();
@@ -208,7 +189,6 @@ public static class LessonsTab
         var isComplete = config.CompletedLessons.Contains(lesson.LessonId);
         var isLocked = !AreLessonPrerequisitesMet(lesson, config);
 
-        // Title with completion status
         ImGui.TextColored(InfoColor, Loc.TFormat(LocalizedStrings.Training.LessonTitleFormat, "Lesson {0}: {1}", lesson.LessonNumber.ToString(), lesson.Title));
         ImGui.SameLine();
         if (isComplete)
@@ -223,14 +203,12 @@ public static class LessonsTab
         ImGui.Separator();
         ImGui.Spacing();
 
-        // Concept progress
         var learnedConcepts = lesson.ConceptsCovered.Count(c => config.LearnedConcepts.Contains(c));
         var totalConcepts = lesson.ConceptsCovered.Length;
         ImGui.Text(Loc.TFormat(LocalizedStrings.Training.ConceptProgressFormat, "Concept Progress: {0}/{1}", learnedConcepts.ToString(), totalConcepts.ToString()));
         ImGui.ProgressBar(totalConcepts > 0 ? (float)learnedConcepts / totalConcepts : 0f, new Vector2(-1, 0));
         ImGui.Spacing();
 
-        // Locked message
         if (isLocked)
         {
             ImGui.TextColored(WarningColor, Loc.T(LocalizedStrings.Training.CompletePrerequisites, "Complete the prerequisite lessons to unlock this content."));
@@ -251,16 +229,13 @@ public static class LessonsTab
             return;
         }
 
-        // Scrollable content area
         if (ImGui.BeginChild("LessonContent", new Vector2(-1, -40), false))
         {
-            // Description
             ImGui.TextWrapped(lesson.Description);
             ImGui.Spacing();
             ImGui.Separator();
             ImGui.Spacing();
 
-            // Key Points
             if (lesson.KeyPoints.Length > 0)
             {
                 ImGui.TextColored(InfoColor, Loc.T(LocalizedStrings.Training.KeyPoints, "KEY POINTS:"));
@@ -273,7 +248,6 @@ public static class LessonsTab
                 ImGui.Spacing();
             }
 
-            // Related Abilities
             if (lesson.RelatedAbilities.Length > 0)
             {
                 ImGui.TextColored(AbilityColor, Loc.T(LocalizedStrings.Training.Abilities, "ABILITIES:"));
@@ -282,7 +256,6 @@ public static class LessonsTab
                 ImGui.Spacing();
             }
 
-            // Tips
             if (lesson.Tips.Length > 0)
             {
                 ImGui.Spacing();
@@ -296,7 +269,6 @@ public static class LessonsTab
                 ImGui.Spacing();
             }
 
-            // Concepts covered (expandable)
             if (lesson.ConceptsCovered.Length > 0)
             {
                 ImGui.Spacing();
@@ -310,7 +282,6 @@ public static class LessonsTab
                         var status = conceptLearned ? "[x]" : "[ ]";
                         ImGui.TextColored(color, $"  {status} {conceptName}");
 
-                        // Allow marking concept as learned
                         if (!conceptLearned)
                         {
                             ImGui.SameLine();
@@ -326,7 +297,6 @@ public static class LessonsTab
 
         ImGui.EndChild();
 
-        // Bottom buttons
         ImGui.Separator();
         ImGui.Spacing();
 
@@ -348,7 +318,6 @@ public static class LessonsTab
             {
                 config.CompletedLessons.Add(lesson.LessonId);
 
-                // Also mark all concepts as learned when completing a lesson
                 foreach (var concept in lesson.ConceptsCovered)
                 {
                     if (!config.LearnedConcepts.Contains(concept))
@@ -366,7 +335,6 @@ public static class LessonsTab
 
         ImGui.SameLine();
 
-        // Learn all concepts button
         var unlearnedConcepts = lesson.ConceptsCovered.Where(c => !config.LearnedConcepts.Contains(c)).ToArray();
         if (unlearnedConcepts.Length > 0)
         {
@@ -384,18 +352,15 @@ public static class LessonsTab
     {
         var recommendation = trainingService.GetNextRecommendedLesson(jobPrefix);
 
-        // Header panel
         ImGui.PushStyleColor(ImGuiCol.ChildBg, new Vector4(0.15f, 0.15f, 0.2f, 1.0f));
         if (ImGui.BeginChild("LearningPathPanel", new Vector2(-1, 95), true))
         {
-            // Header row with title and skill badge
             ImGui.TextColored(InfoColor, Loc.T(LocalizedStrings.Training.LearningPath, "Learning Path"));
             ImGui.SameLine(ImGui.GetContentRegionAvail().X - 90);
             DrawSkillBadge(recommendation.SkillLevel);
 
             ImGui.Spacing();
 
-            // Progress bar
             var progressFraction = recommendation.TotalLessons > 0
                 ? (float)recommendation.CompletedLessons / recommendation.TotalLessons
                 : 0f;
@@ -403,13 +368,11 @@ public static class LessonsTab
 
             ImGui.Spacing();
 
-            // Recommendation
             if (recommendation.RecommendedLessonId != null)
             {
                 var lesson = trainingService.GetLesson(recommendation.RecommendedLessonId);
                 if (lesson != null)
                 {
-                    // Reason type indicator
                     var reasonColor = recommendation.ReasonType switch
                     {
                         LearningPathReason.AddressStrugglingConcept => WarningColor,

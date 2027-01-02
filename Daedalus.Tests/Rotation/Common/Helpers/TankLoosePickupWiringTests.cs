@@ -26,9 +26,7 @@ using ThemisDamage = Daedalus.Rotation.ThemisCore.Modules.DamageModule;
 namespace Daedalus.Tests.Rotation.Common.Helpers;
 
 /// <summary>
-/// Each tank's damage module asks for a loose mob on every pass and throws its own ranged GCD at it.
-/// The old ranged tag fired only while moving, inside a duty and between combos, so a tank standing in
-/// melee never used it — which is exactly where it stood when the mob came onto the healers.
+/// Each tank's damage module checks for a loose mob on every pass and throws its ranged GCD at it.
 /// </summary>
 public sealed class TankLoosePickupWiringTests
 {
@@ -44,7 +42,7 @@ public sealed class TankLoosePickupWiringTests
         return mock.Object;
     }
 
-    /// <summary>A melee target under the tank, and one mob loose on an ally.</summary>
+    // A melee target under the tank and one mob loose on an ally.
     private static Mock<ITargetingService> Targeting(bool loose = true, bool paused = false, bool chasing = false)
     {
         var melee = Mob(MeleeId);
@@ -82,7 +80,6 @@ public sealed class TankLoosePickupWiringTests
         Assert.All(queue.Where(c => c.Behavior != rangedGcd), c => Assert.True(c.Priority > pickup.Priority));
     }
 
-    /// <summary>THE regression: standing still, in melee on its own target, the tank still throws.</summary>
     [Fact]
     public void Warrior_StandingInMelee_ThrowsTomahawkAtTheLooseMob_AheadOfItsRotation()
     {
@@ -108,7 +105,7 @@ public sealed class TankLoosePickupWiringTests
         AssertThrownFirst(scheduler, AresAbilities.Tomahawk);
     }
 
-    /// <summary>The scheduler keeps one candidate per action, so the pickup has to be queued before the transit filler.</summary>
+    // The scheduler keeps one candidate per action, so the pickup must be queued before the transit filler.
     [Fact]
     public void Warrior_TheLooseMob_BeatsTheChasingPack_ToTheOneTomahawk()
     {

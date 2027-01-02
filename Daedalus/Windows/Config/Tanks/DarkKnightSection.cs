@@ -6,9 +6,6 @@ using Daedalus.Localization;
 
 namespace Daedalus.Windows.Config.Tanks;
 
-/// <summary>
-/// Renders the Dark Knight (Nyx) settings section.
-/// </summary>
 public sealed class DarkKnightSection
 {
     private readonly Configuration config;

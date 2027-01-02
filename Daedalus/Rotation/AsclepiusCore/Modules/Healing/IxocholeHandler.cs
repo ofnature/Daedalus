@@ -34,8 +34,7 @@ public sealed class IxocholeHandler : IHealingHandler
 
         var (avgHp, _, injuredCount) = AsclepiusPartyMetrics.GetAoEHealMetrics(context.PartyHelper, player);
 
-        // AoE emergency ("everyone to 1 HP" recovery): the count/threshold gates and the
-        // cross-healer reservation must not hold back group heals — see IsAoEEmergency.
+        // In an AoE emergency the count and threshold gates and the cross-healer reservation do not apply.
         var emergency = AsclepiusPartyMetrics.IsAoEEmergency(
             context.PartyHelper, player, context.Configuration.Healing);
         if (!emergency)

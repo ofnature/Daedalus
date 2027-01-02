@@ -7,14 +7,8 @@ using Xunit;
 namespace Daedalus.Tests.Services.Combat;
 
 /// <summary>
-/// Not attacking out of the post-raise invulnerability.
-/// <para>
-/// Reported 2026-09-19: raised inside an AoE, the character died again on the same frame. Transcendent
-/// does not lock actions — it grants damage immunity for 10s <b>until the character acts</b> — so the
-/// rotation resuming immediately spent that immunity on an attack and handed the AoE the kill. Holding
-/// actions keeps it, and movement does not break it, so the dodge walks the character clear while it is
-/// still immune. RSR refuses all actions while the buff is up, which is the behaviour mirrored here.
-/// </para>
+/// Transcendent grants damage immunity for 10s until the character acts; movement does not end it. So actions
+/// are held while it is up, as RSR does, and the dodge walks the character clear.
 /// </summary>
 public sealed class ReviveGraceTests
 {
@@ -27,12 +21,7 @@ public sealed class ReviveGraceTests
 
     private void Advance(double seconds) => _now = _now.AddSeconds(seconds);
 
-    // ── the reported case ──────────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// THE regression: the first frame back. This is where the attack used to go out, ending the
-    /// immunity while the character was still standing in the AoE.
-    /// </summary>
+    /// <summary>An attack on the first frame back would end the immunity inside the AoE.</summary>
     [Fact]
     public void HoldsOnTheVeryFirstFrameBack()
     {
@@ -40,7 +29,7 @@ public sealed class ReviveGraceTests
         Assert.True(_grace.IsActive);
     }
 
-    /// <summary>While still in danger, held right across the immunity — the whole window is available.</summary>
+    /// <summary>While still in danger, held right across the immunity.</summary>
     [Theory]
     [InlineData(0.1)]
     [InlineData(2)]
@@ -55,12 +44,7 @@ public sealed class ReviveGraceTests
         Assert.True(_grace.IsActive);
     }
 
-    /// <summary>
-    /// The buff going away releases the hold immediately — no trailing delay. An earlier version of
-    /// this waited for the buff to clear and only THEN started its timer, on the mistaken belief that
-    /// the buff was an action lock; because it never acted the buff always ran the full 10s, and the
-    /// character then stood still for a further delay on top of that.
-    /// </summary>
+    /// <summary>The buff going away releases the hold immediately, with no trailing delay.</summary>
     [Fact]
     public void TheBuffEndingReleasesTheHoldWithNoTrailingDelay()
     {
@@ -72,10 +56,7 @@ public sealed class ReviveGraceTests
         Assert.Equal(0d, _grace.RemainingSeconds);
     }
 
-    /// <summary>
-    /// Which is also how a manual action hands control straight back: the player presses something, the
-    /// immunity is consumed, the buff drops, and the rotation is live on the next frame.
-    /// </summary>
+    /// <summary>A manual action consumes the immunity, the buff drops, and the rotation is live on the next frame.</summary>
     [Fact]
     public void AManualActionHandsControlStraightBack()
     {
@@ -87,13 +68,7 @@ public sealed class ReviveGraceTests
     }
 
 
-    // ── handing the fight back ─────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// The point of the whole thing: the dodge goes first, then the rotation takes over. Holding for
-    /// the full immunity was safe and cost up to ten seconds of uptime per death for nothing once the
-    /// character was already clear.
-    /// </summary>
+    /// <summary>The dodge goes first, then the rotation takes over without waiting out the full immunity.</summary>
     [Fact]
     public void ReleasesAsSoonAsTheCharacterIsClear()
     {
@@ -106,9 +81,8 @@ public sealed class ReviveGraceTests
     }
 
     /// <summary>
-    /// Not on the FIRST frame though. The engine has not seen the mechanic yet, so "nothing is steering
-    /// and the ground looks fine" is indistinguishable from being clear — acting on it is precisely the
-    /// bug this exists to stop.
+    /// Not on the first frame: the engine has not seen the mechanic yet, so "nothing is steering and the
+    /// ground looks fine" cannot be told apart from being clear.
     /// </summary>
     [Fact]
     public void DoesNotReleaseOnTheFirstFrameEvenIfNothingLooksWrong()
@@ -131,10 +105,7 @@ public sealed class ReviveGraceTests
         Assert.Equal(stillHeld, _grace.IsActive);
     }
 
-    /// <summary>
-    /// Clear then not clear again — a second telegraph lands on the spot — must hold again rather than
-    /// stay released, for as long as the immunity is there to protect it.
-    /// </summary>
+    /// <summary>Clear, then a second telegraph lands on the spot: hold again while the immunity lasts.</summary>
     [Fact]
     public void HoldsAgainIfDangerReturnsWhileStillImmune()
     {
@@ -162,12 +133,7 @@ public sealed class ReviveGraceTests
     }
 
 
-    // ── what counts as clear ───────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// Mid-dodge is never clear, whatever the ground says — the character is still being moved, and the
-    /// immunity is what is carrying it through. Standing still inside a telegraph is not clear either.
-    /// </summary>
+    /// <summary>Mid-dodge is never clear, whatever the ground says; standing in a telegraph is not clear either.</summary>
     [Theory]
     [InlineData(false, false, true, true)]    // still, nothing steering, ground safe -> clear
     [InlineData(true, false, true, false)]    // moving
@@ -178,12 +144,7 @@ public sealed class ReviveGraceTests
         bool isMoving, bool externalSteering, bool spotSafe, bool expected)
         => Assert.Equal(expected, ReviveGraceTracker.IsClearOfDanger(isMoving, externalSteering, spotSafe));
 
-    // ── the cap ────────────────────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// The cap is measured from the first frame the buff was seen, so it bounds the hold even if the
-    /// buff somehow outlives it. Nothing should be able to freeze a character indefinitely.
-    /// </summary>
+    /// <summary>The cap is measured from the first frame the buff was seen, so it bounds the hold even if the buff outlives it.</summary>
     [Fact]
     public void TheCapBoundsTheHoldEvenIfTheBuffPersists()
     {
@@ -224,8 +185,6 @@ public sealed class ReviveGraceTests
         Assert.Equal(Cap - 4, _grace.RemainingSeconds, precision: 3);
     }
 
-    // ── nothing to do when nobody was raised ───────────────────────────────────────────
-
     /// <summary>The expensive failure would be holding the rotation in ordinary combat.</summary>
     [Fact]
     public void NeverHoldsWithoutTheBuff()
@@ -251,8 +210,6 @@ public sealed class ReviveGraceTests
         Assert.True(_grace.IsActive);
     }
 
-    // ── the off switch ─────────────────────────────────────────────────────────────────
-
     [Theory]
     [InlineData(0d)]
     [InlineData(-1d)]
@@ -273,12 +230,7 @@ public sealed class ReviveGraceTests
         Assert.False(_grace.IsActive);
     }
 
-    // ── wiring, guarded at the source ──────────────────────────────────────────────────
-
-    /// <summary>
-    /// BaseRotation is too game-coupled to instantiate in a test, and the tracker being right is worth
-    /// nothing if the rotation does not consult it and stand down.
-    /// </summary>
+    /// <summary>BaseRotation is too game-coupled to instantiate in a test, so the wiring is checked in its source.</summary>
     [Fact]
     public void TheRotationConsultsItAndStandsDown()
     {
@@ -311,13 +263,7 @@ public sealed class ReviveGraceTests
         return Path.Combine(dir!.FullName, "Daedalus", "Rotation", "Base", "BaseRotation.cs");
     }
 
-    // ── standing up ────────────────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// THE 2026-11-24 field case: the attack went out on the frame the raise landed (Tomahawk at
-    /// 21:00:24.76, raised 21:00:24.76). The hold keyed on the buff alone, and never saw it. The death
-    /// gate now arms the floor, so the first frame up is held before any status has been read.
-    /// </summary>
+    /// <summary>The death gate arms the floor, so the first frame up is held before any status has been read.</summary>
     [Fact]
     public void TheFirstFrameUpIsHeldBeforeTheBuffIsRead()
     {
@@ -420,8 +366,6 @@ public sealed class ReviveGraceTests
         Assert.False(_grace.IsActive);
     }
 
-    // ── a raidwide on the way ──────────────────────────────────────────────────────────
-
     /// <summary>
     /// Safe ground does not help against a raidwide. One the boss engine says lands inside the window is
     /// waited out under the immunity, then the fight is handed back.
@@ -454,13 +398,9 @@ public sealed class ReviveGraceTests
         Assert.Equal(stillHeld, _grace.IsActive);
     }
 
-    // ── the status it keys on ──────────────────────────────────────────────────────────
-
     /// <summary>
-    /// Transcendent is status 418 ("Recently resurrected and temporarily invulnerable to most damage.
-    /// Status ends upon execution of an action." — XIVAPI, and BossMod's recorded status enums). The set
-    /// held 2656 and 3581 until 2026-11-25: a boss Stun and P12S's Umbralstrong Soul, so the hold never
-    /// engaged on a real raise.
+    /// Transcendent is status 418 (XIVAPI and BossMod's status enums). 2656 is a boss Stun and 3581 is
+    /// P12S's Umbralstrong Soul.
     /// </summary>
     [Fact]
     public void TheRaiseMarkerIsTranscendent()

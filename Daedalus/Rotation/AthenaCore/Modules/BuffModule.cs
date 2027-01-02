@@ -12,10 +12,6 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.AthenaCore.Modules;
 
-/// <summary>
-/// Scholar-specific buff module (scheduler-driven).
-/// Pushes Lucid Dreaming + Dissipation candidates.
-/// </summary>
 public sealed class BuffModule : BaseBuffModule<IAthenaContext>, IAthenaModule
 {
     public override string Name => "Buff";

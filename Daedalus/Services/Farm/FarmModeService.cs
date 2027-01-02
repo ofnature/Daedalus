@@ -11,12 +11,9 @@ using Daedalus.Services.Targeting;
 namespace Daedalus.Services.Farm;
 
 /// <summary>
-/// Farm mode: kill the profile's mobs around user-placed spots until X of an item is in the bag.
-/// Daedalus is the automation driver here (fourth source next to Henchman/AutoDuty/Questionable):
-/// it holds the external-combat override (Source "Farm"), acquires targets (aggroed-on-us first,
-/// then profile mobs leashed to the active spot), the shared automation engage opens on them, and
-/// it roams between spots via vnavmesh when nothing is up. Single zone only — leaving the zone
-/// stops the run (no teleporting by design). See docs/farm-mode.md.
+/// Kills the profile's mobs around user-placed spots until the target count of an item is in the bag. Holds the
+/// external-combat override with Source "Farm", targets mobs on us first and then profile mobs leashed to the active
+/// spot, and roams between spots with vnavmesh. Leaving the zone stops the run.
 /// </summary>
 public sealed class FarmModeService : IDisposable
 {
@@ -43,7 +40,6 @@ public sealed class FarmModeService : IDisposable
     private ulong _approachTargetId;
     private DateTime? _atTagRangeSinceUtc;
 
-    // ---- v4 mounted travel state ----
     private const double MountCastTimeoutSeconds = 3.0;
     private const double MountGiveUpSeconds = 30.0;
     private DateTime? _mountCastRequestedUtc;
@@ -52,14 +48,13 @@ public sealed class FarmModeService : IDisposable
     private bool _flyFailedThisLeg;
     private bool _warnedSpecificMountFallback;
 
-    /// <summary>User-facing progress/state notifications (Plugin routes these to chat).</summary>
+    /// <summary>Routed to chat.</summary>
     public event Action<string>? Notify;
 
     public FarmProfile Profile { get; } = new();
     public bool IsRunning { get; private set; }
 
-    /// <summary>Live bag count for any item — the setup UI shows this before a run starts
-    /// (<see cref="CurrentItemCount"/> only refreshes while running).</summary>
+    /// <summary>Live count; <see cref="CurrentItemCount"/> only refreshes while running.</summary>
     public uint PeekItemCount(uint itemId) => itemId == 0 ? 0 : _inventory.GetItemCount(itemId);
     public string StatusLine { get; private set; } = "Idle";
     public int Kills { get; private set; }
@@ -136,13 +131,13 @@ public sealed class FarmModeService : IDisposable
         }
         catch
         {
-            // vnav unload race — nothing to clean up.
+            // vnav may be unloading.
         }
         Notify?.Invoke($"Farm stopped — {reason}. {CurrentItemCount}× {Profile.ItemName} in bag, {Kills} kills this run.");
         _log.Info("[Farm] stopped: {0}", reason);
     }
 
-    /// <summary>Framework-thread poll; internally throttled.</summary>
+    /// <summary>Framework thread; throttled to <see cref="PollInterval"/>.</summary>
     public void Update()
     {
         if (!IsRunning)
@@ -180,18 +175,15 @@ public sealed class FarmModeService : IDisposable
             return;
         }
 
-        // Hold the override for the whole run (level-triggered: another bridge's clear edge or the
-        // dummy guard may drop it; re-assert like the other automation drivers do).
+        // Re-asserted every poll: another bridge or the dummy guard may clear it.
         if (!_configuration.ExternalCombatOverride)
         {
             _configuration.ExternalCombatOverride = true;
             ExternalCombatOverrideState.Source = "Farm";
         }
 
-        // Raw hard-target check, deliberately NOT GetUserEnemyTarget(): that runs the
-        // attackability probe, which fails while the target is still out of range — the farm
-        // then never approached and only BMR AI (when enabled) happened to walk the toon in.
-        // The farm set this target itself; a live, targetable BattleNpc is enough to walk to.
+        // Not GetUserEnemyTarget(): its attackability probe fails while the target is out of range,
+        // so the farm would never walk in.
         if (_targetManager.Target is Dalamud.Game.ClientState.Objects.Types.IBattleNpc { IsDead: false, IsTargetable: true } target)
         {
             _lastEngagedTargetId = target.GameObjectId;
@@ -200,7 +192,6 @@ public sealed class FarmModeService : IDisposable
             return;
         }
 
-        // Target just went away after we were engaging — count the kill.
         if (_lastEngagedTargetId != 0)
         {
             Kills++;
@@ -210,9 +201,7 @@ public sealed class FarmModeService : IDisposable
 
         var spot = Profile.Spots[Math.Min(_spotIndex, Profile.Spots.Count - 1)];
 
-        // Acquire: finish anything on us first, then the nearest profile mob. The player-centered
-        // scan runs out to the v4 acquisition radius (spot leash still applies — the widened
-        // funnel must not pull the toon outside the patrol area).
+        // Mobs on us first, then the nearest profile mob; the spot leash still applies to the wider scan.
         var scanRadius = Math.Clamp(_configuration.Farm.ScanRadiusYalms, 10f, 100f);
         var candidate = _targetingService.FindNearestAggroedEnemy(AggroCleanupRangeYalms, player)
             ?? _targetingService.FindNearestEnemyByNameIds(
@@ -221,11 +210,9 @@ public sealed class FarmModeService : IDisposable
         {
             Daedalus.Services.Targeting.ManualControlGrace.RecordOwnWrite(candidate.GameObjectId);
             _targetManager.Target = candidate;
-            // Latch the kill at ACQUISITION: high-level toons one-shot farm mobs inside a single
-            // poll, so the "fighting" branch may never see the target alive — without this the
-            // kill counter reads 0 on every fast-kill run.
+            // Latched at acquisition: a one-shot kill inside one poll is never seen alive.
             _lastEngagedTargetId = candidate.GameObjectId;
-            _flyFailedThisLeg = false; // new travel leg
+            _flyFailedThisLeg = false;
             if (_vNav.IsPathRunning)
                 _vNav.Stop();
             StatusLine = $"Targeting {candidate.Name}";
@@ -242,17 +229,13 @@ public sealed class FarmModeService : IDisposable
     }
 
     /// <summary>
-    /// Farm-only pull tactic (deliberately not shared with any other movement system):
-    /// walk to ranged tag distance, stand still while the rotation tags the mob, let it run to
-    /// us and die on the way in (melee finishes when it arrives). If the tag window passes with
-    /// no engagement (kits without a ranged attack, e.g. MNK), walk to melee reach instead.
-    /// Uses only SimpleMove.PathfindAndMoveTo — the one vnavmesh endpoint proven on this install.
+    /// Walks to ranged tag distance and waits for the mob to come in; if it never engages (no ranged attack, e.g.
+    /// MNK), walks to melee instead.
     /// </summary>
     private void ApproachTarget(
         Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player,
         Dalamud.Game.ClientState.Objects.Types.IBattleNpc target)
     {
-        // New target: reset the tag-window tracking.
         if (target.GameObjectId != _approachTargetId)
         {
             _approachTargetId = target.GameObjectId;
@@ -263,16 +246,12 @@ public sealed class FarmModeService : IDisposable
         var distance = toPlayer.Length();
         var edgeDistance = distance - target.HitboxRadius - player.HitboxRadius;
 
-        // Mounted travel owns the long legs: mount up when the mob is far, ride/fly in, land and
-        // dismount at DismountRange, then the normal tag/approach logic takes over on foot.
         if (HandleMountedTravel(target.Position, edgeDistance, destinationIsMob: true, target.Name?.TextValue ?? "target"))
             return;
 
         if (_atTagRangeSinceUtc == null && edgeDistance <= FarmRoamPolicy.TagRangeYalms)
             _atTagRangeSinceUtc = DateTime.UtcNow;
 
-        // "Tagged" = the mob has turned on us (it targets the player) — from here it closes the
-        // distance itself while the rotation shoots it.
         var engagedOnUs = target.TargetObjectId == player.GameObjectId;
         var secondsAtTagRange = _atTagRangeSinceUtc.HasValue
             ? (DateTime.UtcNow - _atTagRangeSinceUtc.Value).TotalSeconds
@@ -300,7 +279,7 @@ public sealed class FarmModeService : IDisposable
 
     private void MoveTowardTarget(Vector3 targetPosition, Vector3 toPlayer, float distance, float targetHitbox, float playerHitbox, float stopEdgeYalms)
     {
-        // Re-path only when nav is idle (vNav stutter-step guard).
+        // Re-pathing while nav is busy makes vNav stutter.
         if (_vNav.IsPathRunning || _vNav.IsPathfindInProgress)
             return;
 
@@ -312,11 +291,7 @@ public sealed class FarmModeService : IDisposable
             _log.Debug("[Farm] approach path not queued: {0}", result);
     }
 
-    /// <summary>
-    /// v4 mounted travel (docs/farm-mode.md §v4): one policy decision per tick, executed against
-    /// vNav + the mount helper. Returns true when travel consumed the tick (casting the mount,
-    /// riding, landing, dismounting); false hands the tick back to the normal ground logic.
-    /// </summary>
+    /// <summary>Returns false when the tick is left to the ground logic.</summary>
     private bool HandleMountedTravel(Vector3 destination, float distanceYalms, bool destinationIsMob, string label)
     {
         var cfg = _configuration.Farm;
@@ -326,7 +301,6 @@ public sealed class FarmModeService : IDisposable
 
         if (mounted && _mountCastRequestedUtc.HasValue)
         {
-            // Cast landed — clear the wait state.
             _mountCastRequestedUtc = null;
             _mountCastRetried = false;
         }
@@ -345,7 +319,7 @@ public sealed class FarmModeService : IDisposable
         switch (action)
         {
             case FarmTravelAction.CastMount:
-                // Mount cast is ~1s and breaks on movement: halt nav this tick, cast on the next.
+                // The cast breaks on movement, so stop this tick and cast on the next.
                 if (_vNav.IsPathRunning || _vNav.IsPathfindInProgress)
                 {
                     _vNav.Stop();
@@ -367,7 +341,6 @@ public sealed class FarmModeService : IDisposable
                     }
                     else
                     {
-                        // Never loop-cast: give up on mounting for a while and walk this leg.
                         _mountCastRequestedUtc = null;
                         _mountCastRetried = false;
                         _suppressMountUntilUtc = DateTime.UtcNow.AddSeconds(MountGiveUpSeconds);
@@ -383,8 +356,7 @@ public sealed class FarmModeService : IDisposable
                 return true;
 
             case FarmTravelAction.LandThenDismount:
-                // Airborne at the mob: descend on a ground path first — a mid-air dismount is
-                // fall damage or a stuck float. fly=false forces the landing.
+                // A mid-air dismount means fall damage or a stuck float; fly: false forces the landing.
                 if (!_vNav.IsPathRunning && !_vNav.IsPathfindInProgress)
                     _vNav.PathfindAndMoveTo(_vNav.SnapToFloor(destination), fly: false);
                 StatusLine = $"Landing near {label}";
@@ -422,7 +394,6 @@ public sealed class FarmModeService : IDisposable
         }
         else
         {
-            // Cast refused (status gate / combat re-check) — don't spin on it this leg.
             _suppressMountUntilUtc = DateTime.UtcNow.AddSeconds(MountGiveUpSeconds);
             _log.Debug("[Farm] mount cast refused: {0}", detail);
         }
@@ -440,7 +411,7 @@ public sealed class FarmModeService : IDisposable
         var result = _vNav.PathfindAndMoveTo(fly ? destination : _vNav.SnapToFloor(destination), fly);
         if (result != VNavMoveResult.Queued && fly)
         {
-            // Fly pathing failed (mesh/attunement edge) — fall back to ground for this leg.
+            // Fly pathing can fail on mesh or attunement edges; walk this leg.
             _flyFailedThisLeg = true;
             result = _vNav.PathfindAndMoveTo(_vNav.SnapToFloor(destination), fly: false);
         }
@@ -464,7 +435,6 @@ public sealed class FarmModeService : IDisposable
 
         var idleSeconds = _atSpot ? (DateTime.UtcNow - _arrivedAtSpotUtc).TotalSeconds : 0;
 
-        // Long spot legs travel mounted (fly where legal); short hops walk as before.
         if (HandleMountedTravel(spot, distance, destinationIsMob: false, $"spot {_spotIndex + 1}/{Profile.Spots.Count}"))
             return;
 
@@ -480,7 +450,7 @@ public sealed class FarmModeService : IDisposable
             case FarmRoamAction.AdvanceSpot:
                 _spotIndex = FarmRoamPolicy.NextSpotIndex(_spotIndex, Profile.Spots.Count);
                 _atSpot = false;
-                _flyFailedThisLeg = false; // new travel leg
+                _flyFailedThisLeg = false;
                 StatusLine = $"Roaming to spot {_spotIndex + 1}/{Profile.Spots.Count}";
                 break;
 

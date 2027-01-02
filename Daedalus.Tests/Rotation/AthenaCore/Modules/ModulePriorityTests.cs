@@ -3,10 +3,6 @@ using Daedalus.Rotation.AthenaCore.Modules;
 
 namespace Daedalus.Tests.Rotation.AthenaCore.Modules;
 
-/// <summary>
-/// Tests that Scholar modules have the correct priority ordering
-/// and that all priorities are unique.
-/// </summary>
 public class ModulePriorityTests
 {
     private static IReadOnlyList<IAthenaModule> CreateAllModules()
@@ -76,7 +72,6 @@ public class ModulePriorityTests
         var modules = CreateAllModules();
         var priorities = modules.Select(m => m.Priority).ToList();
 
-        // All priorities must be distinct
         Assert.Equal(priorities.Count, priorities.Distinct().Count());
     }
 

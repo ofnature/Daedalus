@@ -10,10 +10,7 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.ApolloCore.Modules.Healing;
 
-/// <summary>
-/// Handles emergency full heal with Benediction.
-/// Two-tier logic: emergency (below threshold) and proactive (heavy damage).
-/// </summary>
+/// <summary>Emergency below the threshold, or proactive under heavy damage.</summary>
 public sealed class BenedictionHandler : IHealingHandler
 {
     public HealingPriority Priority => HealingPriority.Benediction;

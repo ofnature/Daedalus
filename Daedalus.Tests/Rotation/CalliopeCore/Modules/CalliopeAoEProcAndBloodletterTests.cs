@@ -13,18 +13,11 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.CalliopeCore.Modules;
 
 /// <summary>
-/// BRD review regressions (2026-07-03):
-/// 1. Wide Volley (Lv25, the pre-72 AoE Hawk's Eye spender) was never referenced — packs at
-///    25-71 dumped procs into the single-target shot.
-/// 2. Bloodletter's overcap dump was hardcoded "charges >= 3", but the cap is 2 below the
-///    Lv84 trait — charges sat capped outside Mage's Ballad / Raging Strikes for the whole
-///    leveling range.
-/// 3. The AoE filler push early-returned without queueing the single-target filler fallback.
+/// Wide Volley (Lv25) is the AoE Hawk's Eye spender before Lv72. Bloodletter caps at 2 charges below
+/// the Lv84 trait.
 /// </summary>
 public class CalliopeAoEProcAndBloodletterTests
 {
-    // ── AoE Hawk's Eye spender chain ──
-
     [Fact]
     public void Level50_Pack_WithProc_UsesWideVolley()
     {
@@ -52,7 +45,6 @@ public class CalliopeAoEProcAndBloodletterTests
     [Fact]
     public void Level20_Pack_WithProc_FallsBackToSingleTargetShot()
     {
-        // Below Wide Volley (25) there is no AoE spender — the proc goes to Straight Shot.
         var (context, scheduler) = DamageSetup(level: 20, enemies: 4, hasHawksEye: true);
 
         new DamageModule().CollectCandidates(context, scheduler, isMoving: false);
@@ -65,8 +57,7 @@ public class CalliopeAoEProcAndBloodletterTests
     [Fact]
     public void AoePack_QueuesSingleTargetFillerAsFallback()
     {
-        // The AoE filler must never be the ONLY queued filler — a dispatch rejection
-        // would stall the GCD (the combo-starter-fallback rule).
+        // If the AoE filler were the only queued filler, a dispatch rejection would stall the GCD.
         var (context, scheduler) = DamageSetup(level: 50, enemies: 4, hasHawksEye: false);
 
         new DamageModule().CollectCandidates(context, scheduler, isMoving: false);
@@ -76,12 +67,9 @@ public class CalliopeAoEProcAndBloodletterTests
         Assert.Contains(gcds, c => c.Behavior == CalliopeAbilities.HeavyShot);
     }
 
-    // ── Bloodletter overcap at the REAL charge cap ──
-
     [Fact]
     public void Bloodletter_TwoChargeCap_DumpsAtTwo()
     {
-        // Lv80: trait cap is 2 — sitting at 2/2 outside MB/RS must dump.
         var (context, scheduler) = BuffSetup(level: 80, charges: 2, maxCharges: 2);
 
         new BuffModule().CollectCandidates(context, scheduler, isMoving: false);
@@ -103,7 +91,7 @@ public class CalliopeAoEProcAndBloodletterTests
     [Fact]
     public void Bloodletter_UnknownCap_FallsBackToThree()
     {
-        // GetMaxCharges returning 0 (unknown) must not dump constantly — falls back to 3.
+        // GetMaxCharges 0 means unknown, which falls back to 3.
         var (context, scheduler) = BuffSetup(level: 90, charges: 2, maxCharges: 0);
 
         new BuffModule().CollectCandidates(context, scheduler, isMoving: false);
@@ -111,8 +99,6 @@ public class CalliopeAoEProcAndBloodletterTests
         Assert.DoesNotContain(scheduler.InspectOgcdQueue(),
             c => c.Behavior == CalliopeAbilities.Bloodletter || c.Behavior == CalliopeAbilities.HeartbreakShot);
     }
-
-    // ── Setup ──
 
     private static Mock<IBattleNpc> CreateEnemy()
     {
@@ -156,7 +142,6 @@ public class CalliopeAoEProcAndBloodletterTests
 
         var actionService = MockBuilders.CreateMockActionService();
         actionService.Setup(x => x.GetMaxCharges(It.IsAny<uint>(), It.IsAny<uint>())).Returns(maxCharges);
-        // Only the Bloodletter path is under test — keep every other oGCD quiet.
         actionService.Setup(x => x.IsActionReady(It.IsAny<uint>())).Returns(false);
         actionService.Setup(x => x.IsActionReady(BRDActions.Bloodletter.ActionId)).Returns(true);
         actionService.Setup(x => x.IsActionReady(BRDActions.HeartbreakShot.ActionId)).Returns(true);

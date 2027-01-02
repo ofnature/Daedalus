@@ -4,33 +4,21 @@ using Dalamud.Plugin.Services;
 
 namespace Daedalus.Services.Debug;
 
-/// <summary>How a death ended.</summary>
 public enum RevivalKind
 {
-    /// <summary>Picked up where you fell — someone raised you.</summary>
     Raised,
 
-    /// <summary>Moved a long way on standing up — you returned to a spawn point.</summary>
+    /// <summary>Returned to a spawn point.</summary>
     Released,
 }
 
 /// <summary>
-/// Times every death and says how it ended, because "the toons release while waiting on a rez"
-/// has two completely different causes and they are indistinguishable by eye.
-/// <para>
-/// If the gap is a second or two, something is clicking the return prompt — one of the automation
-/// plugins, not Daedalus (our only SelectYesno handler is inert while you are in a party and
-/// parses the prompt for a rostered inviter first). If the gap is the full raise window, nothing
-/// is misbehaving and the game's own death timer simply expired.
-/// </para>
+/// Logs how long each death lasted and whether it ended in a raise or a release. A release within seconds means
+/// something clicked the return prompt; one after the full raise window is the game's own timer.
 /// </summary>
 public sealed class DeathReleaseWatch
 {
-    /// <summary>
-    /// Standing up more than this far from where you fell means you were returned to a spawn
-    /// point rather than raised in place. Generous — a raise leaves you exactly where you died,
-    /// so anything beyond a few yalms is a relocation.
-    /// </summary>
+    /// <summary>A raise leaves you where you died, so anything this far is a relocation.</summary>
     public const float ReleaseDistanceYalms = 30f;
 
     private readonly IObjectTable? _objectTable;
@@ -40,7 +28,6 @@ public sealed class DeathReleaseWatch
     private DateTime _diedAtUtc;
     private Vector3 _diedAt;
 
-    /// <summary>Test seam.</summary>
     internal Func<DateTime> UtcNow { get; set; } = () => DateTime.UtcNow;
 
     public DeathReleaseWatch(IObjectTable? objectTable, DebugLogService? debugLog)
@@ -49,20 +36,14 @@ public sealed class DeathReleaseWatch
         _debugLog = debugLog;
     }
 
-    /// <summary>Seconds spent dead on the last death, or null before the first one.</summary>
     public double? LastDeathSeconds { get; private set; }
 
-    /// <summary>How the last death ended.</summary>
     public RevivalKind? LastRevival { get; private set; }
 
-    /// <summary>
-    /// A release is a relocation; a raise leaves you where you fell. Distance separates them far
-    /// more reliably than timing, which varies with who is raising and how far away they are.
-    /// </summary>
+    /// <summary>By distance moved, since timing varies with who is raising.</summary>
     public static RevivalKind Classify(float movedYalms)
         => movedYalms > ReleaseDistanceYalms ? RevivalKind.Released : RevivalKind.Raised;
 
-    /// <summary>Framework tick — two field reads.</summary>
     public void Update()
     {
         var player = _objectTable?.LocalPlayer;

@@ -178,8 +178,7 @@ public class CardModuleSchedulerTests
     [Fact]
     public void CollectCandidates_Divination_OnBurstMode_SoloFallback_PushesOnCooldown()
     {
-        // DivinationOnBurst=true but solo/Trust (no IPC coordination): the burst window never opens, so
-        // without the solo fallback Divination would never fire. UseSoloBurstFallback=true => fire on CD.
+        // Solo or Trust: the burst window never opens, so the solo fallback fires Divination on cooldown.
         var config = AstraeaTestContext.CreateDefaultAstrologianConfiguration();
         config.Astrologian.EnableCards = true;
         config.Astrologian.EnableDivination = true;
@@ -204,8 +203,7 @@ public class CardModuleSchedulerTests
     [Fact]
     public void CollectCandidates_Divination_OnBurstMode_IpcActiveNoWindow_Holds()
     {
-        // DivinationOnBurst=true with real IPC coordination present (UseSoloBurstFallback=false) but no
-        // burst window currently open: Divination is held for the upcoming aligned window, not dumped.
+        // IPC coordination present but no burst window open: Divination is held for the window.
         var config = AstraeaTestContext.CreateDefaultAstrologianConfiguration();
         config.Astrologian.EnableCards = true;
         config.Astrologian.EnableDivination = true;

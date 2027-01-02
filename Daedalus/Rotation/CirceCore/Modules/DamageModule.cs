@@ -14,11 +14,6 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.CirceCore.Modules;
 
-/// <summary>
-/// Handles the Red Mage damage rotation (scheduler-driven).
-/// Manages Dualcast flow, melee combo, finishers, and mana balance.
-/// Combo step is computed from Mana Stacks and the vanilla combo field.
-/// </summary>
 public sealed class DamageModule : ICirceModule
 {
     public int Priority => 30;
@@ -73,7 +68,7 @@ public sealed class DamageModule : ICirceModule
 
         var aoeEnabled = context.Configuration.RedMage.EnableAoERotation;
         var aoeThreshold = context.Configuration.RedMage.AoEMinTargets;
-        // Impact / Veraero II / Verthunder II: 5y circle on the target from up to 25y away — not 5y from the player.
+        // Impact, Veraero II and Verthunder II hit a 5y circle around the target, not the player.
         var pack = EnemyPackDebugHelper.Count(context.TargetingService, 5f, player);
         var aoeRange = context.TargetingService.CountEnemiesInRangeOfTarget(5f, target, player);
         EnemyPackDebugHelper.Apply(context.Debug, new EnemyPackCounts(pack.Engaged, aoeRange));
@@ -81,7 +76,6 @@ public sealed class DamageModule : ICirceModule
         var useAoe = aoeEnabled && aoeRange >= aoeThreshold;
         var level = player.Level;
 
-        // Addle (party mit utility)
         TryPushAddle(context, scheduler, target);
 
         if (context.IsResolutionReady && level >= RDMActions.Resolution.MinLevel)
@@ -210,7 +204,6 @@ public sealed class DamageModule : ICirceModule
         if (!context.Configuration.RedMage.EnableFinisherCombo) return;
         var level = context.Player.Level;
         var baseFinisher = RDMActions.GetFinisher(level, context.BlackMana, context.WhiteMana);
-        // Apply FinisherPreference override when both finishers are available
         var finisher = context.Configuration.RedMage.FinisherPreference switch
         {
             FinisherPreference.PreferVerholy when level >= RDMActions.Verholy.MinLevel => RDMActions.Verholy,
@@ -302,7 +295,6 @@ public sealed class DamageModule : ICirceModule
         var rdmCfg = context.Configuration.RedMage;
         var inBurst = context.HasEmbolden || context.HasManafication;
 
-        // UseMeleeDuringBurst = false: skip melee entry when in a burst window
         if (!rdmCfg.UseMeleeDuringBurst && inBurst) return;
 
         if (RdmSoloBurstHelper.ShouldHoldMeleeForSoloBurstChain(context, _burstWindowService))
@@ -325,7 +317,6 @@ public sealed class DamageModule : ICirceModule
         {
             if (context.EmboldenReady && rdmCfg.HoldMeleeForEmbolden)
             {
-                // Only hold if Embolden is within the configured window
                 var emboldenCd = context.ActionService.GetCooldownRemaining(RDMActions.Embolden.ActionId);
                 if (emboldenCd <= rdmCfg.MeleeHoldForEmbolden)
                 {
@@ -497,12 +488,10 @@ public sealed class DamageModule : ICirceModule
             return;
         }
 
-        // Force deficit color when imbalance exceeds threshold (StrictManaBalance or imbalanced)
         ActionDefinition longSpell;
         if (context.AbsoluteManaImbalance >= context.Configuration.RedMage.ManaImbalanceThreshold
             || context.Configuration.RedMage.StrictManaBalance && context.AbsoluteManaImbalance > 0)
         {
-            // Pick the spell that restores the lower mana color
             longSpell = context.BlackMana < context.WhiteMana
                 ? RDMActions.GetVerthunderSpell(level, context.ActionService)
                 : RDMActions.GetVeraeroSpell(level, context.ActionService);
@@ -545,7 +534,6 @@ public sealed class DamageModule : ICirceModule
 
         if (isMoving && !context.HasInstantCast && !context.CanSlidecast)
         {
-            // Try proc first
             var procSpell = context.Configuration.RedMage.EnableProcs ? RDMActions.GetProcSpell(
                 level, context.HasVerfire, context.HasVerstone,
                 context.VerfireRemaining, context.VerstoneRemaining,
@@ -600,8 +588,7 @@ public sealed class DamageModule : ICirceModule
             return;
         }
 
-        // Below Verthunder II there is no AoE hardcast (GetAoeHardcast falls back to Jolt), so fall through to the
-        // Jolt push; mapping that to Veraero II queued an action the scheduler drops and left no filler.
+        // Below Verthunder II there is no AoE hardcast (GetAoeHardcast returns Jolt), so fall through to the Jolt push.
         if (useAoe && ActionAvailability.MeetsLevelAndLearned(level, context.ActionService, RDMActions.Verthunder2))
         {
             var aoeHardcast = RDMActions.GetAoeHardcast(level, context.BlackMana, context.WhiteMana);

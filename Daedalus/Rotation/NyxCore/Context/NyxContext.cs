@@ -21,10 +21,6 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation.NyxCore.Context;
 
-/// <summary>
-/// Dark Knight-specific context implementation.
-/// Provides all state needed for Nyx rotation modules.
-/// </summary>
 public sealed class NyxContext : INyxContext
 {
     #region IRotationContext Implementation
@@ -54,7 +50,7 @@ public sealed class NyxContext : INyxContext
     public IPluginLog? Log { get; }
 
     public (float avgHpPercent, float lowestHpPercent, int injuredCount) PartyHealthMetrics { get; }
-    public bool HasSwiftcast => false; // Tanks don't use Swiftcast
+    public bool HasSwiftcast => false;
 
     #endregion
 
@@ -73,14 +69,12 @@ public sealed class NyxContext : INyxContext
 
     #region INyxContext Implementation
 
-    // Gauge and resources
     public int BloodGauge { get; }
     public int CurrentMp { get; }
     public int MaxMp { get; }
     public bool HasEnoughMpForTbn => CurrentMp >= DRKActions.TbnMpCost;
     public bool HasEnoughMpForEdge => CurrentMp >= DRKActions.EdgeFloodMpCost;
 
-    // Buff state
     public bool HasGrit { get; }
     public bool HasDarkside { get; }
     public float DarksideRemaining { get; }
@@ -91,7 +85,6 @@ public sealed class NyxContext : INyxContext
     public bool HasDarkArts { get; }
     public bool HasScornfulEdge { get; }
 
-    // Defensive state
     public bool HasActiveMitigation { get; }
     public bool HasLivingDead { get; }
     public bool HasWalkingDead { get; }
@@ -100,18 +93,14 @@ public sealed class NyxContext : INyxContext
     public bool HasTheBlackestNight { get; }
     public bool HasOblation { get; }
 
-    // Living Shadow
     public bool HasLivingShadow { get; }
 
-    // Ground DoT
     public bool HasSaltedEarth { get; }
 
-    // Helpers
     public NyxStatusHelper StatusHelper { get; }
     public NyxPartyHelper PartyHelper { get; }
     public NyxDebugState Debug { get; }
 
-    // Training
     public ITrainingService? TrainingService { get; }
 
     #endregion
@@ -191,20 +180,16 @@ public sealed class NyxContext : INyxContext
         LastComboAction = lastComboAction;
         ComboTimeRemaining = comboTimeRemaining;
 
-        // MP resources
         CurrentMp = (int)player.CurrentMp;
         MaxMp = (int)player.MaxMp;
 
-        // Calculate party health metrics
         PartyHealthMetrics = CalculatePartyHealth(player);
 
-        // Get current target using game API range check for accuracy
         CurrentTarget = targetingService.FindEnemyForAction(
             configuration.Targeting.EnemyStrategy,
             DRKActions.HardSlash.ActionId,
             player);
 
-        // Check main tank status
         IsMainTank = TankRoleHelper.ResolveIsMainTank(
             configuration.Tank.IsMainTankOverride,
             CurrentTarget,
@@ -212,23 +197,19 @@ public sealed class NyxContext : INyxContext
             partyHelper.FindCoTank(player) != null,
             enmityService);
 
-        // Tank stance
         HasGrit = statusHelper.HasGrit(player);
         HasTankStance = HasGrit;
 
-        // Darkside (critical buff)
         HasDarkside = darksideTimer > 0;
         DarksideRemaining = darksideTimer;
 
-        // Damage buff checks
         HasBloodWeapon = statusHelper.HasBloodWeapon(player);
         BloodWeaponRemaining = statusHelper.GetBloodWeaponRemaining(player);
         HasDelirium = statusHelper.HasDelirium(player);
         DeliriumStacks = statusHelper.GetDeliriumStacks(player);
-        HasDarkArts = hasDarkArts; // job-gauge flag (read in Nyx.ReadGaugeValue), not a status effect
+        HasDarkArts = hasDarkArts; // a job-gauge flag, not a status
         HasScornfulEdge = statusHelper.HasScornfulEdge(player);
 
-        // Defensive checks
         HasActiveMitigation = statusHelper.HasActiveMitigation(player);
         HasLivingDead = statusHelper.HasLivingDead(player);
         HasWalkingDead = statusHelper.HasWalkingDead(player);
@@ -237,13 +218,10 @@ public sealed class NyxContext : INyxContext
         HasTheBlackestNight = statusHelper.HasTheBlackestNight(player);
         HasOblation = statusHelper.HasOblation(player);
 
-        // Living Shadow
         HasLivingShadow = statusHelper.HasLivingShadow(player);
 
-        // Ground DoT
         HasSaltedEarth = statusHelper.HasSaltedEarth(player);
 
-        // Update debug state
         UpdateDebugState();
     }
 
@@ -273,26 +251,20 @@ public sealed class NyxContext : INyxContext
 
     private void UpdateDebugState()
     {
-        // Combo tracking
         Debug.ComboStep = ComboStep;
         Debug.ComboTimeRemaining = ComboTimeRemaining;
 
-        // Resources
         Debug.BloodGauge = BloodGauge;
         Debug.CurrentMp = CurrentMp;
         Debug.MaxMp = MaxMp;
 
-        // Darkside (critical)
         Debug.HasDarkside = HasDarkside;
         Debug.DarksideRemaining = DarksideRemaining;
 
-        // Dark Arts
         Debug.HasDarkArts = HasDarkArts;
 
-        // Tank stance
         Debug.HasGrit = HasGrit;
 
-        // Buffs
         Debug.HasBloodWeapon = HasBloodWeapon;
         Debug.BloodWeaponRemaining = BloodWeaponRemaining;
         Debug.HasDelirium = HasDelirium;
@@ -300,7 +272,6 @@ public sealed class NyxContext : INyxContext
         Debug.HasScornfulEdge = HasScornfulEdge;
         Debug.HasLivingShadow = HasLivingShadow;
 
-        // Defensives
         Debug.HasActiveMitigation = HasActiveMitigation;
         Debug.ActiveMitigations = StatusHelper.GetActiveMitigations(Player);
         Debug.HasLivingDead = HasLivingDead;
@@ -310,10 +281,8 @@ public sealed class NyxContext : INyxContext
         Debug.HasDarkMind = HasDarkMind;
         Debug.HasOblation = HasOblation;
 
-        // Ground DoT
         Debug.HasSaltedEarth = HasSaltedEarth;
 
-        // Enmity
         Debug.IsMainTank = IsMainTank;
         Debug.CurrentTarget = CurrentTarget?.Name?.TextValue ?? "None";
     }

@@ -12,11 +12,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.IrisCore.Modules;
 
-/// <summary>
-/// Tests for Iris (PCT) DamageModule.TryPushAddle. Pushes Addle via the
-/// scheduler at oGCD priority 7 once the player is Lv.8+ and Addle is off
-/// cooldown.
-/// </summary>
 public class DamageModuleAddleTests
 {
     private readonly DamageModule _module = new();

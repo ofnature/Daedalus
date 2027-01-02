@@ -10,9 +10,6 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.NyxCore.Modules;
 
-/// <summary>
-/// Handles the Dark Knight buff management (scheduler-driven).
-/// </summary>
 public sealed class BuffModule : BaseTankBuffModule<INyxContext>, INyxModule
 {
     private readonly IBurstWindowService? _burstWindowService;
@@ -35,8 +32,7 @@ public sealed class BuffModule : BaseTankBuffModule<INyxContext>, INyxModule
 
     public void CollectCandidates(INyxContext context, RotationScheduler scheduler, bool isMoving)
     {
-        // Grit applies OUT of combat too (duty pop / between pulls) — flipping it on 1-3s into the
-        // first pull loses early enmity (W2W validation). Gated to instanced duties out of combat.
+        // Out of combat in a duty too: turning Grit on after the pull starts loses early enmity.
         if (context.InCombat || PlayerSafetyHelper.IsInInstancedDuty())
             TryPushTankStance(context, scheduler);
 

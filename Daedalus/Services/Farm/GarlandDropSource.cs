@@ -8,17 +8,15 @@ using Dalamud.Plugin.Services;
 
 namespace Daedalus.Services.Farm;
 
-/// <summary>A mob that drops the looked-up item. NameId 0 = couldn't resolve to a BNpcName row.</summary>
+/// <summary>NameId 0 when the name did not resolve to a BNpcName row.</summary>
 public sealed record DropperCandidate(string Name, string LevelText, uint NameId, ulong GarlandId, string ZoneName);
 
-/// <summary>A mob's representative spawn location from its Garland mob doc (map coordinates).</summary>
+/// <summary>Map coordinates.</summary>
 public sealed record MobLocation(string ZoneName, float MapX, float MapY);
 
 /// <summary>
-/// "Which mobs drop this item, and where" lookup via GarlandTools (same data source Monster Loot
-/// Hunter uses — MLH itself has no IPC). Async fire-and-forget with in-memory caches; mob names
-/// resolve to BNpcName row ids through Lumina (English sheet — Garland names are English).
-/// Drop tables are server-side, so a web source is mandatory.
+/// Which mobs drop an item, and where, from GarlandTools (drop tables are not in the client). Garland names are
+/// English, so they resolve against the English BNpcName sheet.
 /// </summary>
 public sealed class GarlandDropSource : IDisposable
 {
@@ -45,21 +43,21 @@ public sealed class GarlandDropSource : IDisposable
         _log = log;
     }
 
-    /// <summary>Cached droppers for the item, or null when never looked up (or in flight).</summary>
+    /// <summary>Null when never looked up or still in flight.</summary>
     public IReadOnlyList<DropperCandidate>? TryGetCached(uint itemId)
     {
         lock (_lock)
             return _dropperCache.TryGetValue(itemId, out var result) ? result : null;
     }
 
-    /// <summary>Cached spawn location for a Garland mob id. Outer null = not fetched yet; inner null = fetched, no coords.</summary>
+    /// <summary>False when not fetched yet; true with a null location when fetched without coords.</summary>
     public bool TryGetMobLocation(ulong garlandId, out MobLocation? location)
     {
         lock (_lock)
             return _locationCache.TryGetValue(garlandId, out location);
     }
 
-    /// <summary>Kicks off the item lookup; results appear via <see cref="TryGetCached"/>.</summary>
+    /// <summary>Results appear via <see cref="TryGetCached"/>.</summary>
     public void BeginLookup(uint itemId)
     {
         lock (_lock)
@@ -70,7 +68,7 @@ public sealed class GarlandDropSource : IDisposable
             LastError = null;
         }
 
-        // Lumina index built on the caller's (framework) thread; background task never touches it.
+        // Built on the caller's framework thread; the background task never touches Lumina.
         var nameLookup = GetBNpcNameLookup();
 
         _ = Task.Run(async () =>
@@ -98,7 +96,7 @@ public sealed class GarlandDropSource : IDisposable
         });
     }
 
-    /// <summary>Kicks off a mob-location lookup; results appear via <see cref="TryGetMobLocation"/>.</summary>
+    /// <summary>Results appear via <see cref="TryGetMobLocation"/>.</summary>
     public void BeginMobLocationLookup(ulong garlandId)
     {
         lock (_lock)
@@ -126,7 +124,7 @@ public sealed class GarlandDropSource : IDisposable
         });
     }
 
-    /// <summary>Parses Garland's item doc: partials of type "mob" are the droppers.</summary>
+    /// <summary>In Garland's item doc, partials of type "mob" are the droppers.</summary>
     internal static List<DropperCandidate> ParseDroppers(
         string json,
         IReadOnlyDictionary<string, uint> nameLookup,
@@ -182,7 +180,6 @@ public sealed class GarlandDropSource : IDisposable
         };
     }
 
-    /// <summary>Parses a Garland mob doc into its representative spawn location (map coords).</summary>
     internal static MobLocation? ParseMobLocation(string json, IReadOnlyDictionary<uint, string> locationNames)
     {
         using var doc = JsonDocument.Parse(json);

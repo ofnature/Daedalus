@@ -12,13 +12,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.IrisCore.Modules;
 
-/// <summary>
-/// Regression guards for the subtractive route gating and the motif repaint starvation (2026-07-01).
-/// Spectrum alone does NOT morph the combo buttons — routing on it pushed un-morphed Blizzard ids while
-/// suppressing the base combo (a stall window during Starry). And the repaint path's hard IsCasting
-/// return starved motif painting during continuous casting, so the weapon canvas was never painted and
-/// the whole Hammer chain sat dormant.
-/// </summary>
 public class DamageModuleSubtractiveRouteTests
 {
     private readonly DamageModule _module = new();
@@ -26,7 +19,7 @@ public class DamageModuleSubtractiveRouteTests
     [Fact]
     public void BaseCombo_StillPushed_WhenOnlySpectrumUp()
     {
-        // Spectrum-but-no-stacks must NOT flip the route: the buttons haven't morphed yet.
+        // Spectrum alone does not morph the combo buttons.
         var scheduler = Collect(ctxMutator: null, hasSubtractiveSpectrum: true);
         var gcd = scheduler.InspectGcdQueue();
         Assert.Contains(gcd, c => c.Behavior == IrisAbilities.FireInRed);
@@ -36,8 +29,6 @@ public class DamageModuleSubtractiveRouteTests
     [Fact]
     public void HammerMotif_Pushed_DuringSlidecastWindow_WhenSteelMuseReady()
     {
-        // The starvation case: continuously casting (the caster norm) with the weapon canvas empty and
-        // Steel Muse ready. The old hard `IsCasting` return meant this NEVER pushed mid-chain.
         var actionService = MockBuilders.CreateMockActionService();
         actionService.Setup(x => x.IsActionReady(PCTActions.SteelMuse.ActionId)).Returns(true);
         actionService.Setup(x => x.GetAdjustedActionId(PCTActions.WeaponMotif.ActionId))
@@ -70,9 +61,7 @@ public class DamageModuleSubtractiveRouteTests
     [Fact]
     public void HammerMotif_NotRePushed_WhenItWasTheLastGcd()
     {
-        // The canvas gauge only fills at cast END — while the motif itself is casting it still reads
-        // "needed". Without the WasLastGcd guard the motif gets queued twice (the double Wing Motif
-        // seen in the 2026-07-01 PCT log).
+        // The canvas gauge fills only at cast end, so while the motif casts it still reads as needed.
         var actionService = MockBuilders.CreateMockActionService();
         actionService.Setup(x => x.IsActionReady(PCTActions.SteelMuse.ActionId)).Returns(true);
         actionService.Setup(x => x.GetAdjustedActionId(PCTActions.WeaponMotif.ActionId))

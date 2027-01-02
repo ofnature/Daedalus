@@ -12,11 +12,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.ThanatosCore.Modules;
 
-/// <summary>
-/// Tests for Thanatos (RPR) DamageModule.TryPushFeint. Pushes Feint via the
-/// scheduler at oGCD priority 7 once the player is Lv.22+ and Feint is off
-/// cooldown.
-/// </summary>
 public class DamageModuleFeintTests
 {
     private readonly DamageModule _module = new();

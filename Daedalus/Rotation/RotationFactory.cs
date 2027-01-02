@@ -7,44 +7,20 @@ using Daedalus.Services;
 
 namespace Daedalus.Rotation;
 
-/// <summary>
-/// Factory for creating and registering rotation instances.
-/// Supports both attribute-based auto-discovery and manual registration.
-/// </summary>
-/// <remarks>
-/// Usage:
-/// <code>
-/// var factory = new RotationFactory(services, log);
-/// factory.DiscoverAndRegisterFactories(rotationManager);
-/// </code>
-/// </remarks>
 public sealed class RotationFactory
 {
     private readonly ServiceContainer _services;
     private readonly IPluginLog _log;
     private readonly HashSet<IRotation> _createdRotations = new();
 
-    /// <summary>
-    /// Gets all rotations created by this factory.
-    /// </summary>
     public IReadOnlyCollection<IRotation> CreatedRotations => _createdRotations;
 
-    /// <summary>
-    /// Creates a new rotation factory.
-    /// </summary>
-    /// <param name="services">Service container for dependency injection.</param>
-    /// <param name="log">Logger for diagnostic output.</param>
     public RotationFactory(ServiceContainer services, IPluginLog log)
     {
         _services = services;
         _log = log;
     }
 
-    /// <summary>
-    /// Discovers all rotation classes and registers factories (preserves lazy loading).
-    /// </summary>
-    /// <param name="manager">The rotation manager to register factories with.</param>
-    /// <returns>Number of rotation factories registered.</returns>
     public int DiscoverAndRegisterFactories(RotationManager manager)
     {
         var assembly = Assembly.GetExecutingAssembly();
@@ -88,11 +64,7 @@ public sealed class RotationFactory
         return rotation;
     }
 
-    /// <summary>
-    /// Creates a rotation instance using constructor injection from the service container.
-    /// </summary>
-    /// <param name="rotationType">The rotation type to instantiate.</param>
-    /// <returns>The created rotation, or null if creation failed.</returns>
+    /// <summary>Uses the longest constructor whose required parameters the service container can resolve; null if none.</summary>
     public IRotation? CreateRotation(Type rotationType)
     {
         var constructors = rotationType.GetConstructors()
@@ -131,28 +103,16 @@ public sealed class RotationFactory
         return null;
     }
 
-    /// <summary>
-    /// Creates a specific rotation type.
-    /// </summary>
-    /// <typeparam name="T">The rotation type.</typeparam>
-    /// <returns>The created rotation.</returns>
     public T? Create<T>() where T : class, IRotation
     {
         return CreateRotation(typeof(T)) as T;
     }
 
-    /// <summary>
-    /// Manually registers a pre-created rotation.
-    /// </summary>
-    /// <param name="rotation">The rotation to track.</param>
     public void TrackRotation(IRotation rotation)
     {
         _createdRotations.Add(rotation);
     }
 
-    /// <summary>
-    /// Disposes all created rotations that implement IDisposable.
-    /// </summary>
     public void DisposeRotations()
     {
         foreach (var rotation in _createdRotations)

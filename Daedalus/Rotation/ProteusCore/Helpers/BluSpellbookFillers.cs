@@ -4,43 +4,34 @@ using Daedalus.Rotation.Common.Scheduling;
 
 namespace Daedalus.Rotation.ProteusCore.Helpers;
 
-/// <summary>How a plain damage spell reaches its targets — decides who it is cast at and what it can hit.</summary>
+/// <summary>How a plain damage spell reaches its targets: decides who it is cast at and what it can hit.</summary>
 public enum BluFillerShape
 {
-    /// <summary>One enemy.</summary>
     Single,
 
     /// <summary>Cast at an enemy, splashes around it.</summary>
     TargetCircle,
 
-    /// <summary>Point-blank around the caster — the count MUST be caster-anchored.</summary>
+    /// <summary>Point-blank around the caster, so the count is taken around the caster.</summary>
     SelfCircle,
 
-    /// <summary>Cone in front of the caster — cast on SELF, so the game never turns the toon for it.</summary>
+    /// <summary>Cone in front of the caster, cast on self, so the game does not turn to face for it.</summary>
     SelfCone,
 
-    /// <summary>Line through an enemy — cast at it, so auto-face applies.</summary>
+    /// <summary>Line through an enemy, cast at it, so auto-face applies.</summary>
     Line,
 }
 
-/// <summary>One plain-damage spell the filler ladder may pick.</summary>
-/// <param name="Behavior">The scheduler behavior (carries the shared toggle).</param>
-/// <param name="Shape">Reach.</param>
 /// <param name="Physical">Physical spells eat Whistle / Tingle, so they are held while a Triple Trident is being set up.</param>
-/// <param name="Jump">Moves the caster onto the target — only from close range.</param>
+/// <param name="Jump">Moves the caster onto the target; only from close range.</param>
 /// <param name="Falloff">False when every enemy takes full potency.</param>
 public sealed record BluFillerSpell(
     AbilityBehavior Behavior, BluFillerShape Shape, bool Physical = false, bool Jump = false, bool Falloff = true);
 
 /// <summary>
-/// The plain damage spells of the Blue Mage spellbook — the ones with no gimmick worth scripting.
-/// The rotation scores every slotted one against the enemies actually in reach and casts the best
-/// only when it beats the usual filler, so a thin or odd spellbook still does its best damage.
-/// <para>
-/// Deliberately absent: knockbacks (Snort, Protean Wave, Malediction of Water, Right Round, Laser
-/// Eye) scatter the pack, sleeps break on damage, and conditional potencies (Drill Cannons on a
-/// petrified target, the Knight's Tours) are scored at their unconditional value.
-/// </para>
+/// Plain damage spells of the Blue Mage spellbook, scored against the enemies in reach; the best is cast
+/// when it beats the usual filler. Knockbacks and sleeps are left out; conditional potencies score at
+/// their unconditional value.
 /// </summary>
 public static class BluSpellbookFillers
 {
@@ -49,13 +40,11 @@ public static class BluSpellbookFillers
 
     public static readonly BluFillerSpell[] All =
     [
-        // Single target
         new(B(BLUActions.SharpenedKnife), BluFillerShape.Single, Physical: true),
         new(B(BLUActions.AbyssalTransfixion), BluFillerShape.Single, Physical: true),
         new(B(BLUActions.PerpetualRay), BluFillerShape.Single),
         new(B(BLUActions.Reflux), BluFillerShape.Single),
 
-        // Splash on the target
         new(B(BLUActions.FireAngon), BluFillerShape.TargetCircle, Physical: true),
         new(B(BLUActions.Electrogenesis), BluFillerShape.TargetCircle),
         new(B(BLUActions.Blaze), BluFillerShape.TargetCircle),
@@ -64,13 +53,11 @@ public static class BluSpellbookFillers
         new(B(BLUActions.DeepClean), BluFillerShape.TargetCircle, Physical: true),
         new(B(BLUActions.FlyingFrenzy), BluFillerShape.TargetCircle, Physical: true, Jump: true),
 
-        // Point-blank around the caster
         new(B(BLUActions.HighVoltage), BluFillerShape.SelfCircle),
         new(B(BLUActions.MindBlast), BluFillerShape.SelfCircle),
         new(B(BLUActions.HydroPull), BluFillerShape.SelfCircle),
         new(B(BLUActions.Stotram), BluFillerShape.SelfCircle, Falloff: false),
 
-        // Cones in front of the caster
         new(B(BLUActions.FlameThrower), BluFillerShape.SelfCone),
         new(B(BLUActions.AquaBreath), BluFillerShape.SelfCone),
         new(B(BLUActions.TheLook), BluFillerShape.SelfCone),
@@ -79,7 +66,6 @@ public static class BluSpellbookFillers
         new(B(BLUActions.Kaltstrahl), BluFillerShape.SelfCone, Physical: true),
         new(B(BLUActions.RubyDynamics), BluFillerShape.SelfCone, Physical: true),
 
-        // Lines through the target
         new(B(BLUActions.DrillCannons), BluFillerShape.Line, Physical: true),
         new(B(BLUActions.Glower), BluFillerShape.Line),
         new(B(BLUActions.AlpineDraft), BluFillerShape.Line),

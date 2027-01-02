@@ -5,16 +5,14 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.ArtemisCore;
 
 /// <summary>
-/// Soul Crush kept for interrupts and Quelling Wave pressed at buffs to strip (2026-11-02): the Second Master's Board
-/// needs both — the Lamias' Raise (Game8, the Medusa replay) and the Drake's Blaze Spikes (fuurie's D3 clear).
+/// Soul Crush kept for interrupts and Quelling Wave pressed at buffs to strip: the Second Master's Board needs both,
+/// for the Lamias' Raise and the Drake's Blaze Spikes.
 /// </summary>
 public class ArtemisKinshipJobTests
 {
     private const BeastClassification Soul = BeastClassification.Soulkin;
     private const BeastClassification Wave = BeastClassification.Wavekin;
     private const BeastClassification Beast = BeastClassification.Beastkin;
-
-    // ── what counts as a cast to interrupt ──────────────────────────────────────────────
 
     [Fact]
     public void AnInterruptibleCastOnABoardCountsWithoutTheEngine()
@@ -34,8 +32,6 @@ public class ArtemisKinshipJobTests
         Assert.False(ArtemisCooldownRules.IsInterruptCandidate(false, true, true, interruptible: false, 5f));
         Assert.False(ArtemisCooldownRules.IsInterruptCandidate(true, true, casting: false, true, 5f));
     }
-
-    // ── Borrow for the job ─────────────────────────────────────────────────────────────
 
     [Fact]
     public void ACastToInterruptWithASoulkinOutBorrowsAtOnce()
@@ -61,8 +57,6 @@ public class ArtemisKinshipJobTests
         Assert.False(ArtemisCooldownRules.ShouldBorrowForJob(true, ready: false, Soul, 0, true, false));
         Assert.False(ArtemisCooldownRules.ShouldBorrowForJob(true, true, null, 0, true, true));
     }
-
-    // ── keeping the card ───────────────────────────────────────────────────────────────
 
     [Fact]
     public void AnUnusedSoulCrushOrQuellingWaveIsNotBorrowedOverByAnotherKin()
@@ -110,8 +104,6 @@ public class ArtemisKinshipJobTests
         Assert.Equal(BeastModeUse.None, ArtemisCooldownRules.DecideBeastMode(true, BSTActions.SoulCrushId, 1f, 1f, false, holdSoulCrush: true));
         Assert.Equal(BeastModeUse.Enemy, ArtemisCooldownRules.DecideBeastMode(true, BSTActions.SoulCrushId, 1f, 1f, false));
     }
-
-    // ── whom to dispel ─────────────────────────────────────────────────────────────────
 
     [Fact]
     public void TheHardTargetIsDispelledFirstElseTheNearest()

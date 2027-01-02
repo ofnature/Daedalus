@@ -5,10 +5,7 @@ using System.Linq;
 
 namespace Daedalus.Services;
 
-/// <summary>
-/// Tracks suppressed errors for debugging without spamming logs.
-/// Thread-safe implementation using ConcurrentDictionary.
-/// </summary>
+/// <summary>Counts suppressed errors by category instead of logging each one. Thread-safe.</summary>
 public sealed class ErrorMetricsService : IErrorMetricsService
 {
     private readonly ConcurrentDictionary<string, ErrorMetric> _errors = new();
@@ -23,7 +20,6 @@ public sealed class ErrorMetricsService : IErrorMetricsService
 
         _errors.AddOrUpdate(
             category,
-            // Add new entry
             _ => new ErrorMetric
             {
                 Count = 1,
@@ -31,7 +27,6 @@ public sealed class ErrorMetricsService : IErrorMetricsService
                 LastOccurrence = now,
                 LastMessage = message
             },
-            // Update existing entry
             (_, existing) => new ErrorMetric
             {
                 Count = existing.Count + 1,
@@ -53,9 +48,6 @@ public sealed class ErrorMetricsService : IErrorMetricsService
         _errors.Clear();
     }
 
-    /// <summary>
-    /// Gets a formatted summary of all errors for debug display.
-    /// </summary>
     public string GetSummary()
     {
         if (_errors.IsEmpty)
@@ -68,9 +60,6 @@ public sealed class ErrorMetricsService : IErrorMetricsService
         return string.Join("\n", lines);
     }
 
-    /// <summary>
-    /// Gets error count for a specific category.
-    /// </summary>
     public int GetErrorCount(string category)
     {
         return _errors.TryGetValue(category, out var metric) ? metric.Count : 0;

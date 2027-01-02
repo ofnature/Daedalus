@@ -14,14 +14,8 @@ using Daedalus.Tests.Mocks;
 
 namespace Daedalus.Tests.Rotation.ThemisCore;
 
-/// <summary>
-/// Factory for creating ThemisContext instances with mocked dependencies.
-/// </summary>
 public static class ThemisTestContext
 {
-    /// <summary>
-    /// Creates a ThemisContext with fully mocked dependencies.
-    /// </summary>
     public static ThemisContext Create(
         Configuration? config = null,
         Mock<IActionService>? actionService = null,
@@ -116,9 +110,6 @@ public static class ThemisTestContext
             comboTimeRemaining);
     }
 
-    /// <summary>
-    /// Creates a default Configuration with all Paladin settings enabled.
-    /// </summary>
     public static Configuration CreateDefaultPaladinConfiguration()
     {
         var config = new Configuration

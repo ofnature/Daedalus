@@ -28,8 +28,7 @@ public sealed class PrognosisHandler : IHealingHandler
 
         var (avgHp, _, injuredCount) = AsclepiusPartyMetrics.GetAoEHealMetrics(context.PartyHelper, player);
 
-        // AoE emergency ("everyone to 1 HP" recovery): gates, co-healer deferral, and the
-        // cross-healer reservation must not hold back group heals — see IsAoEEmergency.
+        // In an AoE emergency the gates, co-healer deferral and cross-healer reservation do not apply.
         var emergency = AsclepiusPartyMetrics.IsAoEEmergency(
             context.PartyHelper, player, context.Configuration.Healing);
         if (!emergency)
@@ -39,10 +38,7 @@ public sealed class PrognosisHandler : IHealingHandler
             if (injuredCount < minTargets) { context.Debug.AoEStatus = $"{injuredCount} < {minTargets} injured"; return; }
             if (avgHp > config.AoEHealThreshold) { context.Debug.AoEStatus = $"Avg HP {avgHp:P0}"; return; }
 
-            // GCD-heal gating: with a co-healer covering the party, leave non-critical AoE healing to
-            // oGCDs (Ixochole/Kerachole/Holos) and the co-healer; only hard-cast Prognosis when the party
-            // is genuinely critical (below the GCD-emergency threshold). Healer-role aware — a Main healer
-            // never defers; a Co healer defers to the Main.
+            // With a co-healer, leave non-critical AoE healing to oGCDs and the co-healer; a Main healer never defers.
             if (CoHealerAwarenessHelper.ShouldDeferGcdHeals(
                     context.Configuration.Healing.HealerRole,
                     config.RestrictGcdHealsWithCoHealer,

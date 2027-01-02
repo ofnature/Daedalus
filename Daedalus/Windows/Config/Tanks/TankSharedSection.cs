@@ -4,10 +4,7 @@ using Daedalus.Config;
 
 namespace Daedalus.Windows.Config.Tanks;
 
-/// <summary>
-/// Settings shared by all tanks: coordinated tank swaps, Provoke/Shirk automation, and the
-/// defensive-cooldown stagger windows (which previously had no UI anywhere).
-/// </summary>
+/// <summary>Settings shared by all tanks: coordinated swaps, Provoke/Shirk automation, defensive stagger windows.</summary>
 public sealed class TankSharedSection
 {
     private static readonly string[] RoleNames = ["Auto", "Main tank", "Off-tank"];
@@ -31,8 +28,7 @@ public sealed class TankSharedSection
         {
             ConfigUIHelpers.BeginIndent();
 
-            // Per-toon role, the healer Primary/Secondary analog: set MT on the main tank's box and
-            // OT on the off-tank's box; Auto defers to the LAN window's off-tank picker.
+            // Per-toon role; Auto defers to the LAN window's off-tank picker.
             var role = (int)config.PartyCoordination.PreferredTankRole;
             ImGui.SetNextItemWidth(160);
             if (ImGui.Combo("This toon's tank role", ref role, RoleNames, RoleNames.Length))

@@ -6,12 +6,7 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.HermesCore.Helpers;
 
 /// <summary>
-/// Unit tests for MudraHelper covering three concerns:
-///   1) state-machine transitions (Idle -> FirstMudra -> Second/Third -> ReadyToExecute -> Reset)
-///   2) sequence loading from GetMudraSequence per ninjutsu type
-///   3) static GetRecommendedNinjutsu decision function
-///
-/// IsSequenceActive timeout fires even when MudraCount stays 0 (RSR slot-step never calls AdvanceSequence).
+/// The IsSequenceActive timeout fires even when MudraCount stays 0, since the RSR slot step never calls AdvanceSequence.
 /// </summary>
 public class MudraHelperTests
 {
@@ -49,8 +44,6 @@ public class MudraHelperTests
         Assert.False(helper.IsSequenceActive);
         Assert.Equal(MudraState.Idle, helper.State);
     }
-
-    // ----- State machine -----
 
     [Fact]
     public void Initial_State_Is_Idle_With_Default_Fields()
@@ -181,9 +174,7 @@ public class MudraHelperTests
     [Fact]
     public void AdvanceSequence_From_ReadyToExecute_Keeps_State_But_Increments_Count()
     {
-        // Once a sequence is fully input, AdvanceSequence is a state-level no-op
-        // but the counter still increments. Pinning this prevents a future refactor
-        // from silently changing over-call semantics (e.g., looping back to Idle).
+        // After a full sequence, AdvanceSequence leaves the state alone but still increments the counter.
         var helper = new MudraHelper();
         helper.StartSequence(NINActions.NinjutsuType.Raiton); // Ten-Chi
         helper.AdvanceSequence(); // Second
@@ -246,8 +237,6 @@ public class MudraHelperTests
         Assert.Equal(3, helper.GetRequiredMudraCount());
     }
 
-    // ----- Sequence loading per ninjutsu type -----
-
     [Theory]
     [InlineData(NINActions.NinjutsuType.FumaShuriken, NINActions.MudraType.Ten, NINActions.MudraType.None, NINActions.MudraType.None)]
     [InlineData(NINActions.NinjutsuType.Raiton,       NINActions.MudraType.Ten, NINActions.MudraType.Chi,  NINActions.MudraType.None)]
@@ -272,8 +261,6 @@ public class MudraHelperTests
         Assert.Equal(expectedMudra2, helper.Mudra2);
         Assert.Equal(expectedMudra3, helper.Mudra3);
     }
-
-    // ----- GetRecommendedNinjutsu (static decision function) -----
 
     [Fact]
     public void GetRecommendedNinjutsu_Kassatsu_AoE_AtGokaLevel_Returns_GokaMekkyaku()
@@ -350,10 +337,7 @@ public class MudraHelperTests
     [Fact]
     public void GetRecommendedNinjutsu_AoE_With_Doton_Enabled_BelowMinTargets_Returns_Katon()
     {
-        // Doton is enabled and we are in AoE territory (3+), but below dotonMinTargets,
-        // so the Doton branch is skipped and Katon fires instead. This is a separate
-        // branch from the Doton-disabled case -- both fall to Katon but via different
-        // code paths.
+        // Doton enabled and 3+ enemies, but below dotonMinTargets.
         var result = MudraHelper.GetRecommendedNinjutsu(
             level: NINActions.Doton.MinLevel, hasKassatsu: false,
             needsSuiton: false, enemyCount: 3,
@@ -386,9 +370,7 @@ public class MudraHelperTests
     [Fact]
     public void GetRecommendedNinjutsu_AoEThreshold_TwoEnemies_Falls_Back_To_ST_Raiton()
     {
-        // The AoE branch fires at enemyCount >= 3. Two enemies must fall through to ST.
-        // A threshold drift to >= 2 would silently change the rotation's pull behavior
-        // in 2-target dungeon trash; this test pins the boundary.
+        // The AoE branch starts at 3 enemies.
         var result = MudraHelper.GetRecommendedNinjutsu(
             level: NINActions.Raiton.MinLevel, hasKassatsu: false,
             needsSuiton: false, enemyCount: 2);

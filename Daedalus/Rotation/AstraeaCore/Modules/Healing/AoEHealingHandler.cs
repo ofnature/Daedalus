@@ -27,10 +27,8 @@ public sealed class AoEHealingHandler : IHealingHandler
     public bool TryExecute(IAstraeaContext context, bool isMoving) => false;
 
     /// <summary>
-    /// One group heal instead of a single heal each: the party average is down, or enough members are low on their
-    /// own. The average alone missed the common 4-player case — a tank near full holds it above the line while two or
-    /// three others sit at 60%, and each got its own Aspected Benefic (Saar, Tesleen, 2026-10-06: three in five
-    /// seconds where one Aspected Helios would do).
+    /// Group heal when the party average is down or enough members are low on their own; a tank near full can
+    /// hold the average above the line while the rest are low.
     /// </summary>
     internal static bool ShouldGroupHeal(float avgHp, float threshold, int injured, int lowMembers, int minTargets)
         => (avgHp <= threshold && injured >= minTargets) || lowMembers >= minTargets;
@@ -53,12 +51,10 @@ public sealed class AoEHealingHandler : IHealingHandler
         var minTargets = AoEHealTargetHelper.GetEffectiveMinTargets(
             context.Configuration.Healing, context.PartyHelper.GetPartySize(player));
 
-        // AoE emergency ("everyone to 1 HP" recovery): gates, co-healer deferral, and the
-        // cross-healer reservation must not hold back group heals — see AoEEmergencyHelper.
+        // In an AoE emergency no gate, co-healer deferral or cross-healer reservation holds the group heal back.
         var emergency = AoEEmergencyHelper.IsAoEEmergency(
             context.PartyHelper, player, context.Configuration.Healing);
 
-        // Members low enough that each would otherwise take its own GCD heal, inside Helios's reach.
         var low = 0;
         foreach (var member in context.PartyHelper.GetAllPartyMembers(player))
         {
@@ -70,10 +66,7 @@ public sealed class AoEHealingHandler : IHealingHandler
         var shouldUse = ShouldGroupHeal(avgHp, config.AoEHealThreshold, count, low, minTargets) || raidwideImminent || emergency;
         if (!shouldUse) return;
 
-        // GCD-heal gating (RSR GCDHeal parity): with a co-healer present, defer non-critical AoE GCD heals
-        // (Helios line) to oGCDs and the co-healer to keep DPS uptime. Healer-role aware — a Main healer
-        // never defers; a Co healer defers to the Main. Unless the party is critical (below the
-        // GCD-emergency threshold) or a raidwide is imminent.
+        // With a co-healer, a Co healer leaves non-critical GCD group heals to oGCDs and the Main healer.
         if (!emergency
             && CoHealerAwarenessHelper.ShouldDeferGcdHeals(
                 context.Configuration.Healing.HealerRole,
@@ -86,8 +79,7 @@ public sealed class AoEHealingHandler : IHealingHandler
         ActionDefinition? action = null;
         AbilityBehavior? behavior = null;
 
-        // The regen version is wasted while its regen is still ticking on us (a party member like the rest):
-        // plain Helios heals now, as RSR does by not re-applying a status the target already has.
+        // While our own Helios regen is still ticking, cast plain Helios instead of the regen version.
         var regenUp = context.StatusHelper.HasAspectedHeliosRegen(player);
 
         if (config.EnableAspectedHelios && !regenUp && ActionAvailability.MeetsLevelAndLearned(player.Level, context.ActionService, ASTActions.HeliosConjunction))
@@ -120,7 +112,7 @@ public sealed class AoEHealingHandler : IHealingHandler
         if (emergency)
             context.Debug.AoEHealState = "AoE EMERGENCY";
 
-        // Emergency priority 8: above Essential Dignity (10) and every single-target heal.
+        // Emergency priority 8 sits above Essential Dignity (10) and every single-target heal.
         scheduler.PushGcd(behavior, player.GameObjectId, priority: emergency ? 8 : Priority,
             onDispatched: _ =>
             {

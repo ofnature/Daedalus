@@ -11,11 +11,8 @@ using Daedalus.Rotation.ProteusCore.Helpers;
 namespace Daedalus.Windows;
 
 /// <summary>
-/// BLU Mimicry control — manual role buttons instead of (or alongside) auto-mimicry. Each button
-/// scans the AREA for a player of that role and asks the rotation to cast Aetheric Mimicry on
-/// them (a fresh cast on a different role OVERWRITES the buff — that's the supported way to
-/// change it). Remove uses the targetless-cast trick (user-discovered: mimicry cast with no
-/// target strips the buff because it cannot target self). Auto-opens when switching to BLU.
+/// Manual mimicry per role. A new cast on another role overwrites the buff; a targetless cast removes it,
+/// because mimicry cannot target self.
 /// </summary>
 public sealed class BluMimicryWindow : Window
 {
@@ -32,7 +29,7 @@ public sealed class BluMimicryWindow : Window
 
     private string feedback = "";
 
-    // Final Sting calculator simulation state (session-local; baseline persists via config).
+    // Session-local; the calibration baseline is saved in config.
     private bool simWaxing;
     private bool simHarmonized;
     private bool simOffGuard;
@@ -63,7 +60,6 @@ public sealed class BluMimicryWindow : Window
             return;
         }
 
-        // Current buff.
         var current =
             BaseStatusHelper.HasStatus(player, BLUActions.StatusIds.AethericMimicryTank) ? "Tank"
             : BaseStatusHelper.HasStatus(player, BLUActions.StatusIds.AethericMimicryDps) ? "DPS"
@@ -106,15 +102,9 @@ public sealed class BluMimicryWindow : Window
 
         ImGui.Separator();
         DrawFinalStingCalculator();
-        // The death-immunity ledger view lives in the RAID window (per-duty aware): current
-        // duty's Weak/Immune verdicts inline + the full list grouped by zone.
     }
 
-    /// <summary>
-    /// Final Sting damage calculator: calibrate from one observed non-crit hit, then simulate
-    /// buff combinations. Shows the NON-CRIT FLOOR on purpose — sting planning wants a
-    /// guaranteed kill, and crits only help. Also the seed for the future fleet-sting count.
-    /// </summary>
+    /// <summary>Shows the non-crit floor, since sting planning wants a guaranteed kill.</summary>
     private void DrawFinalStingCalculator()
     {
         if (!ImGui.CollapsingHeader("Final Sting Calculator"))

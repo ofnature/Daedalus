@@ -7,11 +7,6 @@ using Daedalus.Tests.Mocks;
 
 namespace Daedalus.Tests.Rotation.AstraeaCore.Helpers;
 
-/// <summary>
-/// Tests for AstraeaStatusHelper utility methods.
-/// AstraeaStatusHelper is sealed — status behavior is controlled by setting up
-/// StatusList on mock characters (or passing null to exercise null-guard paths).
-/// </summary>
 public class StatusHelperTests
 {
     private readonly AstraeaStatusHelper _helper;
@@ -67,9 +62,7 @@ public class StatusHelperTests
     [Fact]
     public void StatusIds_CardBuffs_AreDistinct()
     {
-        // LordOfCrownsStatusId is intentionally omitted: in Daedalus's current data model
-        // it shares the same status ID as TheSpear (3889). Lord of Crowns is primarily a
-        // damage AoE in live game data; the Daedalus constant is retained for documentation.
+        // LordOfCrownsStatusId is left out: it shares status id 3889 with TheSpear.
         var ids = new uint[]
         {
             ASTActions.TheBalanceStatusId,
@@ -223,9 +216,6 @@ public class StatusHelperTests
 
     #region Has* Methods — Null StatusList Guard Tests
 
-    // These tests verify that each Has* method safely returns false when StatusList is null,
-    // exercising the defensive null-check code path in BaseStatusHelper.
-
     [Fact]
     public void HasLightspeed_NullStatusList_ReturnsFalse()
     {
@@ -306,7 +296,6 @@ public class StatusHelperTests
     [Fact]
     public void HasAspectedBenefic_NullTarget_ReturnsFalse()
     {
-        // Non-IBattleChara target returns false
         var mock = new Mock<IGameObject>();
 
         var result = _helper.HasAspectedBenefic(mock.Object);

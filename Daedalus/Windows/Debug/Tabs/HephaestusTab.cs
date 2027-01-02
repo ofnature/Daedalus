@@ -8,9 +8,6 @@ using Daedalus.Windows.Debug;
 
 namespace Daedalus.Windows.Debug.Tabs;
 
-/// <summary>
-/// Gunbreaker tab: Hephaestus-specific debug info including Cartridges, Gnashing Fang combo, and Continuation.
-/// </summary>
 public static class HephaestusTab
 {
     public static void Draw(HephaestusDebugState? state, Configuration config)

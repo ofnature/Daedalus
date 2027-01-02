@@ -8,9 +8,7 @@ using Daedalus.Windows.Debug;
 
 namespace Daedalus.Windows.Debug.Tabs;
 
-/// <summary>
-/// Machinist tab: Prometheus-specific debug info including Heat, Battery, and Overheat tracking.
-/// </summary>
+/// <summary>Machinist debug tab.</summary>
 public static class PrometheusTab
 {
     public static void Draw(PrometheusDebugState? state, Configuration config)
@@ -22,23 +20,18 @@ public static class PrometheusTab
             return;
         }
 
-        // Gauge Section
         DrawGaugeSection(state);
         ImGui.Spacing();
 
-        // Overheat Section
         DrawOverheatSection(state);
         ImGui.Spacing();
 
-        // Buffs Section
         DrawBuffSection(state);
         ImGui.Spacing();
 
-        // Cooldowns Section
         DrawCooldownSection(state);
         ImGui.Spacing();
 
-        // Target Section
         DrawTargetSection(state);
     }
 
@@ -46,7 +39,6 @@ public static class PrometheusTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Gauge, "Gauge"), "MchGaugeTable", () =>
         {
-            // Heat
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Heat, "Heat:"));
@@ -54,7 +46,6 @@ public static class PrometheusTab
             var heatPercent = state.Heat / 100f;
             ImGui.ProgressBar(heatPercent, new Vector2(-1, 0), $"{state.Heat}/100");
 
-            // Battery
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Battery, "Battery:"));
@@ -62,7 +53,6 @@ public static class PrometheusTab
             var batteryPercent = state.Battery / 100f;
             ImGui.ProgressBar(batteryPercent, new Vector2(-1, 0), $"{state.Battery}/100");
 
-            // Combo
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Combo, "Combo:"));
@@ -76,7 +66,6 @@ public static class PrometheusTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.OverheatQueen, "Overheat & Queen"), "MchOverheatTable", () =>
         {
-            // Overheat State
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Overheated, "Overheated:"));
@@ -90,7 +79,6 @@ public static class PrometheusTab
                 ImGui.TextDisabled(Loc.T(LocalizedStrings.Debug.No, "No"));
             }
 
-            // Queen State
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.QueenActive, "Queen Active:"));
@@ -110,28 +98,24 @@ public static class PrometheusTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Buffs, "Buffs"), "MchBuffTable", () =>
         {
-            // Reassemble
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Reassemble, "Reassemble:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasReassemble);
 
-            // Hypercharged
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Hypercharged, "Hypercharged:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasHypercharged);
 
-            // Full Metal Machinist
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.FullMetal, "Full Metal:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasFullMetalMachinist);
 
-            // Excavator Ready
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.ExcavatorReady, "Excavator Ready:"));
@@ -144,7 +128,6 @@ public static class PrometheusTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Charges, "Charges"), "MchCooldownTable", () =>
         {
-            // Drill Charges
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Drill, "Drill:"));
@@ -152,7 +135,6 @@ public static class PrometheusTab
             var drillColor = state.DrillCharges >= 2 ? new Vector4(0.5f, 1f, 0.5f, 1f) : state.DrillCharges >= 1 ? new Vector4(1f, 1f, 0.5f, 1f) : new Vector4(0.7f, 0.7f, 0.7f, 1f);
             ImGui.TextColored(drillColor, $"{state.DrillCharges}/2");
 
-            // Reassemble Charges
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Reassemble, "Reassemble:"));
@@ -160,7 +142,6 @@ public static class PrometheusTab
             var reassembleColor = state.ReassembleCharges >= 2 ? new Vector4(0.5f, 1f, 0.5f, 1f) : state.ReassembleCharges >= 1 ? new Vector4(1f, 1f, 0.5f, 1f) : new Vector4(0.7f, 0.7f, 0.7f, 1f);
             ImGui.TextColored(reassembleColor, $"{state.ReassembleCharges}/2");
 
-            // Gauss Round Charges
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.GaussRound, "Gauss Round:"));
@@ -168,7 +149,6 @@ public static class PrometheusTab
             var gaussColor = state.GaussRoundCharges >= 3 ? new Vector4(0.5f, 1f, 0.5f, 1f) : state.GaussRoundCharges >= 2 ? new Vector4(1f, 1f, 0.5f, 1f) : new Vector4(0.7f, 0.7f, 0.7f, 1f);
             ImGui.TextColored(gaussColor, $"{state.GaussRoundCharges}/3");
 
-            // Ricochet Charges
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Ricochet, "Ricochet:"));
@@ -182,7 +162,6 @@ public static class PrometheusTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.TargetLabel, "Target"), "MchTargetTable", () =>
         {
-            // Wildfire
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Wildfire, "Wildfire:"));
@@ -196,7 +175,6 @@ public static class PrometheusTab
                 ImGui.TextDisabled(Loc.T(LocalizedStrings.Debug.NotApplied, "Not applied"));
             }
 
-            // Bioblaster
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Bioblaster, "Bioblaster:"));
@@ -211,7 +189,6 @@ public static class PrometheusTab
                 ImGui.TextDisabled(Loc.T(LocalizedStrings.Debug.NotApplied, "Not applied"));
             }
 
-            // Current Target
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.TargetLabel, "Target:"));

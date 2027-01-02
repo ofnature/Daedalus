@@ -10,10 +10,7 @@ using Daedalus.Services.Debug;
 
 namespace Daedalus.Services.Consumables;
 
-/// <summary>
-/// Drinks the deep dungeon's regen potion on low HP (<see cref="DeepDungeonPotionPolicy"/>). Runs from the framework
-/// tick beside the ether and Phoenix Down services. Off by default: Consumables ▸ EnableDeepDungeonPotions.
-/// </summary>
+/// <summary>Framework-tick driver for <see cref="DeepDungeonPotionPolicy"/>.</summary>
 public sealed class DeepDungeonPotionService
 {
     private const double CheckIntervalSeconds = 0.25;
@@ -89,7 +86,7 @@ public sealed class DeepDungeonPotionService
         var decision = DeepDungeonPotionPolicy.Decide(in situation);
         if (!decision.Fire)
         {
-            // why a wanted potion is not drunk, once per reason; the two waits that pass by themselves get no line
+            // Log each hold reason once; the two waits that pass by themselves get no line.
             if (!decision.Wanted)
             {
                 _heldFor = null;

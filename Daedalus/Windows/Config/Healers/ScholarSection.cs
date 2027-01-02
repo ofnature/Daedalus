@@ -6,9 +6,6 @@ using Daedalus.Localization;
 
 namespace Daedalus.Windows.Config.Healers;
 
-/// <summary>
-/// Renders the Scholar (Athena) settings section.
-/// </summary>
 public sealed class ScholarSection
 {
     private readonly Configuration config;

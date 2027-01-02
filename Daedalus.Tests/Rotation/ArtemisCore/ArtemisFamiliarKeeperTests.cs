@@ -6,10 +6,7 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.ArtemisCore;
 
-/// <summary>
-/// A death leaves a Beastmaster with no familiar, and with it no Trick, no combos and no Tempered Release
-/// until a horn is pressed again. The rotation now presses it.
-/// </summary>
+/// <summary>A death leaves a Beastmaster with no familiar until a horn is pressed again.</summary>
 public class ArtemisFamiliarKeeperTests
 {
     private const double Long = 3600d;
@@ -20,7 +17,6 @@ public class ArtemisFamiliarKeeperTests
         double gone = Long, double sinceTry = Long, int lastOut = 0, bool[]? usable = null)
         => ArtemisFamiliarKeeper.PickHorn(enabled, hasFamiliar, canAct, gone, sinceTry, lastOut, usable ?? AllUsable);
 
-    /// <summary>After a death the same beast comes back, not whichever horn is first.</summary>
     [Fact]
     public void BringsBackTheBeastThatWasOut() => Assert.Equal(1, Pick(lastOut: 1));
 
@@ -31,11 +27,11 @@ public class ArtemisFamiliarKeeperTests
     [Fact]
     public void NotWhenTurnedOff() => Assert.Equal(ArtemisFamiliarKeeper.None, Pick(enabled: false));
 
-    /// <summary>Dead, moving, mounted or mid-cast: the horn is a one-second cast and would only fail.</summary>
+    // The horn is a one-second cast.
     [Fact]
     public void NotWhenTheHornCannotBeCast() => Assert.Equal(ArtemisFamiliarKeeper.None, Pick(canAct: false));
 
-    /// <summary>A beast that was only just summoned has not appeared yet; that is not "gone".</summary>
+    // A beast only just summoned has not appeared yet.
     [Fact]
     public void WaitsOutABriefAbsence()
     {
@@ -50,10 +46,8 @@ public class ArtemisFamiliarKeeperTests
         Assert.Equal(0, Pick(sinceTry: ArtemisFamiliarKeeper.RetrySeconds));
     }
 
-    /// <summary>
-    /// In combat a horn's cooldown starts when its beast retreats, so after a Parting Blow the next horn in
-    /// line goes out — wrapping round from the third to the first.
-    /// </summary>
+    // In combat a horn's cooldown starts when its beast retreats, so after a Parting Blow the next horn goes out,
+    // wrapping round from the third to the first.
     [Theory]
     [InlineData(0, 1)]
     [InlineData(1, 2)]
@@ -65,12 +59,11 @@ public class ArtemisFamiliarKeeperTests
         Assert.Equal(expected, Pick(lastOut: lastOut, usable: usable));
     }
 
-    /// <summary>After a plugin reload nothing is known about which horn was out: the first usable one.</summary>
+    // After a plugin reload nothing is known about which horn was out.
     [Fact]
     public void WithNoMemoryOfTheLastHornTakesTheFirstUsable()
         => Assert.Equal(1, Pick(lastOut: ArtemisFamiliarKeeper.None, usable: [false, true, true]));
 
-    /// <summary>An empty horn, one not learned yet, one on cooldown: none of them is pressed.</summary>
     [Fact]
     public void NoUsableHornMeansNoPress()
         => Assert.Equal(ArtemisFamiliarKeeper.None, Pick(usable: [false, false, false]));
@@ -92,7 +85,7 @@ public class ArtemisFamiliarKeeperTests
     [Fact]
     public void OnByDefault() => Assert.True(new BeastmasterConfig().KeepFamiliarOut);
 
-    /// <summary>Korha 2026-10-27: every other horn on cooldown after retreats — no beast could replace the one out.</summary>
+    // Every other horn on cooldown after retreats: no beast can replace the one out.
     [Fact]
     public void NoReplacementWhenOnlyTheOutBeastsHornIsReady()
     {
@@ -102,12 +95,10 @@ public class ArtemisFamiliarKeeperTests
         Assert.False(ArtemisFamiliarKeeper.NoReplacementHorn(true, outSlot: ArtemisFamiliarKeeper.None, [true, false, false]));
     }
 
-    /// <summary>An unread roster is no evidence: the retreat keeps working as before.</summary>
+    // An unread roster is no evidence.
     [Fact]
     public void AnUnreadRosterNeverHoldsTheRetreat()
         => Assert.False(ArtemisFamiliarKeeper.NoReplacementHorn(false, outSlot: 0, [false, false, false]));
-
-    // ── the horn last out, between Crucible fights (Pas de Seul opened on Damselfly, Korha 2026-11-01) ──
 
     [Fact]
     public void OnABoardTheLastHornIsForgottenBetweenFights()
@@ -124,8 +115,8 @@ public class ArtemisFamiliarKeeperTests
     [Fact]
     public void ABoardFightAfterAThreeHornFightOpensOnTheFirstHorn()
     {
-        // The Ogre fight ended with the Wespe out of the Third horn; the setter then put Damselfly there. The boss pull
-        // counts as combat before the game does, so only the between-fights reset stands between it and the Third horn.
+        // The last fight ended with the Wespe out of the Third horn, then the setter put Damselfly there. The boss pull
+        // counts as combat before the game does, so only the between-fights reset keeps it off the Third horn.
         var lastOut = ArtemisFamiliarKeeper.LastOutBetweenFights(2, onBoard: true, inCombat: false);
         Assert.Equal(0, Pick(lastOut: lastOut));
     }

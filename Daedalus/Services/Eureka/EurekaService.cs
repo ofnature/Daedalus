@@ -10,9 +10,8 @@ using FFXIVClientStructs.FFXIV.Client.Game.InstanceContent;
 namespace Daedalus.Services.Eureka;
 
 /// <summary>
-/// Eureka: reads elemental levels and elements (<c>BattleChara.GetForayInfo</c>, as BossMod does) and the Magia
-/// Board (<c>PublicContentEureka.GetState</c>), and keeps the board turned with the game's own /magiaauto, so the
-/// game does the element matching. Inert outside the four Eureka zones.
+/// Reads elemental levels (<c>BattleChara.GetForayInfo</c>, as BossMod does) and the Magia Board, and keeps the board
+/// turned with the game's /magiaauto. Inert outside Eureka.
 /// </summary>
 public sealed unsafe class EurekaService : IDisposable
 {
@@ -33,7 +32,7 @@ public sealed unsafe class EurekaService : IDisposable
     private volatile bool _refused;
     private int _refusals;
 
-    /// <summary>The live instance, for the settings page's readout.</summary>
+    /// <summary>For the settings page's readout.</summary>
     public static EurekaService? Current { get; private set; }
 
     public EurekaService(
@@ -51,7 +50,6 @@ public sealed unsafe class EurekaService : IDisposable
 
     public void Dispose() => _chatGui.ChatMessage -= OnChatMessage;
 
-    /// <summary>The game refusing a /magiaauto: send it again later rather than think the board is set.</summary>
     private void OnChatMessage(Dalamud.Game.Chat.IHandleableChatMessage message)
     {
         try
@@ -69,10 +67,10 @@ public sealed unsafe class EurekaService : IDisposable
 
     public IPlayerCharacter? Player => _objectTable.LocalPlayer;
 
-    /// <summary>The /magiaauto setting last sent this visit, or null.</summary>
+    /// <summary>Last sent this visit, or null.</summary>
     public string? MagiaAuto => _sentAuto;
 
-    /// <summary>An object's Eureka elemental level and element, or null when it has none (0/0 outside Eureka).</summary>
+    /// <summary>Null when it has none (0/0 outside Eureka).</summary>
     public static (byte Level, byte Element)? Foray(IGameObject? obj)
     {
         if (obj is not IBattleChara || obj.Address == IntPtr.Zero)
@@ -83,15 +81,12 @@ public sealed unsafe class EurekaService : IDisposable
         return (info->Level, info->Element);
     }
 
-    /// <summary>
-    /// Whether Farm mode should leave this enemy alone: more than the allowed levels above us. Never outside Eureka
-    /// (no levels to read there).
-    /// </summary>
+    /// <summary>Farm mode leaves such an enemy alone. Never true outside Eureka.</summary>
     public static bool TooHighToPull(IGameObject enemy, IPlayerCharacter player, EurekaConfig cfg)
         => Foray(enemy) is { } them && Foray(player) is { } me
            && EurekaRules.TooHighToPull(me.Level, them.Level, cfg.MaxLevelsAbove);
 
-    /// <summary>The Magia Board and elemental EXP, or null outside Eureka.</summary>
+    /// <summary>Null outside Eureka.</summary>
     public (byte MagiaAether, byte Magicite, uint Exp, uint ExpNeeded, byte[] Placed)? Board()
     {
         if (!InEureka)
@@ -103,7 +98,7 @@ public sealed unsafe class EurekaService : IDisposable
             [state->Fire, state->Ice, state->Wind, state->Earth, state->Lightning, state->Water]);
     }
 
-    /// <summary>Framework thread, every frame.</summary>
+    /// <summary>Framework thread.</summary>
     public void Update(IPlayerCharacter? player, bool isTank)
     {
         try
@@ -113,8 +108,7 @@ public sealed unsafe class EurekaService : IDisposable
                 if (!InEureka)
                     _refusals = 0;
 
-                // A zone change or a cutscene: what was sent before it may not have taken (the opening quest's
-                // cutscenes are where a new toon gets its board), so it goes out again once things settle.
+                // Resend after a zone change or cutscene; a new toon gets its board in the opening quest's cutscenes.
                 _sentAuto = null;
                 _arrivedUtc = default;
 
@@ -128,7 +122,7 @@ public sealed unsafe class EurekaService : IDisposable
                 return;
             if (_refused)
             {
-                // A few tries per visit, so a board that stays locked does not fill the chat with errors.
+                // Limited per visit so a locked board does not fill the chat with errors.
                 _refused = false;
                 if (++_refusals <= MaxRefusals)
                 {
@@ -138,7 +132,6 @@ public sealed unsafe class EurekaService : IDisposable
                 }
             }
 
-            // A magicite gained or placed: the board is not the one /magiaauto was sent for.
             var signature = Board() is { } board ? EurekaRules.BoardSignature(board.Magicite, board.Placed) : -1;
             if (signature != _boardSignature)
             {

@@ -5,8 +5,8 @@ using FFXIVClientStructs.FFXIV.Client.UI;
 namespace Daedalus.Services;
 
 /// <summary>
-/// A game text command (not a plugin one), run as if typed in chat. Game commands such as /magiaauto and
-/// /levelsync cannot go through Dalamud's command manager. Framework thread only.
+/// Runs a game text command as if typed in chat; game commands such as /magiaauto cannot go through Dalamud's
+/// command manager. Framework thread only.
 /// </summary>
 public static unsafe class GameTextCommand
 {

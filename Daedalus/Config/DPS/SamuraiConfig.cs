@@ -2,97 +2,51 @@ using System;
 
 namespace Daedalus.Config.DPS;
 
-/// <summary>
-/// Samurai (Nike) configuration options.
-/// Controls Sen management, Kenki gauge, and Iaijutsu timing.
-/// </summary>
 public sealed class SamuraiConfig
 {
     #region Damage Toggles
 
-    /// <summary>
-    /// Whether to use AoE combo rotation.
-    /// </summary>
     public bool EnableAoERotation { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Iaijutsu (Higanbana, Midare Setsugekka, etc.).
-    /// </summary>
+    /// <summary>Iaijutsu (Higanbana, Midare Setsugekka, etc.).</summary>
     public bool EnableIaijutsu { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Tsubame-gaeshi.
-    /// </summary>
     public bool EnableTsubamegaeshi { get; set; } = true;
 
     /// <summary>
-    /// Dash back into melee with Hissatsu: Gyoten when out of range, instead of throwing Enpi. Every
-    /// dash still goes through the shared gap-closer safety check, so it never lands on ground that
-    /// is about to go off. Same convention as Monk's Thunderclap toggle.
+    /// Dash back into melee with Hissatsu: Gyoten when out of range, instead of throwing Enpi. Dashes still pass the
+    /// shared gap-closer safety check.
     /// </summary>
     public bool EnableGyoten { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Ogi Namikiri.
-    /// </summary>
     public bool EnableOgiNamikiri { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Shoha (Meditation spender).
-    /// </summary>
     public bool EnableShoha { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Shinten (single-target Kenki spender).
-    /// </summary>
     public bool EnableShinten { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Kyuten (AoE Kenki spender).
-    /// </summary>
     public bool EnableKyuten { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Senei (high-damage Kenki spender).
-    /// </summary>
     public bool EnableSenei { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Guren (AoE high-damage Kenki spender).
-    /// </summary>
     public bool EnableGuren { get; set; } = true;
 
     #endregion
 
     #region Buff Toggles
 
-    /// <summary>
-    /// Whether to use Ikishoten.
-    /// </summary>
     public bool EnableIkishoten { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Meikyo Shisui.
-    /// </summary>
     public bool EnableMeikyoShisui { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Zanshin (follow-up after Ikishoten Ogi gauge).
-    /// </summary>
     public bool EnableZanshin { get; set; } = true;
 
-    /// <summary>
-    /// Whether to use Feint for enemy damage reduction.
-    /// </summary>
     public bool EnableFeint { get; set; } = true;
 
     #endregion
 
     #region Kenki Gauge Settings
 
-    /// <summary>
-    /// Minimum Kenki gauge to use Shinten/Kyuten.
-    /// </summary>
     private int _kenkiMinGauge = 25;
     public int KenkiMinGauge
     {
@@ -100,9 +54,6 @@ public sealed class SamuraiConfig
         set => _kenkiMinGauge = Math.Clamp(value, 25, 100);
     }
 
-    /// <summary>
-    /// Kenki threshold to dump gauge before overcapping.
-    /// </summary>
     private int _kenkiOvercapThreshold = 80;
     public int KenkiOvercapThreshold
     {
@@ -110,9 +61,7 @@ public sealed class SamuraiConfig
         set => _kenkiOvercapThreshold = Math.Clamp(value, 25, 100);
     }
 
-    /// <summary>
-    /// Reserve Kenki for Senei/Guren during burst.
-    /// </summary>
+    /// <summary>Kenki kept for Senei/Guren during burst.</summary>
     private int _kenkiReserveForBurst = 25;
     public int KenkiReserveForBurst
     {
@@ -124,14 +73,9 @@ public sealed class SamuraiConfig
 
     #region Sen Management
 
-    /// <summary>
-    /// Whether to maintain Higanbana DoT.
-    /// </summary>
     public bool MaintainHiganbana { get; set; } = true;
 
-    /// <summary>
-    /// Seconds remaining on Higanbana before refreshing.
-    /// </summary>
+    /// <summary>Seconds left on Higanbana at which it is refreshed.</summary>
     private float _higanbanaRefreshThreshold = 5.0f;
     public float HiganbanaRefreshThreshold
     {
@@ -139,10 +83,7 @@ public sealed class SamuraiConfig
         set => _higanbanaRefreshThreshold = Math.Clamp(value, 0f, 30f);
     }
 
-    /// <summary>
-    /// Minimum target HP percentage to apply Higanbana.
-    /// Avoid applying to dying targets.
-    /// </summary>
+    /// <summary>Target HP fraction below which Higanbana is not applied.</summary>
     private float _higanbanaMinTargetHp = 0.10f;
     public float HiganbanaMinTargetHp
     {
@@ -154,9 +95,7 @@ public sealed class SamuraiConfig
 
     #region Burst Window Settings
 
-    /// <summary>
-    /// Maximum seconds to hold Ikishoten waiting for party buffs.
-    /// </summary>
+    /// <summary>Seconds Ikishoten may be held waiting for party buffs.</summary>
     private float _ikishotenHoldTime = 3.0f;
     public float IkishotenHoldTime
     {
@@ -164,25 +103,16 @@ public sealed class SamuraiConfig
         set => _ikishotenHoldTime = Math.Clamp(value, 0f, 10f);
     }
 
-    /// <summary>
-    /// Use Meikyo Shisui during burst windows.
-    /// </summary>
     public bool UseMeikyoInBurst { get; set; } = true;
 
-    /// <summary>
-    /// Pool gauge resources (Shinten, Senei) for raid buff burst windows.
-    /// When enabled, holds Kenki spenders within 8s of an imminent burst.
-    /// </summary>
+    /// <summary>Hold Shinten and Senei when a raid buff window is under 8s away.</summary>
     public bool EnableBurstPooling { get; set; } = true;
 
     #endregion
 
     #region AoE Settings
 
-    /// <summary>
-    /// Minimum enemies for AoE rotation. Defaults to 3; lower to 2 if you prefer earlier AoE
-    /// entry (Fuko/Fuga break-even is at 2 enemies).
-    /// </summary>
+    /// <summary>Fuko/Fuga break even at 2 enemies.</summary>
     private int _aoEMinTargets = 3;
     public int AoEMinTargets
     {
@@ -194,19 +124,12 @@ public sealed class SamuraiConfig
 
     #region Positional Settings
 
-    /// <summary>
-    /// Whether to use vNav anticipatory repositioning for Gekko/Kasha positionals.
-    /// </summary>
+    /// <summary>Use vNav to reposition ahead of Gekko/Kasha positionals.</summary>
     public bool EnablePositionalMovement { get; set; } = true;
 
-    /// <summary>
-    /// Whether to enforce positional requirements.
-    /// </summary>
     public bool EnforcePositionals { get; set; } = false;
 
-    /// <summary>
-    /// Allow weaponskills even without True North when out of position.
-    /// </summary>
+    /// <summary>Allow weaponskills without True North when out of position.</summary>
     public bool AllowPositionalLoss { get; set; } = true;
 
     #endregion

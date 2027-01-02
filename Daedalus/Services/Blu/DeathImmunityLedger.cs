@@ -9,7 +9,7 @@ using Dalamud.Plugin.Services;
 
 namespace Daedalus.Services.Blu;
 
-/// <summary>Death-family susceptibility verdict for one enemy species (BNpcName id).</summary>
+/// <summary>Death-family susceptibility for one enemy species (BNpcName id).</summary>
 public enum DeathImmunityVerdict
 {
     Unknown = 0,
@@ -17,13 +17,12 @@ public enum DeathImmunityVerdict
     Immune = 2,
 }
 
-/// <summary>One learned entry. NameId is the language-independent species key (same as farm mode).</summary>
+/// <summary>NameId is the language-independent species key.</summary>
 public sealed class DeathLedgerEntry
 {
     [JsonPropertyName("id")] public uint NameId { get; set; }
     [JsonPropertyName("n")] public string Name { get; set; } = "";
     [JsonPropertyName("z")] public string Zone { get; set; } = "";
-    /// <summary>TerritoryType id — lets the Raid window show this duty's verdicts. Additive.</summary>
     [JsonPropertyName("tid")] public ushort TerritoryId { get; set; }
     [JsonPropertyName("v")] public DeathImmunityVerdict Verdict { get; set; }
     [JsonPropertyName("c")] public int Confirms { get; set; }
@@ -31,16 +30,15 @@ public sealed class DeathLedgerEntry
     [JsonPropertyName("ts")] public long LastSeenUnix { get; set; }
 }
 
-/// <summary>What the action-effect packet said a death-family cast actually did to the target.</summary>
+/// <summary>What the action-effect packet said a death-family cast did to the target.</summary>
 public enum ProbeObservation
 {
-    /// <summary>Damage landed — direct proof of vulnerability.</summary>
     Hit,
 
-    /// <summary>The accuracy roll failed — ZERO information about the immunity flag.</summary>
+    /// <summary>The accuracy roll failed, which says nothing about immunity.</summary>
     Missed,
 
-    /// <summary>Full resist / invulnerable / "has no effect" — immunity evidence.</summary>
+    /// <summary>Full resist, invulnerable or "has no effect".</summary>
     NoEffect,
 }
 
@@ -48,41 +46,37 @@ public interface IDeathImmunityLedger
 {
     DeathImmunityVerdict GetVerdict(uint bnpcNameId);
 
-    /// <summary>A death-family spell (Missile etc.) was dispatched at this target — the ledger
-    /// re-reads the target's HP after the cast resolves and records the verdict. Fallback path:
-    /// superseded by <see cref="NotifyProbeObservation"/> when the effect packet is seen.</summary>
+    /// <summary>
+    /// Fallback path: re-reads the target's HP after the cast resolves. Superseded by
+    /// <see cref="NotifyProbeObservation"/> when the effect packet is seen.
+    /// </summary>
     void NotifyProbeCast(ulong targetGameObjectId, uint bnpcNameId, string name, uint maxHp, uint hpBefore);
 
-    /// <summary>The cast's actual outcome from the action-effect packet — authoritative: replaces
-    /// any pending HP-inference probe for the target (critically, a MISS cancels it — untouched
-    /// HP after a whiffed roll must never read as Immune).</summary>
+    /// <summary>
+    /// Authoritative; replaces any pending HP probe for the target. A miss cancels it, since untouched HP after a
+    /// missed roll must not read as Immune.
+    /// </summary>
     void NotifyProbeObservation(ulong targetGameObjectId, uint bnpcNameId, string name, uint maxHp, ProbeObservation observation);
 
     IReadOnlyList<DeathLedgerEntry> Entries { get; }
 
-    /// <summary>This duty's learned verdicts (the Raid window's per-duty section).</summary>
     IReadOnlyList<DeathLedgerEntry> EntriesForTerritory(ushort territoryId);
 
-    /// <summary>Per-frame: resolve pending probes, debounced save.</summary>
+    /// <summary>Per frame: resolves pending probes and saves, debounced.</summary>
     void Update();
 
     void ClearAll();
 }
 
 /// <summary>
-/// Auto-learned ledger of which enemies the DEATH-FAMILY spells work on (one shared immunity
-/// flag: Missile, Tail Screw, Launcher, Level 5 Death, Ultravibration). No public list of
-/// susceptible bosses exists — this builds the user's own, per real cast: probe dispatched →
-/// target HP re-read ~3s later → Missile's 50%-of-current-HP signature (or the death) proves
-/// vulnerability; an untouched HP bar proves immunity. Persists to death-immunity-ledger.json.
-/// CAVEAT recorded per design: an invulnerability phase can false-mark Immune — a later
-/// successful probe flips it back (Vulnerable evidence always wins; immunity flags don't change).
+/// Learns which enemies the death-family spells work on (one shared immunity flag: Missile, Tail Screw, Launcher,
+/// Level 5 Death, Ultravibration). An invulnerability phase can falsely mark Immune; a later hit flips it back.
 /// </summary>
 public sealed class DeathImmunityLedger : IDeathImmunityLedger
 {
     private const double ResolveDelaySeconds = 3.0;  // 2.0s cast + effect/HP-sync latency
-    private const float VulnerableDropRatio = 0.65f; // hpNow ≤ 65% of before → the ~50% hit landed
-    private const float ImmuneKeepRatio = 0.90f;     // hpNow ≥ 90% of before → nothing meaningful hit
+    private const float VulnerableDropRatio = 0.65f; // Missile takes about 50% of current HP
+    private const float ImmuneKeepRatio = 0.90f;
 
     private readonly string _filePath;
     private readonly IObjectTable? _objectTable;
@@ -95,21 +89,17 @@ public sealed class DeathImmunityLedger : IDeathImmunityLedger
     private bool _dirty;
     private DateTime _lastSaveUtc = DateTime.MinValue;
 
-    /// <summary>Injectable clock (tests age probes/dedup without sleeping).</summary>
     internal Func<DateTime> UtcNow = () => DateTime.UtcNow;
 
-    /// <summary>Exposed for tests: probes queued and not yet resolved.</summary>
     internal int PendingProbeCount => _pending.Count;
 
     /// <summary>
-    /// One probe per target per window: a rotation-dispatched Missile is ALSO observed by the
-    /// action-effect hook (manual-cast path), and both call NotifyProbeCast — without this the
-    /// same cast would double-confirm. Longer than the 3s resolve delay so the duplicate can't
-    /// slip in after the first probe resolves.
+    /// A rotation-dispatched Missile is also seen by the action-effect hook, and both call NotifyProbeCast. Longer
+    /// than the 3 s resolve delay so the duplicate cannot slip in after the first probe resolves.
     /// </summary>
     private const double ProbeDedupSeconds = 4.0;
 
-    /// <summary>Direct-observation double-delivery guard (real casts are a GCD ≥2.5s apart).</summary>
+    /// <summary>Real casts are a GCD of 2.5 s or more apart.</summary>
     private const double DirectDedupSeconds = 1.5;
 
     private readonly Dictionary<ulong, DateTime> _lastDirectUtc = new();
@@ -192,13 +182,10 @@ public sealed class DeathImmunityLedger : IDeathImmunityLedger
 
         var now = UtcNow();
 
-        // The packet is the same cast the dispatch path queued an HP probe for — the direct
-        // observation supersedes it. A MISS must cancel it either way: the HP bar stays
-        // untouched after a whiffed roll, which the fallback would misread as Immune.
         _pending.RemoveAll(p => p.TargetId == targetGameObjectId);
 
         if (observation == ProbeObservation.Missed)
-            return; // roll failed — no information; the next cast probes again
+            return;
 
         if (_lastDirectUtc.TryGetValue(targetGameObjectId, out var last)
             && (now - last).TotalSeconds < DirectDedupSeconds)
@@ -216,10 +203,7 @@ public sealed class DeathImmunityLedger : IDeathImmunityLedger
     }
 
     /// <summary>
-    /// Pure verdict math (tested): compare HP before the probe vs after it resolved.
-    /// Dead/gone counts as Vulnerable (the probe finished it or the pull collapsed with it —
-    /// either way the spell wasn't refused). The middle band (heavy unrelated damage but not a
-    /// halving) is inconclusive: record nothing rather than guess.
+    /// Dead or gone counts as Vulnerable. The band between the two ratios is inconclusive and returns Unknown.
     /// </summary>
     public static DeathImmunityVerdict ResolveProbe(float hpBefore, float hpNow, bool deadOrGone)
     {
@@ -257,7 +241,7 @@ public sealed class DeathImmunityLedger : IDeathImmunityLedger
 
             var verdict = ResolveProbe(probe.HpBefore, hpNow, deadOrGone);
             if (verdict == DeathImmunityVerdict.Unknown)
-                continue; // inconclusive — try again on a future cast
+                continue;
 
             Record(probe, verdict);
         }
@@ -265,7 +249,6 @@ public sealed class DeathImmunityLedger : IDeathImmunityLedger
         if (_dirty && (now - _lastSaveUtc).TotalSeconds > 3)
             Save();
 
-        // Bound the direct-observation dedup map (targets churn constantly while farming).
         if (_lastDirectUtc.Count > 64)
         {
             var stale = _lastDirectUtc.Where(kv => (now - kv.Value).TotalSeconds > 60)
@@ -291,8 +274,7 @@ public sealed class DeathImmunityLedger : IDeathImmunityLedger
                 _entries[probe.NameId] = entry;
             }
 
-            // Vulnerable evidence always wins: immunity flags never change, but an invuln PHASE
-            // can fake an Immune reading — one real hit corrects it permanently.
+            // Vulnerable always wins: an invulnerability phase can fake an Immune reading.
             if (entry.Verdict == DeathImmunityVerdict.Vulnerable && verdict == DeathImmunityVerdict.Immune)
             {
                 entry.LastSeenUnix = DateTimeOffset.UtcNow.ToUnixTimeSeconds();

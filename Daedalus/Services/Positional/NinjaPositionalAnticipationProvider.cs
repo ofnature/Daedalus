@@ -4,9 +4,7 @@ using Daedalus.Services.Positional.Navigation;
 
 namespace Daedalus.Services.Positional;
 
-/// <summary>
-/// NIN finisher anticipation after Spinning Edge / Gust Slash (~one GCD ahead of Aeolian/Armor Crush).
-/// </summary>
+/// <summary>Anticipates the NIN finisher positional after Spinning Edge or Gust Slash.</summary>
 public sealed class NinjaPositionalAnticipationProvider : IPositionalAnticipationProvider
 {
     public PositionalAnticipation? GetAnticipatedPositional(in PositionalAnticipationContext context)

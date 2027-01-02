@@ -20,17 +20,11 @@ using Daedalus.Timeline;
 
 namespace Daedalus.Rotation.ApolloCore.Context;
 
-/// <summary>
-/// Context for Apollo (White Mage / Conjurer) rotation modules.
-/// Extends BaseHealerContext with WHM-specific services and cached state.
-/// </summary>
 public sealed class ApolloContext : BaseHealerContext, IApolloContext
 {
-    // WHM-specific helpers
     public StatusHelper StatusHelper { get; }
     public IPartyHelper PartyHelper { get; }
 
-    // Debug state (WHM-specific fields — see Rotation/Common/DebugState.cs)
     public DebugState Debug { get; }
 
     #region WHM Cached Status Checks

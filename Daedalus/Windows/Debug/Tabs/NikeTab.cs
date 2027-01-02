@@ -8,9 +8,7 @@ using Daedalus.Windows.Debug;
 
 namespace Daedalus.Windows.Debug.Tabs;
 
-/// <summary>
-/// Samurai tab: Nike-specific debug info including Sen, Kenki, and Iaijutsu tracking.
-/// </summary>
+/// <summary>Samurai debug tab.</summary>
 public static class NikeTab
 {
     public static void Draw(NikeDebugState? state, Configuration config)
@@ -22,23 +20,18 @@ public static class NikeTab
             return;
         }
 
-        // Gauge Section
         DrawGaugeSection(state);
         ImGui.Spacing();
 
-        // Buffs Section
         DrawBuffSection(state);
         ImGui.Spacing();
 
-        // Procs Section
         DrawProcSection(state);
         ImGui.Spacing();
 
-        // DoT Section
         DrawDotSection(state);
         ImGui.Spacing();
 
-        // Positional Section
         DrawPositionalSection(state);
     }
 
@@ -46,7 +39,6 @@ public static class NikeTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Gauge, "Gauge"), "SamGaugeTable", () =>
         {
-            // Sen
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Sen, "Sen:"));
@@ -62,7 +54,6 @@ public static class NikeTab
             ImGui.SameLine();
             ImGui.TextDisabled($"({state.SenCount}/3)");
 
-            // Kenki
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Kenki, "Kenki:"));
@@ -70,7 +61,6 @@ public static class NikeTab
             var kenkiPercent = state.Kenki / 100f;
             ImGui.ProgressBar(kenkiPercent, new Vector2(-1, 0), $"{state.Kenki}/100");
 
-            // Meditation
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Meditation, "Meditation:"));
@@ -78,7 +68,6 @@ public static class NikeTab
             var medColor = state.Meditation >= 3 ? new Vector4(0.5f, 1f, 0.5f, 1f) : new Vector4(0.7f, 0.7f, 0.7f, 1f);
             ImGui.TextColored(medColor, $"{state.Meditation}/3");
 
-            // Combo
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Combo, "Combo:"));
@@ -92,7 +81,6 @@ public static class NikeTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Buffs, "Buffs"), "SamBuffTable", () =>
         {
-            // Fugetsu (damage up)
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Fugetsu, "Fugetsu:"));
@@ -107,7 +95,6 @@ public static class NikeTab
                 ImGui.TextColored(new Vector4(1f, 0.5f, 0.5f, 1f), Loc.T(LocalizedStrings.Debug.JobInactiveLabel, "Inactive"));
             }
 
-            // Fuka (speed up)
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Fuka, "Fuka:"));
@@ -122,7 +109,6 @@ public static class NikeTab
                 ImGui.TextColored(new Vector4(1f, 0.5f, 0.5f, 1f), Loc.T(LocalizedStrings.Debug.JobInactiveLabel, "Inactive"));
             }
 
-            // Meikyo Shisui
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.MeikyoShisui, "Meikyo Shisui:"));
@@ -142,35 +128,30 @@ public static class NikeTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Procs, "Procs"), "SamProcTable", () =>
         {
-            // Last Iaijutsu
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.LastIaijutsu, "Last Iaijutsu:"));
             ImGui.TableNextColumn();
             ImGui.Text(state.LastIaijutsu.ToString());
 
-            // Tsubame-gaeshi Ready
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.TsubameReady, "Tsubame Ready:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasTsubameGaeshiReady);
 
-            // Ogi Namikiri Ready
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.OgiNamikiriReady, "Ogi Namikiri Ready:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasOgiNamikiriReady);
 
-            // Kaeshi Namikiri Ready
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.KaeshiReady, "Kaeshi Ready:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasKaeshiNamikiriReady);
 
-            // Zanshin Ready
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.ZanshinReady, "Zanshin Ready:"));
@@ -183,7 +164,6 @@ public static class NikeTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.DoT, "DoT"), "SamDotTable", () =>
         {
-            // Higanbana
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Higanbana, "Higanbana:"));
@@ -204,7 +184,6 @@ public static class NikeTab
     {
         DebugTabHelpers.DrawSection(Loc.T(LocalizedStrings.Debug.Positional, "Positional"), "SamPositionalTable", () =>
         {
-            // Current Position
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.Position, "Position:"));
@@ -226,14 +205,12 @@ public static class NikeTab
                 ImGui.TextColored(new Vector4(1f, 0.5f, 0.5f, 1f), Loc.T(LocalizedStrings.Debug.Front, "Front"));
             }
 
-            // True North
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.TrueNorth, "True North:"));
             ImGui.TableNextColumn();
             DrawProcStatus(state.HasTrueNorth);
 
-            // Target
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.Text(Loc.T(LocalizedStrings.Debug.TargetLabel, "Target:"));

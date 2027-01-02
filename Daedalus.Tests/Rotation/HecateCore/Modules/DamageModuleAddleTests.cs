@@ -13,10 +13,7 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.HecateCore.Modules;
 
 /// <summary>
-/// Tests for Hecate (BLM) DamageModule.TryPushAddle. Pushes Addle via the
-/// scheduler at oGCD priority 7 once the player is Lv.8+ and Addle is off
-/// cooldown. Catches a regression where the push is wired to the wrong
-/// priority, the level gate is removed, or the IsActionReady gate is bypassed.
+/// Addle is pushed at oGCD priority 7 from Lv8 when ready.
 /// </summary>
 public class DamageModuleAddleTests
 {

@@ -3,14 +3,14 @@ using System;
 namespace Daedalus.Services.Action;
 
 /// <summary>
-/// The duty action bar — the five slots a duty fills with its own actions (Occult Crescent's phantom actions, the
-/// Crucible's Challenge and Snarl). An action is only usable while the duty has put it there.
+/// The five slots a duty fills with its own actions, such as Occult Crescent's phantom actions. An action is usable
+/// only while the duty has put it there.
 /// </summary>
 public static class DutyActionBar
 {
     public const int SlotCount = 5;
 
-    /// <summary>Whether the action sits in a duty slot right now. Fails closed on a read error.</summary>
+    /// <summary>Fails closed on a read error.</summary>
     public static unsafe bool Contains(uint actionId)
     {
         if (actionId == 0)
@@ -26,7 +26,7 @@ public static class DutyActionBar
         }
         catch (Exception)
         {
-            // Not in a duty that has a bar: nothing is on it.
+            // Outside a duty with a bar the read throws.
         }
 
         return false;

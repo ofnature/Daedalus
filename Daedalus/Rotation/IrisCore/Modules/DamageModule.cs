@@ -14,10 +14,6 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.IrisCore.Modules;
 
-/// <summary>
-/// Handles Pictomancer GCD rotation (scheduler-driven).
-/// Includes pre-pull motif painting (out-of-combat) and in-combat damage rotation.
-/// </summary>
 public sealed class DamageModule : IIrisModule
 {
     public int Priority => 50;
@@ -38,7 +34,6 @@ public sealed class DamageModule : IIrisModule
 
     public void CollectCandidates(IIrisContext context, RotationScheduler scheduler, bool isMoving)
     {
-        // Pre-pull motif painting (out-of-combat)
         if (!context.InCombat)
         {
             TryPushPrepaintMotif(context, scheduler);
@@ -70,10 +65,9 @@ public sealed class DamageModule : IIrisModule
             return;
         }
 
-        // Hyperphantasia treats GCDs as instant — disable movement-only branches
+        // Hyperphantasia makes GCDs instant, so the movement-only branches are off.
         if (context.HasHyperphantasia) isMoving = false;
 
-        // Addle (party mit utility)
         TryPushAddle(context, scheduler, target);
 
         TryPushMotifDuringInspiration(context, scheduler, isMoving);
@@ -247,24 +241,16 @@ public sealed class DamageModule : IIrisModule
 
         var player = context.Player;
         var level = player.Level;
-        // Slidecast-aware (same idiom as the Inspiration path): a hard `IsCasting` return starved this
-        // path completely during continuous casting — the next GCD is queued while the current cast is
-        // still running, so repaint only ever fired after instants. Result in-game: the weapon canvas was
-        // NEVER painted mid-fight → Striking Muse never ready → the entire Hammer combo dormant.
+        // Slidecast-aware: the next GCD is queued while the current cast runs, so a plain IsCasting return would starve this.
         if (context.IsCasting && !context.CanSlidecast) return;
 
-        // Paint motifs IN COMBAT, timed to each muse's cooldown (RSR parity). Priority 6 puts these ABOVE
-        // the color combo (7/8): a motif paint enables a Living/Steel/Scenic Muse (portrait + Hammer + the
-        // Starry burst), all far higher value than a filler color spell. Previously this ran at priority 9
-        // (below the combo), so the combo always preempted it and — in back-to-back AutoDuty pulls with no
-        // pre-pull downtime — the canvases never got painted and the entire muse/Hammer/Starry system never
-        // fired. Each motif is gated so it's painted only when its muse is up or about to be (no over-paint).
+        // In-combat motifs, timed to each muse's cooldown. Priority 6 sits above the color combo (7/8):
+        // with no downtime between pulls the combo would otherwise always preempt the paint.
         var svc = context.ActionService;
         const int motifPriority = 6;
 
-        // Landscape (Starry Sky Motif): paint ~15s before Scenic Muse so the canvas is ready for the burst.
-        // Each block skips a motif that was the last GCD — the canvas gauge only fills at cast END, so
-        // without this the just-cast motif reads "needed" during its own cast and gets queued twice.
+        // Landscape: paint within 15s of Scenic Muse. Each block skips a motif that was the last GCD:
+        // the canvas fills at cast end, so the motif still reads as needed during its own cast.
         if (CanPaintStarrySkyMotif(context) && context.NeedsLandscapeMotif
             && level >= PCTActions.StarrySkyMotif.MinLevel
             && !context.HasStarryMuse && !context.HasHyperphantasia
@@ -286,7 +272,6 @@ public sealed class DamageModule : IIrisModule
             return;
         }
 
-        // Creature: paint when Living Muse has a charge or is about to (so it's consumed promptly).
         if (context.Configuration.Pictomancer.EnableCreatureMotif && context.NeedsCreatureMotif
             && level >= PCTActions.CreatureMotif.MinLevel
             && (svc.IsActionReady(PCTActions.LivingMuse.ActionId)
@@ -311,7 +296,6 @@ public sealed class DamageModule : IIrisModule
             }
         }
 
-        // Weapon (Hammer Motif): paint when Steel Muse has a charge or is about to.
         if (CanPaintHammerMotif(context) && context.NeedsWeaponMotif
             && level >= PCTActions.WeaponMotif.MinLevel
             && IrisActionProbes.IsHammerMotifReady(svc)
@@ -375,8 +359,7 @@ public sealed class DamageModule : IIrisModule
         if (!context.Configuration.Pictomancer.EnableSubtractiveCombo)
             return false;
 
-        // Stacks only — Spectrum does NOT morph the combo buttons (it just makes the palette press
-        // free). Routing on Spectrum suppressed the base combo while pushing un-morphed Blizzard ids.
+        // Only the palette stacks morph the combo buttons; Spectrum does not.
         return context.HasSubtractivePalette
                || context.IsInSubtractiveCombo;
     }
@@ -434,11 +417,7 @@ public sealed class DamageModule : IIrisModule
         if (!context.Configuration.Pictomancer.EnableRainbowDrip) return;
         if (context.Player.Level < PCTActions.RainbowDrip.MinLevel) return;
 
-        // RSR parity: in combat Rainbow Drip is ONLY the instant Rainbow Bright proc (granted when
-        // Hyperphantasia resolves); hardcasting belongs pre-pull. The old IsInBurstWindow branch
-        // HARDCAST ~4s Rainbow Drips inside every Starry window at priority 3 — above the hammer
-        // combo, Comet, and the subtractive spells — and re-pushed on every 6s recast, so the
-        // entire buffed window drained into unbuffed-tier hardcasts. The #1 PCT damage loss.
+        // In combat Rainbow Drip is only the instant Rainbow Bright proc; a hardcast in the burst window loses damage.
         if (!context.HasRainbowBright) return;
 
         scheduler.PushGcd(IrisAbilities.RainbowDrip, target.GameObjectId, priority: 3,
@@ -466,8 +445,8 @@ public sealed class DamageModule : IIrisModule
                 level))
             return;
 
-        // Below Lv86 the slot never turns into Hammer Brush (step 1 just means "last GCD was a Stamp");
-        // GetHammerComboAction maps step 1 back to Hammer Stamp there, so only wait for Brush when it exists.
+        // Below Lv86 the slot never turns into Hammer Brush and step 1 maps back to Hammer Stamp,
+        // so only wait for Brush when it is learned.
         if (context.HammerComboStep == 1 && !IrisActionProbes.IsHammerBrushReady(context.ActionService)
             && ActionAvailability.MeetsLevelAndLearned(level, context.ActionService, PCTActions.HammerBrush))
             return;
@@ -517,9 +496,7 @@ public sealed class DamageModule : IIrisModule
         if (context.Player.Level < PCTActions.CometInBlack.MinLevel) return;
         if (!context.HasBlackPaint) return;
 
-        // RSR parity: under Starry Muse, Comet is the FIRST GCD priority (above Star Prism and the
-        // hammer combo) — the buffed instant must land inside the window, and its cast frees the
-        // palette re-press. Outside the window it stays below the hammer combo.
+        // Under Starry Muse Comet goes first so it lands in the window and frees the palette re-press (RSR order).
         var priority = context.HasStarryMuse ? 1 : 5;
 
         scheduler.PushGcd(IrisAbilities.CometInBlack, target.GameObjectId, priority: priority,
@@ -546,16 +523,11 @@ public sealed class DamageModule : IIrisModule
         if (!context.Configuration.Pictomancer.EnableHolyInWhite) return;
         if (context.Player.Level < PCTActions.HolyInWhite.MinLevel) return;
         if (!context.HasWhitePaint) return;
-        // While Monochrome Tones is up the game morphs Holy -> Comet in Black; pushing the raw Holy id
-        // just gets rejected every GCD (RSR: Holy = Paint>0 && !Monochrome; Comet handles the rest).
+        // Under Monochrome Tones the game rejects the raw Holy id; Comet handles that paint.
         if (context.HasMonochromeTones) return;
 
-        // RSR parity: stationary Holy is CAP PROTECTION only — paint at max (5) and NOT during
-        // Starry Muse. It must never outrank the subtractive/base combo as generic filler (520
-        // potency vs ~800+ subtractive casts), and inside the Starry window the GCDs belong to
-        // Comet/hammer/subtractive — the old in-burst bump spammed Holy over all of them. While
-        // moving it stays the instant of choice at any paint count. (The old palette-gauge gate is
-        // gone: Holy consumes PAINT, not palette — gauge was never the right resource to check.)
+        // Standing still, Holy only prevents paint overcap (5) and never runs under Starry Muse;
+        // while moving it is the instant at any paint count.
         if (!isMoving)
         {
             if (context.HasStarryMuse) return;
@@ -574,7 +546,6 @@ public sealed class DamageModule : IIrisModule
     {
         if (!context.Configuration.Pictomancer.EnableSubtractiveCombo) return;
         if (context.Player.Level < PCTActions.BlizzardInCyan.MinLevel) return;
-        // Stacks required — Spectrum alone doesn't morph the buttons (see ShouldUseSubtractiveRoute).
         if (!context.HasSubtractivePalette) return;
 
         var comboAction = PCTActions.GetSubtractiveComboAction(context.BaseComboStep, context.ShouldUseAoe, context.Player.Level, context.ActionService);

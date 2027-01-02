@@ -14,12 +14,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Rotation.ThanatosCore.Modules;
 
-/// <summary>
-/// Regression tests for Death's Design priority. DD was pushed at priority 7 (below Soul Reaver /
-/// Plentiful Harvest / Harvest Moon), so when it was absent — pull start, or after swapping to an
-/// un-DoT'd mob in AoE — it lost the GCD to everything else and stayed off the current target. That
-/// blocked Enshroud all fight (Enshroud requires Death's Design). When absent it must apply urgently.
-/// </summary>
 public class DamageModuleDeathsDesignTests
 {
     private readonly DamageModule _module = new();
@@ -86,7 +80,7 @@ public class DamageModuleDeathsDesignTests
         var scheduler = SchedulerFactory.CreateForTest(actionService: actions);
         var context = ThanatosTestContext.Create(
             actionService: actions, targetingService: targeting, level: 100,
-            hasDeathsDesign: true, deathsDesignRemaining: 20f); // healthy, above threshold
+            hasDeathsDesign: true, deathsDesignRemaining: 20f);
 
         _module.CollectCandidates(context, scheduler, isMoving: false);
 

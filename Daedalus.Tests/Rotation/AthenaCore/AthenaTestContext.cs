@@ -16,15 +16,8 @@ using Daedalus.Tests.Mocks;
 
 namespace Daedalus.Tests.Rotation.AthenaCore;
 
-/// <summary>
-/// Factory for creating AthenaContext instances with mocked dependencies.
-/// </summary>
 public static class AthenaTestContext
 {
-    /// <summary>
-    /// Creates an AthenaContext with fully mocked dependencies.
-    /// The partyHelper parameter accepts a TestableAthenaPartyHelper with pre-configured members.
-    /// </summary>
     public static AthenaContext Create(
         Configuration? config = null,
         TestableAthenaPartyHelper? partyHelper = null,
@@ -82,7 +75,6 @@ public static class AthenaTestContext
         var actionTracker = MockBuilders.CreateMockActionTracker(config);
         var statusHelper = new AthenaStatusHelper();
 
-        // Default party helper with empty members (no one needs healing)
         partyHelper ??= new TestableAthenaPartyHelper(
             new List<IBattleChara>(), config);
 
@@ -135,11 +127,7 @@ public static class AthenaTestContext
             debugState: debugState ?? new AthenaDebugState());
     }
 
-    /// <summary>
-    /// Creates an AthenaContext with a real TestableAthenaPartyHelper using the given members.
-    /// Use this overload for regression tests that need real party counting logic.
-    /// All other dependencies are still mocked.
-    /// </summary>
+    /// <summary>Uses a real TestableAthenaPartyHelper; everything else is mocked.</summary>
     public static AthenaContext CreateWithRealPartyHelper(
         TestableAthenaPartyHelper realPartyHelper,
         Configuration? config = null,
@@ -230,9 +218,6 @@ public static class AthenaTestContext
             debugState: new AthenaDebugState());
     }
 
-    /// <summary>
-    /// Creates a default Configuration with all Scholar settings enabled.
-    /// </summary>
     public static Configuration CreateDefaultScholarConfiguration()
     {
         var config = new Configuration
@@ -315,9 +300,6 @@ public static class AthenaTestContext
         return config;
     }
 
-    /// <summary>
-    /// Creates a mock IAetherflowTrackingService with configurable stacks.
-    /// </summary>
     public static Mock<IAetherflowTrackingService> CreateMockAetherflowService(int currentStacks = 3)
     {
         var mock = new Mock<IAetherflowTrackingService>();
@@ -333,9 +315,6 @@ public static class AthenaTestContext
         return mock;
     }
 
-    /// <summary>
-    /// Creates a mock IFairyGaugeService with configurable gauge.
-    /// </summary>
     public static Mock<IFairyGaugeService> CreateMockFairyGaugeService(int currentGauge = 50)
     {
         var mock = new Mock<IFairyGaugeService>();
@@ -349,9 +328,6 @@ public static class AthenaTestContext
         return mock;
     }
 
-    /// <summary>
-    /// Creates a mock IFairyStateManager defaulting to Eos present.
-    /// </summary>
     public static Mock<IFairyStateManager> CreateMockFairyStateManager(
         FairyState state = FairyState.Eos)
     {
@@ -373,10 +349,7 @@ public static class AthenaTestContext
         return mock;
     }
 
-    /// <summary>
-    /// Creates a party of N healthy members (96% HP) plus M injured members (default 50% HP).
-    /// The real CalculatePartyHealthMetrics counts them using the 0.95 injured threshold.
-    /// </summary>
+    /// <summary>Healthy members are at 96% HP, above the 0.95 injured threshold.</summary>
     public static TestableAthenaPartyHelper CreatePartyWithInjured(
         int healthyCount,
         int injuredCount,

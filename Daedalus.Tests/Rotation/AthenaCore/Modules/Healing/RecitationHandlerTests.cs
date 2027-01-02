@@ -9,10 +9,7 @@ using Xunit;
 namespace Daedalus.Tests.Rotation.AthenaCore.Modules.Healing;
 
 /// <summary>
-/// Recitation is only worth pressing when its planned follow-up can go out inside the 15s buff. RSR presses it for
-/// Excogitation / Indomitability only while that action is off cooldown (SCH_Reborn ShouldUseRecitation, the branch
-/// RSR 7f857722 fixed). Recitation (60s) and Excogitation (45s) drift apart, so without the check Recitation went out
-/// with its follow-up still 30s away.
+/// Recitation lasts 15s, so it is pressed only while its follow-up (Excogitation or Indomitability) is ready, as in RSR.
 /// </summary>
 public class RecitationHandlerTests
 {
@@ -51,7 +48,7 @@ public class RecitationHandlerTests
         config.Scholar.EnableIndomitability = enableIndomitability;
         config.Scholar.RecitationPriority = RecitationPriority.Indomitability;
 
-        // A raidwide just landed: three of four members at 30%.
+        // Three of four members at 30%.
         var partyHelper = AthenaTestContext.CreatePartyWithInjured(
             healthyCount: 1, injuredCount: 3, config: config, injuredHpPercent: 0.30f);
         var actionService = MockBuilders.CreateMockActionService(canExecuteOgcd: true);

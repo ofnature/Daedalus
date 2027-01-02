@@ -26,8 +26,6 @@ public class RoleActionGatesTests
         return (ctx, actionService);
     }
 
-    // --- SwiftcastReady ---
-
     [Fact]
     public void SwiftcastReady_False_When_Level_Too_Low()
     {
@@ -48,8 +46,6 @@ public class RoleActionGatesTests
         var (ctx, _) = BuildContext(playerLevel: 90, RoleActions.Swiftcast.ActionId, actionReady: true);
         Assert.True(RoleActionGates.SwiftcastReady(ctx.Object));
     }
-
-    // --- TrueNorthReady ---
 
     [Fact]
     public void TrueNorthReady_False_When_Level_Too_Low()

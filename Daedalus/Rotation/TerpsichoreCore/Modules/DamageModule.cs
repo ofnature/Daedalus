@@ -10,10 +10,6 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.TerpsichoreCore.Modules;
 
-/// <summary>
-/// Handles the Dancer GCD damage rotation (scheduler-driven).
-/// Procs, Esprit spenders, Tillana, filler GCDs, Head Graze.
-/// </summary>
 public sealed class DamageModule : ITerpsichoreModule
 {
     public int Priority => 30;
@@ -75,10 +71,8 @@ public sealed class DamageModule : ITerpsichoreModule
         EnemyPackDebugHelper.Apply(context.Debug, pack);
         var enemyCount = aoeEnabled ? pack.AoeRange : 0;
 
-        // oGCD interrupt
         TryPushInterrupt(context, scheduler, target);
 
-        // GCD priority
         TryPushStarfallDance(context, scheduler, target);
         TryPushFinishingMove(context, scheduler);
         TryPushLastDance(context, scheduler, target);

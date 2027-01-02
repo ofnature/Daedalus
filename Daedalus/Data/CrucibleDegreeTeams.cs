@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Daedalus.Data;
 
-/// <summary>Whose documented Third Degree clear the degree teams follow (the Crucible Team window's setting).</summary>
+/// <summary>Whose documented Third Degree clear the degree teams follow.</summary>
 public enum CrucibleDegreePlan
 {
     /// <summary>
@@ -14,18 +14,16 @@ public enum CrucibleDegreePlan
     Fuurie = 0,
 
     /// <summary>
-    /// TPLemont's video guides (docs/crucible-research/tplemont-d3-guides.md): no Wespe; a card borrowed before every
-    /// pull; a beast no later battle needs takes each tankbuster; the right fork (Piscodemon, then a treasure).
+    /// TPLemont's video guides: no Wespe; a card borrowed before every pull; a beast no later battle needs takes each
+    /// tankbuster; the right fork (Piscodemon, then a treasure).
     /// </summary>
     TpLemont = 1,
 }
 
 /// <summary>
-/// The teams documented Third Degree clears bring, battle by battle (docs/crucible-research/third-degree.md and
-/// bmrv-setups.md: fuurie's First Board D3 clear, Piscodemon from TPL1; tplemont-d3-guides.md for the video plan).
-/// Keyed by XBMBattle row, which is the client's battle numbering (First Board: 1-6, Pas de Seul = 6). Horn order is
-/// the clear's order. Used on any degree above Standard, when the player has no picks of their own for the battle.
-/// <para>Every lookup has an overload that names the plan; the ones that do not read <see cref="Active"/>.</para>
+/// Teams from documented Third Degree clears, by XBMBattle row (First Board: 1-6, Pas de Seul = 6), in horn order. Used
+/// on any degree above Standard when the player has no picks for the battle. Lookups without a plan read
+/// <see cref="Active"/>.
 /// </summary>
 public static class CrucibleDegreeTeams
 {
@@ -35,8 +33,8 @@ public static class CrucibleDegreeTeams
         IceGolem = 47, Behemoth = 50;
 
     /// <summary>
-    /// The plan in use, written from the setting every frame (Plugin). A static, like CrucibleHints: rotations read a
-    /// copy of the configuration. Tests name the plan instead of assigning this.
+    /// Written from the setting every frame. Static because rotations read a copy of the configuration; tests pass the
+    /// plan instead of assigning this.
     /// </summary>
     public static CrucibleDegreePlan Active { get; set; } = CrucibleDegreePlan.Fuurie;
 
@@ -56,14 +54,11 @@ public static class CrucibleDegreeTeams
         ByBattle = new()
         {
             // First Board.
-            // Bone knight + bishop, fuurie's order (user, 2026-11-15): the Wespe stings the Bishop at once and leaves whole,
-            // back when its horn returns; the Mandragora and the Opo-opo, needed in no later battle, do the tanking. The
-            // 2026-11-06 plan had the Wespe hold the Knight through his Forward Guard: it ended the fight at about 30% HP
-            // and, being "worn", missed every battle after (Korha, both runs of 2026-11-15).
+            // Bone knight + bishop: the Wespe stings the Bishop at once and leaves whole; the Mandragora and the Opo-opo,
+            // needed in no later battle, tank. A Wespe that holds the Knight ends worn and misses every later battle.
             [1] = [Wespe, Mandragora, OpoOpo],
-            // The Ice Golem and the Geshunpest traded battles (user, 2026-11-15): the Banemite's Deadly Thrust leaves a
-            // Poison worth more than the hit (18 s, ~515 of 1,470 HP), and the Geshunpest is the roster's one Ashkin —
-            // Scouring Ash is the cleanse fuminpapa's and marurun's D3 clears are built on. See CardBeast.
+            // The Geshunpest, the roster's one Ashkin, goes to the Banemite: Scouring Ash cleanses Deadly Thrust's Poison,
+            // which does more than the hit. See CardBeast.
             [2] = [Wespe, IceGolem, Coeurl],        // Arch Demon (the route the walker takes)
             [3] = [Crab, Damselfly, Mantis],        // Piscodemon, the other fork (TPL1)
             [4] = [Wespe, Geshunpest, Behemoth],    // Banemite: Scouring Ash for the poison, Meteor on the Mitelings
@@ -71,44 +66,38 @@ public static class CrucibleDegreeTeams
             [6] = [Wespe, Behemoth, Colibri],       // Pas de Seul: Meteor on the succubi
 
             // Third Board.
-            // Ymir + Sahagin, Plan A (user, 2026-11-06; fuurie): the Wespe stings the shell, the Ice Golem holds the Sahagin
-            // and gives Soul Crush, the Diremite binds the unshelled Ymir. ArtemisCooldownRules.YmirReleasePlan.
+            // Ymir + Sahagin: the Wespe stings the shell, the Ice Golem holds the Sahagin and gives Soul Crush, the
+            // Diremite binds the unshelled Ymir. See ArtemisCooldownRules.YmirReleasePlan.
             [15] = [Wespe, IceGolem, Diremite],
         },
 
-        // The board's team, most needed first: every beast of the route the walker takes, then the other fork's. The
-        // First Board holds ten, and the route needs exactly ten, so the Piscodemon's Crab and Mantis come last.
+        // Most needed first: the walked route's beasts, then the other fork's. The roster holds ten and the route needs
+        // exactly ten, so the Piscodemon's Crab and Mantis come last.
         RosterByBoard = new()
         {
             [1] = [Wespe, Mandragora, OpoOpo, Geshunpest, Coeurl, IceGolem, Behemoth, Damselfly, Megalocrab, Colibri, Crab, Mantis],
         },
 
-        // Each board's battles in the order the route meets them, one step each; a fork's two battles share a step,
-        // since only one of them is ever fought (First Board: the Arch Demon or the Piscodemon).
+        // Battles in route order, one step each; a fork's two battles share a step, since only one is fought.
         RouteByBoard = new()
         {
             [1] = [[1], [2, 3], [4], [5], [6]],
             [3] = [[15]],
         },
 
-        // Battles where one beast's summon is spent on Borrow in place of its Tempered Release, and nothing is borrowed
-        // before the fight. The game gives one or the other a summon (Borrow turns One with Nature into the Kinship),
-        // Borrow recasts in 30 s, and the Kinship lasts 90 s from the moment its beast leaves — so the Banemite's
-        // Geshunpest, out at ~13 s and gone at ~25 s, leaves Scouring Ash on the button until ~115 s: past the second
-        // Deadly Thrust at ~100 s. A Borrow before the pull would still be recasting when it comes out.
+        // Battles where one beast's summon goes to Borrow instead of its Tempered Release, with no pre-pull Borrow.
+        // Borrow recasts in 30 s and the Kinship lasts 90 s from when its beast leaves, so the Geshunpest, gone at
+        // ~25 s, keeps Scouring Ash up past the second Deadly Thrust at ~100 s.
         CardBeastByBattle = new() { [4] = Geshunpest },
     };
 
-    /// <summary>
-    /// TPLemont's First Board Third Degree guide (video vwGyMzQsL7g; tplemont-d3-guides.md "First Board D3"). User,
-    /// 2026-11-16: "mock up a version using his setup ... I just want to have an option". Unverified in a fight.
-    /// </summary>
+    /// <summary>TPLemont's First Board Third Degree guide (video vwGyMzQsL7g). Not tested in a fight.</summary>
     private static readonly Plan TpLemontPlan = new()
     {
         ByBattle = new()
         {
-            // Bone pair: Soul Crush borrowed from the Spriggan before the pull; the Mantis releases and leaves at once
-            // (it and the Spriggan end near full), the Opo-opo tanks, the Spriggan comes for the Knight.
+            // Bone pair: Soul Crush borrowed from the Spriggan before the pull; the Mantis releases and leaves at once,
+            // the Opo-opo tanks, the Spriggan comes for the Knight.
             [1] = [Mantis, OpoOpo, Spriggan],
             // Piscodemon: Quelling Wave from the Megalocrab for Clear Mind; it and the Damselfly (release: poison)
             // leave at once for the Ogre; the Mantis, needed no more, tanks.
@@ -127,24 +116,20 @@ public static class CrucibleDegreeTeams
             [1] = [Mantis, OpoOpo, Spriggan, Megalocrab, Damselfly, Uragnite, FlyingTrap, Ziz, Puk, Hydra],
         },
 
-        // The right fork. The Arch Demon shares the step so that, met after all (a fork walked the wrong way round),
-        // the later battles' beasts still count as needed; it has no team here, so the usual picks fight it.
+        // The right fork. The Arch Demon shares the step so that, if met after all, the later battles' beasts still count
+        // as needed; it has no team here, so the usual picks fight it.
         RouteByBoard = new()
         {
             [1] = [[1], [3, 2], [4], [5], [6]],
         },
 
-        // The beast whose card is borrowed before the pull. The Megalocrab, the Banemite's Uragnite and the Puk are the
-        // first horn: borrowed from while out, and not called again (a second summon of the same beast wipes its Kinship).
+        // Borrowed from while out and not called again: a second summon of the same beast wipes its Kinship.
         PreBorrowBeastByBattle = new() { [1] = Spriggan, [3] = Megalocrab, [4] = Uragnite, [5] = Uragnite, [6] = Puk },
 
-        // Kept for a later battle and of no more use in this one: Parting Blow as soon as their release is spent (the
-        // opener borrowed from has none), once a fight.
+        // Kept for a later battle: Parting Blow as soon as their release is spent, once a fight.
         LeaveAtOnceByBattle = new() { [1] = [Mantis], [3] = [Megalocrab, Damselfly], [4] = [Uragnite] },
 
-        // The Ziz stays out, low or not, until the Banemite's second Deadly Thrust has been cast: the beastmaster
-        // Challenges when it gets low, and it Snarls into the Thrust (the video: "keep it alive until the next
-        // tankbuster, then Ziz Snarls into it").
+        // The Ziz stays out, low or not, until the second Deadly Thrust has been cast, and Snarls into it.
         BusterBeastByBattle = new() { [4] = (Ziz, 2) },
     };
 
@@ -157,24 +142,21 @@ public static class CrucibleDegreeTeams
     public static int? CardBeast(int degree, int battle, CrucibleDegreePlan plan)
         => degree > 0 && Of(plan).CardBeastByBattle.TryGetValue(battle, out var no) ? no : null;
 
-    /// <summary>The beast the plan borrows from before this battle's pull, or null (then the kin rule picks: a Beastkin, else a Vilekin).</summary>
+    /// <summary>The beast borrowed from before the pull, or null (the kin rule then picks: a Beastkin, else a Vilekin).</summary>
     public static int? PreBorrowBeast(int degree, int battle) => PreBorrowBeast(degree, battle, Active);
 
     /// <inheritdoc cref="PreBorrowBeast(int, int)"/>
     public static int? PreBorrowBeast(int degree, int battle, CrucibleDegreePlan plan)
         => degree > 0 && Of(plan).PreBorrowBeastByBattle.TryGetValue(battle, out var no) ? no : null;
 
-    /// <summary>This beast leaves (Parting Blow) as soon as its release is spent in this battle: it is kept for a later one.</summary>
+    /// <summary>The beast Parting Blows as soon as its release is spent, to keep it for a later battle.</summary>
     public static bool LeavesAtOnce(int degree, int battle, int bestiaryNo) => LeavesAtOnce(degree, battle, bestiaryNo, Active);
 
     /// <inheritdoc cref="LeavesAtOnce(int, int, int)"/>
     public static bool LeavesAtOnce(int degree, int battle, int bestiaryNo, CrucibleDegreePlan plan)
         => degree > 0 && Of(plan).LeaveAtOnceByBattle.TryGetValue(battle, out var beasts) && beasts.Contains(bestiaryNo);
 
-    /// <summary>
-    /// The beast that stays out for this battle's tankbusters, and how many of them must have been cast before it may
-    /// retreat; null when the battle has none.
-    /// </summary>
+    /// <summary>The beast that stays out for the tankbusters, and how many must be cast before it may retreat.</summary>
     public static (int Beast, int Busters)? BusterBeast(int degree, int battle) => BusterBeast(degree, battle, Active);
 
     /// <inheritdoc cref="BusterBeast(int, int)"/>
@@ -182,8 +164,7 @@ public static class CrucibleDegreeTeams
         => degree > 0 && Of(plan).BusterBeastByBattle.TryGetValue(battle, out var entry) ? entry : null;
 
     /// <summary>
-    /// At a fork between battles: the one battle the plan has a team for, when the others have none (the video plan's
-    /// Piscodemon); null when the plan has a team for several or for none — then the walker's own ranking decides.
+    /// At a fork: the one battle the plan has a team for, or null when it has teams for several or none.
     /// </summary>
     public static int? PlannedBattle(int degree, IReadOnlyList<int> forkBattles) => PlannedBattle(degree, forkBattles, Active);
 
@@ -198,11 +179,8 @@ public static class CrucibleDegreeTeams
     }
 
     /// <summary>
-    /// The beasts a battle after <paramref name="battle"/> on this board plans to use (Bestiary numbers): the teams of
-    /// every later step of the route. A beast not in it can be spent — it tanks and takes the tankbusters.
-    /// <para>The first version counted every battle not yet fought, the untaken side of the fork included, so at the
-    /// Ogre the Damselfly (on the Piscodemon's team) was kept "for later": it did not tank and did not cover a
-    /// critical beastmaster, who died 28 s in (Korha, 2026-11-15 16:24).</para>
+    /// Bestiary numbers the later route steps plan to use. A beast not in it can be spent on tanking. Battles on a
+    /// step already passed (the untaken fork) do not count.
     /// </summary>
     public static IReadOnlyCollection<int> NeededLater(int degree, int boardIndex, int battle)
         => NeededLater(degree, boardIndex, battle, Active);
@@ -220,7 +198,7 @@ public static class CrucibleDegreeTeams
             : route.Skip(step + 1).SelectMany(s => s).SelectMany(b => data.ByBattle.TryGetValue(b, out var team) ? team : []).Distinct().ToList();
     }
 
-    /// <summary>The battle's team in horn order on a degree above Standard, or null (Standard, or no documented team).</summary>
+    /// <summary>The battle's team in horn order, or null on Standard or with no documented team.</summary>
     public static IReadOnlyList<int>? For(int degree, int battle) => For(degree, battle, Active);
 
     /// <inheritdoc cref="For(int, int)"/>

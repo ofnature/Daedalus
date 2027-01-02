@@ -7,10 +7,8 @@ using Daedalus.Rotation.ProteusCore.Context;
 namespace Daedalus.Rotation.ProteusCore.Modules;
 
 /// <summary>
-/// Healer-role kit: White Wind (party emergency, heals = caster's current HP), Pom Cure (ST heal —
-/// only worth casting under Mimicry:Healer, 100p without it), Exuviation (6y self AoE cleanse — the
-/// BLU esuna), and Gobskin barrier upkeep. Tank role keeps White Wind self-sustain. All healer-kit
-/// potencies are mimicry-gated by the game, so Pom Cure hard-requires the healer mimicry status.
+/// Healer-role kit (White Wind, Pom Cure, Exuviation, Gobskin, party heals, Angel Whisper) plus White Wind
+/// self-sustain for the tank role. The game scales healer-kit potencies on the healer mimicry.
 /// </summary>
 public sealed class HealingModule : IProteusModule
 {
@@ -29,8 +27,7 @@ public sealed class HealingModule : IProteusModule
         var cfg = context.Configuration.BlueMage;
         var player = context.Player;
 
-        // The raise runs BEFORE the isMoving gate — it handles movement itself (Swiftcast
-        // casts through it; a hardcast requests the RaiseCastHold to stop the mover).
+        // Before the isMoving gate: the raise handles movement itself.
         if (context.Role == BluRole.Healer)
             TryPushAngelWhisper(context, scheduler, player);
 
@@ -55,11 +52,8 @@ public sealed class HealingModule : IProteusModule
     }
 
     /// <summary>
-    /// Angel Whisper — the BLU raise (raid audit 2026-07-18: the fleet reserves a healer-mimic
-    /// for exactly these cleanup raises, but nothing ever CAST it). Healer role only; Swiftcast
-    /// eats the 10s hardcast when available, otherwise the hardcast is gated on the global
-    /// AllowHardcastRaise. Own 300s recast → GetCooldownRemaining, never IsActionReady.
-    /// Raid triage order: healers → tanks → DPS.
+    /// The BLU raise, 10s cast: Swiftcast when available, else a hardcast if AllowHardcastRaise. It has
+    /// its own 300s recast, so GetCooldownRemaining, not IsActionReady. Healers first, then tanks, then DPS.
     /// </summary>
     private void TryPushAngelWhisper(
         IProteusContext context, RotationScheduler scheduler,
@@ -96,7 +90,7 @@ public sealed class HealingModule : IProteusModule
         }
         if (!context.HasSwiftcast && context.IsMoving)
         {
-            // Hold movement for the 10s hardcast (BMR AI micro-follow never stops on its own).
+            // Hold movement for the 10s hardcast: BMR's AI follow never stops on its own.
             Daedalus.Services.Positional.RaiseCastHold.Request(12f);
             context.Debug.HealingState = "Stopping to hardcast Angel Whisper";
             return;
@@ -107,9 +101,7 @@ public sealed class HealingModule : IProteusModule
         scheduler.PushGcd(ProteusAbilities.AngelWhisper, deadTarget.GameObjectId, priority: 1,
             onDispatched: _ =>
             {
-                // Reserve at DISPATCH, not at push (2026-07-19): reserving while merely a CANDIDATE
-                // let a box that kept failing to dispatch re-reserve every frame and lock every
-                // other box out of the corpse (500ms-post-completion expiry never lapsed).
+                // Reserve at dispatch: a candidate that never dispatches would lock other boxes out.
                 partyCoord?.ReserveRaiseTarget(reservedTargetId, BLUActions.AngelWhisper.ActionId,
                     swift ? 0 : 10_000, usingSwiftcast: swift);
                 if (!swift) Daedalus.Services.Positional.RaiseCastHold.Request(11f); // cover the 10s cast
@@ -122,7 +114,7 @@ public sealed class HealingModule : IProteusModule
     private static Dalamud.Game.ClientState.Objects.Types.IBattleChara? FindDeadPartyMemberForRaise(
         IProteusContext context, Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)
     {
-        const ushort raiseStatusId = 148;
+        const ushort raiseStatusId = 148; // Raise pending
         var rangeSquared = BLUActions.AngelWhisper.Range * BLUActions.AngelWhisper.Range;
 
         Dalamud.Game.ClientState.Objects.Types.IBattleChara? best = null;
@@ -145,7 +137,7 @@ public sealed class HealingModule : IProteusModule
             }
         }
 
-        // Alliance fallback (raid, 2026-07-19): raise spells can target any alliance member.
+        // Raise spells can target any alliance member.
         if (best == null && context.Configuration.Resurrection.RaiseAllianceMembers)
             best = Daedalus.Rotation.Common.Helpers.HealerPartyHelper.FindDeadAllianceMemberNeedingRaise(
                 context.ObjectTable, player, rangeSquared);
@@ -166,7 +158,7 @@ public sealed class HealingModule : IProteusModule
         if (context.CurrentMp < BLUActions.WhiteWind.MpCost) return;
 
         var selfHpPercent = player.MaxHp > 0 ? (float)player.CurrentHp / player.MaxHp * 100f : 100f;
-        // Heal amount == caster's current HP: below ~30% own HP the cast is wasted.
+        // Heals for the caster's current HP, so below about 30% own HP the cast is wasted.
         if (selfHpPercent < 30f) { context.Debug.HealingState = "White Wind: own HP too low"; return; }
 
         var threshold = cfg.WhiteWindHpPercent / 100f;
@@ -199,9 +191,8 @@ public sealed class HealingModule : IProteusModule
     private const float RehydrationHpPercent = 40f;
 
     /// <summary>
-    /// Spellbook wave (2026-12-06), healer role: Angel's Snack (400 potency, 20y, 120s — plus a
-    /// regen with the healer mimicry) and Stotram (300 potency, 15y, no cooldown — a heal ONLY
-    /// with the healer mimicry, an attack without it). Both need two or more injured.
+    /// Angel's Snack (400 potency, 20y, 120s) and Stotram (300 potency, 15y, no cooldown; a heal only with
+    /// the healer mimicry, an attack without it). Both need two or more injured.
     /// </summary>
     private void TryPushPartyHeals(
         IProteusContext context, RotationScheduler scheduler, BlueMageConfig cfg,
@@ -239,10 +230,7 @@ public sealed class HealingModule : IProteusModule
         }
     }
 
-    /// <summary>
-    /// Rehydration — a 600-potency self heal behind a 5s cast. Any role, but only when White
-    /// Wind is not there to do the job.
-    /// </summary>
+    /// <summary>600-potency self heal behind a 5s cast, any role, only when White Wind is not available.</summary>
     private void TryPushRehydration(
         IProteusContext context, RotationScheduler scheduler, BlueMageConfig cfg,
         Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)
@@ -269,10 +257,10 @@ public sealed class HealingModule : IProteusModule
     {
         if (!cfg.EnablePomCure) return;
         if (!context.IsSpellUsable(BLUActions.PomCure.ActionId)) return;
-        // 100p without the healer mimicry — a wasted GCD. The mimicry is the potency gate.
+        // 100p without the healer mimicry.
         if (!context.HasHealerMimicry)
         {
-            // Don't stomp White Wind's report — this hold is chronic until mimicry is grabbed.
+            // Keep White Wind's report.
             if (context.Debug.HealingState.Length == 0)
                 context.Debug.HealingState = "Pom Cure: no healer mimicry";
             return;
@@ -302,7 +290,6 @@ public sealed class HealingModule : IProteusModule
         if (!context.IsSpellUsable(BLUActions.Exuviation.ActionId)) return;
         if (context.CurrentMp < BLUActions.Exuviation.MpCost) return;
 
-        // Self-centered 6y — only party members standing on us are cleansable.
         foreach (var member in context.PartyHelper.GetAllPartyMembers(player))
         {
             if (System.Numerics.Vector3.Distance(player.Position, member.Position) > BLUActions.Exuviation.Radius)
@@ -320,8 +307,7 @@ public sealed class HealingModule : IProteusModule
         }
     }
 
-    /// <summary>Real healer shields Gobskin does not stack with: SCH Galvanize, SGE Eukrasian
-    /// Diagnosis/Prognosis (ids from SCHActions/SGEActions — pinned by tests).</summary>
+    /// <summary>Healer shields Gobskin does not stack with.</summary>
     private static readonly uint[] RealHealerShieldStatusIds =
     [
         297,  // Galvanize (SCH Adloquium/Succor family)
@@ -336,14 +322,11 @@ public sealed class HealingModule : IProteusModule
     {
         if (!cfg.EnableGobskin) return;
         if (!context.IsSpellUsable(BLUActions.Gobskin.ActionId)) return;
-        // Refresh when our barrier is consumed/expired. Cheap (200 MP) — keep it rolling while
-        // anything is taking damage. Does NOT stack with SCH/SGE shields or another BLU's cast.
         if (context.HasGobskin) return;
         if (injured == 0) return;
         if (context.CurrentMp < BLUActions.Gobskin.MpCost) return;
 
-        // v3.3 shield coordinator: exactly ONE Gobskin caster per fleet (the election prefers the
-        // healer-mimic — 250p vs 100p); everyone else suppresses.
+        // One Gobskin caster per fleet; the election prefers the healer mimic (250p vs 100p).
         if (Daedalus.Services.Blu.BluCoordinationState.CoordinationActive
             && !Daedalus.Services.Blu.BluCoordinationState.IsGobskinOwner)
         {
@@ -351,8 +334,7 @@ public sealed class HealingModule : IProteusModule
             return;
         }
 
-        // Even the owner yields to a REAL healer shield already on the party (sheet: no stacking —
-        // overwriting a Galvanize/Eukrasia with a 100-250p barrier is a downgrade).
+        // Overwriting a healer shield with a 100-250p barrier is a downgrade.
         foreach (var member in context.PartyHelper.GetAllPartyMembers(player))
         {
             foreach (var shieldId in RealHealerShieldStatusIds)

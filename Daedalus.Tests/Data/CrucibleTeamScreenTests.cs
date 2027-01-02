@@ -3,17 +3,14 @@ using Xunit;
 
 namespace Daedalus.Tests.Data;
 
-/// <summary>Reading beast ranks off the team screen, with the values from the 2026-10-24 recording.</summary>
+/// <summary>Reading beast ranks off the team screen, with values from a recording.</summary>
 public class CrucibleTeamScreenTests
 {
     [Fact]
     public void GoobbueIsRank5()
         => Assert.Equal((30, 5), CrucibleTeamScreen.Member("5", 242030));
 
-    /// <summary>
-    /// Field 2026-10-24: the rank text is the paw glyph U+E036 then the number — a plain parse failed for every beast,
-    /// so no rank was ever read and the horns fell back to the newest-caught.
-    /// </summary>
+    // The rank text is the paw glyph U+E036, then the number.
     [Fact]
     public void ThePawGlyphBeforeTheRankIsSkipped()
         => Assert.Equal((30, 6), CrucibleTeamScreen.Member("6", 242030));
@@ -22,7 +19,7 @@ public class CrucibleTeamScreenTests
     public void TwoDigitRanksRead()
         => Assert.Equal((44, 12), CrucibleTeamScreen.Member("12", 242044));
 
-    /// <summary>The second beast's block starts 77 values on: Buffalo's icon sat at 84.</summary>
+    // The second beast's block starts 77 values on.
     [Fact]
     public void BlocksAre77ValuesApart()
     {

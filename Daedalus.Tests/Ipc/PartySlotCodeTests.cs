@@ -6,21 +6,12 @@ using Xunit;
 
 namespace Daedalus.Tests.Ipc;
 
-/// <summary>
-/// The eight standard party slots, derived so nobody has to tick them on eight boxes.
-/// <para>
-/// Minerva kept BossMod's CONSUMING half of party roles and dropped the producing half — its
-/// PartyRolesConfig is an enum, a dictionary and an indexer, with no auto-assign and no UI — so
-/// without this every member reads Unassigned and role mechanics (tower soaks, tethers) never
-/// resolve. The ordering deliberately mirrors BossMod's own AutoAssignRoles so a fleet that later
-/// runs a real BossMod gets the same answer rather than a competing one.
-/// </para>
-/// </summary>
+/// <summary>The ordering mirrors BossMod's AutoAssignRoles, so a fleet running BossMod gets the same slots.</summary>
 public sealed class PartySlotCodeTests
 {
     private static ulong _cid;
 
-    /// <summary>Content ids ascend in listed order, so listed order IS the canonical order.</summary>
+    /// <summary>Content ids ascend in listed order, so listed order is the canonical order.</summary>
     private static Dictionary<string, string> Assign(params (string Sender, string Role, uint Job)[] party)
         => PartySlotCode.Assign(party.Select(p => (p.Sender, p.Role, p.Job, ++_cid)));
 
@@ -44,10 +35,7 @@ public sealed class PartySlotCodeTests
         Assert.Equal("R1", codes["g@W"]);
     }
 
-    /// <summary>
-    /// Tank order follows BossMod's MainTankPriority (WAR before PLD), not arrival order. A naive
-    /// "first tank wins" would disagree with BossMod on every two-tank party.
-    /// </summary>
+    // Tank order follows BossMod's MainTankPriority (WAR before PLD), not arrival order.
     [Fact]
     public void MainTank_FollowsJobPriority_NotArrivalOrder()
     {
@@ -59,7 +47,7 @@ public sealed class PartySlotCodeTests
         Assert.Equal("OT", codes["pld@W"]);
     }
 
-    /// <summary>H1 is WHM &gt; AST &gt; SCH &gt; SGE, as BossMod sorts healers.</summary>
+    // Healer order: WHM, AST, SCH, SGE, as BossMod sorts them.
     [Fact]
     public void HealerOrder_FollowsJobPriority()
     {
@@ -71,7 +59,7 @@ public sealed class PartySlotCodeTests
         Assert.Equal("H2", codes["sge@W"]);
     }
 
-    /// <summary>R1 is MCH &gt; BRD &gt; DNC &gt; casters.</summary>
+    // Ranged order: MCH, BRD, DNC, then casters.
     [Fact]
     public void RangedOrder_FollowsJobPriority()
     {
@@ -83,11 +71,7 @@ public sealed class PartySlotCodeTests
         Assert.Equal("R2", codes["blm@W"]);
     }
 
-    /// <summary>
-    /// Three ranged and one melee cannot fit the two-and-two shape, so BossMod promotes the
-    /// lowest-priority ranged into a melee slot. Without it M2 sits empty and a caster goes
-    /// unassigned — which is the state this whole thing exists to end.
-    /// </summary>
+    // Three ranged and one melee: BossMod promotes the lowest-priority ranged into a melee slot.
     [Fact]
     public void ThreeRanged_PromoteTheLowestPriorityIntoMelee()
     {
@@ -103,10 +87,7 @@ public sealed class PartySlotCodeTests
         Assert.Equal("R2", codes["blm@W"]);
     }
 
-    /// <summary>
-    /// A third tank cannot be expressed by the eight codes, so it is left unassigned rather than
-    /// invented — the consumer defaults to Unassigned anyway, and a made-up slot gets acted on.
-    /// </summary>
+    // The eight codes have no slot for a third tank.
     [Fact]
     public void AThirdOfAnyFamily_IsLeftUnassigned()
     {
@@ -119,7 +100,6 @@ public sealed class PartySlotCodeTests
         Assert.Equal(2, codes.Values.Count(v => v.Length > 0));
     }
 
-    /// <summary>An unrecognised job is neither melee nor ranged, so it gets no DPS slot.</summary>
     [Fact]
     public void AnUnknownJob_GetsNoSlot()
     {
@@ -127,11 +107,7 @@ public sealed class PartySlotCodeTests
         Assert.False(codes.TryGetValue("a@W", out var v) && v.Length > 0);
     }
 
-    /// <summary>
-    /// Determinism across boxes: the same party ordered differently by observation must still
-    /// produce identical codes, because assignment is computed locally on every machine rather
-    /// than broadcast. Two boxes disagreeing puts two toons on one tower.
-    /// </summary>
+    // Every box computes the codes locally, so observation order must not change them.
     [Fact]
     public void ObservationOrder_DoesNotChangeTheAnswer()
     {

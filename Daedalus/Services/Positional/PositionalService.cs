@@ -4,38 +4,24 @@ using Dalamud.Game.ClientState.Objects.Types;
 
 namespace Daedalus.Services.Positional;
 
-/// <summary>
-/// Service for determining player position relative to target.
-/// Uses the same dot-product classification as RSR <c>FindEnemyPositional</c>.
-/// </summary>
-/// <remarks>
-/// Angle between target facing and direction-to-player:
-/// - Front: &lt; 45° (PI/4)
-/// - Rear: &gt; 135° (3PI/4)
-/// - Flank: otherwise
-/// </remarks>
+/// <summary>Classifies by the angle between target facing and the direction to the player, as RSR <c>FindEnemyPositional</c>.</summary>
 public sealed class PositionalService : IPositionalService
 {
     private const float FrontAngleRadians = MathF.PI / 4f;
     private const float RearAngleRadians = MathF.PI * 3f / 4f;
 
-    /// <inheritdoc />
     public PositionalType GetPositional(IBattleChara player, IBattleChara target)
         => ClassifyPositional(player, target);
 
-    /// <inheritdoc />
     public bool IsAtRear(IBattleChara player, IBattleChara target)
         => ClassifyPositional(player, target) == PositionalType.Rear;
 
-    /// <inheritdoc />
     public bool IsAtFlank(IBattleChara player, IBattleChara target)
         => ClassifyPositional(player, target) == PositionalType.Flank;
 
-    /// <inheritdoc />
     public bool IsAtFront(IBattleChara player, IBattleChara target)
         => ClassifyPositional(player, target) == PositionalType.Front;
 
-    /// <inheritdoc />
     public bool HasPositionalImmunity(IBattleChara target)
     {
         if (target is IBattleNpc npc)
@@ -47,8 +33,7 @@ public sealed class PositionalService : IPositionalService
     internal static PositionalType ClassifyPositional(IBattleChara player, IBattleChara target)
     {
         var faceVec = GetFaceVector(target);
-        // The game judges positionals on the ground plane; a height difference must not tilt the angle
-        // toward Flank (RSR 8153eea2).
+        // The game judges positionals on the ground plane, so height is ignored.
         var offset = player.Position - target.Position;
         var dir = new Vector2(offset.X, offset.Z);
         if (dir.LengthSquared() < 1e-6f)

@@ -6,18 +6,11 @@ using Daedalus.Models.Action;
 
 namespace Daedalus.Services.Action;
 
-/// <summary>
-/// Service for managing action definitions across all jobs.
-/// Actions are registered at initialization and queried during runtime.
-/// </summary>
 public sealed class ActionLibraryService : IActionLibrary
 {
     private readonly Dictionary<uint, ActionDefinition> _actionsByIdCache = new(256);
     private readonly Dictionary<uint, List<ActionDefinition>> _actionsByJob = new();
 
-    /// <summary>
-    /// Creates a new action library and registers all known job actions.
-    /// </summary>
     public ActionLibraryService()
     {
         RegisterWhiteMageActions();
@@ -43,53 +36,40 @@ public sealed class ActionLibraryService : IActionLibrary
         RegisterPictomancerActions();
     }
 
-    /// <inheritdoc />
     public ActionDefinition? GetAction(uint actionId)
     {
         return _actionsByIdCache.TryGetValue(actionId, out var action) ? action : null;
     }
 
-    /// <inheritdoc />
     public IEnumerable<ActionDefinition> GetJobActions(uint jobId)
     {
         return _actionsByJob.TryGetValue(jobId, out var actions) ? actions : Enumerable.Empty<ActionDefinition>();
     }
 
-    /// <inheritdoc />
     public IEnumerable<ActionDefinition> GetHealingActions(uint jobId)
     {
         return GetJobActions(jobId).Where(a => a.IsHeal);
     }
 
-    /// <inheritdoc />
     public IEnumerable<ActionDefinition> GetDamageActions(uint jobId)
     {
         return GetJobActions(jobId).Where(a => a.IsDamage);
     }
 
-    /// <inheritdoc />
     public IEnumerable<ActionDefinition> GetActionsAtLevel(uint jobId, byte level)
     {
         return GetJobActions(jobId).Where(a => a.MinLevel <= level);
     }
 
-    /// <inheritdoc />
     public bool HasAction(uint actionId)
     {
         return _actionsByIdCache.ContainsKey(actionId);
     }
 
-    /// <summary>
-    /// Registers an action for a specific job.
-    /// </summary>
-    /// <param name="jobId">The job ID.</param>
-    /// <param name="action">The action definition.</param>
     private void RegisterAction(uint jobId, ActionDefinition action)
     {
-        // Add to ID lookup cache
         _actionsByIdCache[action.ActionId] = action;
 
-        // Add to job-specific list
         if (!_actionsByJob.TryGetValue(jobId, out var jobActions))
         {
             jobActions = new List<ActionDefinition>(32);
@@ -98,11 +78,6 @@ public sealed class ActionLibraryService : IActionLibrary
         jobActions.Add(action);
     }
 
-    /// <summary>
-    /// Registers multiple actions for a specific job.
-    /// </summary>
-    /// <param name="jobId">The job ID.</param>
-    /// <param name="actions">The action definitions to register.</param>
     private void RegisterActions(uint jobId, params ActionDefinition[] actions)
     {
         foreach (var action in actions)
@@ -111,15 +86,11 @@ public sealed class ActionLibraryService : IActionLibrary
         }
     }
 
-    /// <summary>
-    /// Registers all White Mage (WHM) and Conjurer (CNJ) actions.
-    /// </summary>
     private void RegisterWhiteMageActions()
     {
         const uint whmJobId = JobRegistry.WhiteMage;
         const uint cnjJobId = JobRegistry.Conjurer;
 
-        // GCD Heals
         RegisterActions(whmJobId,
             WHMActions.Cure,
             WHMActions.CureII,
@@ -131,14 +102,12 @@ public sealed class ActionLibraryService : IActionLibrary
             WHMActions.AfflatusSolace,
             WHMActions.AfflatusRapture);
 
-        // oGCD Heals
         RegisterActions(whmJobId,
             WHMActions.Tetragrammaton,
             WHMActions.Benediction,
             WHMActions.Assize,
             WHMActions.Asylum);
 
-        // Damage
         RegisterActions(whmJobId,
             WHMActions.Stone,
             WHMActions.StoneII,
@@ -151,13 +120,11 @@ public sealed class ActionLibraryService : IActionLibrary
             WHMActions.HolyIII,
             WHMActions.AfflatusMisery);
 
-        // DoTs
         RegisterActions(whmJobId,
             WHMActions.Aero,
             WHMActions.AeroII,
             WHMActions.Dia);
 
-        // Defensive
         RegisterActions(whmJobId,
             WHMActions.DivineBenison,
             WHMActions.Aquaveil,
@@ -166,12 +133,10 @@ public sealed class ActionLibraryService : IActionLibrary
             WHMActions.PlenaryIndulgence,
             WHMActions.DivineCaress);
 
-        // Buffs
         RegisterActions(whmJobId,
             WHMActions.PresenceOfMind,
             WHMActions.ThinAir);
 
-        // Role Actions
         RegisterActions(whmJobId,
             RoleActions.Esuna,
             RoleActions.Raise,
@@ -180,7 +145,6 @@ public sealed class ActionLibraryService : IActionLibrary
             RoleActions.Surecast,
             RoleActions.Rescue);
 
-        // Also register CNJ base class actions
         RegisterActions(cnjJobId,
             WHMActions.Cure,
             WHMActions.Stone,
@@ -190,15 +154,11 @@ public sealed class ActionLibraryService : IActionLibrary
             RoleActions.Esuna);
     }
 
-    /// <summary>
-    /// Registers all Scholar (SCH) and Arcanist (ACN) actions.
-    /// </summary>
     private void RegisterScholarActions()
     {
         const uint schJobId = JobRegistry.Scholar;
         const uint acnJobId = JobRegistry.Arcanist;
 
-        // GCD Heals
         RegisterActions(schJobId,
             SCHActions.Physick,
             SCHActions.Adloquium,
@@ -207,7 +167,6 @@ public sealed class ActionLibraryService : IActionLibrary
             SCHActions.Concitation,
             SCHActions.Accession);
 
-        // Damage GCDs
         RegisterActions(schJobId,
             SCHActions.Ruin,
             SCHActions.RuinII,
@@ -218,13 +177,11 @@ public sealed class ActionLibraryService : IActionLibrary
             SCHActions.ArtOfWar,
             SCHActions.ArtOfWarII);
 
-        // DoTs
         RegisterActions(schJobId,
             SCHActions.Bio,
             SCHActions.BioII,
             SCHActions.Biolysis);
 
-        // oGCD Heals
         RegisterActions(schJobId,
             SCHActions.Lustrate,
             SCHActions.Indomitability,
@@ -232,7 +189,6 @@ public sealed class ActionLibraryService : IActionLibrary
             SCHActions.SacredSoil,
             SCHActions.Protraction);
 
-        // oGCD Utility
         RegisterActions(schJobId,
             SCHActions.Aetherflow,
             SCHActions.EnergyDrain,
@@ -244,7 +200,6 @@ public sealed class ActionLibraryService : IActionLibrary
             SCHActions.Expedient,
             SCHActions.BanefulImpaction);
 
-        // Fairy
         RegisterActions(schJobId,
             SCHActions.SummonEos,
             SCHActions.WhisperingDawn,
@@ -257,7 +212,6 @@ public sealed class ActionLibraryService : IActionLibrary
             SCHActions.Consolation,
             SCHActions.Seraphism);
 
-        // Role Actions
         RegisterActions(schJobId,
             RoleActions.Swiftcast,
             RoleActions.LucidDreaming,
@@ -266,7 +220,6 @@ public sealed class ActionLibraryService : IActionLibrary
             RoleActions.Esuna,
             RoleActions.Resurrection);
 
-        // Arcanist base class — starter subset
         RegisterActions(acnJobId,
             SCHActions.Physick,
             SCHActions.Ruin,
@@ -276,14 +229,10 @@ public sealed class ActionLibraryService : IActionLibrary
             RoleActions.Esuna);
     }
 
-    /// <summary>
-    /// Registers all Astrologian (AST) actions.
-    /// </summary>
     private void RegisterAstrologianActions()
     {
         const uint astJobId = JobRegistry.Astrologian;
 
-        // GCD Heals
         RegisterActions(astJobId,
             ASTActions.Benefic,
             ASTActions.BeneficII,
@@ -292,7 +241,6 @@ public sealed class ActionLibraryService : IActionLibrary
             ASTActions.AspectedHelios,
             ASTActions.HeliosConjunction);
 
-        // Damage GCDs
         RegisterActions(astJobId,
             ASTActions.Malefic,
             ASTActions.MaleficII,
@@ -302,13 +250,11 @@ public sealed class ActionLibraryService : IActionLibrary
             ASTActions.Gravity,
             ASTActions.GravityII);
 
-        // DoTs
         RegisterActions(astJobId,
             ASTActions.Combust,
             ASTActions.CombustII,
             ASTActions.CombustIII);
 
-        // oGCD Heals
         RegisterActions(astJobId,
             ASTActions.EssentialDignity,
             ASTActions.CelestialIntersection,
@@ -321,7 +267,6 @@ public sealed class ActionLibraryService : IActionLibrary
             ASTActions.EarthlyStar,
             ASTActions.StellarDetonation);
 
-        // Cards
         RegisterActions(astJobId,
             ASTActions.AstralDraw,
             ASTActions.UmbralDraw,
@@ -338,7 +283,6 @@ public sealed class ActionLibraryService : IActionLibrary
             ASTActions.LadyOfCrowns,
             ASTActions.LordOfCrowns);
 
-        // Buffs / Utility
         RegisterActions(astJobId,
             ASTActions.Astrodyne,
             ASTActions.Divination,
@@ -349,7 +293,6 @@ public sealed class ActionLibraryService : IActionLibrary
             ASTActions.CollectiveUnconscious,
             ASTActions.SunSign);
 
-        // Role Actions
         RegisterActions(astJobId,
             RoleActions.Swiftcast,
             RoleActions.LucidDreaming,
@@ -359,14 +302,10 @@ public sealed class ActionLibraryService : IActionLibrary
             RoleActions.Ascend);
     }
 
-    /// <summary>
-    /// Registers all Sage (SGE) actions.
-    /// </summary>
     private void RegisterSageActions()
     {
         const uint sgeJobId = JobRegistry.Sage;
 
-        // GCD Heals
         RegisterActions(sgeJobId,
             SGEActions.Diagnosis,
             SGEActions.Prognosis,
@@ -375,7 +314,6 @@ public sealed class ActionLibraryService : IActionLibrary
             SGEActions.EukrasianPrognosisII,
             SGEActions.Pneuma);
 
-        // Damage GCDs
         RegisterActions(sgeJobId,
             SGEActions.Dosis,
             SGEActions.DosisII,
@@ -388,14 +326,12 @@ public sealed class ActionLibraryService : IActionLibrary
             SGEActions.PhlegmaII,
             SGEActions.PhlegmaIII);
 
-        // Eukrasian DoTs
         RegisterActions(sgeJobId,
             SGEActions.EukrasianDosis,
             SGEActions.EukrasianDosisII,
             SGEActions.EukrasianDosisIII,
             SGEActions.EukrasianDyskrasia);
 
-        // oGCD Heals
         RegisterActions(sgeJobId,
             SGEActions.Druochole,
             SGEActions.Taurochole,
@@ -408,7 +344,6 @@ public sealed class ActionLibraryService : IActionLibrary
             SGEActions.Haima,
             SGEActions.Panhaima);
 
-        // Kardia / Defensive
         RegisterActions(sgeJobId,
             SGEActions.Kardia,
             SGEActions.Soteria,
@@ -419,7 +354,6 @@ public sealed class ActionLibraryService : IActionLibrary
             SGEActions.Psyche,
             SGEActions.Icarus);
 
-        // Role Actions
         RegisterActions(sgeJobId,
             RoleActions.Swiftcast,
             RoleActions.LucidDreaming,
@@ -429,15 +363,11 @@ public sealed class ActionLibraryService : IActionLibrary
             RoleActions.Egeiro);
     }
 
-    /// <summary>
-    /// Registers all Warrior (WAR) and Marauder (MRD) actions.
-    /// </summary>
     private void RegisterWarriorActions()
     {
         const uint warJobId = JobRegistry.Warrior;
         const uint mrdJobId = JobRegistry.Marauder;
 
-        // Combo GCDs
         RegisterActions(warJobId,
             WARActions.HeavySwing,
             WARActions.Maim,
@@ -446,7 +376,6 @@ public sealed class ActionLibraryService : IActionLibrary
             WARActions.Overpower,
             WARActions.MythrilTempest);
 
-        // Spenders
         RegisterActions(warJobId,
             WARActions.InnerBeast,
             WARActions.FellCleave,
@@ -457,7 +386,6 @@ public sealed class ActionLibraryService : IActionLibrary
             WARActions.PrimalRend,
             WARActions.PrimalRuination);
 
-        // oGCDs
         RegisterActions(warJobId,
             WARActions.Tomahawk,
             WARActions.Upheaval,
@@ -467,7 +395,6 @@ public sealed class ActionLibraryService : IActionLibrary
             WARActions.InnerRelease,
             WARActions.Infuriate);
 
-        // Defensive / Mitigation
         RegisterActions(warJobId,
             WARActions.Defiance,
             WARActions.Holmgang,
@@ -480,7 +407,6 @@ public sealed class ActionLibraryService : IActionLibrary
             WARActions.ShakeItOff,
             WARActions.NascentFlash);
 
-        // Role Actions
         RegisterActions(warJobId,
             RoleActions.Rampart,
             RoleActions.Reprisal,
@@ -490,7 +416,6 @@ public sealed class ActionLibraryService : IActionLibrary
             RoleActions.LowBlow,
             RoleActions.Interject);
 
-        // Marauder base class — starter subset
         RegisterActions(mrdJobId,
             WARActions.HeavySwing,
             WARActions.Maim,
@@ -501,15 +426,11 @@ public sealed class ActionLibraryService : IActionLibrary
             RoleActions.Rampart);
     }
 
-    /// <summary>
-    /// Registers all Paladin (PLD) and Gladiator (GLA) actions.
-    /// </summary>
     private void RegisterPaladinActions()
     {
         const uint pldJobId = JobRegistry.Paladin;
         const uint glaJobId = JobRegistry.Gladiator;
 
-        // Combo GCDs
         RegisterActions(pldJobId,
             PLDActions.FastBlade,
             PLDActions.RiotBlade,
@@ -523,7 +444,6 @@ public sealed class ActionLibraryService : IActionLibrary
             PLDActions.TotalEclipse,
             PLDActions.Prominence);
 
-        // Holy Spirit / Requiescat
         RegisterActions(pldJobId,
             PLDActions.HolySpirit,
             PLDActions.HolyCircle,
@@ -532,7 +452,6 @@ public sealed class ActionLibraryService : IActionLibrary
             PLDActions.BladeOfTruth,
             PLDActions.BladeOfValor);
 
-        // oGCDs
         RegisterActions(pldJobId,
             PLDActions.CircleOfScorn,
             PLDActions.Expiacion,
@@ -541,7 +460,6 @@ public sealed class ActionLibraryService : IActionLibrary
             PLDActions.FightOrFlight,
             PLDActions.Requiescat);
 
-        // Defensive / Mitigation
         RegisterActions(pldJobId,
             PLDActions.IronWill,
             PLDActions.Sheltron,
@@ -555,7 +473,6 @@ public sealed class ActionLibraryService : IActionLibrary
             PLDActions.Cover,
             PLDActions.Clemency);
 
-        // Role Actions
         RegisterActions(pldJobId,
             RoleActions.Rampart,
             RoleActions.Reprisal,
@@ -566,7 +483,6 @@ public sealed class ActionLibraryService : IActionLibrary
             RoleActions.Interject,
             PLDActions.ShieldLob);
 
-        // Gladiator base class — starter subset
         RegisterActions(glaJobId,
             PLDActions.FastBlade,
             PLDActions.RiotBlade,
@@ -577,14 +493,10 @@ public sealed class ActionLibraryService : IActionLibrary
             RoleActions.Rampart);
     }
 
-    /// <summary>
-    /// Registers all Dark Knight (DRK) actions.
-    /// </summary>
     private void RegisterDarkKnightActions()
     {
         const uint drkJobId = JobRegistry.DarkKnight;
 
-        // Combo GCDs
         RegisterActions(drkJobId,
             DRKActions.HardSlash,
             DRKActions.SyphonStrike,
@@ -592,7 +504,6 @@ public sealed class ActionLibraryService : IActionLibrary
             DRKActions.Unleash,
             DRKActions.StalwartSoul);
 
-        // Spenders
         RegisterActions(drkJobId,
             DRKActions.Bloodspiller,
             DRKActions.Quietus,
@@ -601,7 +512,6 @@ public sealed class ActionLibraryService : IActionLibrary
             DRKActions.Torcleaver,
             DRKActions.Disesteem);
 
-        // oGCDs — Damage
         RegisterActions(drkJobId,
             DRKActions.EdgeOfDarkness,
             DRKActions.EdgeOfShadow,
@@ -615,7 +525,6 @@ public sealed class ActionLibraryService : IActionLibrary
             DRKActions.Plunge,
             DRKActions.Shadowstride);
 
-        // Buffs / Defensive
         RegisterActions(drkJobId,
             DRKActions.BloodWeapon,
             DRKActions.Delirium,
@@ -630,7 +539,6 @@ public sealed class ActionLibraryService : IActionLibrary
             DRKActions.Oblation,
             DRKActions.Unmend);
 
-        // Role Actions
         RegisterActions(drkJobId,
             RoleActions.Rampart,
             RoleActions.Reprisal,
@@ -641,14 +549,10 @@ public sealed class ActionLibraryService : IActionLibrary
             RoleActions.Interject);
     }
 
-    /// <summary>
-    /// Registers all Gunbreaker (GNB) actions.
-    /// </summary>
     private void RegisterGunbreakerActions()
     {
         const uint gnbJobId = JobRegistry.Gunbreaker;
 
-        // Combo GCDs
         RegisterActions(gnbJobId,
             GNBActions.KeenEdge,
             GNBActions.BrutalShell,
@@ -656,7 +560,6 @@ public sealed class ActionLibraryService : IActionLibrary
             GNBActions.DemonSlice,
             GNBActions.DemonSlaughter);
 
-        // Gnashing Fang combo
         RegisterActions(gnbJobId,
             GNBActions.GnashingFang,
             GNBActions.SavageClaw,
@@ -667,7 +570,6 @@ public sealed class ActionLibraryService : IActionLibrary
             GNBActions.EyeGouge,
             GNBActions.Hypervelocity);
 
-        // Spenders
         RegisterActions(gnbJobId,
             GNBActions.BurstStrike,
             GNBActions.FatedCircle,
@@ -676,7 +578,6 @@ public sealed class ActionLibraryService : IActionLibrary
             GNBActions.NobleBlood,
             GNBActions.LionHeart);
 
-        // oGCDs
         RegisterActions(gnbJobId,
             GNBActions.LightningShot,
             GNBActions.RoughDivide,
@@ -688,7 +589,6 @@ public sealed class ActionLibraryService : IActionLibrary
             GNBActions.NoMercy,
             GNBActions.Bloodfest);
 
-        // Defensive / Mitigation
         RegisterActions(gnbJobId,
             GNBActions.RoyalGuard,
             GNBActions.Camouflage,
@@ -700,7 +600,6 @@ public sealed class ActionLibraryService : IActionLibrary
             GNBActions.Aurora,
             GNBActions.HeartOfLight);
 
-        // Role Actions
         RegisterActions(gnbJobId,
             RoleActions.Rampart,
             RoleActions.Reprisal,
@@ -711,15 +610,11 @@ public sealed class ActionLibraryService : IActionLibrary
             RoleActions.Interject);
     }
 
-    /// <summary>
-    /// Registers all Monk (MNK) and Pugilist (PGL) actions.
-    /// </summary>
     private void RegisterMonkActions()
     {
         const uint mnkJobId = JobRegistry.Monk;
         const uint pglJobId = JobRegistry.Pugilist;
 
-        // Form GCDs
         RegisterActions(mnkJobId,
             MNKActions.Bootshine,
             MNKActions.DragonKick,
@@ -735,7 +630,6 @@ public sealed class ActionLibraryService : IActionLibrary
             MNKActions.FourPointFury,
             MNKActions.Rockbreaker);
 
-        // Burst / Finishers
         RegisterActions(mnkJobId,
             MNKActions.ElixirField,
             MNKActions.FlintStrike,
@@ -746,7 +640,6 @@ public sealed class ActionLibraryService : IActionLibrary
             MNKActions.WindsReply,
             MNKActions.FiresReply);
 
-        // Chakra / oGCDs
         RegisterActions(mnkJobId,
             MNKActions.TheForbiddenChakra,
             MNKActions.Enlightenment,
@@ -764,7 +657,6 @@ public sealed class ActionLibraryService : IActionLibrary
             MNKActions.SixSidedStar,
             MNKActions.FormShift);
 
-        // Role Actions
         RegisterActions(mnkJobId,
             RoleActions.SecondWind,
             RoleActions.Bloodbath,
@@ -773,7 +665,6 @@ public sealed class ActionLibraryService : IActionLibrary
             RoleActions.TrueNorth,
             RoleActions.LegSweep);
 
-        // Pugilist base class
         RegisterActions(pglJobId,
             MNKActions.Bootshine,
             MNKActions.TrueStrike,
@@ -784,15 +675,11 @@ public sealed class ActionLibraryService : IActionLibrary
             RoleActions.LegSweep);
     }
 
-    /// <summary>
-    /// Registers all Dragoon (DRG) and Lancer (LNC) actions.
-    /// </summary>
     private void RegisterDragoonActions()
     {
         const uint drgJobId = JobRegistry.Dragoon;
         const uint lncJobId = JobRegistry.Lancer;
 
-        // Combo GCDs
         RegisterActions(drgJobId,
             DRGActions.TrueThrust,
             DRGActions.VorpalThrust,
@@ -808,7 +695,6 @@ public sealed class ActionLibraryService : IActionLibrary
             DRGActions.SonicThrust,
             DRGActions.CoerthanTorment);
 
-        // Jumps / oGCDs
         RegisterActions(drgJobId,
             DRGActions.Jump,
             DRGActions.HighJump,
@@ -822,7 +708,6 @@ public sealed class ActionLibraryService : IActionLibrary
             DRGActions.RiseOfTheDragon,
             DRGActions.Starcross);
 
-        // Buffs / Utility
         RegisterActions(drgJobId,
             DRGActions.LanceCharge,
             DRGActions.BattleLitany,
@@ -832,7 +717,6 @@ public sealed class ActionLibraryService : IActionLibrary
             DRGActions.ElusiveJump,
             DRGActions.WingedGlide);
 
-        // Role Actions
         RegisterActions(drgJobId,
             RoleActions.SecondWind,
             RoleActions.Bloodbath,
@@ -841,7 +725,6 @@ public sealed class ActionLibraryService : IActionLibrary
             RoleActions.TrueNorth,
             RoleActions.LegSweep);
 
-        // Lancer base class
         RegisterActions(lncJobId,
             DRGActions.TrueThrust,
             DRGActions.VorpalThrust,
@@ -851,15 +734,11 @@ public sealed class ActionLibraryService : IActionLibrary
             RoleActions.LegSweep);
     }
 
-    /// <summary>
-    /// Registers all Ninja (NIN) and Rogue (ROG) actions.
-    /// </summary>
     private void RegisterNinjaActions()
     {
         const uint ninJobId = JobRegistry.Ninja;
         const uint rogJobId = JobRegistry.Rogue;
 
-        // Combo GCDs
         RegisterActions(ninJobId,
             NINActions.SpinningEdge,
             NINActions.GustSlash,
@@ -868,7 +747,6 @@ public sealed class ActionLibraryService : IActionLibrary
             NINActions.DeathBlossom,
             NINActions.HakkeMujinsatsu);
 
-        // Ninjutsu
         RegisterActions(ninJobId,
             NINActions.Ten,
             NINActions.Chi,
@@ -885,7 +763,6 @@ public sealed class ActionLibraryService : IActionLibrary
             NINActions.HyoshoRanryu,
             NINActions.RabbitMedium);
 
-        // oGCDs
         RegisterActions(ninJobId,
             NINActions.Bhavacakra,
             NINActions.HellfrogMedium,
@@ -906,7 +783,6 @@ public sealed class ActionLibraryService : IActionLibrary
             NINActions.Shukuchi,
             NINActions.ShadeShift);
 
-        // Role Actions
         RegisterActions(ninJobId,
             RoleActions.SecondWind,
             RoleActions.Bloodbath,
@@ -915,7 +791,6 @@ public sealed class ActionLibraryService : IActionLibrary
             RoleActions.TrueNorth,
             RoleActions.LegSweep);
 
-        // Rogue base class
         RegisterActions(rogJobId,
             NINActions.SpinningEdge,
             NINActions.GustSlash,
@@ -926,14 +801,10 @@ public sealed class ActionLibraryService : IActionLibrary
             RoleActions.LegSweep);
     }
 
-    /// <summary>
-    /// Registers all Samurai (SAM) actions.
-    /// </summary>
     private void RegisterSamuraiActions()
     {
         const uint samJobId = JobRegistry.Samurai;
 
-        // Combo GCDs
         RegisterActions(samJobId,
             SAMActions.Hakaze,
             SAMActions.Gyofu,
@@ -947,7 +818,6 @@ public sealed class ActionLibraryService : IActionLibrary
             SAMActions.Mangetsu,
             SAMActions.Oka);
 
-        // Iaijutsu / Tsubame
         RegisterActions(samJobId,
             SAMActions.Iaijutsu,
             SAMActions.Higanbana,
@@ -960,7 +830,6 @@ public sealed class ActionLibraryService : IActionLibrary
             SAMActions.OgiNamikiri,
             SAMActions.KaeshiNamikiri);
 
-        // oGCDs
         RegisterActions(samJobId,
             SAMActions.Shinten,
             SAMActions.Kyuten,
@@ -977,7 +846,6 @@ public sealed class ActionLibraryService : IActionLibrary
             SAMActions.ThirdEye,
             SAMActions.Tengentsu);
 
-        // Role Actions
         RegisterActions(samJobId,
             RoleActions.SecondWind,
             RoleActions.Bloodbath,
@@ -987,14 +855,10 @@ public sealed class ActionLibraryService : IActionLibrary
             RoleActions.LegSweep);
     }
 
-    /// <summary>
-    /// Registers all Reaper (RPR) actions.
-    /// </summary>
     private void RegisterReaperActions()
     {
         const uint rprJobId = JobRegistry.Reaper;
 
-        // Combo GCDs
         RegisterActions(rprJobId,
             RPRActions.Slice,
             RPRActions.WaxingSlice,
@@ -1002,12 +866,10 @@ public sealed class ActionLibraryService : IActionLibrary
             RPRActions.SpinningScythe,
             RPRActions.NightmareScythe);
 
-        // DoT / Shadow
         RegisterActions(rprJobId,
             RPRActions.ShadowOfDeath,
             RPRActions.WhorlOfDeath);
 
-        // Shroud GCDs
         RegisterActions(rprJobId,
             RPRActions.Gibbet,
             RPRActions.Gallows,
@@ -1018,7 +880,6 @@ public sealed class ActionLibraryService : IActionLibrary
             RPRActions.Communio,
             RPRActions.Perfectio);
 
-        // oGCDs
         RegisterActions(rprJobId,
             RPRActions.BloodStalk,
             RPRActions.GrimSwathe,
@@ -1041,7 +902,6 @@ public sealed class ActionLibraryService : IActionLibrary
             RPRActions.Harpe,
             RPRActions.ArcaneCrest);
 
-        // Role Actions
         RegisterActions(rprJobId,
             RoleActions.SecondWind,
             RoleActions.Bloodbath,
@@ -1051,14 +911,10 @@ public sealed class ActionLibraryService : IActionLibrary
             RoleActions.LegSweep);
     }
 
-    /// <summary>
-    /// Registers all Viper (VPR) actions.
-    /// </summary>
     private void RegisterViperActions()
     {
         const uint vprJobId = JobRegistry.Viper;
 
-        // Combo GCDs — single target
         RegisterActions(vprJobId,
             VPRActions.SteelFangs,
             VPRActions.ReavingFangs,
@@ -1069,7 +925,6 @@ public sealed class ActionLibraryService : IActionLibrary
             VPRActions.HindstingStrike,
             VPRActions.HindsbaneFang);
 
-        // Combo GCDs — AoE
         RegisterActions(vprJobId,
             VPRActions.SteelMaw,
             VPRActions.ReavingMaw,
@@ -1078,7 +933,6 @@ public sealed class ActionLibraryService : IActionLibrary
             VPRActions.JaggedMaw,
             VPRActions.BloodiedMaw);
 
-        // Vicepit / Vicewinder
         RegisterActions(vprJobId,
             VPRActions.Vicewinder,
             VPRActions.HuntersCoil,
@@ -1087,7 +941,6 @@ public sealed class ActionLibraryService : IActionLibrary
             VPRActions.HuntersDen,
             VPRActions.SwiftskinsDen);
 
-        // Twinblade oGCDs
         RegisterActions(vprJobId,
             VPRActions.Twinfang,
             VPRActions.Twinblood,
@@ -1096,7 +949,6 @@ public sealed class ActionLibraryService : IActionLibrary
             VPRActions.TwinfangThresh,
             VPRActions.TwinbloodThresh);
 
-        // Reawaken
         RegisterActions(vprJobId,
             VPRActions.UncoiledFury,
             VPRActions.UncoiledTwinfang,
@@ -1117,7 +969,6 @@ public sealed class ActionLibraryService : IActionLibrary
             VPRActions.LastLash,
             VPRActions.SerpentsTail);
 
-        // Role Actions
         RegisterActions(vprJobId,
             RoleActions.SecondWind,
             RoleActions.Bloodbath,
@@ -1127,15 +978,11 @@ public sealed class ActionLibraryService : IActionLibrary
             RoleActions.LegSweep);
     }
 
-    /// <summary>
-    /// Registers all Bard (BRD) and Archer (ARC) actions.
-    /// </summary>
     private void RegisterBardActions()
     {
         const uint brdJobId = JobRegistry.Bard;
         const uint arcJobId = JobRegistry.Archer;
 
-        // GCDs
         RegisterActions(brdJobId,
             BRDActions.HeavyShot,
             BRDActions.BurstShot,
@@ -1154,7 +1001,6 @@ public sealed class ActionLibraryService : IActionLibrary
             BRDActions.Ladonsbite,
             BRDActions.Shadowbite);
 
-        // Songs / oGCDs
         RegisterActions(brdJobId,
             BRDActions.MagesBallad,
             BRDActions.ArmysPaeon,
@@ -1170,21 +1016,18 @@ public sealed class ActionLibraryService : IActionLibrary
             BRDActions.RadiantFinale,
             BRDActions.Barrage);
 
-        // Utility
         RegisterActions(brdJobId,
             BRDActions.Troubadour,
             BRDActions.NaturesMinne,
             BRDActions.WardensPaean,
             BRDActions.RepellingShot);
 
-        // Role Actions
         RegisterActions(brdJobId,
             RoleActions.SecondWind,
             RoleActions.ArmsLength,
             RoleActions.HeadGraze,
             RoleActions.Peloton);
 
-        // Archer base class
         RegisterActions(arcJobId,
             BRDActions.HeavyShot,
             BRDActions.StraightShot,
@@ -1195,14 +1038,10 @@ public sealed class ActionLibraryService : IActionLibrary
             RoleActions.HeadGraze);
     }
 
-    /// <summary>
-    /// Registers all Machinist (MCH) actions.
-    /// </summary>
     private void RegisterMachinistActions()
     {
         const uint mchJobId = JobRegistry.Machinist;
 
-        // Combo GCDs
         RegisterActions(mchJobId,
             MCHActions.HeatedSplitShot,
             MCHActions.SplitShot,
@@ -1211,7 +1050,6 @@ public sealed class ActionLibraryService : IActionLibrary
             MCHActions.HeatedCleanShot,
             MCHActions.CleanShot);
 
-        // Special GCDs
         RegisterActions(mchJobId,
             MCHActions.Drill,
             MCHActions.AirAnchor,
@@ -1226,7 +1064,6 @@ public sealed class ActionLibraryService : IActionLibrary
             MCHActions.Scattergun,
             MCHActions.Bioblaster);
 
-        // oGCDs
         RegisterActions(mchJobId,
             MCHActions.GaussRound,
             MCHActions.Ricochet,
@@ -1241,7 +1078,6 @@ public sealed class ActionLibraryService : IActionLibrary
             MCHActions.QueenOverdrive,
             MCHActions.RookOverdrive);
 
-        // Role Actions
         RegisterActions(mchJobId,
             RoleActions.SecondWind,
             RoleActions.ArmsLength,
@@ -1251,14 +1087,10 @@ public sealed class ActionLibraryService : IActionLibrary
             MCHActions.Dismantle);
     }
 
-    /// <summary>
-    /// Registers all Dancer (DNC) actions.
-    /// </summary>
     private void RegisterDancerActions()
     {
         const uint dncJobId = JobRegistry.Dancer;
 
-        // GCDs — Procs
         RegisterActions(dncJobId,
             DNCActions.Cascade,
             DNCActions.Fountain,
@@ -1269,7 +1101,6 @@ public sealed class ActionLibraryService : IActionLibrary
             DNCActions.RisingWindmill,
             DNCActions.Bloodshower);
 
-        // Dance Steps
         RegisterActions(dncJobId,
             DNCActions.StandardStep,
             DNCActions.TechnicalStep,
@@ -1281,7 +1112,6 @@ public sealed class ActionLibraryService : IActionLibrary
             DNCActions.TechnicalFinish,
             DNCActions.Tillana);
 
-        // Esprit Spenders
         RegisterActions(dncJobId,
             DNCActions.SaberDance,
             DNCActions.DanceOfTheDawn,
@@ -1289,14 +1119,12 @@ public sealed class ActionLibraryService : IActionLibrary
             DNCActions.LastDance,
             DNCActions.FinishingMove);
 
-        // Feather oGCDs
         RegisterActions(dncJobId,
             DNCActions.FanDance,
             DNCActions.FanDanceII,
             DNCActions.FanDanceIII,
             DNCActions.FanDanceIV);
 
-        // Buffs / Utility
         RegisterActions(dncJobId,
             DNCActions.Devilment,
             DNCActions.Flourish,
@@ -1308,7 +1136,6 @@ public sealed class ActionLibraryService : IActionLibrary
             DNCActions.ImprovisedFinish,
             DNCActions.EnAvant);
 
-        // Role Actions
         RegisterActions(dncJobId,
             RoleActions.SecondWind,
             RoleActions.ArmsLength,
@@ -1316,15 +1143,11 @@ public sealed class ActionLibraryService : IActionLibrary
             RoleActions.Peloton);
     }
 
-    /// <summary>
-    /// Registers all Black Mage (BLM) and Thaumaturge (THM) actions.
-    /// </summary>
     private void RegisterBlackMageActions()
     {
         const uint blmJobId = JobRegistry.BlackMage;
         const uint thmJobId = JobRegistry.Thaumaturge;
 
-        // Fire spells
         RegisterActions(blmJobId,
             BLMActions.Fire,
             BLMActions.Fire2,
@@ -1335,7 +1158,6 @@ public sealed class ActionLibraryService : IActionLibrary
             BLMActions.Flare,
             BLMActions.FlareStar);
 
-        // Blizzard spells
         RegisterActions(blmJobId,
             BLMActions.Blizzard,
             BLMActions.Blizzard2,
@@ -1345,7 +1167,6 @@ public sealed class ActionLibraryService : IActionLibrary
             BLMActions.Freeze,
             BLMActions.UmbralSoul);
 
-        // Thunder DoTs
         RegisterActions(blmJobId,
             BLMActions.Thunder,
             BLMActions.Thunder2,
@@ -1354,14 +1175,12 @@ public sealed class ActionLibraryService : IActionLibrary
             BLMActions.HighThunder,
             BLMActions.HighThunder2);
 
-        // Special GCDs
         RegisterActions(blmJobId,
             BLMActions.Xenoglossy,
             BLMActions.Foul,
             BLMActions.Paradox,
             BLMActions.Scathe);
 
-        // oGCDs / Utility
         RegisterActions(blmJobId,
             BLMActions.Transpose,
             BLMActions.Triplecast,
@@ -1372,7 +1191,6 @@ public sealed class ActionLibraryService : IActionLibrary
             BLMActions.Retrace,
             BLMActions.Manaward);
 
-        // Role Actions
         RegisterActions(blmJobId,
             RoleActions.Swiftcast,
             RoleActions.Surecast,
@@ -1380,7 +1198,6 @@ public sealed class ActionLibraryService : IActionLibrary
             RoleActions.Addle,
             RoleActions.Sleep);
 
-        // Thaumaturge base class
         RegisterActions(thmJobId,
             BLMActions.Fire,
             BLMActions.Blizzard,
@@ -1393,16 +1210,11 @@ public sealed class ActionLibraryService : IActionLibrary
             RoleActions.Addle);
     }
 
-    /// <summary>
-    /// Registers all Summoner (SMN) actions.
-    /// Note: Arcanist (ACN) base class actions are shared with Scholar;
-    /// they are already registered in RegisterScholarActions().
-    /// </summary>
+    // Arcanist actions are registered with Scholar.
     private void RegisterSummonerActions()
     {
         const uint smnJobId = JobRegistry.Summoner;
 
-        // Ruin progression
         RegisterActions(smnJobId,
             SMNActions.Ruin,
             SMNActions.Ruin2,
@@ -1411,7 +1223,6 @@ public sealed class ActionLibraryService : IActionLibrary
             SMNActions.Outburst,
             SMNActions.TriDisaster);
 
-        // Primal GCDs
         RegisterActions(smnJobId,
             SMNActions.AstralImpulse,
             SMNActions.AstralFlare,
@@ -1429,7 +1240,6 @@ public sealed class ActionLibraryService : IActionLibrary
             SMNActions.CrimsonStrike,
             SMNActions.Slipstream);
 
-        // Summons
         RegisterActions(smnJobId,
             SMNActions.SummonCarbuncle,
             SMNActions.SummonBahamut,
@@ -1442,7 +1252,6 @@ public sealed class ActionLibraryService : IActionLibrary
             SMNActions.SummonGaruda,
             SMNActions.SummonGaruda2);
 
-        // oGCDs
         RegisterActions(smnJobId,
             SMNActions.EnergyDrain,
             SMNActions.EnergySiphon,
@@ -1461,7 +1270,6 @@ public sealed class ActionLibraryService : IActionLibrary
             SMNActions.LuxSolaris,
             SMNActions.MountainBuster);
 
-        // Role Actions
         RegisterActions(smnJobId,
             RoleActions.Swiftcast,
             RoleActions.LucidDreaming,
@@ -1470,14 +1278,10 @@ public sealed class ActionLibraryService : IActionLibrary
             RoleActions.Resurrection);
     }
 
-    /// <summary>
-    /// Registers all Red Mage (RDM) actions.
-    /// </summary>
     private void RegisterRedMageActions()
     {
         const uint rdmJobId = JobRegistry.RedMage;
 
-        // Cast GCDs
         RegisterActions(rdmJobId,
             RDMActions.Jolt,
             RDMActions.Jolt2,
@@ -1492,7 +1296,6 @@ public sealed class ActionLibraryService : IActionLibrary
             RDMActions.Verstone,
             RDMActions.Impact);
 
-        // Melee combo
         RegisterActions(rdmJobId,
             RDMActions.Riposte,
             RDMActions.EnchantedRiposte,
@@ -1509,7 +1312,6 @@ public sealed class ActionLibraryService : IActionLibrary
             RDMActions.EnchantedMoulinetDeux,
             RDMActions.EnchantedMoulinetTrois);
 
-        // oGCDs
         RegisterActions(rdmJobId,
             RDMActions.Fleche,
             RDMActions.ContreSixte,
@@ -1522,7 +1324,6 @@ public sealed class ActionLibraryService : IActionLibrary
             RDMActions.Manafication,
             RDMActions.Acceleration);
 
-        // Role Actions
         RegisterActions(rdmJobId,
             RoleActions.Swiftcast,
             RoleActions.LucidDreaming,
@@ -1533,14 +1334,10 @@ public sealed class ActionLibraryService : IActionLibrary
             RoleActions.Surecast);
     }
 
-    /// <summary>
-    /// Registers all Pictomancer (PCT) actions.
-    /// </summary>
     private void RegisterPictomancerActions()
     {
         const uint pctJobId = JobRegistry.Pictomancer;
 
-        // Basic paint GCDs
         RegisterActions(pctJobId,
             PCTActions.FireInRed,
             PCTActions.AeroInGreen,
@@ -1557,7 +1354,6 @@ public sealed class ActionLibraryService : IActionLibrary
             PCTActions.HolyInWhite,
             PCTActions.CometInBlack);
 
-        // Motifs
         RegisterActions(pctJobId,
             PCTActions.CreatureMotif,
             PCTActions.PomMotif,
@@ -1569,7 +1365,6 @@ public sealed class ActionLibraryService : IActionLibrary
             PCTActions.LandscapeMotif,
             PCTActions.StarrySkyMotif);
 
-        // Muse / Living Muse
         RegisterActions(pctJobId,
             PCTActions.LivingMuse,
             PCTActions.PomMuse,
@@ -1581,7 +1376,6 @@ public sealed class ActionLibraryService : IActionLibrary
             PCTActions.ScenicMuse,
             PCTActions.StarryMuse);
 
-        // Hammer / Finishers
         RegisterActions(pctJobId,
             PCTActions.HammerStamp,
             PCTActions.HammerBrush,
@@ -1591,14 +1385,12 @@ public sealed class ActionLibraryService : IActionLibrary
             PCTActions.RainbowDrip,
             PCTActions.StarPrism);
 
-        // Utility
         RegisterActions(pctJobId,
             PCTActions.SubtractivePalette,
             PCTActions.TemperaCoat,
             PCTActions.TemperaGrassa,
             PCTActions.Smudge);
 
-        // Role Actions
         RegisterActions(pctJobId,
             RoleActions.Swiftcast,
             RoleActions.LucidDreaming,

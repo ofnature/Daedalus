@@ -3,11 +3,6 @@ using Daedalus.Services.Action;
 
 namespace Daedalus.Data;
 
-/// <summary>
-/// Sage (SGE) action definitions.
-/// Action IDs and data sourced from FFXIV game data.
-/// Named after Asclepius, the god of medicine.
-/// </summary>
 public static class SGEActions
 {
     #region GCD Heals
@@ -43,10 +38,6 @@ public static class SGEActions
         HealPotency = 300
     };
 
-    /// <summary>
-    /// Eukrasian Diagnosis - Shield heal requiring Eukrasia active.
-    /// Generates Addersting when shield fully breaks.
-    /// </summary>
     public static readonly ActionDefinition EukrasianDiagnosis = new()
     {
         ActionId = 24291,
@@ -65,9 +56,6 @@ public static class SGEActions
         AppliedStatusDuration = 30f
     };
 
-    /// <summary>
-    /// Eukrasian Prognosis - AoE shield requiring Eukrasia active.
-    /// </summary>
     public static readonly ActionDefinition EukrasianPrognosis = new()
     {
         ActionId = 24292,
@@ -87,13 +75,8 @@ public static class SGEActions
         AppliedStatusDuration = 30f
     };
 
-    /// <summary>
-    /// Eukrasian Prognosis II - Upgraded AoE shield at level 96.
-    /// </summary>
     public static readonly ActionDefinition EukrasianPrognosisII = new()
     {
-        // 37034 verified via XIVAPI — was swapped with Psyche's id (37033). The swap silently killed
-        // Psyche (dispatching the E.Prognosis II id without Eukrasia -> rejected every 60s window).
         ActionId = 37034,
         Name = "Eukrasian Prognosis II",
         MinLevel = 96,
@@ -111,9 +94,6 @@ public static class SGEActions
         AppliedStatusDuration = 30f
     };
 
-    /// <summary>
-    /// Pneuma - Line AoE that damages enemies and heals party.
-    /// </summary>
     public static readonly ActionDefinition Pneuma = new()
     {
         ActionId = 24318,
@@ -123,7 +103,7 @@ public static class SGEActions
         TargetType = ActionTargetType.SingleEnemy, // Line AoE through target
         EffectTypes = ActionEffectType.Damage | ActionEffectType.Heal,
         CastTime = 1.5f,
-        RecastTime = 120f, // 2 minute cooldown
+        RecastTime = 120f,
         Range = 25f,
         Radius = 5f, // Width of line
         MpCost = 0,
@@ -188,7 +168,7 @@ public static class SGEActions
         Category = ActionCategory.GCD,
         TargetType = ActionTargetType.Self, // Self-centered PBAoE
         EffectTypes = ActionEffectType.Damage,
-        CastTime = 0f, // Instant
+        CastTime = 0f,
         RecastTime = 2.5f,
         Range = 0f,
         Radius = 5f,
@@ -204,7 +184,7 @@ public static class SGEActions
         Category = ActionCategory.GCD,
         TargetType = ActionTargetType.Self, // Self-centered PBAoE
         EffectTypes = ActionEffectType.Damage,
-        CastTime = 0f, // Instant
+        CastTime = 0f,
         RecastTime = 2.5f,
         Range = 0f,
         Radius = 5f,
@@ -212,10 +192,6 @@ public static class SGEActions
         DamagePotency = 170
     };
 
-    /// <summary>
-    /// Toxikon - Instant cast, consumes Addersting.
-    /// Good for movement or when shields break.
-    /// </summary>
     public static readonly ActionDefinition Toxikon = new()
     {
         ActionId = 24304,
@@ -224,17 +200,14 @@ public static class SGEActions
         Category = ActionCategory.GCD,
         TargetType = ActionTargetType.SingleEnemy,
         EffectTypes = ActionEffectType.Damage,
-        CastTime = 0f, // Instant
+        CastTime = 0f,
         RecastTime = 2.5f,
         Range = 25f,
-        Radius = 5f, // AoE around target
+        Radius = 5f,
         MpCost = 0,
         DamagePotency = 330
     };
 
-    /// <summary>
-    /// Toxikon II - Upgraded Toxikon at level 82.
-    /// </summary>
     public static readonly ActionDefinition ToxikonII = new()
     {
         ActionId = 24316,
@@ -243,17 +216,14 @@ public static class SGEActions
         Category = ActionCategory.GCD,
         TargetType = ActionTargetType.SingleEnemy,
         EffectTypes = ActionEffectType.Damage,
-        CastTime = 0f, // Instant
+        CastTime = 0f,
         RecastTime = 2.5f,
         Range = 25f,
-        Radius = 5f, // AoE around target
+        Radius = 5f,
         MpCost = 0,
         DamagePotency = 380
     };
 
-    /// <summary>
-    /// Phlegma - Frontal cone oGCD damage with charges.
-    /// </summary>
     public static readonly ActionDefinition Phlegma = new()
     {
         ActionId = 24289,
@@ -262,9 +232,9 @@ public static class SGEActions
         Category = ActionCategory.GCD,
         TargetType = ActionTargetType.SingleEnemy, // Frontal AoE
         EffectTypes = ActionEffectType.Damage,
-        CastTime = 0f, // Instant
+        CastTime = 0f,
         RecastTime = 40f, // Charge time
-        Range = 6f, // Close range
+        Range = 6f,
         Radius = 5f,
         MpCost = 0,
         DamagePotency = 400
@@ -306,9 +276,6 @@ public static class SGEActions
 
     #region GCD DoTs
 
-    /// <summary>
-    /// Eukrasian Dosis - DoT requiring Eukrasia active.
-    /// </summary>
     public static readonly ActionDefinition EukrasianDosis = new()
     {
         ActionId = 24293,
@@ -321,7 +288,7 @@ public static class SGEActions
         RecastTime = 2.5f, // Fixed 2.5s when Eukrasian
         Range = 25f,
         MpCost = 400,
-        DamagePotency = 0, // No initial damage
+        DamagePotency = 0,
         AppliedStatusId = 2614, // Eukrasian Dosis DoT
         AppliedStatusDuration = 30f
     };
@@ -360,10 +327,7 @@ public static class SGEActions
         AppliedStatusDuration = 30f
     };
 
-    /// <summary>
-    /// Eukrasian Dyskrasia - AoE DoT requiring Eukrasia.
-    /// Does NOT stack with Eukrasian Dosis on same target.
-    /// </summary>
+    /// <summary>Does not stack with Eukrasian Dosis on the same target.</summary>
     public static readonly ActionDefinition EukrasianDyskrasia = new()
     {
         ActionId = 37032,
@@ -386,10 +350,6 @@ public static class SGEActions
 
     #region oGCD Heals - Addersgall
 
-    /// <summary>
-    /// Druochole - No cooldown, consumes Addersgall.
-    /// Best for pure single-target healing.
-    /// </summary>
     public static readonly ActionDefinition Druochole = new()
     {
         ActionId = 24296,
@@ -405,10 +365,6 @@ public static class SGEActions
         HealPotency = 600
     };
 
-    /// <summary>
-    /// Taurochole - Single target heal + mitigation.
-    /// Shares 45s CD with Kerachole.
-    /// </summary>
     public static readonly ActionDefinition Taurochole = new()
     {
         ActionId = 24303,
@@ -426,9 +382,6 @@ public static class SGEActions
         AppliedStatusDuration = 15f
     };
 
-    /// <summary>
-    /// Ixochole - AoE heal, consumes Addersgall.
-    /// </summary>
     public static readonly ActionDefinition Ixochole = new()
     {
         ActionId = 24299,
@@ -445,10 +398,6 @@ public static class SGEActions
         HealPotency = 400
     };
 
-    /// <summary>
-    /// Kerachole - AoE regen + mitigation. Best Addersgall value.
-    /// Shares 30s CD with Taurochole's mitigation.
-    /// </summary>
     public static readonly ActionDefinition Kerachole = new()
     {
         ActionId = 24298,
@@ -471,10 +420,6 @@ public static class SGEActions
 
     #region oGCD Heals - Free
 
-    /// <summary>
-    /// Physis - Pre-Lv.60 party HoT. Upgraded to Physis II at Lv.60 (trait PhysisMastery).
-    /// Fills the L20-59 gap where Daedalus previously had no pre-Physis II option.
-    /// </summary>
     public static readonly ActionDefinition Physis = new()
     {
         ActionId = 24288,
@@ -493,9 +438,6 @@ public static class SGEActions
         AppliedStatusDuration = 15f
     };
 
-    /// <summary>
-    /// Physis II - Party HoT + healing received boost.
-    /// </summary>
     public static readonly ActionDefinition PhysisII = new()
     {
         ActionId = 24302,
@@ -514,9 +456,6 @@ public static class SGEActions
         AppliedStatusDuration = 15f
     };
 
-    /// <summary>
-    /// Holos - AoE heal + shield + mitigation.
-    /// </summary>
     public static readonly ActionDefinition Holos = new()
     {
         ActionId = 24310,
@@ -536,9 +475,6 @@ public static class SGEActions
         AppliedStatusDuration = 20f
     };
 
-    /// <summary>
-    /// Pepsis - Consume shields for healing.
-    /// </summary>
     public static readonly ActionDefinition Pepsis = new()
     {
         ActionId = 24301,
@@ -555,9 +491,6 @@ public static class SGEActions
         HealPotency = 350 // 350 for E.Diag shields, 100 for E.Prog shields
     };
 
-    /// <summary>
-    /// Rhizomata - Grants 1 Addersgall stack.
-    /// </summary>
     public static readonly ActionDefinition Rhizomata = new()
     {
         ActionId = 24309,
@@ -575,10 +508,6 @@ public static class SGEActions
 
     #region Multi-Hit Shields
 
-    /// <summary>
-    /// Haima - Multi-hit shield on single target.
-    /// 5 stacks of 300 potency each (1800 total potential).
-    /// </summary>
     public static readonly ActionDefinition Haima = new()
     {
         ActionId = 24305,
@@ -596,10 +525,6 @@ public static class SGEActions
         AppliedStatusDuration = 15f
     };
 
-    /// <summary>
-    /// Panhaima - Party-wide multi-hit shield.
-    /// 5 stacks of 200 potency each (1200 total potential per member).
-    /// </summary>
     public static readonly ActionDefinition Panhaima = new()
     {
         ActionId = 24311,
@@ -622,9 +547,6 @@ public static class SGEActions
 
     #region Kardia System
 
-    /// <summary>
-    /// Kardia - Places Kardion on target, heals them when you deal damage.
-    /// </summary>
     public static readonly ActionDefinition Kardia = new()
     {
         ActionId = 24285,
@@ -634,16 +556,13 @@ public static class SGEActions
         TargetType = ActionTargetType.SingleAlly,
         EffectTypes = ActionEffectType.Buff,
         CastTime = 0f,
-        RecastTime = 5f, // 5s swap cooldown
+        RecastTime = 5f,
         Range = 30f,
         MpCost = 0,
         AppliedStatusId = 2605, // Kardion on target
         AppliedStatusDuration = 0f // Permanent until changed
     };
 
-    /// <summary>
-    /// Soteria - Boosts Kardia healing for 4 stacks.
-    /// </summary>
     public static readonly ActionDefinition Soteria = new()
     {
         ActionId = 24294,
@@ -663,9 +582,6 @@ public static class SGEActions
 
     #region Buffs
 
-    /// <summary>
-    /// Eukrasia - Modifies next Diagnosis, Dosis, or Prognosis.
-    /// </summary>
     public static readonly ActionDefinition Eukrasia = new()
     {
         ActionId = 24290,
@@ -681,9 +597,6 @@ public static class SGEActions
         AppliedStatusDuration = 30f // Until used
     };
 
-    /// <summary>
-    /// Krasis - Increases healing received by target.
-    /// </summary>
     public static readonly ActionDefinition Krasis = new()
     {
         ActionId = 24317,
@@ -700,9 +613,6 @@ public static class SGEActions
         AppliedStatusDuration = 10f
     };
 
-    /// <summary>
-    /// Zoe - Next GCD heal potency +50%.
-    /// </summary>
     public static readonly ActionDefinition Zoe = new()
     {
         ActionId = 24300,
@@ -718,9 +628,6 @@ public static class SGEActions
         AppliedStatusDuration = 30f // Until next GCD heal
     };
 
-    /// <summary>
-    /// Philosophia - Level 100 ability. Party-wide Kardia effect.
-    /// </summary>
     public static readonly ActionDefinition Philosophia = new()
     {
         ActionId = 37035,
@@ -742,12 +649,8 @@ public static class SGEActions
 
     #region oGCD Damage
 
-    /// <summary>
-    /// Psyche - AoE oGCD damage.
-    /// </summary>
     public static readonly ActionDefinition Psyche = new()
     {
-        // 37033 verified via XIVAPI — was swapped with Eukrasian Prognosis II's id (37034).
         ActionId = 37033,
         Name = "Psyche",
         MinLevel = 92,
@@ -766,9 +669,6 @@ public static class SGEActions
 
     #region Movement
 
-    /// <summary>
-    /// Icarus - Gap closer to party member.
-    /// </summary>
     public static readonly ActionDefinition Icarus = new()
     {
         ActionId = 24295,
@@ -787,78 +687,48 @@ public static class SGEActions
 
     #region Lookup Helpers
 
-    /// <summary>
-    /// All SGE GCD damage spells in level order (highest first).
-    /// </summary>
+    // Each list below is highest level first.
     public static readonly ActionDefinition[] DamageGcds =
     {
         DosisIII, DosisII, Dosis
     };
 
-    /// <summary>
-    /// All SGE GCD DoT spells in level order (highest first).
-    /// </summary>
     public static readonly ActionDefinition[] DotGcds =
     {
         EukrasianDosisIII, EukrasianDosisII, EukrasianDosis
     };
 
-    /// <summary>
-    /// All SGE GCD single-target heals in level order (highest first).
-    /// </summary>
     public static readonly ActionDefinition[] SingleHealGcds =
     {
         EukrasianDiagnosis, Diagnosis
     };
 
-    /// <summary>
-    /// All SGE GCD AoE heals in level order (highest first).
-    /// </summary>
     public static readonly ActionDefinition[] AoEHealGcds =
     {
         EukrasianPrognosisII, EukrasianPrognosis, Prognosis
     };
 
-    /// <summary>
-    /// All SGE GCD AoE damage spells in level order (highest first).
-    /// </summary>
     public static readonly ActionDefinition[] AoEDamageGcds =
     {
         DyskrasiaII, Dyskrasia
     };
 
-    /// <summary>
-    /// All SGE Phlegma spells in level order (highest first).
-    /// </summary>
     public static readonly ActionDefinition[] PhlegmaGcds =
     {
         PhlegmaIII, PhlegmaII, Phlegma
     };
 
-    /// <summary>
-    /// All SGE Toxikon spells in level order (highest first).
-    /// </summary>
     public static readonly ActionDefinition[] ToxikonGcds =
     {
         ToxikonII, Toxikon
     };
 
-    /// <summary>
-    /// Gets the appropriate damage GCD for the player's level.
-    /// </summary>
     public static ActionDefinition GetDamageGcdForLevel(byte level, IActionService? actionService = null)
         => ActionAvailability.FirstAvailable(level, actionService, DamageGcds, Dosis);
 
-    /// <summary>
-    /// Gets the appropriate DoT for the player's level.
-    /// Requires Eukrasia to be active.
-    /// </summary>
     public static ActionDefinition GetDotForLevel(byte level, IActionService? actionService = null)
         => ActionAvailability.FirstAvailable(level, actionService, DotGcds, EukrasianDosis);
 
-    /// <summary>
-    /// Gets the DoT status ID for the player's level.
-    /// </summary>
     public static uint GetDotStatusId(byte level)
     {
         if (level >= EukrasianDosisIII.MinLevel)
@@ -868,36 +738,18 @@ public static class SGEActions
         return EukrasianDosis.AppliedStatusId ?? 2614;
     }
 
-    /// <summary>
-    /// Gets the appropriate single-target heal GCD for the player's level.
-    /// </summary>
     public static ActionDefinition GetSingleHealGcdForLevel(byte level, IActionService? actionService = null)
         => ActionAvailability.FirstAvailable(level, actionService, SingleHealGcds, Diagnosis);
 
-    /// <summary>
-    /// Gets the appropriate AoE heal GCD for the player's level.
-    /// </summary>
     public static ActionDefinition GetAoEHealGcdForLevel(byte level, IActionService? actionService = null)
         => ActionAvailability.FirstAvailable(level, actionService, AoEHealGcds, Prognosis);
 
-    /// <summary>
-    /// Gets the appropriate AoE damage GCD for the player's level.
-    /// Returns null if player level is below Dyskrasia (level 46).
-    /// </summary>
     public static ActionDefinition? GetAoEDamageGcdForLevel(byte level, IActionService? actionService = null)
         => ActionAvailability.FirstAvailableOrNull(level, actionService, AoEDamageGcds);
 
-    /// <summary>
-    /// Gets the appropriate Phlegma for the player's level.
-    /// Returns null if below level 26.
-    /// </summary>
     public static ActionDefinition? GetPhlegmaForLevel(byte level, IActionService? actionService = null)
         => ActionAvailability.FirstAvailableOrNull(level, actionService, PhlegmaGcds);
 
-    /// <summary>
-    /// Gets the appropriate Toxikon for the player's level.
-    /// Returns null if below level 66.
-    /// </summary>
     public static ActionDefinition? GetToxikonForLevel(byte level, IActionService? actionService = null)
         => ActionAvailability.FirstAvailableOrNull(level, actionService, ToxikonGcds);
 
@@ -905,94 +757,44 @@ public static class SGEActions
 
     #region Status IDs
 
-    /// <summary>
-    /// Kardion (Kardia target) status ID — the buff placed on the healed ally.
-    /// </summary>
+    /// <summary>Kardion, on the healed ally.</summary>
     public const ushort KardionStatusId = 2605;
 
-    /// <summary>
-    /// Kardia (self buff indicating Kardia is placed) status ID — sits on the Sage.
-    /// </summary>
+    /// <summary>Kardia, on the Sage.</summary>
     public const ushort KardiaStatusId = 2604;
 
-    /// <summary>
-    /// Eukrasia buff status ID.
-    /// </summary>
     public const ushort EukrasiaStatusId = 2606;
 
-    /// <summary>
-    /// Eukrasian Diagnosis shield status ID.
-    /// </summary>
     public const ushort EukrasianDiagnosisStatusId = 2607;
 
-    /// <summary>
-    /// Eukrasian Prognosis shield status ID.
-    /// </summary>
     public const ushort EukrasianPrognosisStatusId = 2609;
 
-    /// <summary>
-    /// Soteria buff status ID.
-    /// </summary>
     public const ushort SoteriaStatusId = 2610;
 
-    /// <summary>
-    /// Zoe buff status ID.
-    /// </summary>
     public const ushort ZoeStatusId = 2611;
 
-    /// <summary>
-    /// Panhaima status ID.
-    /// </summary>
     public const ushort PanhaimaStatusId = 2613;
 
-    /// <summary>
-    /// Eukrasian Dosis DoT status ID.
-    /// </summary>
     public const ushort EukrasianDosisStatusId = 2614;
 
-    /// <summary>
-    /// Eukrasian Dosis II DoT status ID.
-    /// </summary>
     public const ushort EukrasianDosisIIStatusId = 2615;
 
-    /// <summary>
-    /// Eukrasian Dosis III DoT status ID.
-    /// </summary>
     public const ushort EukrasianDosisIIIStatusId = 2616;
 
-    /// <summary>
-    /// Kerachole/Taurochole mitigation buff status ID.
-    /// </summary>
+    /// <summary>Kerachole and Taurochole mitigation.</summary>
     public const ushort KeracholeStatusId = 2618;
 
-    /// <summary>
-    /// Physis II HoT + healing boost status ID.
-    /// </summary>
     public const ushort PhysisIIStatusId = 2620;
 
-    /// <summary>
-    /// Haima status ID.
-    /// </summary>
     public const ushort HaimaStatusId = 2612;
 
-    /// <summary>
-    /// Krasis buff status ID.
-    /// </summary>
     public const ushort KrasisStatusId = 2622;
 
-    /// <summary>
-    /// Holos mitigation buff status ID.
-    /// </summary>
     public const ushort HolosStatusId = 3003;
 
-    /// <summary>
-    /// Philosophia status ID.
-    /// </summary>
     public const ushort PhilosophiaStatusId = 3898;
 
-    /// <summary>
-    /// Addersting buff status ID (indicates available Toxikon charges).
-    /// </summary>
+    /// <summary>Addersting; its stacks are the Toxikon charges.</summary>
     public const ushort AdderstingStatusId = 2626;
 
     #endregion

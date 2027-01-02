@@ -6,10 +6,6 @@ using Xunit;
 
 namespace Daedalus.Tests.Services.Targeting;
 
-/// <summary>
-/// Pure Split assignment: TTK balancing (heavier mobs draw more toons), determinism across boxes,
-/// melee locality tiebreak, and the degenerate single-enemy / more-toons cases.
-/// </summary>
 public class SplitTargetAssignerTests
 {
     private static SplitEnemy Enemy(ulong id, float hp, float x = 0f)
@@ -40,10 +36,7 @@ public class SplitTargetAssignerTests
     [Fact]
     public void Assign_MobFarBelowBand_GetsNobody_EveryoneBurnsTheHigh()
     {
-        // Balance band (kill-together mechanics, field 2026-07-28): boss summons a clone at its
-        // summon-time HP — the low original (1000) is far below the add (2000); EVERYONE must
-        // swap to the add and the low mob is left alone until HP converge, or whichever dies
-        // first fires a 9M arena nuke. Old fill-every-mob-first pinned a toon on the low mob.
+        // Kill-together mechanic: a mob far below the band is left alone until the HP converge.
         var enemies = new[] { Enemy(100, 2000), Enemy(200, 1000) };
         var toons = new[] { Toon("a"), Toon("b"), Toon("c") };
 
@@ -56,7 +49,7 @@ public class SplitTargetAssignerTests
     [Fact]
     public void Assign_WithinBand_SpreadsForBalancedTtk()
     {
-        // Both mobs inside the 90% band: the classic spread — bigger draws 2 of 3 equal toons.
+        // Both mobs inside the 90% band: the bigger draws 2 of 3 equal toons.
         var enemies = new[] { Enemy(100, 2000), Enemy(200, 1900) };
         var toons = new[] { Toon("a"), Toon("b"), Toon("c") };
 
@@ -71,7 +64,7 @@ public class SplitTargetAssignerTests
     [Fact]
     public void Assign_BandReentry_ConvergedMobs_SplitAgain()
     {
-        // Same fight later: the add burned down to parity — both back in band, 1/1 split.
+        // Both back in band: a 1/1 split.
         var enemies = new[] { Enemy(100, 1000), Enemy(200, 950) };
         var toons = new[] { Toon("a"), Toon("b") };
 

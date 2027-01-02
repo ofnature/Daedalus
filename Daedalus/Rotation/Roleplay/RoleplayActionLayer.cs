@@ -11,10 +11,8 @@ using Daedalus.Timeline;
 namespace Daedalus.Rotation.Roleplay;
 
 /// <summary>
-/// Presses what the boss engine says the character you are playing should use (<see cref="RoleplayActionPolicy"/>).
-/// Runs from BaseRotation.ExecuteInternal before the job's modules; when it takes the frame over they stand down.
-/// Definitions come from the game's Action sheet, as the duty-action layers build theirs, so no role-play action is
-/// hand-maintained here.
+/// Presses the quest-battle kit Minerva names (<see cref="RoleplayActionPolicy"/>). Runs before the job's modules;
+/// definitions are built from the Action sheet.
 /// </summary>
 public sealed class RoleplayActionLayer
 {
@@ -28,11 +26,9 @@ public sealed class RoleplayActionLayer
     private readonly List<string> _rejects = [];
     private bool _wasActive;
 
-    /// <summary>A kit is being played: set by the last <see cref="Execute"/>. The job's movement reads it
-    /// (<see cref="RoleplayActionPolicy.JobMovementAllowed"/>); it runs earlier in the frame, so it sees the previous one.</summary>
+    /// <summary>Set by the last <see cref="Execute"/>; job movement runs earlier in the frame, so it reads the previous frame's value.</summary>
     public bool Active => _wasActive;
 
-    /// <summary>The last frame's outcome, for the debug readout.</summary>
     public string LastEvent { get; private set; } = "idle";
 
     public RoleplayActionLayer(

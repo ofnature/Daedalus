@@ -10,9 +10,6 @@ using Daedalus.Services.Party;
 
 namespace Daedalus.Services.Healing;
 
-/// <summary>
-/// Detects and tracks co-healer presence and healing activity in the party.
-/// </summary>
 public sealed class CoHealerDetectionService : ICoHealerDetectionService, IDisposable
 {
     private readonly ICombatEventService _combatEventService;
@@ -21,21 +18,17 @@ public sealed class CoHealerDetectionService : ICoHealerDetectionService, IDispo
     private readonly HealingConfig _config;
     private readonly IPartyCoordinationService? _partyCoordination;
 
-    // Co-healer detection state
     private uint? _coHealerEntityId;
     private uint _coHealerJobId;
 
-    // Healing tracking
     private readonly List<HealRecord> _coHealerHeals = new();
     private readonly Dictionary<uint, int> _pendingHeals = new();
     private const int MaxHealHistory = 50;
-    private const float PendingHealDuration = 2.5f; // How long to expect a heal to land
+    private const float PendingHealDuration = 2.5f; // seconds
 
     private DateTime _lastHealTime = DateTime.MinValue;
 
-    // Guards _coHealerHeals, _pendingHeals, and _lastHealTime which are written from
-    // the hook-callback thread (OnHealReceived) and read from the framework thread
-    // (Update, property getters).
+    // OnHealReceived runs on the hook thread; Update and the getters on the framework thread.
     private readonly object _healLock = new();
 
     private record HealRecord(DateTime Timestamp, uint TargetId, int Amount);
@@ -53,13 +46,10 @@ public sealed class CoHealerDetectionService : ICoHealerDetectionService, IDispo
         _config = config;
         _partyCoordination = partyCoordination;
 
-        // Subscribe to all heal events
         _combatEventService.OnAnyHealReceived += OnHealReceived;
     }
 
-    /// <summary>
-    /// Whether a co-healer is detected (either via party scan or IPC).
-    /// </summary>
+    /// <summary>From the party scan or IPC.</summary>
     public bool HasCoHealer
     {
         get
@@ -94,7 +84,6 @@ public sealed class CoHealerDetectionService : ICoHealerDetectionService, IDispo
             {
                 if (_coHealerHeals.Count == 0) return 0f;
 
-                // Calculate HPS over the active window
                 var now = DateTime.UtcNow;
                 var windowStart = now.AddSeconds(-_config.CoHealerActiveWindow);
                 var totalHealing = 0;
@@ -110,9 +99,7 @@ public sealed class CoHealerDetectionService : ICoHealerDetectionService, IDispo
         }
     }
 
-    /// <summary>
-    /// Gets pending heals from co-healer (including IPC reservations).
-    /// </summary>
+    /// <summary>Includes IPC reservations.</summary>
     public IReadOnlyDictionary<uint, int> CoHealerPendingHeals
     {
         get
@@ -123,11 +110,9 @@ public sealed class CoHealerDetectionService : ICoHealerDetectionService, IDispo
                 localCopy = new Dictionary<uint, int>(_pendingHeals);
             }
 
-            // If no IPC coordination, just return local tracking
             if (_partyCoordination == null || !_partyCoordination.IsPartyCoordinationEnabled)
                 return localCopy;
 
-            // Merge local tracking with IPC reservations
             var remoteReservations = _partyCoordination.GetRemoteReservations();
 
             foreach (var kvp in remoteReservations)
@@ -167,10 +152,8 @@ public sealed class CoHealerDetectionService : ICoHealerDetectionService, IDispo
             return;
         }
 
-        // Scan party for co-healer (cached per frame via simple check)
         ScanPartyForCoHealer(localPlayerEntityId);
 
-        // Clean up old pending heals and heal records (both touch guarded collections)
         lock (_healLock)
         {
             CleanupPendingHeals();
@@ -195,7 +178,7 @@ public sealed class CoHealerDetectionService : ICoHealerDetectionService, IDispo
         uint? foundEntityId = null;
         uint foundJobId = 0;
 
-        // Only scan in 8-person content (party size > 4)
+        // Only 8-player parties have a second healer.
         if (_partyList.Length > 4)
         {
             foreach (var member in _partyList)
@@ -203,7 +186,6 @@ public sealed class CoHealerDetectionService : ICoHealerDetectionService, IDispo
                 if (member == null || member.EntityId == localPlayerEntityId)
                     continue;
 
-                // Get the party member's character from object table for job info
                 var character = _objectTable.SearchById(member.EntityId) as IPlayerCharacter;
                 if (character == null)
                     continue;
@@ -213,7 +195,7 @@ public sealed class CoHealerDetectionService : ICoHealerDetectionService, IDispo
                 {
                     foundEntityId = member.EntityId;
                     foundJobId = jobId;
-                    break; // Found co-healer
+                    break;
                 }
             }
         }
@@ -227,9 +209,6 @@ public sealed class CoHealerDetectionService : ICoHealerDetectionService, IDispo
 
     private void OnHealReceived(uint healerEntityId, uint targetEntityId, int amount)
     {
-        // Read co-healer entity ID under lock to avoid tearing from concurrent Update() writes.
-        // Use the locked value for the subsequent check instead of HasCoHealer (which re-reads
-        // _coHealerEntityId outside the lock, creating a TOCTOU race).
         uint? localCoHealerId;
         lock (_healLock) { localCoHealerId = _coHealerEntityId; }
 
@@ -241,25 +220,19 @@ public sealed class CoHealerDetectionService : ICoHealerDetectionService, IDispo
 
         lock (_healLock)
         {
-            // Record the heal
             _lastHealTime = now;
 
             _coHealerHeals.Add(new HealRecord(now, targetEntityId, amount));
             if (_coHealerHeals.Count > MaxHealHistory)
                 _coHealerHeals.RemoveAt(0);
 
-            // When a heal lands, we can assume any "pending" heal for this target has resolved
-            // But also add a small pending estimate for potential follow-up heals
-            // This is a simple heuristic - co-healer just healed, they might heal again soon
+            // The landed heal resolves any pending one; guess a follow-up at 30% of it.
             if (_pendingHeals.ContainsKey(targetEntityId))
             {
                 _pendingHeals.Remove(targetEntityId);
             }
 
-            // Add a small pending estimate (assume they might cast another heal)
-            // This is an approximation - actual pending heal tracking would require
-            // intercepting cast bar data, which is more complex
-            var estimatedFollowUp = (int)(amount * 0.3f); // 30% of last heal
+            var estimatedFollowUp = (int)(amount * 0.3f);
             if (estimatedFollowUp > 0)
             {
                 _pendingHeals[targetEntityId] = estimatedFollowUp;
@@ -269,14 +242,12 @@ public sealed class CoHealerDetectionService : ICoHealerDetectionService, IDispo
 
     private void CleanupPendingHeals()
     {
-        // Pending heals expire after PendingHealDuration seconds
-        // Since we don't have actual cast tracking, we just decay them over time
+        // No cast tracking, so a pending heal lasts PendingHealDuration after the last heal on that target.
         var keysToRemove = new List<uint>();
         var now = DateTime.UtcNow;
 
         foreach (var kvp in _pendingHeals)
         {
-            // Simple decay: if co-healer hasn't healed this target recently, remove pending
             var hasRecentHeal = false;
             foreach (var heal in _coHealerHeals)
             {
@@ -298,7 +269,6 @@ public sealed class CoHealerDetectionService : ICoHealerDetectionService, IDispo
 
     private void CleanupHealHistory()
     {
-        // Remove heals older than the active window
         var cutoff = DateTime.UtcNow.AddSeconds(-_config.CoHealerActiveWindow - 5);
         _coHealerHeals.RemoveAll(h => h.Timestamp < cutoff);
     }

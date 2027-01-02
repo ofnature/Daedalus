@@ -1,16 +1,9 @@
 namespace Daedalus.Services.Content;
 
-/// <summary>
-/// Classifies the current zone as high-end duty content
-/// (savage, extreme, ultimate, criterion, chaotic alliance) or not.
-/// </summary>
+/// <summary>High-end duty: savage, extreme, ultimate, criterion or chaotic alliance.</summary>
 public interface IHighEndContentService
 {
-    /// <summary>True if the current TerritoryType is a high-end duty.</summary>
     bool IsHighEndZone { get; }
 
-    /// <summary>
-    /// Called when the territory changes. Re-evaluates <see cref="IsHighEndZone"/>.
-    /// </summary>
     void OnTerritoryChanged(ushort territoryType);
 }

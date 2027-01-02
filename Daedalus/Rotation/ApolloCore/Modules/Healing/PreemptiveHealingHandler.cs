@@ -12,9 +12,6 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.ApolloCore.Modules.Healing;
 
-/// <summary>
-/// Handles preemptive healing when a damage spike is detected.
-/// </summary>
 public sealed class PreemptiveHealingHandler : IHealingHandler
 {
     public HealingPriority Priority => HealingPriority.PreemptiveHeal;
@@ -60,7 +57,6 @@ public sealed class PreemptiveHealingHandler : IHealingHandler
                 config.Healing.CoHealerPendingHealThreshold))
             return;
 
-        // Try Tetragrammaton (oGCD) first
         if (context.CanExecuteOgcd &&
             ActionValidator.CanExecute(player, context.ActionService, WHMActions.Tetragrammaton, config,
                 c => c.EnableHealing && c.Healing.EnableTetragrammaton) &&
@@ -127,7 +123,6 @@ public sealed class PreemptiveHealingHandler : IHealingHandler
             return;
         }
 
-        // Try Benediction for very high severity + low HP
         if (context.CanExecuteOgcd && spikeSeverity >= 0.8f && targetHpPercent < 0.5f &&
             ActionValidator.CanExecute(player, context.ActionService, WHMActions.Benediction, config,
                 c => c.EnableHealing && c.Healing.EnableBenediction) &&
@@ -192,7 +187,6 @@ public sealed class PreemptiveHealingHandler : IHealingHandler
             return;
         }
 
-        // GCD fallback
         if (context.CanExecuteGcd && !isMoving)
         {
             var hasRegen = StatusHelper.HasRegenActive(target, out var regenRemaining);

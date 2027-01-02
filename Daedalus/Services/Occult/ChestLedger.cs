@@ -9,59 +9,33 @@ using Daedalus.Services.Drawing;
 namespace Daedalus.Services.Occult;
 
 /// <summary>
-/// Records every coffer seen in an Occult zone — position and tier — so the questions we can't
-/// answer today become answerable from real samples: is a spawn point's tier fixed? do gold
-/// coffers repeat in the same places? which spots are worth a detour?
-/// <para>
-/// Deliberately dumb. It collects and it counts; it predicts nothing. Any predictor built later
-/// (see docs/occult-pot-treasure-predictor.md) reads this rather than guessing.
-/// </para>
+/// Records every coffer seen in an Occult zone, with position and tier. It collects and counts; it predicts nothing.
 /// </summary>
 public sealed class ChestLedger
 {
     /// <summary>Two sightings closer than this are the same spawn point.</summary>
     public const float SameSpotYalms = 3f;
 
-    /// <summary>Pot coffer — the hidden one an elixir hunt leads to.</summary>
+    /// <summary>The hidden pot coffer an elixir hunt leads to.</summary>
     public const string SourceEventObj = "EventObj";
 
     /// <summary>Ordinary world chest, rolled per player on instance entry.</summary>
     public const string SourceTreasure = "Treasure";
 
     /// <summary>
-    /// A carrot dig spot — not a chest, but recorded here to reuse the dedupe, persistence,
-    /// merge and export machinery rather than duplicating it.
-    /// <para>
-    /// Worth mapping in its own right: BOCCHI ships 25 hardcoded carrot positions but is South
-    /// Horn only, so North Horn's are unmapped anywhere. These entries carry no tier — the tier
-    /// belongs to whatever chest a Fortune Carrot raises, which is a separate observation.
-    /// </para>
+    /// A carrot dig spot, not a chest; it has no tier. BOCCHI's carrot positions cover South Horn only.
     /// </summary>
     public const string SourceCarrot = "Carrot";
 
     /// <summary>
-    /// A genuine pot-hunt candidate: recorded during a hunt AND an EventObj coffer.
-    /// <para>
-    /// Both halves are required. The hunt flag is set on ANY coffer seen while the hunt is up, so
-    /// an ordinary per-player chest you happen to walk past mid-hunt gets flagged too — and those
-    /// have nothing to do with the pot. Pooling them into the candidate set would seed the
-    /// location predictor with spawns that can never be the answer.
-    /// </para>
-    /// <para>
-    /// NOT YET SUFFICIENT: chests raised by a Fortune Carrot are expected to be EventObj too, and
-    /// one opened mid-hunt would pass both tests. No carrot chest has been observed yet, so its
-    /// BaseId is unknown — <see cref="ChestLedgerEntry.BaseId"/> is recorded on every entry so
-    /// the two can be separated retroactively once it is, rather than needing a re-collect.
-    /// </para>
+    /// Seen during a hunt and an EventObj coffer: the hunt flag alone also marks ordinary chests passed mid-hunt.
+    /// A Fortune Carrot chest opened mid-hunt would also pass; <see cref="ChestLedgerEntry.BaseId"/> is kept to
+    /// tell them apart once its id is known.
     /// </summary>
     public static bool IsPotHuntCandidate(ChestLedgerEntry? entry)
         => entry is { FoundDuringTreasureHunt: true }
            && string.Equals(entry.Source, SourceEventObj, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>
-    /// Ceiling on stored spots, so a long-lived config can't grow without bound. Generous —
-    /// a Horn has far fewer spawn points than this.
-    /// </summary>
     public const int MaxEntries = 500;
 
     private readonly PhantomConfig? _config;
@@ -72,8 +46,7 @@ public sealed class ChestLedger
     private readonly string? _configDirectory;
 
     /// <summary>
-    /// An EventObj coffer that vanishes while you're standing on it was opened. Beyond this
-    /// distance a despawn is more likely to be you walking out of range.
+    /// An EventObj coffer that vanishes within this distance was opened; farther away it more likely left draw range.
     /// </summary>
     public const float OpenProximityYalms = 6f;
 
@@ -84,14 +57,7 @@ public sealed class ChestLedger
 
 #if DEBUG
     /// <summary>
-    /// Spots whose tier has already been counted THIS visit, cleared on leaving the zone.
-    /// <para>
-    /// World chests are rolled per player when you enter the instance, so a chest cannot change
-    /// tier while you are standing in the instance that spawned it. Counting every sighting made
-    /// one roll look like a dozen independent samples and would have shown every spot as
-    /// rock-solid consistent — the exact opposite of the truth, which is that the tier is
-    /// re-rolled on the next entry.
-    /// </para>
+    /// Spots whose tier was counted this visit. Tiers are rolled per player on instance entry, so one visit is one sample.
     /// </summary>
     private readonly HashSet<string> _countedThisVisit = [];
     private ushort _lastZone;
@@ -99,8 +65,7 @@ public sealed class ChestLedger
 
 #if DEBUG
     /// <summary>
-    /// Coffers currently in view, so an open can be spotted as a TRANSITION. Debug-only, like
-    /// the collection it serves — Release never populates it.
+    /// Coffers in view, so an open shows as a transition.
     /// </summary>
     private readonly Dictionary<ulong, TrackedCoffer> _tracked = [];
 
@@ -116,7 +81,6 @@ public sealed class ChestLedger
     }
 #endif
 
-    /// <summary>Test seam.</summary>
     internal Func<DateTime> UtcNow { get; set; } = () => DateTime.UtcNow;
 
     public ChestLedger(
@@ -138,21 +102,8 @@ public sealed class ChestLedger
     }
 
     /// <summary>
-    /// The spawn points shipped with the plugin (embedded <c>Data/OccultChestSeed.json</c>), so a
-    /// fresh toon starts with the fleet's map rather than an empty one.
-    /// <para>
-    /// ADD-ONLY, deliberately, and NOT <see cref="Merge"/>. Merge accumulates — it sums TimesSeen,
-    /// TimesOpened and the tier distributions, which is right when folding one toon's export into
-    /// another's but catastrophic here: the seed would be re-applied on every launch and the
-    /// counts would climb forever. Skipping spots we already know also gives the right precedence
-    /// for free, since a spot in the player's ledger is their own observation and beats the seed.
-    /// The result is idempotent: the second launch finds everything present and adds nothing.
-    /// </para>
-    /// <para>
-    /// This is the half that was missing. <see cref="ExportSeed"/> has always promised "collect in
-    /// Debug, commit the file, Release loads it" — nothing loaded it, so every export went
-    /// nowhere (field 2026-08-15).
-    /// </para>
+    /// Adds the embedded <c>Data/OccultChestSeed.json</c> spots not already known. Add-only, not
+    /// <see cref="Merge"/>: merging sums counts, and the seed is applied on every launch.
     /// </summary>
     private void LoadSeed()
     {
@@ -195,15 +146,12 @@ public sealed class ChestLedger
         }
         catch
         {
-            // A malformed or missing seed must never stop the ledger working — it just means
-            // starting from whatever this character has seen for itself.
+            // A bad seed leaves the character's own ledger.
         }
     }
 
-    /// <summary>Spawn points on record across every zone.</summary>
     public int TotalEntries => _config?.ChestLedger.Count ?? 0;
 
-    /// <summary>How many recorded coffers have actually been opened — the trustworthy samples.</summary>
     public int TotalOpened
     {
         get
@@ -218,7 +166,6 @@ public sealed class ChestLedger
         }
     }
 
-    /// <summary>How many distinct spawn points are on record for the zone you're standing in.</summary>
     public int EntriesForCurrentZone()
     {
         if (_config is null || _clientState is null)
@@ -236,13 +183,7 @@ public sealed class ChestLedger
     }
 
     /// <summary>
-    /// Framework tick — cheap, and only inside an Occult zone.
-    /// <para>
-    /// DEBUG-ONLY collection, same as the elemental weakness census: this is dev-time data
-    /// gathering, so shipped builds have no business scanning the object table or growing the
-    /// config. Release still READS the ledger (see <see cref="EntriesForCurrentZone"/>), so once
-    /// the data is collected and baked into a seed the fleet gets the benefit without the cost.
-    /// </para>
+    /// Framework tick. Collects in Debug builds only; Release only reads the ledger and seed.
     /// </summary>
     public void Update()
     {
@@ -255,7 +196,7 @@ public sealed class ChestLedger
         var zone = (ushort)_clientState.TerritoryType;
         if (zone != _lastZone)
         {
-            // New instance = fresh rolls, so every spot becomes countable again.
+            // New instance, fresh rolls.
             _countedThisVisit.Clear();
             _lastZone = zone;
         }
@@ -267,13 +208,11 @@ public sealed class ChestLedger
         var player = _objectTable.LocalPlayer;
         var seen = new HashSet<ulong>();
 
-        // Read once per tick, not per coffer.
         var duringHunt = IsTreasureHuntActive(player);
 
         foreach (var obj in _objectTable)
         {
-            // Deliberately NOT the guide-line filter: that requires IsTargetable, and an opened
-            // coffer stops being targetable at the exact moment we care about.
+            // Not the guide-line filter: it requires IsTargetable, and an opened coffer stops being targetable.
             var isEventObj = obj.ObjectKind == Dalamud.Game.ClientState.Objects.Enums.ObjectKind.EventObj;
             var isCarrot = isEventObj && obj.BaseId == WorldLineSelector.CarrotBaseId;
             var isCoffer = obj.ObjectKind == Dalamud.Game.ClientState.Objects.Enums.ObjectKind.Treasure
@@ -281,8 +220,7 @@ public sealed class ChestLedger
             if (!isCoffer && !isCarrot)
                 continue;
 
-            // Carrot spots are fixed map furniture: record the position once and move on. No
-            // tier, no open tracking, and no per-visit re-counting — nothing about them varies.
+            // Carrot spots are fixed: position only.
             if (isCarrot)
             {
                 if (Record(_config.ChestLedger, zone, obj.Position, TreasureTier.Unknown, now,
@@ -293,8 +231,7 @@ public sealed class ChestLedger
 
             seen.Add(obj.GameObjectId);
 
-            // EventObj coffers carry the tier in their NAME ("Gold Coffer"); Treasure objects
-            // carry it in their scenery model.
+            // EventObj coffers carry the tier in their name ("Gold Coffer"), Treasure objects in their scenery model.
             var tier = isEventObj
                 ? TierFromCofferName(obj.Name.TextValue)
                 : WorldLineSelector.TierFromSceneryId(ResolveSceneryId(obj.BaseId));
@@ -318,7 +255,6 @@ public sealed class ChestLedger
             if (justOpened)
                 tracked.Counted = true;
 
-            // One tier observation per spot per visit — see _countedThisVisit.
             var spotKey = $"{zone}:{(int)obj.Position.X}:{(int)obj.Position.Z}";
             var countTier = _countedThisVisit.Add(spotKey);
 
@@ -328,8 +264,7 @@ public sealed class ChestLedger
                 _dirty = true;
         }
 
-        // Despawn pass: an EventObj coffer has no Opened flag, so vanishing next to you is the
-        // only evidence it was looted.
+        // An EventObj coffer has no Opened flag, so vanishing next to the player is the only sign it was looted.
         if (_tracked.Count > 0)
         {
             var gone = new List<ulong>();
@@ -358,22 +293,11 @@ public sealed class ChestLedger
     }
 
     /// <summary>
-    /// Merge one sighting into the ledger. Returns true when something changed.
-    /// <para>
-    /// Pure and static so the merge rules are testable without the game: same zone within
-    /// <see cref="SameSpotYalms"/> is the same spot, and a spot that later reports a BETTER tier
-    /// is upgraded — an unrecognised model reads as Unknown, and Unknown should never overwrite
-    /// a tier we actually identified.
-    /// </para>
-    /// </summary>
-    /// <summary>
-    /// Pot coffers are EventObj and name themselves — "Gold Coffer", "Silver Coffer". That is a
-    /// far better handle than their BaseIds, only one of which we have ever observed.
+    /// Pot coffers are EventObj and name themselves ("Gold Coffer"); their BaseIds are mostly unknown.
     /// </summary>
     public static bool IsCofferName(string? name) =>
         !string.IsNullOrWhiteSpace(name) && name.Contains("Coffer", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Tier from a coffer's display name.</summary>
     public static TreasureTier TierFromCofferName(string? name)
     {
         if (string.IsNullOrWhiteSpace(name))
@@ -389,15 +313,16 @@ public sealed class ChestLedger
     }
 
     /// <summary>
-    /// An open is the TRANSITION, not the state — a coffer reads Opened for as long as it lingers,
-    /// so counting the state would count it once per frame.
+    /// A coffer reads Opened for as long as it lingers, so only the transition counts.
     /// </summary>
     public static bool BecameOpened(bool previouslyOpened, bool nowOpened) => !previouslyOpened && nowOpened;
 
-    /// <summary>An EventObj coffer vanishing this close to you was looted, not walked away from.</summary>
     public static bool DespawnedIntoPickup(float lastDistanceYalms) =>
         lastDistanceYalms <= OpenProximityYalms;
 
+    /// <summary>
+    /// Merges one sighting; true when something changed. Same zone within <see cref="SameSpotYalms"/> is the same spot.
+    /// </summary>
     public static bool Record(
         List<ChestLedgerEntry> ledger, ushort zone, Vector3 position, TreasureTier tier, DateTime nowUtc,
         bool opened = false, bool duringTreasureHunt = false, bool countTier = true,
@@ -416,12 +341,7 @@ public sealed class ChestLedger
             if (Vector3.DistanceSquared(new Vector3(entry.X, entry.Y, entry.Z), position) > SameSpotYalms * SameSpotYalms)
                 continue;
 
-            // Same spot, already counted this visit? Only re-count once the sighting is a
-            // genuinely new one — a chest sits there for minutes and Update runs every frame.
-            // A tier observation belongs to a SIGHTING, not to an event. Counting it whenever
-            // anything changed made an open count a second time, so every looted spot read
-            // "Bronze: 2" off a single chest while an unlooted one read "Bronze: 1" — a
-            // distribution skewed by exactly the open count (field data 2026-08-01).
+            // A chest sits there for minutes while Update runs every frame, so a sighting is new after 60s.
             var newSighting = stamp - entry.LastSeenUnixSeconds >= 60;
             var changed = false;
 
@@ -449,15 +369,14 @@ public sealed class ChestLedger
                 changed = true;
             }
 
-            // Sticky: a spot that has ever produced a hunt coffer stays a candidate.
+            // Sticky once set.
             if (duringTreasureHunt && !entry.FoundDuringTreasureHunt)
             {
                 entry.FoundDuringTreasureHunt = true;
                 changed = true;
             }
 
-            // Count the tier rather than overwrite it: a spot that genuinely varies must show as
-            // varying, and two toons disagreeing is evidence, not noise.
+            // Counted, not overwritten, so a spot that varies shows as varying.
             if (tier != TreasureTier.Unknown)
             {
                 BackfillTierCounts(entry);
@@ -503,9 +422,7 @@ public sealed class ChestLedger
     }
 
     /// <summary>
-    /// Dump the ledger as JSON for baking into a shipped seed — the same route the elemental
-    /// weakness table took (collect in Debug, commit the file, Release loads it). Returns the
-    /// path written, or null when there's nothing to write.
+    /// Writes the ledger as JSON for baking into the seed. Returns the path, or null when there is nothing to write.
     /// </summary>
     public string? ExportSeed(string? directory = null)
     {
@@ -513,9 +430,7 @@ public sealed class ChestLedger
         if (_config is null || _config.ChestLedger.Count == 0 || string.IsNullOrWhiteSpace(directory))
             return null;
 
-        // Character-stamped: a fleet collects on several toons at once, and if they share a
-        // Dalamud config folder a fixed filename means the second client silently overwrites the
-        // first's samples. Merge the files afterwards with Merge().
+        // Character-stamped so toons sharing a config folder do not overwrite each other.
         var path = System.IO.Path.Combine(directory, $"occult-chests{ExportSuffix()}.json");
         var json = System.Text.Json.JsonSerializer.Serialize(
             _config.ChestLedger,
@@ -524,7 +439,7 @@ public sealed class ChestLedger
         return path;
     }
 
-    /// <summary>"-Character Name" for the export filename, or empty when the name is unknown.</summary>
+    /// <summary>"-Character_Name", or empty when the name is unknown.</summary>
     private string ExportSuffix()
     {
         var name = _objectTable?.LocalPlayer?.Name.TextValue;
@@ -541,14 +456,8 @@ public sealed class ChestLedger
     }
 
     /// <summary>
-    /// Fold one toon's ledger into another. Several boxes collect in parallel, so the samples
-    /// arrive split and have to be combined before any of it means anything.
-    /// <para>
-    /// Counts SUM (they're independent observations), the earliest first-seen and latest
-    /// last-seen win, and a known tier beats Unknown — same rule as <see cref="Record"/>, for
-    /// the same reason: a bad read must never erase a good one. Returns the number of entries
-    /// that were new rather than merged.
-    /// </para>
+    /// Folds one toon's ledger into another: counts sum, earliest first-seen and latest last-seen win, and a
+    /// known tier beats Unknown. Returns the number of entries added rather than merged.
     /// </summary>
     public static int Merge(List<ChestLedgerEntry> into, IEnumerable<ChestLedgerEntry>? incoming)
     {
@@ -589,9 +498,6 @@ public sealed class ChestLedger
             if (entry.LastSeenUnixSeconds > match.LastSeenUnixSeconds)
                 match.LastSeenUnixSeconds = entry.LastSeenUnixSeconds;
 
-            // Sum the tier distributions. Two toons watching one spot and reporting different
-            // tiers is EVIDENCE the spot varies — keeping only the first would erase exactly the
-            // signal a predictor needs.
             if (entry.TierCounts is { Count: > 0 })
             {
                 match.TierCounts ??= [];
@@ -607,7 +513,7 @@ public sealed class ChestLedger
             else if (!string.Equals(entry.Tier, "Unknown", StringComparison.OrdinalIgnoreCase)
                      && string.Equals(match.Tier, "Unknown", StringComparison.OrdinalIgnoreCase))
             {
-                // Older export with no distribution — fold the scalar in as one observation.
+                // Older export with no distribution: the scalar counts as one observation.
                 CountTier(match, entry.Tier);
             }
         }
@@ -616,8 +522,7 @@ public sealed class ChestLedger
     }
 
     /// <summary>
-    /// Record one tier observation and refresh the convenience <see cref="ChestLedgerEntry.Tier"/>
-    /// field to whichever tier now leads. Ties keep the existing label rather than flapping.
+    /// Counts one observation and sets <see cref="ChestLedgerEntry.Tier"/> to the leading tier.
     /// </summary>
     public static void CountTier(ChestLedgerEntry entry, string tierName)
     {
@@ -630,8 +535,7 @@ public sealed class ChestLedger
     }
 
     /// <summary>
-    /// Entries recorded before TierCounts existed carry only the scalar Tier. Fold it in as
-    /// observations so old samples join the distribution instead of reading as zero.
+    /// Older entries carry only the scalar Tier; it becomes TimesSeen observations.
     /// </summary>
     public static void BackfillTierCounts(ChestLedgerEntry entry)
     {
@@ -648,7 +552,6 @@ public sealed class ChestLedger
         entry.TierCounts[entry.Tier] = Math.Max(1, entry.TimesSeen);
     }
 
-    /// <summary>The most-observed tier at a spot, or "Unknown" when nothing has been identified.</summary>
     public static string DominantTier(ChestLedgerEntry entry)
     {
         if (entry?.TierCounts is not { Count: > 0 })
@@ -668,7 +571,6 @@ public sealed class ChestLedger
         return best;
     }
 
-    /// <summary>True when a spot has produced more than one tier — the interesting case.</summary>
     public static bool IsMixedTier(ChestLedgerEntry entry)
     {
         if (entry?.TierCounts is not { Count: > 1 })
@@ -697,7 +599,7 @@ public sealed class ChestLedger
         return null;
     }
 
-    /// <summary>Batch writes — the config file must not be rewritten every frame.</summary>
+    /// <summary>Saves at most every 30s.</summary>
     private void FlushIfDue()
     {
         if (!_dirty)
@@ -713,9 +615,7 @@ public sealed class ChestLedger
     }
 
     /// <summary>
-    /// The coffer's Opened flag, straight off the ClientStructs Treasure struct — the same read
-    /// BOCCHI uses. Fails closed: an unreadable struct reads as "not opened", which loses a
-    /// sample rather than inventing one.
+    /// The Opened flag of the ClientStructs Treasure struct, as BOCCHI reads it. Unreadable reads as not opened.
     /// </summary>
     private static unsafe bool IsOpened(IGameObject obj)
     {
@@ -735,10 +635,7 @@ public sealed class ChestLedger
     }
 
     /// <summary>
-    /// "Cache Me if You Can" — the status the Magical Elixir grants after a pot FATE, while you
-    /// are hunting the hidden coffer. Fails closed: an unreadable status list reads as "not
-    /// hunting", which loses a tag rather than mislabelling an ordinary world chest as a
-    /// candidate.
+    /// The "Cache Me if You Can" status the Magical Elixir grants while hunting the hidden coffer.
     /// </summary>
     private static bool IsTreasureHuntActive(Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter? player)
     {

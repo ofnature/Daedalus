@@ -15,8 +15,6 @@ public sealed class AreaSplashTests
 
     private static Vector3 At(float x, float z) => new(x, 0f, z);
 
-    // ── reading the game's Action sheet ─────────────────────────────────────
-
     [Theory]
     [InlineData((byte)2, AreaSplashKind.Circle)]
     [InlineData((byte)5, AreaSplashKind.Circle)]
@@ -47,8 +45,6 @@ public sealed class AreaSplashTests
         Assert.Equal(AreaSplash.DefaultLineWidth, AreaSplash.FromSheet(4, 25f, 0f).Width);
     }
 
-    // ── circle around the target (Hammer Stamp, Phlegma, Ruin IV) ───────────
-
     [Fact]
     public void ACircleReachesAMobBesideTheTarget()
         => Assert.True(AreaSplash.Circle(5f).Reaches(Caster, Target, At(10f, 4f), mobHitbox: 0f));
@@ -57,26 +53,22 @@ public sealed class AreaSplashTests
     public void ACircleDoesNotReachAMobFurtherOff()
         => Assert.False(AreaSplash.Circle(5f).Reaches(Caster, Target, At(10f, 7f), mobHitbox: 0f));
 
-    /// <summary>The game measures to the edge of the hitbox: a big mob is hit from further away.</summary>
+    // The game measures to the edge of the hitbox.
     [Fact]
     public void ACircleReachesTheEdgeOfABigMobsHitbox()
         => Assert.True(AreaSplash.Circle(5f).Reaches(Caster, Target, At(10f, 7f), mobHitbox: 2.5f));
 
-    /// <summary>A circle is centred on the target, not the caster: a mob at the caster's feet is safe.</summary>
     [Fact]
     public void ACircleIsMeasuredFromTheTarget_NotTheCaster()
         => Assert.False(AreaSplash.Circle(5f).Reaches(Caster, Target, At(1f, 0f), mobHitbox: 0f));
 
-    /// <summary>Height is ignored: Pyros is all slopes, and the game's areas are flat.</summary>
+    // The game's areas ignore height.
     [Fact]
     public void HeightDoesNotCount()
         => Assert.True(AreaSplash.Circle(5f).Reaches(Caster, Target, new Vector3(10f, 30f, 4f), mobHitbox: 0f));
 
-    // ── line through the target (Mog of the Ages) ───────────────────────────
-
     private static readonly AreaSplash Line = new(AreaSplashKind.Line, Range: 25f, Width: 4f);
 
-    /// <summary>The 2026-12-07 case: the mob stood behind the target, and the line ran on through.</summary>
     [Fact]
     public void ALineReachesAMobBehindTheTarget()
         => Assert.True(Line.Reaches(Caster, Target, At(22f, 1f), mobHitbox: 0f));
@@ -93,8 +85,6 @@ public sealed class AreaSplashTests
     public void ALineDoesNotReachAMobBehindTheCaster()
         => Assert.False(Line.Reaches(Caster, Target, At(-3f, 0f), mobHitbox: 0f));
 
-    // ── cone from the caster ────────────────────────────────────────────────
-
     private static readonly AreaSplash Cone = new(AreaSplashKind.Cone, Range: 8f);
 
     [Fact]
@@ -109,7 +99,7 @@ public sealed class AreaSplashTests
     public void AConeDoesNotReachPastItsLength()
         => Assert.False(Cone.Reaches(Caster, Target, At(9f, 0f), mobHitbox: 0f));
 
-    /// <summary>Standing on the aim point there is no facing to go by, so the whole ring counts.</summary>
+    // Standing on the aim point there is no facing, so the whole ring counts.
     [Fact]
     public void WithNoDirection_AnythingInReachCounts()
         => Assert.True(Cone.Reaches(Caster, Caster, At(-5f, 0f), mobHitbox: 0f));

@@ -11,9 +11,7 @@ using Daedalus.Services.Training;
 
 namespace Daedalus.Rotation.ApolloCore.Modules.Healing;
 
-/// <summary>
-/// Handles Blood Lily building by preferring Lily heals when close to Afflatus Misery.
-/// </summary>
+/// <summary>Prefers Lily heals at 2+ Blood Lilies, to reach Afflatus Misery sooner.</summary>
 public sealed class BloodLilyBuildingHandler : IHealingHandler
 {
     private static readonly string[] _solaceBuildAlternatives =

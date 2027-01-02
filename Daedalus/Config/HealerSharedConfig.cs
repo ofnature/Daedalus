@@ -2,24 +2,12 @@ using System;
 
 namespace Daedalus.Config;
 
-/// <summary>
-/// Shared role-action configuration for all healer jobs (WHM, SCH, AST, SGE).
-/// Holds toggles/thresholds for abilities that exist identically on every healer,
-/// so the user sets them once instead of four times.
-/// </summary>
+/// <summary>Role-action settings shared by the healer jobs (WHM/SCH/AST/SGE).</summary>
 public sealed class HealerSharedConfig
 {
-    /// <summary>
-    /// Master toggle for Lucid Dreaming across all healers.
-    /// </summary>
     public bool EnableLucidDreaming { get; set; } = true;
 
-    /// <summary>
-    /// MP percentage threshold to trigger Lucid Dreaming (0.0 to 1.0).
-    /// Default 0.70 = fire when MP drops below 70%.
-    /// Note: Apollo (WHM) uses a separate predictive MP-forecast system in BuffConfig
-    /// and does not consult this threshold directly.
-    /// </summary>
+    /// <summary>MP fraction (0 to 1) below which Lucid Dreaming fires. WHM ignores it and uses the MP forecast in BuffConfig.</summary>
     private float _lucidDreamingThreshold = 0.70f;
     public float LucidDreamingThreshold
     {

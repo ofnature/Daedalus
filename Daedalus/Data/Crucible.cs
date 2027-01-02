@@ -4,10 +4,7 @@ using System.Linq;
 
 namespace Daedalus.Data;
 
-/// <summary>
-/// The Crucible's elements — XBMElement rows 0-9 in order. An enemy is weak to one of them; a familiar's attack is one
-/// of them (or unaspected, <see cref="None"/>).
-/// </summary>
+/// <summary>XBMElement rows 0-9 in order. Used for enemy weaknesses and familiar attacks.</summary>
 public enum CrucibleElement : byte
 {
     None = 0,
@@ -22,24 +19,21 @@ public enum CrucibleElement : byte
     Slashing = 9,
 }
 
-/// <summary>One of an enemy's signature moves, as the Crucible's own battle notes describe it.</summary>
-/// <param name="Target">Who it goes for: Self, Ground, Highest Enmity, Random, Player, Allies — or "" when unstated.</param>
+/// <summary>One of an enemy's signature moves, as the Crucible's battle notes describe it.</summary>
+/// <param name="Target">Self, Ground, Highest Enmity, Random, Player, Allies, or "" when unstated.</param>
 /// <param name="Shape">Its telegraph: Single Target, Front, Rear, Front/Rear, Lateral, Circle, Ring, Circle/Ring, Universal, Cross.</param>
 /// <param name="Effect">The status it applies, or "".</param>
 public sealed record CrucibleMove(uint ActionId, string Name, string Target, string Shape, string Effect);
 
 /// <summary>One enemy of one Crucible battle (an XBMBattleDetail subrow).</summary>
-/// <param name="NameId">BNpcName row — what the enemy in the world carries.</param>
-/// <param name="Battle">XBMBattleDetail row: the battle it belongs to.</param>
+/// <param name="NameId">BNpcName row of the enemy in the world.</param>
+/// <param name="Battle">XBMBattleDetail row of the battle it belongs to.</param>
 /// <param name="IsFinalBoss">The battle is the one a board ends on.</param>
-/// <param name="Weakness">
-/// XBMBattleDetail's element. Read as the weakness: it matches every known case (bone knight → blunt, Pas de Seul →
-/// piercing, the boss the community "Bug team" is built for).
-/// </param>
+/// <param name="Weakness">XBMBattleDetail's element, read as the weakness.</param>
 /// <param name="Ratings">Five 1-5 ratings the game shows for the enemy. Their labels are not in the data.</param>
 /// <param name="Resists">
-/// The enemy's BNpcResist row (XBMBattleDetail column 9): true = immune, in <see cref="CrucibleStatus"/> order. Matches
-/// the wiki's per-enemy "vulnerable to" lists exactly (checked on six pieces, 2026-11-01). Null when unread.
+/// The enemy's BNpcResist row (XBMBattleDetail column 9): true = immune, in <see cref="CrucibleStatus"/> order. Null
+/// when unread.
 /// </param>
 public sealed record CrucibleEnemy(
     uint NameId, string Name, int Battle, bool IsFinalBoss, CrucibleElement Weakness, byte[] Ratings,
@@ -59,17 +53,15 @@ public enum CrucibleStatus
 /// <summary>One Crucible board (an XBMContent row with a duty).</summary>
 /// <param name="Battles">The board's battle pool (XBMContentBattle). The first is its final boss.</param>
 /// <param name="Bonuses">
-/// What each score bonus is worth on this board, in <see cref="CrucibleBonus"/> order — XBMContent columns 4-36, which
-/// line up one for one with XBMScoreBonus (Infinity and Beyond reads 0 everywhere but the Second Master's Board, as the
-/// game's own rules say). Empty when unread.
+/// What each score bonus is worth on this board, in <see cref="CrucibleBonus"/> order: XBMContent columns 4-36, one per
+/// XBMScoreBonus row. Empty when unread.
 /// </param>
 public sealed record CrucibleBoard(
     int Index, uint ContentFinderConditionId, uint TerritoryId, string Name, byte Level, IReadOnlyList<int> Battles,
     IReadOnlyList<int>? Bonuses = null, IReadOnlyList<CrucibleStage>? Stages = null, int RosterCap = 0, int RankCap = 0)
 {
     /// <summary>
-    /// The lowest recommended beast rank: the board's band is the five ranks up to its sync cap (XBMContent col 3 =
-    /// 5/10/15/20/25), as the board screen shows it ("Recommended Beast Rank: 6 (Sync from 10)" on board 2). 0 when
+    /// Lowest recommended beast rank: the five ranks up to the sync cap (XBMContent col 3 = 5/10/15/20/25). 0 when
     /// unknown.
     /// </summary>
     public int RecommendedRank => RankCap > 0 ? Math.Max(1, RankCap - 4) : 0;
@@ -96,9 +88,7 @@ public enum CrucibleBonus
     FirstDegree, SecondDegree, ThirdDegree,
 }
 
-/// <summary>
-/// Every Crucible board and enemy, read from the game's XBM sheets at load (<c>CrucibleSheetReader</c>). Pure lookups.
-/// </summary>
+/// <summary>Every Crucible board and enemy, read from the XBM sheets by <c>CrucibleSheetReader</c>.</summary>
 public sealed class CrucibleIndex
 {
     private readonly Dictionary<uint, CrucibleBoard> _byTerritory;
@@ -125,10 +115,10 @@ public sealed class CrucibleIndex
 
     public IReadOnlyList<CrucibleBoard> Boards { get; }
 
-    /// <summary>XBMItem rows that are beast gear — what the autopilot takes from the spoils.</summary>
+    /// <summary>XBMItem rows that are beast gear, which the autopilot takes from the spoils.</summary>
     public IReadOnlySet<int> BeastGear { get; }
 
-    /// <summary>XBMItem rows that are Crucible items (column 0 = 2: potions, ash, reraisers, tomes, sand…; not feed).</summary>
+    /// <summary>XBMItem rows that are Crucible items (column 0 = 2), feed excluded.</summary>
     public IReadOnlySet<int> CrucibleItems { get; }
 
     private readonly IReadOnlyDictionary<int, string> _itemNames;
@@ -150,8 +140,7 @@ public sealed class CrucibleIndex
     public IReadOnlyList<CrucibleEnemy> EnemiesInBattle(int battle) => _byBattle[battle].ToList();
 
     /// <summary>
-    /// The enemy a BNpcName is on this board. The same name can appear in more than one battle (a bone bishop on two
-    /// boards, a golem piece twice), so the board's own battles are searched first, then any.
+    /// The enemy for a BNpcName. One name can be in several battles, so the board's own battles are searched first.
     /// </summary>
     public CrucibleEnemy? FindEnemy(CrucibleBoard? board, uint nameId)
     {
@@ -176,31 +165,29 @@ public sealed class CrucibleIndex
 
 /// <summary>A recommended Crucible team of three, in Battlehorn order.</summary>
 /// <param name="Kin">The kin all three share (a Gambit bonus), or null for a mixed team.</param>
-/// <param name="Source">Where the pick came from: a community team by name, or "matched to weaknesses".</param>
-/// <param name="Hits">Of the board's battles, how many are weak to something this team's attacks deal.</param>
+/// <param name="Source">A community team by name, or "matched to weaknesses".</param>
+/// <param name="Hits">How many of the board's battles are weak to one of this team's attacks.</param>
 public sealed record CrucibleTeam(
     BeastClassification? Kin, IReadOnlyList<BstFamiliar> Beasts, bool HitsFinalBoss, int Hits, string Source);
 
 /// <summary>
-/// The plan for a board's "ascetic run" (docs/crucible-farm-plan.md): three familiars of one kin, no shop, no feed,
-/// no campsite, no Crucible items. It keeps the most bonuses and needs the fewest screens.
+/// The "ascetic run": three familiars of one kin, no shop, no feed, no campsite, no Crucible items.
 /// </summary>
 public static class CrucibleRunPlan
 {
-    /// <summary>The bonuses the ascetic run keeps by playing that way, whatever happens in the fights.</summary>
+    /// <summary>Bonuses the ascetic run keeps whatever happens in the fights.</summary>
     public static readonly CrucibleBonus[] KeptByPolicy =
     [
         CrucibleBonus.BeastSquadIII, CrucibleBonus.NamedayAttire, CrucibleBonus.EconomicEthos,
         CrucibleBonus.StarveTheFever, CrucibleBonus.CoinClutcher, CrucibleBonus.SleeplessSurvival,
     ];
 
-    /// <summary>The bonuses it keeps if the fights go cleanly: nobody incapacitated, no Damage Down / Vulnerability Up, full HP.</summary>
+    /// <summary>Bonuses kept if nobody is incapacitated, no Damage Down or Vulnerability Up lands, and HP stays full.</summary>
     public static readonly CrucibleBonus[] KeptIfClean =
     [
         CrucibleBonus.NoBeastLeftBehind, CrucibleBonus.Unbeastable, CrucibleBonus.SelfPreservation, CrucibleBonus.Selfless,
     ];
 
-    /// <summary>The Gambit bonus for a one-kin team.</summary>
     public static CrucibleBonus GambitFor(BeastClassification kin) => kin switch
     {
         BeastClassification.Beastkin => CrucibleBonus.BeastkinGambit,
@@ -213,31 +200,26 @@ public static class CrucibleRunPlan
         _ => CrucibleBonus.AshkinGambit,
     };
 
-    /// <summary>(sure, if clean): the bonus points the plan keeps on this board; a one-kin team's Gambit counts as sure.</summary>
+    /// <summary>Bonus points the plan keeps on this board; a one-kin team's Gambit counts as sure.</summary>
     public static (int Sure, int IfClean) BonusEstimate(CrucibleBoard board, BeastClassification? kin) =>
         (KeptByPolicy.Sum(board.BonusValue) + (kin is { } k ? board.BonusValue(GambitFor(k)) : 0),
          KeptIfClean.Sum(board.BonusValue));
 
     /// <summary>
-    /// The community Crucible teams (<see cref="BattlehornTeams"/>), tried before anything is worked out from attack
-    /// types: the Bug team for a piercing-weak boss (Wespe's Final Sting last), its Dullahan ending for a slashing-weak
-    /// one. They are built on what the beasts DO — Mantis's +10% vulnerability amplifies the finisher, Damselfly opens
-    /// with an AoE Trick and poison — which attack type alone cannot see (it once picked Antling and Diremite over
-    /// Damselfly and Mantis because all three dealt piercing damage).
+    /// Community teams (<see cref="BattlehornTeams"/>) tried before matching attack types: the Bug team for a
+    /// piercing-weak boss, its Dullahan ending for a slashing-weak one.
     /// </summary>
     public static readonly string[] CuratedTeamIds = ["single-target", "crucible-slashing"];
 
     /// <summary>
-    /// A curated team from the captured beasts. Each horn takes the first captured beast of its preference list,
-    /// preferring the kin the other horns already share (a Gambit bonus), and never a beast twice. Null when a horn
-    /// cannot be filled.
+    /// A curated team from the captured beasts. Each horn takes the first captured beast of its list, preferring the kin
+    /// the fixed horns share, never a beast twice. Null when a horn cannot be filled.
     /// </summary>
     public static (IReadOnlyList<BstFamiliar> Beasts, BeastClassification? Kin)? FromCurated(BattlehornTeam team, Func<int, bool> isCaptured)
     {
         if (team.Horns.Length != 3)
             return null;
 
-        // Horns with a single choice set the kin the others should match.
         var fixedKins = team.Horns.Where(h => h.Length == 1)
             .Select(h => BstFamiliars.ByBestiaryNo((uint)h[0])?.Classification)
             .Where(k => k != null).Select(k => k!.Value).ToList();
@@ -262,10 +244,8 @@ public static class CrucibleRunPlan
     }
 
     /// <summary>
-    /// The team to bring. A community team (<see cref="CuratedTeamIds"/>) whose finisher hits the final boss's weakness
-    /// comes first. Otherwise the best one-kin team of three from the captured familiars: the most of them hitting the
-    /// final boss's weakness, then the most of the board's battles, then the most beasts available, with the final
-    /// boss's weakness on the last horn. Null when nothing fits.
+    /// A community team whose finisher hits the final boss's weakness, else the best captured one-kin team: most beasts
+    /// hitting the final boss, then most battles hit, then most beasts of that kin, final boss hitter on the last horn.
     /// </summary>
     public static CrucibleTeam? RecommendTeam(CrucibleIndex index, CrucibleBoard board, Func<int, bool> isCaptured)
     {
@@ -280,7 +260,6 @@ public static class CrucibleRunPlan
             return poolWeak.Count(w => w != CrucibleElement.None && attacks.Contains(w));
         }
 
-        // A community team whose finisher hits the final boss's weakness, when its beasts are captured.
         foreach (var id in CuratedTeamIds)
         {
             if (BattlehornTeams.ById(id) is not { } curated || FromCurated(curated, isCaptured) is not { } resolved)
@@ -322,16 +301,11 @@ public static class CrucibleRunPlan
     }
 }
 
-/// <summary>Advice the Crucible window gives. Pure.</summary>
 public static class CrucibleAdvice
 {
-    /// <summary>"Blunt", "Fire", … ; "—" for none.</summary>
     public static string Label(CrucibleElement element) => element == CrucibleElement.None ? "—" : element.ToString();
 
-    /// <summary>
-    /// The familiars whose attack hits <paramref name="weakness"/>, captured ones first, by Bestiary number.
-    /// Empty when the enemy has no weakness listed.
-    /// </summary>
+    /// <summary>Familiars whose attack hits the weakness, captured first, then by Bestiary number.</summary>
     public static IReadOnlyList<(BstFamiliar Beast, bool Captured)> FamiliarsFor(CrucibleElement weakness, Func<int, bool> isCaptured)
     {
         if (weakness == CrucibleElement.None)
@@ -347,15 +321,13 @@ public static class CrucibleAdvice
 }
 
 /// <summary>
-/// What each familiar's attack is, from its XBMPet attack text in the 2026.10.16 client ("Delivers a slashing physical
-/// attack.", "Deals fire-aspected damage.", "Deals unaspected damage…"). Kept as data rather than parsed from text at
-/// runtime, which would only work in English.
+/// Each familiar's attack type, from its XBMPet attack text. Kept as data because parsing the text only works in English.
 /// </summary>
 public static class BstFamiliarAttacks
 {
     private static readonly CrucibleElement[] ByBestiaryNo =
     [
-        CrucibleElement.None,      // 0 — unused
+        CrucibleElement.None,      // 0 unused
         CrucibleElement.Slashing,  // 1 Cu Sith
         CrucibleElement.Fire,      // 2 Squirrel
         CrucibleElement.Blunt,     // 3 Lamb
@@ -408,7 +380,7 @@ public static class BstFamiliarAttacks
         CrucibleElement.Lightning, // 50 Behemoth
     ];
 
-    /// <summary>The familiar's attack, by Bestiary number; <see cref="CrucibleElement.None"/> for unaspected or unknown.</summary>
+    /// <summary>By Bestiary number; None for unaspected or unknown.</summary>
     public static CrucibleElement Of(int bestiaryNo) =>
         bestiaryNo is >= 1 and <= 50 ? ByBestiaryNo[bestiaryNo] : CrucibleElement.None;
 }

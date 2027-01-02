@@ -4,10 +4,7 @@ using Daedalus.Localization;
 
 namespace Daedalus.Windows.Config.Shared;
 
-/// <summary>
-/// Config section for the Action Feed overlay — the visual strip of icons showing
-/// what Daedalus has just pressed.
-/// </summary>
+/// <summary>Config for the Action Feed overlay, the strip of icons showing what Daedalus just pressed.</summary>
 public sealed class ActionFeedSection
 {
     private readonly Configuration config;
